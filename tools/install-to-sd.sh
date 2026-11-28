@@ -10,6 +10,7 @@ SD=${SD:-/Volumes/PICOCALC}
 cd "$(dirname "$0")/.."
 rsync -rt --exclude='__pycache__' --exclude='.DS_Store' apps/Dustbound.py apps/dbound "$SD/picoware/apps/"
 find "$SD/picoware/apps/dbound" -name '._*' -delete
+rm -f "$SD/picoware/apps/._Dustbound.py" "$SD/picoware/apps/._dbound"     # macOS sidecar litter
 if ! diff -rq -x __pycache__ -x .DS_Store apps/dbound "$SD/picoware/apps/dbound" \
    || ! cmp -s apps/Dustbound.py "$SD/picoware/apps/Dustbound.py"; then
     echo "VERIFY FAILED - the card doesn't match apps/ (card left mounted so you can look)"
