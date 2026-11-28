@@ -2,8 +2,9 @@ import copy, json, os, sys
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from dbound import data
-from dbound.world import World
+from dbound import data, savefile
+from dbound.mon import Mon
+from dbound.world import World, SAVE_V
 import evaluate_save as ev
 import balance_sim as bs
 
@@ -18,12 +19,121 @@ def levels(findings, kind):
     return [t for lv, t in findings if lv == kind]
 
 
+def v2_save():
+    """A v2 save as the game writes it: counters, play time, a critter in the box."""
+    w = World(seed=4)
+    w.give_starter("Tinker")
+    w.add_caught(Mon("Glowrat", 4, w.rnd))
+    w.storage.append(Mon("Yipper", 5, w.rnd))
+    w.own("Yipper")
+    w.stats = {"wild": 5, "trainer": 1, "win": 4, "run": 1, "caught": 1, "use:Snare": 2, "doc": 1}
+    w.play_ms = 754321
+    return json.loads(json.dumps(w.to_dict()))
+
+
 # ---- the real save from the first full playthrough (v1.0.1, on the PicoCalc, 2026-11-28)
-def test_playtest_save_loads_and_round_trips():
-    """Every future version must still load a save written by v1.0.1."""
+def test_playtest_save_loads_and_upgrades():
+    """Every future version must still load a save written by v1.0.1, keeping every value."""
     d = load()
+    again = World.from_dict(d).to_dict()
+    assert {k: again[k] for k in d if k != "v"} == {k: d[k] for k in d if k != "v"}
+    assert (again["v"], again["gv"], again["t"], again["n"]) == (SAVE_V, data.VERSION, 0, {})
+
+
+def test_v2_save_round_trips():
+    d = v2_save()
     w = World.from_dict(d)
     assert w.to_dict() == d
+    assert (w.play_ms, w.stats["use:Snare"], w.storage[0].species) == (754000, 2, "Yipper")
+
+
+# ---- save.json + save.bak on a fake SD card (the same calls as Picoware's Storage)
+class FakeCard:
+    def __init__(self):
+        self.files = {}
+        self.dirs = set()
+        self.fail_writes = False
+
+    def exists(self, p):
+        return p in self.files or p in self.dirs
+
+    def mkdir(self, p):
+        self.dirs.add(p)
+        return True
+
+    def read(self, p, mode="r", index=0, count=0):
+        return self.files.get(p, "")
+
+    def write(self, p, s, mode="w"):
+        if self.fail_writes:
+            return False
+        self.files[p] = s if mode == "w" else self.files.get(p, "") + s
+        return True
+
+    def size(self, p):
+        return len(self.files.get(p, ""))
+
+    def deserialize(self, p):
+        try:
+            return json.loads(self.files[p])
+        except (KeyError, ValueError):
+            return {}                       # what Picoware returns for a bad file
+
+
+def test_save_keeps_the_previous_save_as_backup():
+    card = FakeCard()
+    a, b = v2_save(), v2_save()
+    b["steps"] = 99
+    assert savefile.write(card, a) and savefile.BAK not in card.files
+    assert savefile.write(card, b)
+    assert json.loads(card.files[savefile.SAVE])["steps"] == 99
+    assert json.loads(card.files[savefile.BAK]) == a
+
+
+def test_a_damaged_save_never_replaces_the_backup():
+    card = FakeCard()
+    good = v2_save()
+    savefile.write(card, good)
+    savefile.write(card, good)                          # backup = good
+    card.files[savefile.SAVE] = card.files[savefile.SAVE][:40]     # power died mid-write
+    savefile.write(card, v2_save())
+    assert json.loads(card.files[savefile.BAK]) == good
+
+
+def test_load_falls_back_to_the_backup():
+    card = FakeCard()
+    savefile.write(card, v2_save())
+    savefile.write(card, v2_save())
+    card.files[savefile.SAVE] = '{"v": 2, "map": "Rou'
+    seen = []
+    w, bak = savefile.read(card, lambda where, e: seen.append(where))
+    assert w is not None and bak and w.party[0].species == "Tinker"
+    assert seen == ["load " + savefile.SAVE]
+    card.files[savefile.BAK] = "{}"
+    w, bak = savefile.read(card, lambda where, e: seen.append(where))
+    assert w is None and not bak and len(seen) == 3
+    assert savefile.read(FakeCard()) == (None, False)
+
+
+def test_damaged_values_fail_the_load_instead_of_the_game():
+    """A play time or counter that isn't a number would crash the game later, mid-play. The loader
+    rejects it instead, so CONTINUE falls back to save.bak."""
+    card = FakeCard()
+    savefile.write(card, v2_save())
+    bad = v2_save()
+    bad["n"]["win"] = "lots"
+    savefile.write(card, bad)
+    w, bak = savefile.read(card)
+    assert w is not None and bak and w.stats["win"] == 4
+
+
+def test_a_failed_write_reports_failure():
+    card = FakeCard()
+    card.fail_writes = True
+    assert not savefile.write(card, v2_save())
+    card = FakeCard()
+    card.size = lambda p: 10                            # the card kept only part of it
+    assert not savefile.write(card, v2_save())
 
 
 def test_playtest_save_facts():
@@ -75,6 +185,54 @@ def test_evaluator_warns_on_odd_but_loadable_saves():
     assert any("extra" in t for t in levels(f, ev.WARN))
     f, w = ev.check_save({"v": 1})
     assert w is None and levels(f, ev.ERR)
+
+
+def test_evaluator_reads_v2_saves():
+    findings, w = ev.check_save(v2_save())
+    assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+    text = "\n".join(ev.describe(v2_save(), w))
+    assert "play time 0:12 h" in text and "5 wild, 1 trainer -> 4 won" in text and "Snare x2" in text
+
+    def v2(mutate):
+        d = v2_save()
+        mutate(d)
+        return ev.check_save(d)[0]
+    assert levels(v2(lambda d: d.pop("n")), ev.ERR)
+    assert levels(v2(lambda d: d.__setitem__("t", -3)), ev.ERR)
+    assert levels(v2(lambda d: d["n"].__setitem__("win", -1)), ev.ERR)
+    assert levels(v2(lambda d: d["n"].__setitem__("win", 9)), ev.WARN)        # 6 started, 11 ended
+    assert levels(v2(lambda d: d["n"].__setitem__("dance", 1)), ev.WARN)
+    assert levels(v2(lambda d: d["box"].extend([d["box"][0]] * 20)), ev.ERR)  # 21 in the box
+    gone = v2(lambda d: d["box"].clear())                                       # Yipper is gone
+    assert any("Yipper" in t for t in levels(gone, ev.WARN))
+    released = v2(lambda d: (d["box"].clear(), d["n"].__setitem__("released", 1)))
+    assert not levels(released, ev.WARN) and any("released" in t for t in levels(released, ev.OK))
+
+
+def test_log_summary():
+    log = "\n".join([
+        "== start, 40s after power-on",
+        "    0 v1.1.0 title | free 90000 used 150000 big 60000",
+        "    9 map Route 1 | free 80000 used 160000 big 50000",
+        "   30 battle wild Glowrat Lv3 | free 70000 used 170000 big 40000",
+        "   31 ERROR in draw battle (recovered): MemoryError: memory allocation failed, allocating 9000 bytes"
+        " | free 20000 used 220000 big 8000",
+        "      Traceback (most recent call last):",
+        '        File "dbound/app.py", line 181, in _draw',
+        "   55 battle end win | free 60000 used 180000 big 30000",
+        "   70 battle sal Yipper Lv5 | free 75000 used 165000 big 45000",
+        "   80 exit",
+        "== start, 900s after power-on",
+        "    0 v1.1.0 title | free 85000 used 155000 big 55000",
+    ])
+    lines = ev.summarize_log(log)
+    text = "\n".join(lines)
+    assert "2 session(s), 1 ended with a clean exit, 1 error(s)" in text
+    row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}
+    assert row["battle start"] == ["70000", "40000", "(2)"]      # the lowest of the two battles
+    assert row["title"] == ["85000", "55000", "(2)"] and row["map"] == ["80000", "50000", "(1)"]
+    assert row["at an error"] == ["20000", "8000", "(1)"]
+    assert "error: draw battle (recovered): MemoryError" in text and "allocating 9000 bytes" in text
 
 
 # ---- the difficulty simulator (structure only: balance numbers change on purpose)

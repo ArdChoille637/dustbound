@@ -202,13 +202,15 @@ class Menus:
         elif k == "a":
             c = self.sel.get("psub", 0)
             self.mode = "summary" if c == 0 else "party"
+            self.slist, self.sback = self.w.party, "party"
             if c == 1:
                 self.pswap = self.psel
         self.redraw()
 
+    # summary of critter self.psel in list self.slist (party or box); B returns to self.sback
     def d_summary(self):
         g = self.g
-        m = self.w.party[self.psel]
+        m = self.slist[self.psel]
         sp = data.SPECIES[m.species]
         g.clear(S0)
         g.box(0, 0, 320, 320)
@@ -241,9 +243,11 @@ class Menus:
             g.text(18, 284 + i * 12, ln, S2, F_S)
 
     def k_summary(self, k):
-        n = len(self.w.party)
+        n = len(self.slist)
         if k in ("b", "a"):
-            self.mode = "party"
+            self.mode = self.sback
+            if self.sback == "box":
+                self.box_cursor(self.psel)
         elif k in ("up", "down") and n:
             self.psel = (self.psel + (1 if k == "down" else -1)) % n
         self.redraw()
@@ -286,6 +290,10 @@ class Menus:
             kind = data.ITEMS[item][1]
             if kind == "catch":
                 if self.bctx == "battle":
+                    if not (self.bt.trainer or self.w.room()):
+                        self.say(["Your party and the box", "are full. Release one",
+                                  "at the terminal first."])
+                        return self.run_q()
                     self.mode = "battle"
                     return self.act(self.bt.use_item(item))
                 self.say(["There's nothing to", "snare here."])
@@ -306,19 +314,19 @@ class Menus:
         w = self.w
         m = w.party[i]
         kind, val = data.ITEMS[item][1], data.ITEMS[item][2]
-        msg = ["It won't have any", "effect."]
+        msg = None
         if kind == "heal" and not m.fainted and m.hp < m.maxhp:
             before = m.hp
             m.hp = min(m.maxhp, m.hp + val)
-            w.bag[item] -= 1
-            self.q.append(("sfx", "item"))
             msg = ["%s recovered" % m.species, "%d HP!" % (m.hp - before)]
         elif kind == "cure" and m.status == val:
             m.status = None
-            w.bag[item] -= 1
-            self.q.append(("sfx", "item"))
             msg = ["%s was cured!" % m.species]
-        self.say(msg)
+        if msg:
+            w.bag[item] -= 1
+            w.count("use:" + item)
+            self.q.append(("sfx", "item"))
+        self.say(msg or ["It won't have any", "effect."])
         self.q.append(("do", self.set_mode, "bag"))
         self.run_q()
 

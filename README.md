@@ -75,11 +75,17 @@ check may report a few orphaned clusters. That is the space the failed uploads u
 harmless.
 
 Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. The game also autosaves
-once when the battery drops to 6 %.
+once when the battery drops to 6 %. Each save keeps the one before it as `save.bak`. If `save.json`
+is ever damaged, for example because the battery died mid-save, CONTINUE loads `save.bak` and
+tells you so. The same folder holds `log.txt`, a small diagnostic log (see
+[docs/HARDWARE.md](docs/HARDWARE.md)).
 
 ## Playing
 
 - Walking through **scrub** can start a wild battle. Weaken the critter, then use **BAG → Snare**.
+- Your party holds 6 critters. Catch a 7th and it goes to the **box**. The storage terminal in the
+  corner of Doc's clinic shows your party and the box (up to 20). There you can store critters, take
+  them out, read their summaries and release the ones you don't need.
 - Trainers **spot you** when you walk into their line of sight, and they won't let you run.
 - Doc's clinic heals your team for free. The Trading Post sells Snares, Stims, Super Stims and
   Antidotes for caps.
@@ -107,23 +113,29 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-1.md](docs/PLAYTEST-1.md): what the first full run on a PicoCalc showed.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.0.1 to a full game.
 
-Run every test, the playtest save and a compile before each commit:
+Run every test, the playtest save, a compile and the simulator scenarios before each commit:
 
 ```bash
 tools/check.sh
 ```
 
-- The tests run on desktop Python; no device is needed.
+- The tests run on desktop Python; no device is needed. `tools/check.sh --quick` skips the
+  simulator, which takes a few minutes.
 - `tools/evaluate_save.py` checks a save file (the card's by default) against the game's rules and
-  summarises the run. Run it after every playtest. `tests/fixtures/save-playtest1.json` is a real save
-  from the first full run, and every version must keep loading it.
+  summarises the run, the backup save and the black-box log beside it. Run it after every playtest.
+  `tests/fixtures/save-playtest1.json` is a real save from the first full run, and every version must
+  keep loading it.
 - `tools/balance_sim.py` plays the real battle engine thousands of times for win rates. Use it before and
   after every balance change.
+- `tools/sim_smoke.py` plays every scenario in Picoware's desktop simulator and fails on any error,
+  missing text page or missing log line. `--show NAME` prints the run's text pages and log, and
+  `--keys` takes other key presses for a screenshot (saved in `tests/sim/shots/`).
 - `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
-- `tests/sim/DbScene.py` is a simulator-only entry that jumps straight to a scenario (wild, trainer,
-  boss, bossend, lose, shop, party). It reads the scenario name from `picoware/dustbound/scenario.txt`
-  on the simulator's SD card and prints every text page to the console.
+- `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
+  state (wild, trainer, boss, bossend, lose, shop, party, oom, box, catch7, continue). It reads the
+  scenario name from `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every
+  text page to the console.
 
 Code layout: `apps/Dustbound.py` is the Picoware entry point (`start`/`run`/`stop`). The `apps/dbound/`
 package holds the rest:
@@ -132,13 +144,15 @@ package holds the rest:
 |---|---|
 | `battle.py` | Gen-1 battle engine |
 | `mon.py` | Critters, stats, EXP |
-| `world.py` | Maps, movement, trainers, saves |
-| `data.py` | Species, moves, items, maps |
+| `world.py` | Maps, movement, trainers, the box, save format |
+| `savefile.py` | Saving and loading, with the backup |
+| `data.py` | Species, moves, items, maps, version |
 | `art.py` | Pixel art |
 | `scene.py` | Overworld and battle drawing |
 | `ui.py` | Boxes and text |
-| `app.py`, `fight.py`, `menus.py` | Controller |
+| `app.py`, `fight.py`, `menus.py`, `box.py` | Controller (`box.py` is the storage terminal) |
 | `snd.py` | Audio |
+| `blackbox.py` | The diagnostic log on the SD card |
 
 The package is named `dbound` because a folder named `dustbound/` would clash with `Dustbound.py`
 on the case-insensitive FAT card.

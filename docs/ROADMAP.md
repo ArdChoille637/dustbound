@@ -46,17 +46,17 @@ Everything later depends on seeing what the device does and never losing a save.
 
 | # | Work | Size | Done when |
 |---|---|---|---|
-| 0.1 | **Black-box log.** One small file on the SD, rewritten rather than appended, holding the game version, free and used heap at title, map entry and battle start and end, and every caught error with where it happened | S-M | A simulated MemoryError leaves a readable line, and a real session's log can be read from the card |
-| 0.2 | **Save hardening.** Game version, play time and counters (battles, wins, blackouts, catches, Snares and Stims used) in the save. Keep the last save as `save.bak` and fall back to it if `save.json` is damaged. Ignore unknown keys, and add a hook for migrating older formats | M | The playtest-1 fixture still loads, a damaged save falls back to the backup in a test, and `evaluate_save.py` reads the new fields |
+| 0.1 | **Black-box log.** One small file on the SD holding the game version, free and used heap at title, map entry and battle start and end, and every caught error with where it happened | S-M | A simulated MemoryError leaves a readable line, and a real session's log can be read from the card. **Built in v1.1.0** (`dbound/blackbox.py`). Lines are appended and the file is cut back at session start, rather than rewritten, so each line survives a crash. The first half of "done when" is checked by `tools/sim_smoke.py oom`; the second needs the next device session |
+| 0.2 | **Save hardening.** Game version, play time and counters (battles, wins, blackouts, catches, Snares and Stims used) in the save. Keep the last save as `save.bak` and fall back to it if `save.json` is damaged. Ignore unknown keys, and add a hook for migrating older formats | M | The playtest-1 fixture still loads, a damaged save falls back to the backup in a test, and `evaluate_save.py` reads the new fields. **Done in v1.1.0** (save format v2, `dbound/savefile.py`; tested on a fake card and in `sim_smoke.py continue`) |
 | 0.3 | **Memory headroom.** Read the heap numbers from 0.1 on the device. Then ship precompiled `.mpy` files instead of `.py` (mpy-cross for Picoware's MicroPython 1.28; the `.py` must not stay beside it, because `.py` wins the import). `install-to-sd.sh` and `push.py` learn about `.mpy` | M | Heap numbers at battle start are written into HARDWARE.md and a 5-battle device run shows more free heap than v1.0.1 |
-| 0.4 | **Quality gate.** `tools/check.sh` already runs every test, the playtest save and a compile. Add a simulator smoke run of every scenario that fails on any error | S | One command runs everything |
+| 0.4 | **Quality gate.** `tools/check.sh` already runs every test, the playtest save and a compile. Add a simulator smoke run of every scenario that fails on any error | S | One command runs everything. **Done in v1.1.0** (`tools/sim_smoke.py`, run by `tools/check.sh`) |
 | 0.5 | **Content-size spike.** Decide how content scales: maps as small files loaded on entry and dropped on exit, compact species and move tables. Measure on desktop, then on the device | M | A written decision with numbers: how many maps and critters fit with room for a battle |
 
 ## Phase 1: v1.1, fix what the playtest found
 
 | # | Work | Size | Done when |
 |---|---|---|---|
-| 1.1 | **Storage box menu:** see, withdraw, deposit and release stored critters | M | Tests: a 7th catch lands in the box, withdraw and deposit swap, and a save round trip keeps it |
+| 1.1 | **Storage box menu:** see, withdraw, deposit and release stored critters | M | Tests: a 7th catch lands in the box, withdraw and deposit swap, and a save round trip keeps it. **Done in v1.1.0**: a storage terminal in Doc's clinic (Gen-1 style: the box is only reachable there), 20 places, and the party always keeps one critter that can fight. A catch with party and box both full is refused before the Snare is thrown |
 | 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect |
 | 1.3 | **Starter and boss rebalance.** Proposed targets: at the same level each starter's solo win rate vs the boss is within about 15 points of the others, and a Lv9-10 party with no items wins roughly 60-75% (a human with items does better). Levers: starter move sets and stats, boss moves and typing, type chart | M | The targets are written as a test, so later content can't silently break them |
 | 1.4 | **Economy.** Wild fights pay small caps, items can be sold, and the boss prize stops being a jackpot at the end | S | A simulated intended run ends with a purse that still means something |
@@ -116,7 +116,11 @@ guide, and the decision of whether to share it publicly (D4).
   Dustbound touches Picoware only through `Gfx` and `Sound`, which keeps the exposure small.
 - **Scope.** Every phase ends in a playable build, so the plan can be stopped after any of them.
 
-## If you say go
+## Progress
 
-I start with Phase 0.1, 0.2 and 0.4, then 1.1 (the storage box). They are small, independent and
-visible. Phase 0.3 needs one device session: you play about 5 battles and hand me the card so I can read the log.
+- **v1.1.0** (2026-11-28): 0.1, 0.2, 0.4 and 1.1 are done, as noted in the tables.
+- **Next: 0.3 needs one device session.** Play about 5 battles on v1.1.0 (catching a 7th critter
+  and visiting the terminal is a bonus), save, then put the card in the Mac.
+  `python3 tools/evaluate_save.py` then reports the device's real heap numbers from the log, and
+  they decide how urgent the `.mpy` switch is.
+- After that: 1.2 to 1.6, the rest of v1.1.

@@ -1,7 +1,8 @@
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps"))
 from dbound import data
-from dbound.world import World, HEAL_SPOT
+from dbound.battle import Battle
+from dbound.world import World, HEAL_SPOT, PARTY_MAX, BOX_MAX
 
 
 def walk(w, d, n=1):
@@ -138,6 +139,85 @@ def test_save_roundtrip_json():
     v = World.from_dict(d)
     assert (v.map, v.px, v.py, v.face, v.caps) == ("Route 1", 3, 3, "left", 777)
     assert v.party[0].species == "Burrowl" and "beat:sal" in v.flags
+
+
+def full_party(w):
+    while len(w.party) < PARTY_MAX:
+        w.add_caught(w.make_wild("Glowrat", 3))
+
+
+def test_seventh_catch_goes_to_the_box():
+    w = World(seed=3)
+    w.give_starter("Gilla")
+    for _ in range(5):
+        assert w.add_caught(w.make_wild("Glowrat", 3)) == "party"
+    assert w.add_caught(w.make_wild("Yipper", 4)) == "storage"
+    assert len(w.party) == PARTY_MAX and [m.species for m in w.storage] == ["Yipper"]
+    assert w.dex_state("Yipper") == 2
+
+
+def test_box_deposit_withdraw_release():
+    w = World(seed=3)
+    w.give_starter("Gilla")
+    assert w.deposit(0) == "last"                   # the only critter stays
+    w.add_caught(w.make_wild("Glowrat", 3))
+    w.party[1].hp = 0
+    assert w.deposit(0) == "last"                   # the one left couldn't fight
+    w.party[1].hp = 1
+    assert w.deposit(0) is None
+    assert [m.species for m in w.party] == ["Glowrat"] and [m.species for m in w.storage] == ["Gilla"]
+    assert w.withdraw(0) is None
+    assert [m.species for m in w.party] == ["Glowrat", "Gilla"] and not w.storage
+    full_party(w)
+    w.add_caught(w.make_wild("Rattler", 5))
+    assert w.withdraw(0) == "party"                 # full party: store one first
+    assert w.release(0).species == "Rattler" and not w.storage and w.stats["released"] == 1
+
+
+def test_box_capacity():
+    w = World(seed=3)
+    w.give_starter("Gilla")
+    full_party(w)
+    assert w.room()
+    for _ in range(BOX_MAX):
+        w.add_caught(w.make_wild("Yipper", 3))
+    assert not w.room() and w.deposit(1) == "full"
+
+
+def test_box_and_counters_survive_a_save():
+    w = World(seed=8)
+    w.give_starter("Tinker")
+    full_party(w)
+    w.add_caught(w.make_wild("Yipper", 6))
+    w.storage[0].hp = 4
+    w.count("wild", 3)
+    w.count("use:Snare")
+    w.play_ms = 61500
+    v = World.from_dict(json.loads(json.dumps(w.to_dict())))
+    assert [(m.species, m.level, m.hp) for m in v.storage] == [("Yipper", 6, 4)]
+    assert v.stats == {"wild": 3, "use:Snare": 1} and v.play_ms == 61000
+
+
+def test_terminal_in_the_clinic():
+    w = World()
+    w.load_map("Clinic", 8, 2, "up")
+    assert w.blocked(8, 1) and w.interact() == [("box",)]
+    w.face = "left"
+    assert w.interact() == []
+
+
+def test_battle_counts_items_used():
+    w = World(seed=5)
+    w.give_starter("Gilla")
+    w.party[0].hp = 3
+    w.bag["Antidote"] = 1
+    bt = Battle(w.party, [w.make_wild("Glowrat", 3)], w.rnd, bag=w.bag)
+    bt.start()
+    bt.use_item("Stim")
+    bt.use_item("Antidote")                         # not poisoned: no effect, not used up
+    bt.use_item("Snare")
+    assert bt.used == {"Stim": 1, "Snare": 1}
+    assert (w.bag["Stim"], w.bag["Snare"], w.bag["Antidote"]) == (1, 4, 1)
 
 
 def test_poison_walk_damage_stops_at_1():

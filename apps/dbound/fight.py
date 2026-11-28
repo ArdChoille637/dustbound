@@ -1,7 +1,7 @@
 # dbound/fight.py - battle screen controller (mixin for App).
 # Plays the engine's event list back as queued steps: text waits for A, HP bars drain over a
 # few frames, fainted critters sink out of view, and the menu returns when the turn is over.
-from dbound import art, data
+from dbound import art, data, blackbox
 from dbound.battle import Battle, PLAYER, ENEMY
 from dbound.ui import pages, S0, S3, TEXT_Y
 
@@ -10,6 +10,7 @@ class Fight:
     def start_battle(self, enemy_party, trainer):
         w = self.w
         self.bt = Battle(w.party, enemy_party, w.rnd, trainer=trainer, bag=w.bag)
+        w.count("trainer" if trainer else "wild")
         self.dmon = [None, None]        # critter currently shown on each side
         self.disp = [0, 0]              # HP shown on each side's bar (animates)
         self.hide = [True, True]
@@ -24,8 +25,11 @@ class Fight:
 
     def enter_battle(self):
         art.drop_portraits()
+        bt = self.bt
+        blackbox.mark("battle %s %s Lv%d" % (bt.trainer["id"] if bt.trainer else "wild",
+                                              bt.e.mon.species, bt.e.mon.level))
         self.mode = "battle"
-        self.play(self.bt.start())
+        self.play(bt.start())
 
     def play(self, ev):
         """Engine events -> queued steps (inserted at the front, then after_turn)."""
@@ -95,11 +99,15 @@ class Fight:
     def end_battle(self):
         bt, w = self.bt, self.w
         r = bt.result
+        w.count(r)                      # win / lose / run / caught
+        for it, n in bt.used.items():
+            w.count("use:" + it, n)
         items = []
         if r == "caught":
             m = bt.e.mon
             if w.add_caught(m) == "storage":
-                items += self.pg(["Your party is full, so", "%s went to storage." % m.species])
+                items += self.pg(["Your party is full, so", "%s went to the box." % m.species,
+                                  "Use the terminal in", "Doc's clinic to see it."])
             else:
                 items += self.pg(["%s joined your" % m.species, "party!"])
         elif r == "win" and bt.trainer:
@@ -110,6 +118,7 @@ class Fight:
         self.front(items)
 
     def leave_battle(self, r, boss):
+        blackbox.mark("battle end " + r)    # before the portraits are dropped: battle-time heap
         self.bt = None
         self.dmon = [None, None]
         art.drop_portraits()

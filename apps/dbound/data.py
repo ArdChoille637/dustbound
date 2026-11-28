@@ -2,6 +2,8 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
+VERSION = "v1.1.0"
+
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
 TYPES = (FERAL, VENOM, SCALE, GRIT, RAD, TECH)
@@ -102,6 +104,7 @@ TILES = {
     "o": ("rock", False), "~": ("water", False), "W": ("wall", False), "R": ("roof", False),
     "D": ("door", True), "F": ("fence", False), "S": ("sign", False), "_": ("floor", True),
     "C": ("counter", False), "#": ("inwall", False), "B": ("shelf", False), "m": ("mat", True),
+    "P": ("terminal", False),       # storage terminal: A opens the box
 }
 
 # Each map: rows, encounter rate (/256 per scrub step), encounter table [(weight%, species, level)],
@@ -139,7 +142,7 @@ MAPS = {
     "Clinic": {
         "rows": (
             "##########",
-            "#B______B#",
+            "#B______P#",
             "#__CCCC__#",
             "#________#",
             "#________#",
