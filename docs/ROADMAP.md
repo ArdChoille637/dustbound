@@ -1,0 +1,122 @@
+# Dustbound roadmap: from a finished prototype to a full game
+
+Where we are: **v1.0.1 is a complete, small game.** Playtest 1 reached the ending on the real
+PicoCalc ([PLAYTEST-1.md](PLAYTEST-1.md) has the evidence). This plan takes it from there. It is ordered so that
+every phase ends in a build you can play and every step can be checked with numbers.
+
+## Where the game stands
+
+| | Now | Target (proposed, see D1) |
+|---|---|---|
+| Maps | 5 (3 outdoor) | about 12 |
+| Critters | 10 (3 types have just one critter each) | about 30, with evolutions |
+| Moves | 21 (Gamma Burst is learned by nobody; nothing is learned after Lv15) | about 45 |
+| Trainers / bosses | 3 / 1 | about 12 / 3 |
+| Items | 4 | about 10 |
+| Length | one short campaign (2,352 steps) | 3-4 hours |
+
+What playtest 1 found that the plan must fix:
+1. **The final boss is decided by the starter you pick.** Same party and level: Tinker wins 91%,
+   Gilla 6%, Burrowl 12%. The boss team is a near-perfect counter to TECH.
+2. **A 7th critter vanishes.** The storage box has no menu.
+3. **The dex can't be completed.** The other two starters and Clawmaw can never be obtained.
+4. **Trainers are weak.** No custom moves and random move choice, so the boss's Rattler and Hornback are harmless.
+5. **Money only drains**, and 75% of all prize money arrives in the last fight.
+6. **We can't see the device.** A crash leaves nothing on the card, and the save has no play time or version.
+7. **One critter does everything**, and nothing rewards training the rest.
+
+## Rules for every phase
+
+- **The device is the only judge of memory.** The simulator has far more RAM, so v1.0 passed every
+  simulator test and then crashed at the first battle. Each phase ends with a real play session
+  and `python3 tools/evaluate_save.py`.
+- **Never break the playtest-1 save.** `tests/fixtures/save-playtest1.json` must load in every future version.
+- **Balance changes come with numbers** from `python3 tools/balance_sim.py`, before and after.
+- **Run `tools/check.sh` before every commit.** Commit and push at each milestone.
+- **Everything stays original.** No names, art, music or lines from the inspirations.
+- **SD folders:** first installs come from the Mac. Keep `picoware/dustbound/` to 5 files or fewer. The
+  device made that folder, and Picoware's folder bug starts to bite past 7 files
+  ([HARDWARE.md](HARDWARE.md), upstream issue jblanked/Picoware#430).
+
+Sizes: **S** is under an hour, **M** a focused session, **L** several sessions.
+
+## Phase 0: safety net (before any new content)
+
+Everything later depends on seeing what the device does and never losing a save.
+
+| # | Work | Size | Done when |
+|---|---|---|---|
+| 0.1 | **Black-box log.** One small file on the SD, rewritten rather than appended, holding the game version, free and used heap at title, map entry and battle start and end, and every caught error with where it happened | S-M | A simulated MemoryError leaves a readable line, and a real session's log can be read from the card |
+| 0.2 | **Save hardening.** Game version, play time and counters (battles, wins, blackouts, catches, Snares and Stims used) in the save. Keep the last save as `save.bak` and fall back to it if `save.json` is damaged. Ignore unknown keys, and add a hook for migrating older formats | M | The playtest-1 fixture still loads, a damaged save falls back to the backup in a test, and `evaluate_save.py` reads the new fields |
+| 0.3 | **Memory headroom.** Read the heap numbers from 0.1 on the device. Then ship precompiled `.mpy` files instead of `.py` (mpy-cross for Picoware's MicroPython 1.28; the `.py` must not stay beside it, because `.py` wins the import). `install-to-sd.sh` and `push.py` learn about `.mpy` | M | Heap numbers at battle start are written into HARDWARE.md and a 5-battle device run shows more free heap than v1.0.1 |
+| 0.4 | **Quality gate.** `tools/check.sh` already runs every test, the playtest save and a compile. Add a simulator smoke run of every scenario that fails on any error | S | One command runs everything |
+| 0.5 | **Content-size spike.** Decide how content scales: maps as small files loaded on entry and dropped on exit, compact species and move tables. Measure on desktop, then on the device | M | A written decision with numbers: how many maps and critters fit with room for a battle |
+
+## Phase 1: v1.1, fix what the playtest found
+
+| # | Work | Size | Done when |
+|---|---|---|---|
+| 1.1 | **Storage box menu:** see, withdraw, deposit and release stored critters | M | Tests: a 7th catch lands in the box, withdraw and deposit swap, and a save round trip keeps it |
+| 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect |
+| 1.3 | **Starter and boss rebalance.** Proposed targets: at the same level each starter's solo win rate vs the boss is within about 15 points of the others, and a Lv9-10 party with no items wins roughly 60-75% (a human with items does better). Levers: starter move sets and stats, boss moves and typing, type chart | M | The targets are written as a test, so later content can't silently break them |
+| 1.4 | **Economy.** Wild fights pay small caps, items can be sold, and the boss prize stops being a jackpot at the end | S | A simulated intended run ends with a purse that still means something |
+| 1.5 | **Dex path** (see D2) | S-M | Every critter can be obtained |
+| 1.6 | Default volume 60 | S | |
+
+## Phase 2: content, in three drops (v1.2 to v2.0)
+
+Each drop is a complete, playable build. A drop is done when it has: data, art (a portrait is a 40x40
+grid), music or sound if needed, balance numbers inside the bands, a heap check on the device, and
+a real play session with a saved game that passes `evaluate_save.py`.
+
+- **Drop A, beyond Cactus Flats.** Vex becomes the first boss. A new route and a second town (clinic and
+  shop), about 3 maps, 6 critters, 3 trainers, and new items such as a Revive and an AP refill.
+- **Drop B, the underground.** A mine or ruin dungeon, about 3 maps, 6 critters, the first evolution lines
+  and a second boss.
+- **Drop C, the raider fort.** The final area and boss, post-game (rematches, rare wanderers, Clawmaw
+  catchable), and the last critters.
+
+## Phase 3: systems (can run alongside Phase 2)
+
+| # | Work | Size |
+|---|---|---|
+| 3.1 | **Evolution**, level-based, about 8 lines, with new portraits and dex text | M |
+| 3.2 | **Aimed shots** (see D3): spend extra AP to aim at a weak point. Head raises crit chance, legs cut AGI, arms cut STR. This is the one feature that makes AP matter and gives Dustbound its own identity | L |
+| 3.3 | **Trainer AI tiers**, from random to type-aware to boss-smart | M |
+| 3.4 | **Time of day** from the real-time clock when it is set, with night-only critters. Falls back to day when the clock was never set | S-M |
+
+## Phase 4: more hardware
+
+| # | Work | Size |
+|---|---|---|
+| 4.1 | **WiFi trades and battles** between two PicoCalcs. It closes the dex gap for good. The simulator can run two copies against each other on one machine, so most of it is testable without a second device | L |
+| 4.2 | Keyboard backlight and other hardware, once Picoware exposes Python calls for them | S |
+
+## Phase 5: release
+
+A first-run tutorial and in-game help, a performance pass (frame times on the device), a player
+guide, and the decision of whether to share it publicly (D4).
+
+## Decisions I need from you (each has a default, so nothing is blocked)
+
+| | Question | My default |
+|---|---|---|
+| **D1** | How big? | **A complete game of about 12 maps, 30 critters and 3-4 hours.** Alternatives: stay small (polish v1.x only) or go bigger |
+| **D2** | How does the dex become completable? | **Give the other two starters and Clawmaw in-game routes in Drop C, plus WiFi trading in Phase 4** |
+| **D3** | Add aimed shots as the signature mechanic? | **Yes.** The alternative is Gen-1 purity |
+| **D4** | Share publicly someday? | **Decide later.** Nothing in the plan needs it |
+
+## Risks
+
+- **Memory** is the biggest one. More content means more RAM, and the 100 KB screen buffer shares the
+  same heap. Phases 0.3 and 0.5 exist to measure it early.
+- **One device, one tester.** The black-box log (0.1) and the save counters (0.2) make each of your sessions
+  yield much more information.
+- **Picoware changes upstream.** The version on your card and the `dev` branch already differ.
+  Dustbound touches Picoware only through `Gfx` and `Sound`, which keeps the exposure small.
+- **Scope.** Every phase ends in a playable build, so the plan can be stopped after any of them.
+
+## If you say go
+
+I start with Phase 0.1, 0.2 and 0.4, then 1.1 (the storage box). They are small, independent and
+visible. Phase 0.3 needs one device session: you play about 5 battles and hand me the card so I can read the log.

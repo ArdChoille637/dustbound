@@ -103,15 +103,22 @@ and WiFi through Picoware's APIs. See [docs/HARDWARE.md](docs/HARDWARE.md) for t
 
 ## Development
 
-```bash
-python3 tests/test_world.py
-```
+Where the project stands and where it goes next:
+- [docs/PLAYTEST-1.md](docs/PLAYTEST-1.md): what the first full run on a PicoCalc showed.
+- [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.0.1 to a full game.
+
+Run every test, the playtest save and a compile before each commit:
 
 ```bash
-python3 tests/test_battle.py
+tools/check.sh
 ```
 
 - The tests run on desktop Python; no device is needed.
+- `tools/evaluate_save.py` checks a save file (the card's by default) against the game's rules and
+  summarises the run. Run it after every playtest. `tests/fixtures/save-playtest1.json` is a real save
+  from the first full run, and every version must keep loading it.
+- `tools/balance_sim.py` plays the real battle engine thousands of times for win rates. Use it before and
+  after every balance change.
 - `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
 - `tests/sim/DbScene.py` is a simulator-only entry that jumps straight to a scenario (wild, trainer,
