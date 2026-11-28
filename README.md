@@ -42,9 +42,13 @@ snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from
    python3 tools/push.py
    ```
 
-   It finds the PicoCalc and uploads the game. Code files are checked byte-for-byte after upload.
-   Sound files already on the card are skipped.
+   It finds the PicoCalc, sends only files that changed since the last push, and checks each one's
+   size on the card. Add `--verify` to read code files back byte-for-byte.
 3. Press **BACK** on the PicoCalc to close ftp-server; it has no password while open.
+
+The first push is about 750 KB, mostly sound. On a Pico 2 W the stock ftp-server can freeze partway
+through a big push. If it does, press BACK (or power-cycle the PicoCalc), reopen ftp-server and run
+`push.py` again: it resumes where it stopped. Don't launch Dustbound until a push ends with **DONE**.
 
 **SD card.** Put the card in the Mac, then run:
 
