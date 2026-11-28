@@ -8,6 +8,7 @@
 # draw frames, "do" callbacks, sound cues, waits). Input only reaches the current screen
 # (self.mode) when the queue is idle, which keeps every scripted sequence - doors, trainers,
 # battle turns - in order without nested callbacks.
+from gc import collect
 from utime import ticks_ms, ticks_diff
 from picoware.system.buttons import (
     BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_CENTER, BUTTON_BACK, BUTTON_START,
@@ -34,7 +35,7 @@ SAVE = SAVE_DIR + "/save.json"
 OPTS = SAVE_DIR + "/options.json"
 FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
-VERSION = "v1.0"
+VERSION = "v1.0.1"
 
 
 class App(Menus, Fight):
@@ -160,15 +161,31 @@ class App(Menus, Fight):
         self.q[0:0] = items
 
     def redraw(self):
-        getattr(self, "d_" + self.mode)()
-        if self.page is not None:
-            self.g.textbox(self.page)
-        self.g.d.swap()
+        self._draw(True)
 
     def frame(self):
         """Draw the current screen without the text box and show it (animation helper)."""
-        getattr(self, "d_" + self.mode)()
-        self.g.d.swap()
+        self._draw(False)
+
+    def _draw(self, box):
+        """Drawing never changes game state, so if it runs out of memory it is safe to drop
+        the picture caches, collect, and draw once more instead of crashing the app."""
+        for attempt in (0, 1):
+            try:
+                getattr(self, "d_" + self.mode)()
+                if box and self.page is not None:
+                    self.g.textbox(self.page)
+                self.g.d.swap()
+                return
+            except MemoryError:
+                if attempt:
+                    raise
+                self.free_memory()
+
+    def free_memory(self):
+        art.drop_caches()
+        self.ow.crops.clear()
+        collect()
 
     # ================================================================ hardware hooks
     def _exists(self, path):
@@ -290,7 +307,7 @@ class App(Menus, Fight):
         g.center(36, "DUSTBOUND", S0, F_XL)
         g.center(84, "a critter-catching wasteland tale", S2, F_M)
         sp = data.DEX[self.title_i]
-        g.blit(100, 104, 120, 120, art.creature(sp, False, 3))
+        g.portrait(art.creature(sp), 100, 104, 3)
         items = self.title_items()
         sel = self.sel.get("title", 0)
         g.menu(84, 228, 152, items, sel)

@@ -7,7 +7,7 @@ sound pack), the game keeps running without it.
 
 | Hardware | Source of truth | Picoware API | What Dustbound does with it |
 |---|---|---|---|
-| 320×320 LCD | Picoware `picocalc_lcd_blit` + `view_manager` draw | `vm.draw._bytearray / _fill_rectangle / _text / swap` | Tiles and creature portraits are RGB332 blits (1 byte/pixel); text and boxes are native fills. One `swap()` per frame |
+| 320×320 LCD | Picoware `picocalc_lcd_blit` + `view_manager` draw | `vm.draw._bytearray / _fill_rectangle / _text / swap` | Map tiles are RGB332 blits (1 byte/pixel). Sprites, creature portraits, text and boxes are native fills. One `swap()` per frame |
 | Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of your system brightness (saves battery). The system value is restored on exit |
 | Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (Picoware resamples every 5 min) | HUD battery icon + %, red at ≤15 %. At ≤6 % the game **autosaves once** in the overworld |
 | Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber |
@@ -64,10 +64,23 @@ The upstream fix would be to `clear_cluster()` the new folder's whole cluster in
 
 ## Memory
 
-Creature portraits are built on demand from 40×40 pixel-art grids and scaled 2× or 3× into RGB332
-buffers. At most 3 portraits and 24 walking-sprite run lists are cached; the portrait cache is dropped
-when a battle starts or ends. PSRAM (`vm.has_psram`, `picoware/system/psram.py`) is not needed; a
-future version could keep every portrait resident on boards that report it.
+The MicroPython heap is tight. Picoware allocates the 320×320 framebuffer (100 KB) from it, and
+compiling about 120 KB of `.py` source on the device leaves the rest fragmented. v1.0 built each
+battle portrait as a 14 KB RGB332 buffer, and that ran out of memory at the first battle on real
+hardware.
+
+Since v1.0.1, portraits and walking sprites are stored as packed rectangles and drawn with native
+fills:
+- Each rectangle is 5 bytes: x, y, w, h, shade. Equal runs on consecutive rows merge into one
+  rectangle.
+- A portrait takes 385–760 bytes instead of 14,400, using 77–152 fills.
+- The result is pixel-identical: checked against the old renderer for every species, facing
+  direction and size.
+- The biggest single allocation the game makes is now the 1.6 KB shade grid used while a portrait
+  is built.
+
+If a redraw still runs out of memory, the app drops its picture caches, collects garbage and draws
+once more. Drawing never changes game state, so this is safe. PSRAM (`vm.has_psram`) is not needed.
 
 ## Not used yet (and why)
 

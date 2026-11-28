@@ -186,46 +186,59 @@ LOOKS = {   # (hat shade, body shade)
 FEET = {("v", 1): "....333.........", ("v", 2): ".........333....",
         ("h", 1): ".....33.........", ("h", 2): ".........33....."}
 _spr_cache = {}
+T = 255                 # transparent cell in a shade grid
 
 
-def _grid_runs(grid):
-    """Grid of shade indexes (-1 = transparent) -> tuple of (x, y, w, rgb565) horizontal runs,
-    already scaled 2x (each run is 2 screen px tall). Drawn with native rectangle fills, so
-    sprites cost a few dozen native calls and no per-pixel Python work."""
-    out = []
-    for y in range(len(grid)):
-        row = grid[y]
-        x, n = 0, len(row)
-        while x < n:
-            v = row[x]
-            if v < 0:
+def _rects(g, W, H, flip=False):
+    """Shade grid (bytearray W*H, T = transparent) -> packed rectangles, 5 bytes each:
+    x, y, w, h, shade (grid units). Equal runs on consecutive rows merge into one taller
+    rectangle. Drawn with native fills (Gfx.rects), so a sprite or portrait needs no big
+    contiguous buffer: PicoCalc RAM is tight (the 100 KB framebuffer shares the heap) and a
+    14 KB portrait blit buffer was what ran out at the first battle."""
+    out = bytearray()
+    prev = {}
+    for y in range(H):
+        cur = {}
+        base = y * W
+        x = 0
+        while x < W:
+            v = g[base + (W - 1 - x if flip else x)]
+            if v == T:
                 x += 1
                 continue
             x0 = x
-            while x < n and row[x] == v:
+            x += 1
+            while x < W and g[base + (W - 1 - x if flip else x)] == v:
                 x += 1
-            out.append((x0 * 2, y * 2, (x - x0) * 2, P565[v]))
-    return tuple(out)
+            key = (x0 << 16) | ((x - x0) << 8) | v
+            i = prev.get(key)
+            if i is None:
+                i = len(out)
+                out.extend(bytes((x0, y, x - x0, 1, v)))
+            else:
+                out[i + 3] += 1
+            cur[key] = i
+        prev = cur
+    return bytes(out)
 
 
 def sprite_runs(look, face, step=0):
-    """Overworld character sprite as native-fill runs (cached)."""
+    """Overworld character sprite (16x16 grid) as packed rectangles (cached, ~0.3 KB)."""
     key = (look, face, step)
     s = _spr_cache.get(key)
     if s is not None:
         return s
     hat, body = LOOKS.get(look, LOOKS["player"])
     rows = SPR["left" if face in ("left", "right") else face]
-    grid = []
+    g = bytearray(256)
     for y in range(16):
         row = rows[y]
         if step and y == 14:
             row = FEET[("h" if face in ("left", "right") else "v", step)]
-        cells = [-1 if ch == "." else hat if ch == "h" else body if ch == "b" else int(ch) for ch in row]
-        if face == "right":
-            cells.reverse()            # (MicroPython has no [::-1] on str)
-        grid.append(cells)
-    s = _grid_runs(grid)
+        for x in range(16):
+            ch = row[x]
+            g[y * 16 + x] = T if ch == "." else hat if ch == "h" else body if ch == "b" else int(ch)
+    s = _rects(g, 16, 16, face == "right")       # "right" = "left" mirrored
     if len(_spr_cache) > 24:
         _spr_cache.clear()
     _spr_cache[key] = s
@@ -237,15 +250,15 @@ def item_runs():
     s = _spr_cache.get("item")
     if s is not None:
         return s
-    g = [[-1] * 16 for _ in range(16)]
+    g = bytearray(b"\xff" * 256)
     for y in range(5, 13):
         for x in range(4, 12):
             dx, dy = x - 7.5, y - 8.5
             d = dx * dx + dy * dy
             if d <= 14:
-                g[y][x] = 3 if d > 9 else (1 if y < 9 else 2)
-    g[8][7] = g[8][8] = 0
-    s = _grid_runs(g)
+                g[y * 16 + x] = 3 if d > 9 else (1 if y < 9 else 2)
+    g[8 * 16 + 7] = g[8 * 16 + 8] = 0
+    s = _rects(g, 16, 16)
     _spr_cache["item"] = s
     return s
 
@@ -307,39 +320,41 @@ def _tri_in(px, py, a, b, c):
 
 
 def creature_grid(species):
-    g = [[-1] * CW for _ in range(CW)]
+    """40x40 shade grid (bytearray, T = transparent) with a dark outline round the silhouette."""
+    g = bytearray(b"\xff" * (CW * CW))
     for op in CREATURES.get(species, CREATURES["Glowrat"]):
         k = op[0]
         if k == "e":
             _, cx, cy, rx, ry, v = op
             for y in range(max(0, cy - ry), min(CW, cy + ry + 1)):
+                b = y * CW
                 for x in range(max(0, cx - rx), min(CW, cx + rx + 1)):
                     if (x - cx) * (x - cx) * ry * ry + (y - cy) * (y - cy) * rx * rx <= rx * rx * ry * ry:
-                        g[y][x] = v
+                        g[b + x] = v
         elif k == "r":
             _, x0, y0, w, h, v = op
             for y in range(max(0, y0), min(CW, y0 + h)):
+                b = y * CW
                 for x in range(max(0, x0), min(CW, x0 + w)):
-                    g[y][x] = v
+                    g[b + x] = v
         elif k == "t":
             _, x1, y1, x2, y2, x3, y3, v = op
             for y in range(max(0, min(y1, y2, y3)), min(CW, max(y1, y2, y3) + 1)):
                 for x in range(max(0, min(x1, x2, x3)), min(CW, max(x1, x2, x3) + 1)):
                     if _tri_in(x, y, (x1, y1), (x2, y2), (x3, y3)):
-                        g[y][x] = v
+                        g[y * CW + x] = v
         elif k == "p":
             _, x, y, v = op
             if 0 <= x < CW and 0 <= y < CW:
-                g[y][x] = v
-    # automatic dark outline around the silhouette
-    out = [row[:] for row in g]
+                g[y * CW + x] = v
+    out = bytearray(g)
     for y in range(CW):
         for x in range(CW):
-            if g[y][x] < 0:
+            if g[y * CW + x] == T:
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     nx, ny = x + dx, y + dy
-                    if 0 <= nx < CW and 0 <= ny < CW and g[ny][nx] >= 0:
-                        out[y][x] = 3
+                    if 0 <= nx < CW and 0 <= ny < CW and g[ny * CW + nx] != T:
+                        out[y * CW + x] = 3
                         break
     return out
 
@@ -347,22 +362,25 @@ def creature_grid(species):
 _mon_cache = {}
 
 
-def creature(species, back=False, k=2):
-    """(40*k)x(40*k) RGB332 portrait; k=2 for menus (80px), k=3 for battle (120px).
-    back=True mirrors it to face right (the player's side). At most 3 kept in RAM."""
-    key = (species, back, k)
+def creature(species, back=False):
+    """Portrait as packed rectangles (~1-2 KB), drawn by Gfx.portrait at 2x (menus, 80px) or
+    3x (battle and title, 120px). back=True mirrors it to face right (the player's side)."""
+    key = (species, back)
     b = _mon_cache.get(key)
     if b is None:
-        g = creature_grid(species)
-        if back:
-            for row in g:
-                row.reverse()
-        if len(_mon_cache) >= 3:
+        if len(_mon_cache) >= 6:
             _mon_cache.clear()
-        b = scale(g, k, bg=0)
+        b = _rects(creature_grid(species), CW, CW, back)
         _mon_cache[key] = b
     return b
 
 
 def drop_portraits():
     _mon_cache.clear()
+
+
+def drop_caches():
+    """Forget every cached picture (all are rebuilt on demand)."""
+    _mon_cache.clear()
+    _spr_cache.clear()
+    _tile_cache.clear()

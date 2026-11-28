@@ -212,7 +212,7 @@ class Menus:
         sp = data.SPECIES[m.species]
         g.clear(S0)
         g.box(0, 0, 320, 320)
-        g.blit(16, 16, 80, 80, art.creature(m.species))
+        g.portrait(art.creature(m.species), 16, 16)
         g.text(112, 18, m.species, S3, F_B)
         g.text(112, 40, "Lv%d  %s" % (m.level, "OUT" if m.fainted else STATUS.get(m.status, "OK")), S3, F_M)
         g.text(112, 58, "/".join(m.types), S2, F_M)
@@ -466,7 +466,7 @@ class Menus:
         sp = names[sel]
         st = w.dex_state(sp)
         if st:
-            g.blit(220, 56, 80, 80, art.creature(sp))
+            g.portrait(art.creature(sp), 220, 56)
             g.text(206, 146, "/".join(data.SPECIES[sp][0]), S2, F_M)
         pg = pages(data.SPECIES[sp][5] if st == 2 else ("Seen, not caught yet." if st else "No data."))
         i = self.sel.get("dexpg", 0) % len(pg)
@@ -500,7 +500,7 @@ class Menus:
             if i == sel:
                 g.rect(x - 6, 42, 92, 140, S3)
                 g.rect(x - 2, 46, 84, 132, S0)
-            g.blit(x, 52, 80, 80, art.creature(sp))
+            g.portrait(art.creature(sp), x, 52)
             g.center(138, sp, S3, F_B, x - 6, 92)
             g.center(160, data.SPECIES[sp][0][0], S2, F_M, x - 6, 92)
         g.textbox(pages(data.SPECIES[data.STARTERS[sel]][5])[0], more=False)
