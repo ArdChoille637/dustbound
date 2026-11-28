@@ -34,7 +34,20 @@ snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from
 
 ## Install
 
-**Wireless (no card swap).**
+**First install: from the Mac.** Put the PicoCalc's SD card in the Mac, then run:
+
+```bash
+tools/install-to-sd.sh
+```
+
+It copies the game, checks every file against `apps/`, and ejects the card. Or copy by hand:
+`apps/Dustbound.py` and the whole `apps/dbound/` folder (including `wav/`) go into `picoware/apps/`.
+
+The first install has to come from the Mac. Picoware's SD driver doesn't fully set up folders it
+creates itself, and those folders break once they hold 7 files (details in
+[docs/HARDWARE.md](docs/HARDWARE.md)). `push.py` therefore never creates folders.
+
+**Updates: over WiFi.**
 1. On the PicoCalc, open Library → Applications → **ftp-server** (WiFi must be connected).
 2. On the Mac, run:
 
@@ -42,22 +55,20 @@ snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from
    python3 tools/push.py
    ```
 
-   It finds the PicoCalc, sends only files that changed since the last push, and checks each one's
-   size on the card. Add `--verify` to read code files back byte-for-byte.
+   It finds the PicoCalc, sends only the files that changed since the last push, and checks each
+   one's size on the card. Add `--verify` to read code files back byte-for-byte. An interrupted push
+   carries on where it stopped next time.
 3. Press **BACK** on the PicoCalc to close ftp-server; it has no password while open.
 
-The first push is about 750 KB, mostly sound. On a Pico 2 W the stock ftp-server can freeze partway
-through a big push. If it does, press BACK (or power-cycle the PicoCalc), reopen ftp-server and run
-`push.py` again: it resumes where it stopped. Don't launch Dustbound until a push ends with **DONE**.
-
-**SD card.** Put the card in the Mac, then run:
+**Already tried a wireless first install?** Then the card has the broken folders. With the card in
+the Mac, run:
 
 ```bash
-tools/install-to-sd.sh
+sudo python3 tools/fix_picoware_dirs.py --apply
 ```
 
-**By hand.** Copy `apps/Dustbound.py` and the whole `apps/dbound/` folder, including `wav/`, to
-`picoware/apps/` on the card.
+It zeroes exactly the parts of those two folders Picoware left uninitialised, after saving the
+original bytes to `sd-backups/`. Then run `tools/install-to-sd.sh`.
 
 Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. The game also autosaves
 once when the battery drops to 6 %.

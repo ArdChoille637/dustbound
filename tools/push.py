@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Push Dustbound to the PicoCalc over WiFi using Picoware's built-in `ftp-server` app.
+"""Push Dustbound UPDATES to the PicoCalc over WiFi using Picoware's built-in `ftp-server` app.
+
+The first install must come from the Mac (tools/install-to-sd.sh). Picoware's FAT32 driver only
+initialises the first sector of a folder it creates, so a folder made over FTP breaks at its 8th
+file: "550 Failed to open file", and reading it can crash the device (docs/HARDWARE.md). This tool
+therefore never creates folders: it refuses until dbound/ and dbound/wav/ exist from a Mac install.
 
 On the PicoCalc: Library > Applications > ftp-server (WiFi must be connected). It shows its IP;
 BACK stops it. Then on the Mac:
@@ -14,12 +19,11 @@ Pushes are incremental and resumable: ~/.config/dustbound/pushed.json remembers 
 so only changed files are sent and an interrupted push carries on where it stopped. Every upload is
 checked against its size on the card (SIZE) before it is reported OK.
 
-The stock ftp-server is gentle-handling only: one client, one transfer at a time, one command per
-packet, fixed passive data port 2122, no login (anyone on the LAN can write the SD card while the app
-is open - close it with BACK when done). On a Pico 2 W it buffers up to 64 KB per transfer, and a long
-burst of uploads + read-backs (~15 data connections) has knocked it, and the WiFi, over. So this
-tool does not read files back unless asked, pauses between files, and stops early if the device
-stops answering instead of hammering it.
+Quirks of the stock ftp-server that this respects: one client, one transfer at a time, one command
+per packet, fixed passive data port 2122, no login (anyone on the LAN can write the SD card while
+the app is open - close it with BACK when done). It buffers up to 64 KB per transfer on a Pico 2 W,
+so files are not read back unless asked. There is a short pause between files, and the push stops
+early if the device stops answering.
 """
 import argparse
 import ftplib
@@ -88,14 +92,16 @@ def connect(host, port):
     return ftp
 
 
-def ensure_dirs(ftp, path):
-    cur = ""
-    for part in [p for p in path.split("/") if p]:
-        cur += "/" + part
+def dirs_exist(ftp, *paths):
+    """Never MKD: folders that Picoware creates itself are only partly initialised and break once
+    they hold 7 files (docs/HARDWARE.md), so the folders must come from a Mac install first."""
+    for p in paths:
         try:
-            ftp.mkd(cur)
+            ftp.cwd(p)
         except ftplib.error_perm:
-            pass                     # already exists
+            return p
+    ftp.cwd("/")
+    return None
 
 
 def remote_size(ftp, path):
@@ -144,7 +150,12 @@ def push(host, port, dest, dry, send_all, verify):
         return 0
     done = {} if send_all else load_manifest(host)
     ftp = connect(host, port)
-    ensure_dirs(ftp, dest + "/" + PKG + "/wav")
+    missing = dirs_exist(ftp, dest + "/" + PKG, dest + "/" + PKG + "/wav")
+    if missing:
+        print("%s isn't on the card. Do the first install from the Mac (tools/install-to-sd.sh):" % missing)
+        print("folders Picoware creates over FTP break after 7 files. Updates over WiFi work after that.")
+        ftp.quit()
+        return len(files)
     bad = skipped = streak = 0
     for src, rel in files:
         data = open(src, "rb").read()
