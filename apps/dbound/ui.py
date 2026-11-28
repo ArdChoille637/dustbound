@@ -102,6 +102,28 @@ class Gfx:
         if more:
             self.more(292, TEXT_Y + 78)
 
+    def rects(self, b, X, Y, k=1, clip=320):
+        """Packed rectangles (art._rects: x, y, w, h, shade per 5 bytes) at k-times size.
+        Everything from screen row `clip` down is cut off."""
+        fr, P = self.fr, P565
+        for i in range(0, len(b), 5):
+            y = Y + b[i + 1] * k
+            if y >= clip:
+                continue
+            h = b[i + 3] * k
+            if y + h > clip:
+                h = clip - y
+            fr(X + b[i] * k, y, b[i + 2] * k, h, P[b[i + 4]])
+
+    def portrait(self, b, x, y, k=2, sink=0):
+        """A 40x40 critter portrait (art.creature) at k-times size on a light square.
+        sink > 0 slides it down out of its square (fainting)."""
+        s = 40 * k
+        if sink >= s:
+            return
+        self.fr(x, y + sink, s, s - sink, S0)
+        self.rects(b, x, y + sink, k, y + s)
+
     def hpbar(self, x, y, w, hp, mx):
         fr = self.fr
         fr(x, y, w, 8, S3)

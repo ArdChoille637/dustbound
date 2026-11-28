@@ -55,6 +55,19 @@ def start(vm):
         w.load_map("Route 1", 6, 20, "up")
         a.enter_world()
         a.open_start()
+    elif sc == "oom":                   # the first battle draw runs out of memory: must recover
+        w.load_map("Route 1", 2, 2, "down")
+        a.enter_world()
+        real = a.d_battle
+
+        def flaky():
+            a.d_battle = real
+            print("[DbScene] simulated MemoryError while drawing the battle")
+            raise MemoryError
+
+        a.d_battle = flaky
+        a.q.append(("do", a.start_battle, [w.make_wild("Glowrat", 3)], None))
+        a.run_q()
     else:
         w.load_map("Route 1", 2, 2, "down")
         a.enter_world()
@@ -75,7 +88,8 @@ def run(vm):
         if pg != _shown:
             _shown = pg
             if _app.page:
-                print("[page]", _app.mode, "|", " / ".join(_app.page))
+                from gc import mem_alloc  # heap in use when the page shows (64-bit sim sizes)
+                print("[page]", _app.mode, "|", " / ".join(_app.page), "| heap", mem_alloc())
 
 
 def stop(vm):

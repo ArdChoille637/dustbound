@@ -29,25 +29,32 @@ class Overworld:
         return b
 
     def runs(self, rs, X, Y):
-        fr = self.g.fr
+        """A 16x16 sprite (packed rectangles, art._rects) at 2x, clipped to the map area."""
         if 0 <= X <= 288 and TOP <= Y <= 288:
-            for dx, dy, w, c in rs:
-                fr(X + dx, Y + dy, w, 2, c)
+            self.g.rects(rs, X, Y, 2)
             return
         if X <= -32 or X >= 320 or Y <= TOP - 32 or Y >= 320:
             return
-        for dx, dy, w, c in rs:
-            y = Y + dy
-            if y < TOP or y >= 320:
+        fr, P = self.g.fr, art.P565
+        for i in range(0, len(rs), 5):
+            y = Y + rs[i + 1] * 2
+            h = rs[i + 3] * 2
+            if y < TOP:
+                h -= TOP - y
+                y = TOP
+            if y + h > 320:
+                h = 320 - y
+            if h <= 0:
                 continue
-            x = X + dx
+            x = X + rs[i] * 2
+            w = rs[i + 2] * 2
             if x < 0:
                 w += x
                 x = 0
             if x + w > 320:
                 w = 320 - x
             if w > 0:
-                fr(x, y, w, 2, c)
+                fr(x, y, w, h, P[rs[i + 4]])
 
     def draw(self, w, ox=0, oy=0, step=0, hud=None, bang=None):
         """ox/oy: scroll offset in px (+-16 mid-step). bang: npc with a '!' over its head."""
@@ -110,26 +117,20 @@ class Overworld:
 
 class BattleView:
     """Gen-1 layout: foe box top-left + portrait top-right, your critter bottom-left + box
-    bottom-right, 96px text box below. Portraits are 120px (3x) RGB332 blits."""
+    bottom-right, 96px text box below. Portraits are 120px (3x), drawn as native fills."""
 
     def __init__(self, g):
         self.g = g
 
     def portrait(self, sp, back, x, y, sink=0):
-        buf = art.creature(sp, back, 3)
-        if sink <= 0:
-            self.g.blit(x, y, 120, 120, buf)
-        elif sink < 120:
-            self.g.blit(x, y + sink, 120, 120 - sink, memoryview(buf)[:120 * (120 - sink)])
+        self.g.portrait(art.creature(sp, back), x, y, 3, max(0, sink))
 
     def lv(self, m):
         return STATUS.get(m.status) or ":L%d" % m.level
 
     def big(self, rs, X, Y):
         """An overworld sprite at 4x (64px): trainers / you before critters are sent out."""
-        fr = self.g.fr
-        for dx, dy, w, c in rs:
-            fr(X + dx * 2, Y + dy * 2, w * 2, 4, c)
+        self.g.rects(rs, X, Y, 4)
 
     def draw(self, f):
         g = self.g
