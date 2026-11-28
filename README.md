@@ -1,0 +1,118 @@
+# Dustbound
+
+A Game Boy-style critter-catching RPG set in the post-war Mojave, for the
+[ClockworkPi PicoCalc](https://www.clockworkpi.com/picocalc) running Picoware (MicroPython).
+
+You're a courier in the desert town of Dry Wells. Pick a partner critter from Doc, explore the scrub,
+snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from Boss Vex.
+
+| | | |
+|---|---|---|
+| ![title](docs/title.png) | ![starter](docs/starter.png) | ![overworld](docs/overworld.png) |
+| ![battle](docs/battle.png) | ![dex](docs/dex.png) | ![shop](docs/shop.png) |
+
+## What it combines
+
+- **Battles and catching, built on Gen-1 rules.** The rules come from studying the pokered disassembly:
+  turn order by agility, the damage formula with its random 217-255 spread, crits tied to speed,
+  high-crit moves, accuracy, ±6 stat stages, same-type bonus, the catch formula with its shake
+  count, escape odds that grow with each try, shared EXP, and prize money of base × last critter's level.
+- **Setting from New Vegas.** The fnv_decomp project set the tone: the Mojave, bottle caps, raiders,
+  a courier on the road, Action Points (AP) as each move's uses.
+- **Everything is original.** All the art, music, maps, creatures, moves and text are new.
+  No graphics, audio, code or text from either game is included.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| Arrows or W A S D | Move / move cursor |
+| Enter, Space or Z | A: talk, confirm, next page |
+| Backspace, Esc or X | B: cancel, back, open menu while walking |
+| M or Tab | Start menu |
+| F1 | Screenshot (Picoware) |
+
+## Install
+
+**Wireless (no card swap).**
+1. On the PicoCalc, open Library → Applications → **ftp-server** (WiFi must be connected).
+2. On the Mac, run:
+
+   ```bash
+   python3 tools/push.py
+   ```
+
+   It finds the PicoCalc and uploads the game. Code files are checked byte-for-byte after upload.
+   Sound files already on the card are skipped.
+3. Press **BACK** on the PicoCalc to close ftp-server; it has no password while open.
+
+**SD card.** Put the card in the Mac, then run:
+
+```bash
+tools/install-to-sd.sh
+```
+
+**By hand.** Copy `apps/Dustbound.py` and the whole `apps/dbound/` folder, including `wav/`, to
+`picoware/apps/` on the card.
+
+Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. The game also autosaves
+once when the battery drops to 6 %.
+
+## Playing
+
+- Walking through **scrub** can start a wild battle. Weaken the critter, then use **BAG → Snare**.
+- Trainers **spot you** when you walk into their line of sight, and they won't let you run.
+- Doc's clinic heals your team for free. The Trading Post sells Snares, Stims, Super Stims and
+  Antidotes for caps.
+- If your whole team goes down, you lose half your caps and wake up in the clinic.
+
+Type matchups (attacker → defender):
+
+| Type | Strong against | Resisted by | No effect on |
+|---|---|---|---|
+| FERAL | VENOM | SCALE, TECH | |
+| VENOM | SCALE | GRIT, VENOM | TECH |
+| SCALE | GRIT | SCALE, TECH | |
+| GRIT | FERAL, RAD | SCALE | |
+| RAD | FERAL, TECH | GRIT, RAD | |
+| TECH | SCALE, GRIT | RAD, TECH | |
+
+## Hardware
+
+Dustbound uses the PicoCalc's PWM stereo audio, battery gauge, backlight, microSD, real-time clock
+and WiFi through Picoware's APIs. See [docs/HARDWARE.md](docs/HARDWARE.md) for the details.
+
+## Development
+
+```bash
+python3 tests/test_world.py
+```
+
+```bash
+python3 tests/test_battle.py
+```
+
+- The tests run on desktop Python; no device is needed.
+- `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`.
+- `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
+- `tests/sim/DbScene.py` is a simulator-only entry that jumps straight to a scenario (wild, trainer,
+  boss, bossend, lose, shop, party). It reads the scenario name from `picoware/dustbound/scenario.txt`
+  on the simulator's SD card and prints every text page to the console.
+
+Code layout: `apps/Dustbound.py` is the Picoware entry point (`start`/`run`/`stop`). The `apps/dbound/`
+package holds the rest:
+
+| Module | Role |
+|---|---|
+| `battle.py` | Gen-1 battle engine |
+| `mon.py` | Critters, stats, EXP |
+| `world.py` | Maps, movement, trainers, saves |
+| `data.py` | Species, moves, items, maps |
+| `art.py` | Pixel art |
+| `scene.py` | Overworld and battle drawing |
+| `ui.py` | Boxes and text |
+| `app.py`, `fight.py`, `menus.py` | Controller |
+| `snd.py` | Audio |
+
+The package is named `dbound` because a folder named `dustbound/` would clash with `Dustbound.py`
+on the case-insensitive FAT card.
