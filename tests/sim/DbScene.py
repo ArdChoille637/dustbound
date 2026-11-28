@@ -1,0 +1,85 @@
+# Simulator-only test entry (not shipped): jumps straight into a game state so screens can be
+# checked without replaying the game. Scenario comes from SCENARIO below (edit or copy).
+#   wild    - wild Glowrat battle on Route 1 with a Lv8 Burrowl
+#   trainer - walk into Drifter Sal's line of sight
+#   boss    - Boss Vex battle
+#   bossend - Boss Vex vs a Lv40 Clawmaw (ending)      lose - vs a Lv2 Glowrat (blackout)
+#   shop    - facing the Trading Post clerk
+#   party   - start menu -> party, with a mixed team
+SCENARIO = "wild"
+_app = None
+
+
+def start(vm):
+    global _app
+    from dbound.app import App
+    from dbound.world import World
+    from dbound.mon import Mon
+    a = App(vm)
+    a.fast = True                   # script waits count input polls, not ms: no anim timing
+    w = a.w = World(seed=7)
+    w.give_starter("Burrowl")
+    w.party[0] = Mon("Burrowl", 8, w.rnd)
+    sc = SCENARIO
+    try:
+        sc = vm.storage.read("picoware/dustbound/scenario.txt").strip() or sc
+    except Exception:
+        pass
+    print("[DbScene] scenario", sc)
+    if sc == "trainer":
+        w.load_map("Route 1", 4, 12, "down")
+        a.enter_world()
+        a.redraw()
+    elif sc == "shop":
+        w.load_map("Trading Post", 4, 3, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc in ("boss", "bossend", "lose"):
+        if sc == "boss":
+            w.party += [Mon("Hornback", 10, w.rnd), Mon("Rattler", 9, w.rnd)]
+        elif sc == "bossend":           # one-shots everything: reaches the ending quickly
+            w.party[0] = Mon("Clawmaw", 40, w.rnd)
+        else:                           # a lone Lv2 critter: reaches the blackout quickly
+            w.party[0] = Mon("Glowrat", 2, w.rnd)
+        w.load_map("Cactus Flats", 5, 6, "up")
+        a.enter_world()
+        n = w.npcs[0]
+        a.q.append(("do", a.start_battle, w.trainer_team(n), n))
+        a.run_q()
+    elif sc == "party":
+        w.party += [Mon("Glowrat", 4, w.rnd), Mon("Scorpling", 6, w.rnd)]
+        w.own("Glowrat")
+        w.own("Scorpling")
+        w.party[1].hp = 3
+        w.party[2].status = "poison"
+        w.load_map("Route 1", 6, 20, "up")
+        a.enter_world()
+        a.open_start()
+    else:
+        w.load_map("Route 1", 2, 2, "down")
+        a.enter_world()
+        a.q.append(("do", a.start_battle, [w.make_wild("Glowrat", 3)], None))
+        a.run_q()
+    _app = a
+    return True
+
+
+_shown = None
+
+
+def run(vm):
+    global _shown
+    if _app is not None:
+        _app.tick()
+        pg = (_app.mode, _app.page)     # transcript of every text page, for checking flows
+        if pg != _shown:
+            _shown = pg
+            if _app.page:
+                print("[page]", _app.mode, "|", " / ".join(_app.page))
+
+
+def stop(vm):
+    global _app
+    if _app is not None:
+        _app.stop()
+    _app = None

@@ -1,0 +1,444 @@
+# dbound/app.py - Dustbound: a Game Boy-style critter-catching RPG for Picoware / PicoCalc.
+#
+# Controls (PicoCalc keyboard):
+#   arrows (or W A S D) = d-pad      Enter / Space / Z = A      Backspace / Esc / X = B
+#   M or Tab = START menu
+#
+# The app is a small script engine: self.q holds steps ("say" text, "anim" generators that
+# draw frames, "do" callbacks, sound cues, waits). Input only reaches the current screen
+# (self.mode) when the queue is idle, which keeps every scripted sequence - doors, trainers,
+# battle turns - in order without nested callbacks.
+from utime import ticks_ms, ticks_diff
+from picoware.system.buttons import (
+    BUTTON_UP, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_CENTER, BUTTON_BACK, BUTTON_START,
+    BUTTON_W, BUTTON_A, BUTTON_S, BUTTON_D, BUTTON_ENTER, BUTTON_SPACE, BUTTON_Z, BUTTON_J,
+    BUTTON_BACKSPACE, BUTTON_ESCAPE, BUTTON_X, BUTTON_K, BUTTON_M, BUTTON_TAB,
+)
+from dbound import data, art
+from dbound.ui import Gfx, pages, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
+from dbound.scene import Overworld, BattleView
+from dbound.world import World, DIRS
+from dbound.snd import Sound
+from dbound.menus import Menus
+from dbound.fight import Fight
+
+KEYS = {
+    BUTTON_UP: "up", BUTTON_W: "up", BUTTON_DOWN: "down", BUTTON_S: "down",
+    BUTTON_LEFT: "left", BUTTON_A: "left", BUTTON_RIGHT: "right", BUTTON_D: "right",
+    BUTTON_ENTER: "a", BUTTON_CENTER: "a", BUTTON_SPACE: "a", BUTTON_Z: "a", BUTTON_J: "a",
+    BUTTON_BACKSPACE: "b", BUTTON_BACK: "b", BUTTON_ESCAPE: "b", BUTTON_X: "b", BUTTON_K: "b",
+    BUTTON_M: "start", BUTTON_TAB: "start", BUTTON_START: "start",
+}
+SAVE_DIR = "picoware/dustbound"
+SAVE = SAVE_DIR + "/save.json"
+OPTS = SAVE_DIR + "/options.json"
+FRAME_MS = 45            # minimum time an animation frame stays on screen
+LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
+VERSION = "v1.0"
+
+
+class App(Menus, Fight):
+    def __init__(self, vm):
+        self.vm = vm
+        self.g = Gfx(vm.draw)
+        self.ow = Overworld(self.g)
+        self.bv = BattleView(self.g)
+        self.snd = Sound(vm)
+        self.w = None
+        self.bt = None
+        self.mode = "title"
+        self.q = []
+        self.page = None
+        self.last_page = None
+        self.anim = None
+        self.hold_t = 0
+        self.hold_ms = 0            # current animation frame / pause length
+        self.pending = None         # newest key press not yet handled
+        self.fast = False           # tests: skip animation timing (simulator scripts)
+        self.foot = 1
+        self.sel = {}
+        self.batt = None
+        self.low_saved = False
+        self.t_idle = ticks_ms()
+        self.title_i = 0
+        self.has_save = self._exists(SAVE)
+        self.bright = 100
+        self.sys_bright = None
+        self.load_opts()
+        self.read_battery()
+        self.snd.music("town")
+
+    # ================================================================ engine
+    def tick(self):
+        now = ticks_ms()
+        # Picoware's view manager shows a key for exactly one frame (it resets input after
+        # every run()), so read it every frame and keep the newest press until we can act on
+        # it - presses made during an animation are not lost, and a held / repeated arrow
+        # keeps walking smoothly.
+        b = self.vm.button
+        if b != -1:
+            k = KEYS.get(b)
+            if k is not None:
+                self.pending = k
+                self.t_idle = now
+        self.snd.update()
+        if self.hold_ms:
+            if ticks_diff(now, self.hold_t) < self.hold_ms:
+                return
+            self.hold_ms = 0
+            if self.anim is None:
+                self.run_q()
+                return
+        if self.anim is not None:
+            try:
+                self.hold(next(self.anim))
+            except StopIteration:
+                self.anim = None
+                self.run_q()
+            return
+        k = self.pending
+        if k is None:
+            self.idle(now)
+            return
+        self.pending = None
+        if self.page is not None:
+            if k in ("a", "b"):
+                self.page = None            # last_page stays up (no arrow) while HP drains
+                self.run_q()
+            return
+        if self.q:
+            return
+        getattr(self, "k_" + self.mode)(k)
+
+    def run_q(self):
+        """Advance the script until it needs to wait (text, animation, pause) or runs dry."""
+        while self.q:
+            it = self.q.pop(0)
+            k = it[0]
+            if k == "say":
+                self.page = it[1]
+                self.last_page = it[1]
+                self.redraw()
+                return
+            if k == "do":
+                it[1](*it[2:])
+            elif k == "anim":
+                self.anim = it[1]
+                try:
+                    self.hold(next(self.anim))
+                except StopIteration:
+                    self.anim = None
+                    continue
+                return
+            elif k == "sfx":
+                self.snd.sfx(it[1])
+            elif k == "music":
+                self.snd.music(it[1])
+            elif k == "jingle":
+                self.snd.jingle(it[1], it[2] if len(it) > 2 else None)
+            elif k == "wait":
+                self.hold(it[1])
+                return
+        self.redraw()
+
+    def hold(self, ms):
+        """Keep the current frame up for ms. Deadlines are start+length compared with
+        ticks_diff (never ticks_add): correct across the device's tick wrap and in the
+        desktop simulator, whose ticks_ms() is unmasked epoch time."""
+        self.hold_t = ticks_ms()
+        self.hold_ms = 1 if self.fast else (ms or FRAME_MS)
+
+    def say(self, lines):
+        """Queue text at the end (use from input handlers, then call run_q)."""
+        self.q += self.pg(lines)
+
+    def pg(self, lines):
+        return [("say", p) for p in pages(lines)]
+
+    def front(self, items):
+        """Insert steps to run next (use from inside a queued "do" step)."""
+        self.q[0:0] = items
+
+    def redraw(self):
+        getattr(self, "d_" + self.mode)()
+        if self.page is not None:
+            self.g.textbox(self.page)
+        self.g.d.swap()
+
+    def frame(self):
+        """Draw the current screen without the text box and show it (animation helper)."""
+        getattr(self, "d_" + self.mode)()
+        self.g.d.swap()
+
+    # ================================================================ hardware hooks
+    def _exists(self, path):
+        try:
+            return bool(self.vm.storage.exists(path))
+        except Exception:
+            return False
+
+    def read_battery(self):
+        try:
+            b = self.vm.battery
+            self.batt = b.percentage if b is not None else None
+        except Exception:
+            self.batt = None
+
+    def clock(self):
+        try:
+            t = self.vm.time
+            if t is not None and t.is_set:
+                s = t.time
+                return s[:s.rfind(":")]
+        except Exception:
+            pass
+        return ""
+
+    def hud_info(self):
+        return (self.clock(), self.batt)
+
+    def idle(self, now):
+        if self.mode == "title":
+            if ticks_diff(now, self.t_idle) > 3500:
+                self.t_idle = now
+                self.title_i = (self.title_i + 1) % len(data.DEX)
+                self.redraw()
+        elif self.mode == "world" and not self.q and self.page is None and self.anim is None:
+            if ticks_diff(now, self.t_idle) > 30000:
+                self.t_idle = now
+                self.read_battery()
+                if self.batt is not None and 0 < self.batt <= LOW_BATT and not self.low_saved:
+                    if self.save():
+                        self.low_saved = True
+                        self.q.append(("sfx", "item"))
+                        self.say(["Battery low! Your game", "was saved automatically."])
+                self.run_q()
+
+    def set_brightness(self, v):
+        self.bright = v
+        try:
+            if self.sys_bright is None:
+                from picoware.system.settings import Settings
+                self.sys_bright = Settings(self.vm.storage).screen_brightness
+            self.vm.draw.set_brightness(v * self.sys_bright // 100)
+        except Exception:
+            pass
+
+    def stop(self):
+        self.snd.stop()
+        if self.sys_bright is not None:
+            try:
+                self.vm.draw.set_brightness(self.sys_bright)
+            except Exception:
+                pass
+
+    # ================================================================ save / options
+    def save(self):
+        st = self.vm.storage
+        try:
+            if not st.exists(SAVE_DIR):
+                st.mkdir(SAVE_DIR)
+            ok = bool(st.serialize(self.w.to_dict(), SAVE))
+        except Exception as e:
+            print("[Dustbound] save failed:", e)
+            ok = False
+        if ok:
+            self.has_save = True
+        return ok
+
+    def load(self):
+        try:
+            d = self.vm.storage.deserialize(SAVE)
+            return World.from_dict(d) if d else None
+        except Exception as e:
+            print("[Dustbound] load failed:", e)
+            return None
+
+    def load_opts(self):
+        try:
+            if self._exists(OPTS):
+                o = self.vm.storage.deserialize(OPTS) or {}
+                self.snd.music_on = bool(o.get("music", True))
+                self.snd.sfx_on = bool(o.get("sfx", True))
+                self.snd.set_volume(int(o.get("vol", 70)))
+                b = int(o.get("bright", 100))
+                if b != 100:
+                    self.set_brightness(b)
+        except Exception:
+            pass
+
+    def save_opts(self):
+        st = self.vm.storage
+        try:
+            if not st.exists(SAVE_DIR):
+                st.mkdir(SAVE_DIR)
+            st.serialize({"music": self.snd.music_on, "sfx": self.snd.sfx_on,
+                          "vol": self.snd.volume, "bright": self.bright}, OPTS)
+        except Exception:
+            pass
+
+    # ================================================================ title
+    def title_items(self):
+        return ("CONTINUE", "NEW GAME") if self.has_save else ("NEW GAME",)
+
+    def d_title(self):
+        g = self.g
+        g.clear(S0)
+        g.rect(0, 22, 320, 54, S3)
+        g.rect(0, 26, 320, 2, S1)
+        g.rect(0, 70, 320, 2, S1)
+        g.center(36, "DUSTBOUND", S0, F_XL)
+        g.center(84, "a critter-catching wasteland tale", S2, F_M)
+        sp = data.DEX[self.title_i]
+        g.blit(100, 104, 120, 120, art.creature(sp, False, 3))
+        items = self.title_items()
+        sel = self.sel.get("title", 0)
+        g.menu(84, 228, 152, items, sel)
+        g.text(6, 306, VERSION, S2, F_S)
+        g.right(314, 306, "Back: exit", S2, F_S)
+
+    def k_title(self, k):
+        items = self.title_items()
+        sel = self.sel.get("title", 0)
+        if k == "up" or k == "down":
+            self.sel["title"] = (sel + (1 if k == "down" else -1)) % len(items)
+            self.snd.sfx("blip")
+            self.redraw()
+        elif k == "a":
+            self.snd.sfx("blip")
+            if items[sel] == "CONTINUE":
+                w = self.load()
+                if w is None:
+                    self.has_save = False
+                    self.sel["title"] = 0
+                    self.say(["The save file could", "not be read."])
+                    self.run_q()
+                    return
+                self.w = w
+                self.enter_world()
+                self.say(["Welcome back. You're in", w.map + "."])
+            else:
+                self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
+                self.enter_world()
+                self.say(["The Mojave, years after", "the bombs fell."])
+                self.say(["Critters roam the scrub,", "and couriers who befriend", "them run the roads."])
+                self.say(["Doc at the clinic in Dry", "Wells is expecting you."])
+            self.run_q()
+        elif k == "b":
+            self.snd.stop()
+            self.vm.back()
+
+    def enter_world(self):
+        art.drop_portraits()
+        self.mode = "world"
+        self.low_saved = False
+        self.snd.music(self.w.m.get("music", "town"))
+
+    # ================================================================ overworld
+    def d_world(self):
+        self.ow.draw(self.w, hud=self.hud_info())
+
+    def k_world(self, k):
+        if k in DIRS:
+            self.world_events(self.w.press(k))
+        elif k == "a":
+            self.world_events(self.w.interact(), talk=True)
+        elif k in ("start", "b"):
+            self.snd.sfx("blip")
+            self.open_start()
+
+    def world_events(self, ev, talk=False):
+        warped = any(e[0] == "warp" for e in ev)
+        for e in ev:
+            k = e[0]
+            if k == "bump":
+                self.snd.sfx("bump")
+            elif k == "moved" and not warped:
+                dx, dy = DIRS[self.w.face]
+                self.q.append(("anim", self.a_step(dx, dy)))
+            elif k == "warp":
+                self.q.append(("do", self.on_warp))
+            elif k == "poison":
+                self.q += [("sfx", "poison"), ("anim", self.a_flash())]
+            elif k == "trainer":
+                n = e[1]
+                if talk:
+                    self.q.append(("do", self.trainer_talk, n))
+                else:
+                    self.q += [("anim", self.a_spot(n)), ("do", self.trainer_talk, n)]
+            elif k == "wild":
+                self.q.append(("do", self.start_battle, [self.w.make_wild(e[1], e[2])], None))
+            elif k == "text":
+                self.say(e[1])
+            elif k == "sfx":
+                self.q.append(("sfx", e[1]))
+            elif k == "starter":
+                self.q.append(("do", self.open_starter))
+            elif k == "heal":
+                self.q.append(("do", self.doc_heal))
+            elif k == "shop":
+                self.say(["Clerk: Welcome! Take", "a look around."])
+                self.q.append(("do", self.open_shop))
+        self.run_q()
+
+    def on_warp(self):
+        self.snd.music(self.w.m.get("music", "town"))
+        self.snd.sfx("door")
+        self.q[0:0] = [("anim", self.a_fade())]
+
+    def trainer_talk(self, n):
+        self.front(self.pg(n.get("before", ["Let's battle!"]))
+                   + [("do", self.start_battle, self.w.trainer_team(n), n)])
+
+    def doc_heal(self):
+        self.front(self.pg(["Doc: Let me patch up", "your critters."])
+                   + [("do", self.w.heal_all), ("jingle", "heal"), ("wait", 1300)]
+                   + self.pg(["Doc: Good as new. Come", "back any time."]))
+
+    # ---- animations (generators: each yield shows one frame for N ms)
+    def a_step(self, dx, dy):
+        self.foot = 3 - self.foot
+        self.ow.draw(self.w, dx * 16, dy * 16, self.foot, self.hud_info())
+        self.g.d.swap()
+        yield 60
+
+    def a_fade(self):
+        self.g.clear(S3)
+        self.g.d.swap()
+        yield 90
+
+    def a_flash(self):
+        self.g.clear(S1)
+        self.g.d.swap()
+        yield 70
+
+    def a_spot(self, n):
+        self.snd.sfx("spot")
+        tx, ty = n["x"], n["y"]
+        n["x"], n["y"] = n.get("fx", tx), n.get("fy", ty)
+        self.ow.draw(self.w, hud=self.hud_info(), bang=n)
+        self.g.d.swap()
+        yield 700
+        while (n["x"], n["y"]) != (tx, ty):
+            n["x"] += (tx > n["x"]) - (tx < n["x"])
+            n["y"] += (ty > n["y"]) - (ty < n["y"])
+            self.d_world()
+            self.g.d.swap()
+            yield 150
+
+    def a_wipe(self):
+        g = self.g
+        for _ in range(2):
+            g.clear(S3)
+            g.d.swap()
+            yield 70
+            self.d_world()
+            g.d.swap()
+            yield 70
+        for i in range(1, 5):
+            self.d_world()
+            for y in range(0, 320, 40):
+                g.rect(0, y, 320, i * 10, S3)
+            g.d.swap()
+            yield 50
+
