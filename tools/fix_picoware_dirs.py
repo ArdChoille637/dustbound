@@ -10,15 +10,21 @@ The bug (Picoware src/MicroPython/sd/fat32.c):
   over FTP). Reading the stale bytes can also crash the device:
   fat32_dir_read_unlocked() uses the stale long-name sequence number unchecked as a buffer offset.
 
-The fix: zero exactly the never-initialised sectors (2nd..last) of the folder's single cluster,
-which is what the driver should have done. Nothing else on the card is touched. The original bytes
-are saved first (sd-backups/), and --restore puts them back.
+The fix: keep the folder's first sector (the only one Picoware initialised) and zero everything
+after it. That covers the rest of the first cluster and any cluster the device chained on while
+retrying, which is what the driver should have produced. Entries past the first sector are listed
+before anything is written; they can only be stale data or 0-byte leftovers of failed uploads.
+The tool refuses if any of them holds data under a name that isn't a Dustbound file. The FAT is not
+touched (a failed upload's cluster just becomes unused space). The original bytes are saved first
+(sd-backups/), and --restore puts them back.
 
     sudo python3 tools/fix_picoware_dirs.py              # report only (card mounted as PICOCALC)
     sudo python3 tools/fix_picoware_dirs.py --apply      # fix, then fsck (read-only) and remount
+    sudo python3 tools/fix_picoware_dirs.py --apply && tools/install-to-sd.sh   # fix + install
     sudo python3 tools/fix_picoware_dirs.py --restore sd-backups/<file>.json
 
 It unmounts the card while it works and mounts it again afterwards. It refuses internal disks.
+Exit code 2 means a folder is broken but was left alone, so a chained install doesn't run.
 """
 import argparse
 import json
@@ -34,8 +40,42 @@ EOC = 0x0FFFFFF8
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BACKUPS = os.path.join(ROOT, "sd-backups")
 TARGETS = ("picoware/apps/dbound", "picoware/apps/dbound/wav")
-EXPECTED = ("dustbound.py", "app.py", "art.py", "battle.py", "data.py", "fight.py", "menus.py",
-            "mon.py", "scene.py", "snd.py", "sndinfo.py", "ui.py", "world.py", ".wav")
+SFN_OK = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !#$%&'()-@^_`{}~")
+
+
+def our_names():
+    """Every name Dustbound puts in dbound/ and dbound/wav/ (from this repo), lowercased."""
+    names = {"wav"}
+    for sub in ("", "wav"):
+        d = os.path.join(ROOT, "apps", "dbound", sub)
+        names.update(n.lower() for n in os.listdir(d) if not n.startswith("."))
+    return names
+
+
+OURS = our_names()
+
+
+def ours(short):
+    """Is an 8.3 name (lowercased) one of Dustbound's, allowing ~N short forms of long names?"""
+    if short in OURS:
+        return True
+    base, _, ext = short.partition(".")
+    if "~" in base:
+        stem = base.split("~")[0]
+        return any(n.partition(".")[0].startswith(stem) and n.partition(".")[2][:3] == ext for n in OURS)
+    return False
+
+
+def plausible(e):
+    """Does a 32-byte slot look like a real 8.3 entry rather than stale data?"""
+    if e[0] in (0x00, 0xE5, 0x20) or e[11] == 0x0F or e[11] & 0xC0:
+        return False
+    return all(c in SFN_OK for c in e[0:11])
+
+
+def sfn(e):
+    base, ext = e[0:8].decode("latin1").rstrip(), e[8:11].decode("latin1").rstrip()
+    return (base + ("." + ext if ext else "")).lower()
 
 
 class Volume:
@@ -126,11 +166,12 @@ def find_dir(vol, path):
 
 
 def inspect(vol, path):
-    """-> dict with the verdict for one folder."""
+    """-> dict with the verdict for one folder. The region to clear is everything in the folder's
+    cluster chain after the first sector (the only sector Picoware initialised)."""
     cl, parent = find_dir(vol, path)
-    r = {"path": path, "cluster": cl, "fix": False}
+    r = {"path": path, "cluster": cl, "fix": False, "ok": False}
     if cl is None:
-        r["msg"] = "not on the card - nothing to do"
+        r.update(msg="not on the card - nothing to do", ok=True)
         return r
     s0 = vol.read(vol.csec(cl), 1)
     names = [n for n, s, a, c, z, i in entries(s0) if n not in (".", "..")]
@@ -140,33 +181,45 @@ def inspect(vol, path):
     if not dot_ok or dot_cl != cl:
         r["msg"] = "first sector doesn't start with '.'/'..' for this folder - leaving it alone"
         return r
-    chain = vol.chain(cl)
-    if len(chain) != 1:
-        r["msg"] = "folder spans %d clusters - not the simple case, leaving it alone" % len(chain)
-        return r
-    if vol.spc == 1:
-        r["msg"] = "1-sector clusters - this card can't have the stale-sector problem"
+    if not all(ours(n.lower()) for n in names):
+        r["msg"] = "first sector holds non-Dustbound names - leaving it alone"
         return r
     if any(s0[i] == 0x00 for i in range(0, SECTOR, 32)):
-        r["msg"] = "first sector still has room (end marker present) - lookups never reach stale data"
+        r.update(msg="first sector still has room (end marker present) - lookups never reach stale data", ok=True)
         return r
-    rest = vol.read(vol.csec(cl) + 1, vol.spc - 1)
-    if rest.count(0) == len(rest):
-        r["msg"] = "already clean"
+    chain = vol.chain(cl)
+    region = []
+    if vol.spc > 1:
+        region.append((vol.csec(cl) + 1, vol.spc - 1))
+    region += [(vol.csec(c), vol.spc) for c in chain[1:]]
+    if not region:
+        r.update(msg="nothing after the first sector", ok=True)
         return r
-    # Stale bytes can include old directory entries from deleted folders. Name any that look like
-    # Dustbound files: these folders only ever held Dustbound files, which get re-copied anyway.
-    seen = []
-    for i in range(0, len(rest), 32):
-        e = rest[i:i + 32]
-        if e[11] == 0x0F and 1 <= (e[0] & 0x3F) <= 20:
-            txt = (e[1:11] + e[14:26] + e[28:32]).decode("utf-16-le", "replace").split("\x00")[0]
-            if any(x in txt.lower() for x in EXPECTED):
-                seen.append(txt)
-    r["seen"] = seen
+    data = b"".join(vol.read(sec, n) for sec, n in region)
+    if data.count(0) == len(data):
+        r.update(msg="already clean", ok=True)
+        return r
+    # FAT readers stop at the first slot whose first byte is 0x00, so only entries before it are
+    # visible as files ("live"); anything after it is unreachable leftovers.
+    dropped, hidden, live = [], 0, True
+    for i in range(0, len(data), 32):
+        e = data[i:i + 32]
+        if e[0] == 0x00:
+            live = False
+        elif plausible(e):
+            if live:
+                dropped.append((sfn(e), struct.unpack_from("<I", e, 28)[0]))
+            else:
+                hidden += 1
+    unknown = [d for d in dropped if d[1] > 0 and not ours(d[0])]
+    r.update(chain=chain, region=region, dropped=dropped, hidden=hidden)
+    if unknown:
+        r["msg"] = "past the first sector there are entries with data under unknown names %s - not touching it" % (
+            ", ".join("%s (%d bytes)" % d for d in unknown[:6]))
+        return r
     r["fix"] = True
-    r["stale"] = sum(1 for k in range(vol.spc - 1) if rest[k * SECTOR:(k + 1) * SECTOR].count(0) != SECTOR)
-    r["msg"] = "BROKEN: first sector full, %d of %d later sectors hold stale bytes" % (r["stale"], vol.spc - 1)
+    r["msg"] = "BROKEN: first sector full, stale data after it (%d cluster(s), %d KB to clear)" % (
+        len(chain), sum(n for _, n in region) * SECTOR // 1024)
     return r
 
 
@@ -187,6 +240,13 @@ def resolve(volume):
         raise SystemExit("/Volumes/%s is not a FAT volume (%s) - refusing." % (volume, info.get("FilesystemType")))
     dev = info["DeviceIdentifier"]
     return dev, "/dev/r" + dev, info.get("MountPoint")
+
+
+def give_back(*paths):
+    """Under sudo, hand files we created back to the user who ran sudo."""
+    if os.geteuid() == 0 and os.environ.get("SUDO_UID"):
+        for p in paths:
+            os.chown(p, int(os.environ["SUDO_UID"]), int(os.environ.get("SUDO_GID", "20")))
 
 
 def fsck(raw):
@@ -224,10 +284,12 @@ def main():
         if a.restore:
             meta = json.load(open(a.restore))
             vol = Volume(raw, write=True)
-            data = open(meta["bin"], "rb").read()
-            vol.write(meta["first_sector"], data)
+            blob = open(meta["bin"], "rb").read()
+            n = meta["sectors_per_cluster"] * SECTOR
+            for part in meta["clusters"]:
+                vol.write(part["first_sector"], blob[part["offset"]:part["offset"] + n])
             os.fsync(vol.fd)
-            print("Restored %d bytes at sector %d." % (len(data), meta["first_sector"]))
+            print("Restored %d cluster(s) of %s." % (len(meta["clusters"]), meta["path"]))
             return 0
         vol = Volume(raw, write=a.apply)
         print("FAT32: %d sectors/cluster (%d KB clusters), root cluster %d" %
@@ -237,41 +299,58 @@ def main():
             print("- %s: %s" % (r["path"], r["msg"]))
             if r.get("names"):
                 print("    first sector holds: %s" % ", ".join(r["names"]))
-            if r.get("seen"):
-                print("    stale area mentions: %s (old/unfinished entries - files get re-copied)" %
-                      ", ".join(r["seen"][:8]))
+            if r.get("dropped"):
+                from collections import Counter
+                cnt = Counter("%s%s" % (n, "" if z == 0 else " (%d B)" % z) for n, z in r["dropped"])
+                print("    leftover entries past the first sector: %s" %
+                      ", ".join("%s x%d" % (k, v) if v > 1 else k for k, v in sorted(cnt.items())))
+            if r.get("hidden"):
+                print("    + %d unreachable leftover entr%s after the end marker" %
+                      (r["hidden"], "y" if r["hidden"] == 1 else "ies"))
         if not a.no_fsck and raw.startswith("/dev/"):
             fsck(raw)
         todo = [r for r in results if r["fix"]]
+        refused = [r["path"] for r in results if not (r["fix"] or r["ok"])]
+        if refused:
+            print("NOT FIXED (left alone): %s - don't install until this is sorted out." % ", ".join(refused))
         if not todo:
-            print("Nothing to fix.")
-            return 0
+            print("Nothing to fix." if not refused else "Nothing written.")
+            return 2 if refused else 0
         if not a.apply:
             print("Dry run - run again with --apply to fix %d folder(s)." % len(todo))
-            return 0
+            return 2 if refused else 0
         os.makedirs(BACKUPS, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
         for r in todo:
-            first = vol.csec(r["cluster"])
-            orig = vol.read(first, vol.spc)
             base = os.path.join(BACKUPS, "%s-%s-cluster%d" % (stamp, r["path"].replace("/", "_"), r["cluster"]))
-            open(base + ".bin", "wb").write(orig)
-            json.dump({"device": raw, "path": r["path"], "cluster": r["cluster"], "first_sector": first,
-                       "sectors": vol.spc, "bin": base + ".bin"}, open(base + ".json", "w"), indent=1)
-            vol.write(first + 1, bytes((vol.spc - 1) * SECTOR))
+            parts, blob = [], b""
+            for c in r["chain"]:
+                parts.append({"cluster": c, "first_sector": vol.csec(c), "offset": len(blob)})
+                blob += vol.read(vol.csec(c), vol.spc)
+            open(base + ".bin", "wb").write(blob)
+            json.dump({"device": raw, "path": r["path"], "sectors_per_cluster": vol.spc, "clusters": parts,
+                       "bin": base + ".bin"}, open(base + ".json", "w"), indent=1)
+            give_back(base + ".bin", base + ".json")
+            s0 = vol.read(vol.csec(r["cluster"]), 1)
+            for sec, n in r["region"]:
+                vol.write(sec, bytes(n * SECTOR))
             os.fsync(vol.fd)
-            after = vol.read(first, vol.spc)
-            ok = after[:SECTOR] == orig[:SECTOR] and after[SECTOR:].count(0) == (vol.spc - 1) * SECTOR
-            print("%s %s: zeroed %d sector(s); backup %s.json" %
-                  ("FIXED" if ok else "VERIFY FAILED", r["path"], vol.spc - 1, base))
+            ok = vol.read(vol.csec(r["cluster"]), 1) == s0 and all(
+                vol.read(sec, n).count(0) == n * SECTOR for sec, n in r["region"])
+            print("%s %s: cleared %d KB after the first sector; backup %s.json" %
+                  ("FIXED" if ok else "VERIFY FAILED", r["path"], sum(n for _, n in r["region"]) * SECTOR // 1024, base))
             if not ok:
                 return 1
         if not a.no_fsck and raw.startswith("/dev/"):
             fsck(raw)
-        return 0
+        return 2 if refused else 0
     finally:
         if dev:
-            code, out = run(["diskutil", "mount", "/dev/" + dev])
+            cmd = ["diskutil", "mount", "/dev/" + dev]
+            user = os.environ.get("SUDO_USER") if os.geteuid() == 0 else None
+            code, out = run(["sudo", "-u", user] + cmd) if user else run(cmd)
+            if code and user:
+                code, out = run(cmd)
             print("Mounted %s again." % a.volume if code == 0 else "Remount failed: %s" % out)
 
 

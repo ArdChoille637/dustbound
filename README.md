@@ -64,11 +64,15 @@ creates itself, and those folders break once they hold 7 files (details in
 the Mac, run:
 
 ```bash
-sudo python3 tools/fix_picoware_dirs.py --apply
+sudo python3 tools/fix_picoware_dirs.py --apply && tools/install-to-sd.sh
 ```
 
-It zeroes exactly the parts of those two folders Picoware left uninitialised, after saving the
-original bytes to `sd-backups/`. Then run `tools/install-to-sd.sh`.
+The repair zeroes only the parts of those two folders that Picoware left uninitialised, including
+any extra space the PicoCalc added to them while it retried. It saves the original bytes to
+`sd-backups/` first, and `--restore sd-backups/<file>.json` puts them back. If a folder holds
+anything it doesn't recognise, it changes nothing and the install doesn't run. Afterwards a disk
+check may report a few orphaned clusters. That is the space the failed uploads used, and it is
+harmless.
 
 Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. The game also autosaves
 once when the battery drops to 6 %.

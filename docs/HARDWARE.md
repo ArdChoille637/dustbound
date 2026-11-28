@@ -46,10 +46,16 @@ Dustline's wireless pushes always worked: its folder was first made on the Mac.
 What Dustbound does about it:
 - **First install from the Mac** (`tools/install-to-sd.sh`). After that, updates go over WiFi.
 - **`tools/push.py` never creates folders.** It refuses until `dbound/` and `dbound/wav/` exist.
-- **`tools/fix_picoware_dirs.py` repairs a card that already has broken folders.** It zeroes only
-  the uninitialised sectors of `dbound/` and `dbound/wav/`, after backing up the original bytes.
-  It needs sudo and the card in the Mac. It was tested on a FAT32 image built to reproduce the bug.
-  Before the fix, `fsck_msdos -n` crashed on that image; after it, the check was clean.
+- **`tools/fix_picoware_dirs.py` repairs a card that already has broken folders.** It keeps the
+  first sector of `dbound/` and `dbound/wav/` and zeroes everything after it. That includes any
+  extra cluster the device chained on while retrying, where the failed uploads left 0-byte entries.
+  It backs up the original bytes first and refuses if anything past the first sector holds data
+  under a name that isn't Dustbound's. It needs sudo and the card in the Mac.
+  It was tested on FAT32 images shaped like a real broken card: 32 KB clusters, two-cluster
+  folders, and the same leftover entries. The tests covered fix, undo (byte-identical), fix again,
+  a no-op second run, the refusal case, and `install-to-sd.sh` afterwards. Before the fix,
+  `fsck_msdos -n` reports garbage entries. After it, the only report is the failed uploads'
+  orphaned clusters, which are harmless.
 - **The save folder `picoware/dustbound/` is created on the device but stays safe.** It only ever
   holds `save.json` and `options.json`, well under 7 files.
 
