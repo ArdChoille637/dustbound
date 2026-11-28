@@ -15,7 +15,7 @@ sound pack), the game keeps running without it.
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
 | Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z = A, Backspace/Esc/X = B, M/Tab = menu. A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
-| WiFi | Pico 2 W CYW43 | Picoware `ftp-server` app | Wireless installs with `tools/push.py` (see README) |
+| WiFi | Pico 2 W CYW43 | Picoware `ftp-server` app | Wireless updates with `tools/push.py`. The first install comes from the Mac (see below) |
 
 ## Display notes (learned the hard way)
 
@@ -24,6 +24,37 @@ sound pack), the game keeps running without it.
   16-px half instead (`scene.Overworld._half`).
 - Never pass `invert` to the blit: it modifies the buffer in place.
 - Text sizes: 0 = 5×8 (6 px advance), 1 = 7×12 (8), 2 = 11×16 (12), 4 = 17×24 (17).
+
+## SD card: a Picoware driver bug to work around
+
+Picoware reads and writes the card with its own FAT32 driver (`src/MicroPython/sd/fat32.c`), not
+MicroPython's. Two bugs in it shape how Dustbound gets installed:
+
+1. **New folders are only partly set up.** `fat32_dir_create_unlocked()` writes just the first
+   512-byte sector of a new folder's cluster. On a card with 32 KB clusters, the other 63 sectors keep
+   whatever deleted data was there. Picoware always writes a long-name entry, so each file uses two
+   32-byte slots, and the first sector fills up at 7 files.
+2. **Directory reads trust that stale data.** `fat32_dir_read_unlocked()` uses a long-name entry's
+   sequence number as a buffer offset without checking its range. Once a lookup runs past the first
+   sector into stale bytes, it can write past the end of a stack buffer.
+
+Together they mean a folder **created on the device** (for example by FTP `MKD`) works for 7 files.
+After that, creating a file fails (`550 Failed to open file` from ftp-server), and reads can crash the
+device. Folders created by a computer are zeroed properly and are fine. This also explains why
+Dustline's wireless pushes always worked: its folder was first made on the Mac.
+
+What Dustbound does about it:
+- **First install from the Mac** (`tools/install-to-sd.sh`). After that, updates go over WiFi.
+- **`tools/push.py` never creates folders.** It refuses until `dbound/` and `dbound/wav/` exist.
+- **`tools/fix_picoware_dirs.py` repairs a card that already has broken folders.** It zeroes only
+  the uninitialised sectors of `dbound/` and `dbound/wav/`, after backing up the original bytes.
+  It needs sudo and the card in the Mac. It was tested on a FAT32 image built to reproduce the bug.
+  Before the fix, `fsck_msdos -n` crashed on that image; after it, the check was clean.
+- **The save folder `picoware/dustbound/` is created on the device but stays safe.** It only ever
+  holds `save.json` and `options.json`, well under 7 files.
+
+The upstream fix would be to `clear_cluster()` the new folder's whole cluster in
+`fat32_dir_create_unlocked()`, and to range-check `seq & 0x3F` (1..20) before using it.
 
 ## Memory
 
