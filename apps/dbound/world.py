@@ -7,6 +7,8 @@ from dbound.mon import Mon
 DIRS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HEAL_SPOT = ("Clinic", 4, 3, "up")
 PARTY_MAX = 6
+BOX_MAX = 20                    # storage terminal capacity (one Gen-1 box)
+SAVE_V = 2                      # save format: v1 = v1.0.x, v2 adds play time and counters
 
 
 class Rng:
@@ -27,7 +29,12 @@ class World:
         self.caps = data.START_CAPS
         self.flags = set()
         self.steps = 0
+        self.play_ms = 0
+        self.stats = {}             # counters: battles, wins, catches, items used, ... (save "n")
         self.load_map(*data.START)
+
+    def count(self, key, n=1):
+        self.stats[key] = self.stats.get(key, 0) + n
 
     # ------------------------------------------------------------ maps
     def load_map(self, name, x, y, face):
@@ -177,6 +184,8 @@ class World:
             if "team" in n:
                 return [("text", n["after"])]
             return [("text", n["talk"])]
+        if self.tile(x, y) == "P":
+            return [("box",)]
         sign = self.m["signs"].get((x, y))
         if sign:
             return [("text", sign)]
@@ -223,6 +232,32 @@ class World:
         self.storage.append(m)
         return "storage"
 
+    # ---- the storage box (the terminal in the clinic)
+    def room(self):
+        """Is there space for another catch, in the party or the box?"""
+        return len(self.party) < PARTY_MAX or len(self.storage) < BOX_MAX
+
+    def deposit(self, i):
+        """Party -> box. Returns why not ("full", "last") or None when done. The party always
+        keeps at least one critter that can still fight."""
+        if len(self.storage) >= BOX_MAX:
+            return "full"
+        if not any(not m.fainted for j, m in enumerate(self.party) if j != i):
+            return "last"
+        self.storage.append(self.party.pop(i))
+        return None
+
+    def withdraw(self, i):
+        """Box -> party. Returns "party" (it's full) or None when done."""
+        if len(self.party) >= PARTY_MAX:
+            return "party"
+        self.party.append(self.storage.pop(i))
+        return None
+
+    def release(self, i):
+        self.count("released")
+        return self.storage.pop(i)
+
     def buy(self, item, qty=1):
         price = data.ITEMS[item][0] * qty
         if price > self.caps:
@@ -242,14 +277,20 @@ class World:
 
     # ------------------------------------------------------------ save / load
     def to_dict(self):
-        return {"v": 1, "map": self.map, "x": self.px, "y": self.py, "f": self.face,
-                "party": [m.to_dict() for m in self.party], "box": [m.to_dict() for m in self.storage],
-                "bag": self.bag, "caps": self.caps, "flags": sorted(self.flags), "steps": self.steps,
-                "seed": self.rnd.s}
+        return {"v": SAVE_V, "gv": data.VERSION, "map": self.map, "x": self.px, "y": self.py,
+                "f": self.face, "party": [m.to_dict() for m in self.party],
+                "box": [m.to_dict() for m in self.storage], "bag": self.bag, "caps": self.caps,
+                "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s,
+                "t": self.play_ms // 1000, "n": self.stats}
 
     @classmethod
     def from_dict(cls, d):
+        """Loads every save format so far. Unknown keys are ignored. Older formats are upgraded
+        here: a v1 save (v1.0.x) has no play time ("t") or counters ("n"), so both start at 0.
+        gv is the game version that wrote the save; it is rewritten on every save."""
         w = cls(d.get("seed", 1))
+        w.play_ms = int(d.get("t", 0)) * 1000         # int(): a damaged value fails the load here
+        w.stats = {k: int(c) for k, c in d.get("n", {}).items()}   # (and save.bak is tried)
         w.party = [Mon.from_dict(x) for x in d["party"]]
         w.storage = [Mon.from_dict(x) for x in d.get("box", [])]
         w.bag = dict(d["bag"])

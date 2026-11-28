@@ -15,13 +15,14 @@ from picoware.system.buttons import (
     BUTTON_W, BUTTON_A, BUTTON_S, BUTTON_D, BUTTON_ENTER, BUTTON_SPACE, BUTTON_Z, BUTTON_J,
     BUTTON_BACKSPACE, BUTTON_ESCAPE, BUTTON_X, BUTTON_K, BUTTON_M, BUTTON_TAB,
 )
-from dbound import data, art
+from dbound import data, art, blackbox, savefile
 from dbound.ui import Gfx, pages, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
 from dbound.scene import Overworld, BattleView
 from dbound.world import World, DIRS
 from dbound.snd import Sound
 from dbound.menus import Menus
 from dbound.fight import Fight
+from dbound.box import Box
 
 KEYS = {
     BUTTON_UP: "up", BUTTON_W: "up", BUTTON_DOWN: "down", BUTTON_S: "down",
@@ -30,15 +31,14 @@ KEYS = {
     BUTTON_BACKSPACE: "b", BUTTON_BACK: "b", BUTTON_ESCAPE: "b", BUTTON_X: "b", BUTTON_K: "b",
     BUTTON_M: "start", BUTTON_TAB: "start", BUTTON_START: "start",
 }
-SAVE_DIR = "picoware/dustbound"
-SAVE = SAVE_DIR + "/save.json"
+SAVE_DIR = savefile.DIR
 OPTS = SAVE_DIR + "/options.json"
 FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
-VERSION = "v1.0.1"
+VERSION = data.VERSION
 
 
-class App(Menus, Fight):
+class App(Menus, Fight, Box):
     def __init__(self, vm):
         self.vm = vm
         self.g = Gfx(vm.draw)
@@ -61,17 +61,27 @@ class App(Menus, Fight):
         self.batt = None
         self.low_saved = False
         self.t_idle = ticks_ms()
+        self.t_tick = self.t_idle   # play time: counted per frame while a game is loaded
         self.title_i = 0
-        self.has_save = self._exists(SAVE)
+        try:
+            self.has_save = savefile.exists(vm.storage)
+        except Exception:
+            self.has_save = False
         self.bright = 100
         self.sys_bright = None
         self.load_opts()
         self.read_battery()
         self.snd.music("town")
+        blackbox.mark(VERSION + " title")
 
     # ================================================================ engine
     def tick(self):
         now = ticks_ms()
+        if self.w is not None:
+            dt = ticks_diff(now, self.t_tick)
+            if 0 < dt < 1000:           # a longer gap is the device asleep, not play
+                self.w.play_ms += dt
+        self.t_tick = now
         # Picoware's view manager shows a key for exactly one frame (it resets input after
         # every run()), so read it every frame and keep the newest press until we can act on
         # it - presses made during an animation are not lost, and a held / repeated arrow
@@ -177,10 +187,11 @@ class App(Menus, Fight):
                     self.g.textbox(self.page)
                 self.g.d.swap()
                 return
-            except MemoryError:
+            except MemoryError as e:
                 if attempt:
                     raise
                 self.free_memory()
+                blackbox.error("draw " + self.mode + " (recovered)", e)
 
     def free_memory(self):
         art.drop_caches()
@@ -251,25 +262,25 @@ class App(Menus, Fight):
 
     # ================================================================ save / options
     def save(self):
-        st = self.vm.storage
+        w = self.w
+        w.count("saves")
         try:
-            if not st.exists(SAVE_DIR):
-                st.mkdir(SAVE_DIR)
-            ok = bool(st.serialize(self.w.to_dict(), SAVE))
+            ok = savefile.write(self.vm.storage, w.to_dict())
         except Exception as e:
-            print("[Dustbound] save failed:", e)
+            blackbox.error("save", e)
             ok = False
         if ok:
             self.has_save = True
+        else:
+            w.count("saves", -1)
+        blackbox.line("saved" if ok else "save FAILED")
         return ok
 
     def load(self):
-        try:
-            d = self.vm.storage.deserialize(SAVE)
-            return World.from_dict(d) if d else None
-        except Exception as e:
-            print("[Dustbound] load failed:", e)
-            return None
+        """-> (World or None, True if the backup had to be used)."""
+        w, bak = savefile.read(self.vm.storage, blackbox.error)
+        blackbox.line("loaded " + ("save.bak" if bak else "save.json") if w else "no save could be loaded")
+        return w, bak
 
     def load_opts(self):
         try:
@@ -324,7 +335,7 @@ class App(Menus, Fight):
         elif k == "a":
             self.snd.sfx("blip")
             if items[sel] == "CONTINUE":
-                w = self.load()
+                w, bak = self.load()
                 if w is None:
                     self.has_save = False
                     self.sel["title"] = 0
@@ -333,6 +344,8 @@ class App(Menus, Fight):
                     return
                 self.w = w
                 self.enter_world()
+                if bak:
+                    self.say(["Your last save was", "damaged, so the one", "before it was loaded."])
                 self.say(["Welcome back. You're in", w.map + "."])
             else:
                 self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
@@ -350,6 +363,7 @@ class App(Menus, Fight):
         self.mode = "world"
         self.low_saved = False
         self.snd.music(self.w.m.get("music", "town"))
+        blackbox.mark("map " + self.w.map)
 
     # ================================================================ overworld
     def d_world(self):
@@ -393,6 +407,10 @@ class App(Menus, Fight):
                 self.q.append(("do", self.open_starter))
             elif k == "heal":
                 self.q.append(("do", self.doc_heal))
+            elif k == "box":
+                self.q.append(("sfx", "blip"))
+                self.say(["The storage terminal", "flickers to life."])
+                self.q.append(("do", self.open_box))
             elif k == "shop":
                 self.say(["Clerk: Welcome! Take", "a look around."])
                 self.q.append(("do", self.open_shop))
@@ -402,6 +420,7 @@ class App(Menus, Fight):
         self.snd.music(self.w.m.get("music", "town"))
         self.snd.sfx("door")
         self.q[0:0] = [("anim", self.a_fade())]
+        blackbox.mark("map " + self.w.map)
 
     def trainer_talk(self, n):
         self.front(self.pg(n.get("before", ["Let's battle!"]))
@@ -409,7 +428,8 @@ class App(Menus, Fight):
 
     def doc_heal(self):
         self.front(self.pg(["Doc: Let me patch up", "your critters."])
-                   + [("do", self.w.heal_all), ("jingle", "heal"), ("wait", 1300)]
+                   + [("do", self.w.heal_all), ("do", self.w.count, "doc"),
+                      ("jingle", "heal"), ("wait", 1300)]
                    + self.pg(["Doc: Good as new. Come", "back any time."]))
 
     # ---- animations (generators: each yield shows one frame for N ms)

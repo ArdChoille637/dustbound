@@ -59,6 +59,7 @@ class Battle:
         self.runs = 0
         self.caps_won = 0
         self.participants = {self.p.active}
+        self.used = {}                  # item -> how many were used up in this battle
 
     # ------------------------------------------------------------ helpers
     def name(self, side):
@@ -168,15 +169,19 @@ class Battle:
             target.status = None
             ev.append(("status", PLAYER))
             ev.append(("text", "%s was cured!" % target.species))
-        self.bag[item] -= 1
+        self.spend(item)
         ev.insert(0, ("text", "Used %s." % item))
         return self.enemy_only(ev)
+
+    def spend(self, item):
+        self.bag[item] -= 1
+        self.used[item] = self.used.get(item, 0) + 1
 
     def throw(self, item):
         ev = []
         if self.trainer:
             return [("text", "You can't snare a trainer's critter!")]
-        self.bag[item] -= 1
+        self.spend(item)
         ev.append(("text", "You threw a %s!" % item))
         ev.append(("sfx", "throw"))
         ok, shakes = self.catch_roll(self.e.mon, data.ITEMS[item][2])

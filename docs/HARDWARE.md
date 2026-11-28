@@ -11,7 +11,7 @@ sound pack), the game keeps running without it.
 | Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of your system brightness (saves battery). The system value is restored on exit |
 | Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (Picoware resamples every 5 min) | HUD battery icon + %, red at ≤15 %. At ≤6 % the game **autosaves once** in the overworld |
 | Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber |
-| microSD | `vm.storage` (FAT, paths without a leading `/`) | `serialize / deserialize / exists / mkdir / read` | Save file `picoware/dustbound/save.json`, settings `options.json`, sound pack `picoware/apps/dbound/wav/` |
+| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir` | In `picoware/dustbound/`: the save `save.json`, the save before it `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/dbound/wav/` |
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
 | Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z = A, Backspace/Esc/X = B, M/Tab = menu. A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
@@ -56,8 +56,13 @@ What Dustbound does about it:
   a no-op second run, the refusal case, and `install-to-sd.sh` afterwards. Before the fix,
   `fsck_msdos -n` reports garbage entries. After it, the only report is the failed uploads'
   orphaned clusters, which are harmless.
-- **The save folder `picoware/dustbound/` is created on the device but stays safe.** It only ever
-  holds `save.json` and `options.json`, well under 7 files.
+- **The save folder `picoware/dustbound/` is created on the device but stays safe.** It holds
+  exactly four files: `save.json`, `save.bak`, `options.json` and `log.txt`. With `.` and `..`
+  that is 10 of the first sector's 16 slots. Rewriting a file doesn't use up slots: Picoware's
+  `sd_mp.write()` overwrites by deleting the file and creating it again, and `new_entry()` in
+  `fat32.c` takes the first run of free slots from the start of the folder, which is the run the
+  delete just freed. Appending to `log.txt` only grows the file's data, not the folder. Never add a
+  fifth file there.
 
 The upstream fix would be to `clear_cluster()` the new folder's whole cluster in
 `fat32_dir_create_unlocked()`, and to range-check `seq & 0x3F` (1..20) before using it.
@@ -81,6 +86,30 @@ fills:
 
 If a redraw still runs out of memory, the app drops its picture caches, collects garbage and draws
 once more. Drawing never changes game state, so this is safe. PSRAM (`vm.has_psram`) is not needed.
+
+Sizes measured on the desktop MicroPython build (64-bit, so roughly twice the PicoCalc's 32-bit
+numbers): importing the whole game takes about 159 KB in v1.1.0 (147 KB in v1.0.1; the data tables
+are 25 KB), a 6-critter world 5 KB, and each critter in the box about 520 bytes, so a full box of
+20 adds about 10 KB. The PicoCalc's own numbers come from the black-box log below.
+
+## Diagnostics: the black-box log
+
+Picoware writes its own `picoware/log.txt` only in debug mode, so in normal use a crash left no
+trace. Since v1.1.0 the game keeps `picoware/dustbound/log.txt` (`dbound/blackbox.py`):
+- a `== start` line per session, with the seconds since power-on (a long time means other apps
+  ran first and may have left the heap fragmented);
+- heap numbers at the title, every map entry, and the start and end of every battle: `free` and
+  `used` bytes after a collection, and `big`, the largest block the heap can still hand out. An
+  allocation bigger than `big` fails even when `free` is large. The battle-end numbers are taken
+  before the portraits are dropped, so they show the battle's peak;
+- every caught error with its traceback and the heap at that moment, including a draw that ran out
+  of memory and recovered;
+- `saved` / `save FAILED`, which file a game was loaded from, and `exit` on a clean exit. A session
+  without `exit` ended in a crash, a reset or a flat battery.
+
+Each line is appended and the file closed at once, so lines survive a crash. When a session starts
+and the file is over 16 KB, it is cut back to its newest 6 KB. `tools/evaluate_save.py` summarises
+the log beside the save it checks.
 
 ## Not used yet (and why)
 

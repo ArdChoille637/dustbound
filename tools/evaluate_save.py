@@ -8,8 +8,11 @@
 It runs the game's own loader (apps/dbound) on the host, so "loads" means the real code accepted it,
 and then checks every number against the game's rules: experience against level, moves against
 what the species can know, HP and AP against their maxima, flags against the maps and trainers,
-and the saved position against the map. Run it after every playtest and keep interesting saves in
-tests/fixtures/.
+and the saved position against the map. v1.1.0+ saves (format v2) also hold the game version, the
+play time and counters (battles, wins, catches, items used, ...), which the report shows. A
+save.bak beside save.json (the save before it, kept by the game) is checked too, and the black-box
+log.txt beside it is summarised: sessions, crashes, and the lowest heap numbers the device logged.
+Run it after every playtest and keep interesting saves in tests/fixtures/.
 
 Exit code: 0 = no errors (warnings are fine), 1 = the save is inconsistent, 2 = could not read it.
 """
@@ -23,10 +26,13 @@ sys.path.insert(0, os.path.join(ROOT, "apps"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from dbound import data                                   # noqa: E402
 from dbound.mon import Mon, exp_for                       # noqa: E402
-from dbound.world import World, PARTY_MAX                 # noqa: E402
+from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V  # noqa: E402
 
 CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
+V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
+COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released")
+ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 STATUSES = (None, "poison", "stun", "sleep")
 FACES = ("up", "down", "left", "right")
 OK, WARN, ERR = "ok", "warn", "error"
@@ -92,9 +98,17 @@ def check_save(d):
     missing = [k for k in REQUIRED if k not in d]
     if missing:
         return [(ERR, "missing keys: " + ", ".join(missing))], None
-    if d["v"] != 1:
-        out.append((WARN, "save format v%r; this game writes v1" % d["v"]))
-    extra = sorted(set(d) - set(REQUIRED))
+    v = d["v"]
+    v2_gone = [k for k in V2_KEYS if k not in d]
+    if v == 1:
+        out.append((OK, "format v1 (written by v1.0.x): no play time or counters yet; "
+                        "the next save upgrades it to v%d" % SAVE_V))
+    elif v == SAVE_V:
+        if v2_gone:
+            out.append((ERR, "a v%d save without %s" % (v, ", ".join(v2_gone))))
+    else:
+        out.append((WARN, "save format v%r; this game writes v%d" % (v, SAVE_V)))
+    extra = sorted(set(d) - set(REQUIRED) - set(V2_KEYS))
     if extra:
         out.append((WARN, "keys this game doesn't know (ignored on load, dropped on the next save): " + ", ".join(extra)))
     try:
@@ -104,13 +118,17 @@ def check_save(d):
         return out, None
     out.append((OK, "the game's own loader accepts it"))
 
-    again = w.to_dict()
-    drift = [k for k in sorted(set(d) | set(again)) if again.get(k) != d.get(k)]
-    out.append((OK, "saving it again gives the same file") if not drift else
+    again = w.to_dict()                    # v and gv change on purpose: they name the new writer
+    drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
+    out.append((OK, "saving it again keeps every value") if not drift else
                (WARN, "loading then saving changes: " + ", ".join(drift) + " (the loader repairs or drops these)"))
 
+    if v == SAVE_V and not v2_gone:
+        check_counters(d, out)
     if len(d["party"]) > PARTY_MAX:
         out.append((ERR, "party holds %d critters (max %d)" % (len(d["party"]), PARTY_MAX)))
+    if len(d["box"]) > BOX_MAX:
+        out.append((ERR, "the box holds %d critters (max %d)" % (len(d["box"]), BOX_MAX)))
     if "starter" in w.flags and not d["party"] and not d["box"]:
         out.append((ERR, "starter was chosen but no critters are held"))
     held, before = [], len(out)
@@ -152,11 +170,16 @@ def check_save(d):
             out.append((WARN, "flag %s: unknown" % f))
     if ("boss" in w.flags) != any(("beat:" + b) in w.flags for b in boss_ids):
         out.append((ERR, "the 'boss' flag and the boss's 'beat:' flag disagree"))
-    for f in w.flags:
-        if f.startswith("own:") and f[4:] not in {m.species for m in held if m}:
-            out.append((WARN, "%s is flagged caught but no %s is held (traded away or lost?)" % (f[4:], f[4:])))
+    released = w.stats.get("released", 0)
+    gone = sorted(f[4:] for f in w.flags if f.startswith("own:") and f[4:] not in {m.species for m in held if m})
     if "starter" in w.flags and not any(m and m.species in data.STARTERS for m in held):
-        out.append((WARN, "no starter critter is held any more"))
+        gone.append("the starter")
+    if gone and released:
+        out.append((OK, "not held any more: %s (%d critter(s) were released at the terminal)" % (
+            ", ".join(gone), released)))
+    else:
+        for sp in gone:
+            out.append((WARN, "%s was caught but isn't held, and nothing was released" % sp))
 
     if d["f"] not in FACES:
         out.append((ERR, "facing %r" % d["f"]))
@@ -174,6 +197,76 @@ def check_save(d):
     return out, w
 
 
+def check_counters(d, out):
+    """v2: play seconds and the counters dict ("n")."""
+    t, n = d["t"], d["n"]
+    if not isinstance(t, int) or t < 0:
+        out.append((ERR, "play time %r" % t))
+    if not isinstance(d["gv"], str) or not d["gv"].startswith("v"):
+        out.append((ERR, "game version %r" % d["gv"]))
+    if not isinstance(n, dict):
+        out.append((ERR, "counters %r are not a table" % n))
+        return
+    for k, c in n.items():
+        if not isinstance(c, int) or c < 0:
+            out.append((ERR, "counter %s = %r" % (k, c)))
+        elif k not in COUNTERS and not (k.startswith("use:") and k[4:] in data.ITEMS):
+            out.append((WARN, "counter %s: unknown" % k))
+    started = n.get("wild", 0) + n.get("trainer", 0)
+    ended = sum(n.get(k, 0) for k in ENDS)
+    if started != ended:
+        out.append((WARN, "%d battles started but %d ended" % (started, ended)))
+
+
+def fmt_time(s):
+    return "%d:%02d h" % (s // 3600, s // 60 % 60)
+
+
+def log_kind(event):
+    if event.endswith(" title"):
+        return "title"
+    if event.startswith("battle end"):
+        return "battle end"
+    return event.split()[0].replace("battle", "battle start").replace("ERROR", "at an error")
+
+
+def summarize_log(text):
+    """The black-box log (log.txt beside the save) -> report lines: sessions, clean exits, errors,
+    and the lowest heap numbers seen at each kind of event (the device's real memory headroom)."""
+    sessions = clean = 0
+    errors, low = [], {}
+    for ln in text.splitlines():
+        if ln.startswith("== start"):
+            sessions += 1
+            continue
+        if ln.startswith("      "):                          # traceback of the error above
+            continue
+        stamp, _, rest = ln.strip().partition(" ")
+        if not stamp.isdigit():
+            continue
+        if rest == "exit":
+            clean += 1
+        if rest.startswith("ERROR in "):
+            errors.append(rest.split(" | ")[0][9:])
+        event, _, nums = rest.partition(" | ")
+        if not nums.startswith("free "):
+            continue
+        p = nums.split()
+        heap = dict(zip(p[0::2], (int(x) for x in p[1::2])))
+        k = log_kind(event)
+        cur = low.setdefault(k, [heap["free"], heap["big"], 0])
+        cur[0], cur[1], cur[2] = min(cur[0], heap["free"]), min(cur[1], heap["big"]), cur[2] + 1
+    L = ["LOG: %d session(s), %d ended with a clean exit, %d error(s)" % (sessions, clean, len(errors))]
+    if low:
+        L.append("  lowest heap seen (bytes)    free       big   (times logged)")
+        for k in ("title", "map", "battle start", "battle end", "at an error"):
+            if k in low:
+                L.append("    %-22s %8d  %8d   (%d)" % ((k,) + tuple(low[k])))
+    for e in errors:
+        L.append("  error: " + e)
+    return L
+
+
 def wild_species():
     return {sp for m in data.MAPS.values() for _, sp, _ in m["wild"]}
 
@@ -182,6 +275,16 @@ def describe(d, w):
     """Human summary of what the save says about the playthrough."""
     L = []
     held = w.party + w.storage
+    if d.get("v") == 1:
+        L.append("WRITTEN BY: v1.0.x (format v1, before play time and counters)")
+    else:
+        L.append("WRITTEN BY: %s (format v%s)  |  play time %s" % (d.get("gv"), d.get("v"), fmt_time(w.play_ms // 1000)))
+        n = w.stats
+        L.append("BATTLES: %d wild, %d trainer -> %d won, %d lost, %d ran away, %d caught" % tuple(
+            n.get(k, 0) for k in ("wild", "trainer", "win", "lose", "run", "caught")))
+        used = sorted((k[4:], c) for k, c in n.items() if k.startswith("use:"))
+        L.append("USED: %s  |  Doc visits %d, saves %d, released %d" % (
+            ", ".join("%s x%d" % u for u in used) or "no items", n.get("doc", 0), n.get("saves", 0), n.get("released", 0)))
     L.append("WHERE: %s (%d,%d) facing %s  |  %d steps  |  %d caps" % (w.map, w.px, w.py, w.face, w.steps, w.caps))
     beaten = [n["name"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n)]
     left = [n["name"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]
@@ -252,6 +355,22 @@ def main():
             print()
             import balance_sim
             balance_sim.report_save(a.save, a.n, 1)
+    bak = os.path.join(os.path.dirname(a.save), "save.bak")
+    if os.path.basename(a.save) == "save.json" and os.path.exists(bak):
+        print()
+        try:
+            bf, bw = check_save(json.loads(open(bak, "rb").read()))
+            be = sum(1 for lv, _ in bf if lv == ERR)
+            print("BACKUP save.bak (the save before this one): %s%s" % (
+                "VALID" if not be else "INCONSISTENT (%d errors)" % be,
+                ", %d steps, %s" % (bw.steps, bw.map) if bw else ""))
+        except ValueError as e:
+            print("BACKUP save.bak is not valid JSON: %s" % e)
+    log = os.path.join(os.path.dirname(a.save), "log.txt")
+    if os.path.basename(a.save) == "save.json" and os.path.exists(log):
+        print()
+        for line in summarize_log(open(log, errors="replace").read()):
+            print(line)
     return 1 if errors else 0
 
 
