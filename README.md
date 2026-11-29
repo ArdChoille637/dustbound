@@ -1,5 +1,8 @@
 # Dustbound
 
+> **Placeholder notice:** All writing (dialog, story, characters, names, signs and item text) and all
+> art in this repository are placeholders for a proof-of-concept seed. They will be replaced.
+
 A Game Boy-style critter-catching RPG set in the post-war Mojave, for the
 [ClockworkPi PicoCalc](https://www.clockworkpi.com/picocalc) running Picoware (MicroPython).
 
