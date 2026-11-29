@@ -158,3 +158,8 @@ package holds the rest:
 
 The package is named `dbound` because a folder named `dustbound/` would clash with `Dustbound.py`
 on the case-insensitive FAT card.
+
+## License
+
+Dustbound is free software under the [GNU General Public License v3.0](LICENSE), the same license as
+[Picoware](https://github.com/jblanked/Picoware) that it runs on. Copyright (C) 2026 Michael Ray Gregory.
