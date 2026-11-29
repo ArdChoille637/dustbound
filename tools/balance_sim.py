@@ -13,6 +13,7 @@ critters at random, trainers with the trainer AI in battle.py.
     python3 tools/balance_sim.py --starters            # the saved party, with each starter in turn
     python3 tools/balance_sim.py --pacing              # EXP per wild fight and grind length
     python3 tools/balance_sim.py --targets             # the 1.3 balance targets, pass or miss
+    python3 tools/balance_sim.py --economy             # the 1.4 caps ledger of an intended run
 
 Battles use `Battle` straight from apps/dbound/battle.py, so changing the rules or the data there
 changes these numbers. Use it before and after every balance change.
@@ -294,6 +295,76 @@ def report_targets(n, seed):
     return t
 
 
+# ---------------------------------------------------------------- 1.4: the economy of an intended run
+# Expected caps along the intended path (no grinding beyond these fights). The shopping trip is the
+# one a careful player makes after Route 1. Targets: the purse still buys a Stim before the boss,
+# the run ends able to afford a Super Stim, a blackout on the Flats doesn't empty it, and the boss
+# prize is no longer most of the money.
+ROUTE_FIGHTS, FLATS_FIGHTS = 25, 10
+SHOPPING = (("Snare", 2), ("Stim", 2))
+ECON = {"before_boss_min": data.ITEMS["Stim"][0], "end_min": data.ITEMS["Super Stim"][0],
+        "blackout_end_min": data.ITEMS["Stim"][0], "boss_share_max": 0.40}
+
+
+def wild_caps(mapname):
+    """Mean caps from one won wild fight on a map (before the boss)."""
+    return sum(w * data.WILD_CAPS * lv for w, _, lv in data.MAPS[mapname]["wild"]) / 100.0
+
+
+def prize(npc_id):
+    n = trainer(npc_id)
+    return n["reward"] * n["team"][-1][1]
+
+
+def economy(blackout=False):
+    """The ledger of an intended run: [(step, change, purse)] and the totals."""
+    led, purse = [], float(data.START_CAPS)
+
+    def add(step, d):
+        nonlocal purse
+        purse += d
+        led.append((step, d, purse))
+
+    add("start", 0)
+    add("Route 1: %d wild fights" % ROUTE_FIGHTS, ROUTE_FIGHTS * wild_caps("Route 1"))
+    add("beat Drifter Sal", prize("sal"))
+    add("beat Prospector Moe", prize("moe"))
+    add("shop: " + ", ".join("%s x%d" % s for s in SHOPPING), -sum(data.ITEMS[it][0] * q for it, q in SHOPPING))
+    half = FLATS_FIGHTS // 2
+    add("Cactus Flats: %d wild fights" % half, half * wild_caps("Cactus Flats"))
+    if blackout:
+        add("black out (lose half)", -(purse // 2))
+    add("Cactus Flats: %d wild fights" % (FLATS_FIGHTS - half), (FLATS_FIGHTS - half) * wild_caps("Cactus Flats"))
+    before = purse
+    add("beat Boss Vex", prize("vex"))
+    income = sum(d for _, d, _ in led if d > 0)
+    return {"ledger": led, "before_boss": before, "end": purse, "boss_share": prize("vex") / income}
+
+
+def econ_misses():
+    a, b = economy(), economy(blackout=True)
+    bad = []
+    if a["before_boss"] < ECON["before_boss_min"]:
+        bad.append("purse before the boss %d < %d" % (a["before_boss"], ECON["before_boss_min"]))
+    if a["end"] < ECON["end_min"]:
+        bad.append("end purse %d < %d" % (a["end"], ECON["end_min"]))
+    if b["end"] < ECON["blackout_end_min"]:
+        bad.append("end purse after a blackout %d < %d" % (b["end"], ECON["blackout_end_min"]))
+    if a["boss_share"] > ECON["boss_share_max"]:
+        bad.append("boss prize is %.0f%% of income > %.0f%%" % (100 * a["boss_share"], 100 * ECON["boss_share_max"]))
+    return bad
+
+
+def report_economy():
+    for label, r in (("Intended run", economy()), ("Same run with one blackout on the Flats", economy(True))):
+        print("%s (caps; expected values):" % label)
+        for step, d, purse in r["ledger"]:
+            print("  %-40s %+7.0f   purse %6.0f" % (step, d, purse))
+        print("  boss prize = %.0f%% of all caps earned" % (100 * r["boss_share"]))
+    bad = econ_misses()
+    print("ALL ECONOMY TARGETS MET" if not bad else "MISSED:\n  " + "\n  ".join(bad))
+
+
 def report_curve(lo, hi, n, seed):
     npc = trainer("vex")
     team = ", ".join("%s Lv%d" % t[:2] for t in npc["team"])
@@ -316,8 +387,11 @@ def main():
     ap.add_argument("--starters", action="store_true", help="swap the saved starter for each choice")
     ap.add_argument("--pacing", action="store_true", help="EXP per wild fight and grind length")
     ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (party, solo, route)")
+    ap.add_argument("--economy", action="store_true", help="the 1.4 caps ledger of an intended run")
     a = ap.parse_args()
-    if a.targets:
+    if a.economy:
+        report_economy()
+    elif a.targets:
         report_targets(a.n, a.seed)
     elif a.pacing:
         report_pacing()

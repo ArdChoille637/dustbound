@@ -511,6 +511,9 @@ class Battle:
                     self.caps_won = self.trainer.get("reward", 20) * self.e.mon.level
                     ev.append(("text", "You beat %s!" % self.trainer["name"]))
                     ev.append(("text", "%s pays up: %d caps." % (self.trainer["name"], self.caps_won)))
+                else:                       # 1.4: wild fights pay a little, too
+                    self.caps_won = data.WILD_CAPS * self.e.mon.level
+                    ev.append(("text", "You found %d caps in the scrub." % self.caps_won))
         if self.p.mon.fainted:
             stop = True
             ev.append(("sfx", "faint"))

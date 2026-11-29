@@ -57,11 +57,11 @@ Everything later depends on seeing what the device does and never losing a save.
 | # | Work | Size | Done when |
 |---|---|---|---|
 | 1.1 | **Storage box menu:** see, withdraw, deposit and release stored critters | M | Tests: a 7th catch lands in the box, withdraw and deposit swap, and a save round trip keeps it. **Done in v1.1.0**: a storage terminal in Doc's clinic (Gen-1 style: the box is only reachable there), 20 places, and the party always keeps one critter that can fight. A catch with party and box both full is refused before the Snare is thrown |
-| 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect |
+| 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect. **Done in v1.1.1** (`battle.py` `enemy_move`/`ai_score`): the best-scored move 3 turns in 4, a weighted pick on the 4th, status and stat moves only when they'd do something, and `"heals"` for bosses (Vex: one Super Stim). With the same data, a Lv9-10 Tinker party's win rate vs Vex fell from 90% (random moves) to 19% |
 | 1.3 | **Starter and boss rebalance.** Proposed targets: at the same level each starter's solo win rate vs the boss is within about 15 points of the others, and a Lv9-10 party with no items wins roughly 60-75% (a human with items does better). Levers: starter move sets and stats, boss moves and typing, type chart | M | The targets are written as a test, so later content can't silently break them |
-| 1.4 | **Economy.** Wild fights pay small caps, items can be sold, and the boss prize stops being a jackpot at the end | S | A simulated intended run ends with a purse that still means something |
-| 1.5 | **Dex path** (see D2) | S-M | Every critter can be obtained |
-| 1.6 | Default volume 60 | S | |
+| 1.4 | **Economy.** Wild fights pay small caps, items can be sold, and the boss prize stops being a jackpot at the end | S | A simulated intended run ends with a purse that still means something. **Done in v1.1.1**: wild wins pay 3 caps per level, the shop buys at half price (BUY/SELL menu), prizes are Sal 30, Moe 35 and Vex 25 per level. `balance_sim.py --economy`: the intended run ends with about 1,050 caps (about 710 with a blackout), and the boss prize is 26% of the caps earned, down from 75%. `tests/test_balance.py` holds the targets |
+| 1.5 | **Dex path** (see D2) | S-M | Every critter can be obtained. **Done in v1.1.1, as a post-game stand-in for D2's Drop C routes**: after Vex, Doc gives the starters you didn't pick (one per visit, Lv5), and Vex's Clawmaw roams Cactus Flats (10%, Lv12). A test checks every dex entry has a path |
+| 1.6 | Default volume 60 | S | **Done in v1.1.1**. The default now also reaches the mixer when there is no `options.json` yet (before, it never did) |
 
 ## Phase 2: content, in three drops (v1.2 to v2.0)
 
@@ -150,5 +150,8 @@ guide, and the decision of whether to share it publicly (D4).
 - **New direction** (2026-11-28): the game secretly teaches survival and disaster skills (track S,
   [SURVIVAL.md](SURVIVAL.md)). The design, the first lessons and their sources are written down and
   checked. The defaults for D5 to D8 stand until you change them.
-- **Next: 1.2 to 1.6 and S.1**, the rest of v1.1. Also in the next build: log the map after a blackout
-  (PLAYTEST-2, finding 5).
+- **v1.1.1** (2026-11-29): 1.2, 1.4, 1.5, 1.6 and S.1 are done, and a blackout now logs `map Clinic`
+  (PLAYTEST-2, finding 5). A 20-agent review checked the changes, a skeptic tried to refute each
+  finding, and the 14 confirmed ones were fixed. The worst was a crash on the NOTES screen if the
+  card misread. New simulator scenarios: notes, sell, doc.
+- **Next:** 1.3 (rebalance) finishes v1.1, then the next device playtest.

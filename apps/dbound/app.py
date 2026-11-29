@@ -15,10 +15,11 @@ from picoware.system.buttons import (
     BUTTON_W, BUTTON_A, BUTTON_S, BUTTON_D, BUTTON_ENTER, BUTTON_SPACE, BUTTON_Z, BUTTON_J,
     BUTTON_BACKSPACE, BUTTON_ESCAPE, BUTTON_X, BUTTON_K, BUTTON_M, BUTTON_TAB,
 )
-from dbound import data, art, blackbox, savefile
+from dbound import data, art, blackbox, savefile, notes
 from dbound.ui import Gfx, pages, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
 from dbound.scene import Overworld, BattleView
 from dbound.world import World, DIRS
+from dbound.mon import Mon
 from dbound.snd import Sound
 from dbound.menus import Menus
 from dbound.fight import Fight
@@ -36,6 +37,11 @@ OPTS = SAVE_DIR + "/options.json"
 FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
 VERSION = data.VERSION
+# What Doc says before and after handing over each Field Note (track S.1)
+DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
+            "bleeding": ["Doc: One more thing", "every courier needs."],
+            "snakebite": ["Doc: Met a Rattler out", "there, eh? Listen up."]}
+DOC_AFTER = {"snakebite": ["Antidote's for critters.", "A bitten person needs a", "doctor, fast."]}
 
 
 class App(Menus, Fight, Box):
@@ -288,7 +294,7 @@ class App(Menus, Fight, Box):
                 o = self.vm.storage.deserialize(OPTS) or {}
                 self.snd.music_on = bool(o.get("music", True))
                 self.snd.sfx_on = bool(o.get("sfx", True))
-                self.snd.set_volume(int(o.get("vol", 70)))
+                self.snd.set_volume(int(o.get("vol", 60)))
                 b = int(o.get("bright", 100))
                 if b != 100:
                     self.set_brightness(b)
@@ -414,6 +420,8 @@ class App(Menus, Fight, Box):
             elif k == "shop":
                 self.say(["Clerk: Welcome! Take", "a look around."])
                 self.q.append(("do", self.open_shop))
+            elif k == "note":
+                self.q.append(("do", self.got_note, e[1]))
         self.run_q()
 
     def on_warp(self):
@@ -427,10 +435,39 @@ class App(Menus, Fight, Box):
                    + [("do", self.start_battle, self.w.trainer_team(n), n)])
 
     def doc_heal(self):
-        self.front(self.pg(["Doc: Let me patch up", "your critters."])
-                   + [("do", self.w.heal_all), ("do", self.w.count, "doc"),
-                      ("jingle", "heal"), ("wait", 1300)]
-                   + self.pg(["Doc: Good as new. Come", "back any time."]))
+        w = self.w
+        items = (self.pg(["Doc: Let me patch up", "your critters."])
+                 + [("do", w.heal_all), ("do", w.count, "doc"), ("jingle", "heal"), ("wait", 1300)]
+                 + self.pg(["Doc: Good as new. Come", "back any time."]))
+        nid = w.doc_note()                      # one Field Note per visit
+        if nid:
+            items += self.pg(DOC_SAYS[nid]) + [("do", self.got_note, nid)] + self.pg(DOC_AFTER.get(nid, []))
+        gift = w.doc_gift()                     # after the boss: the starters you didn't pick
+        if gift:
+            items.append(("do", self.doc_give, gift))
+        self.front(items)
+
+    def doc_give(self, sp):
+        w = self.w
+        if not w.room():
+            self.front(self.pg(["Doc: A %s needs a" % sp, "home, but you're full.",
+                                "Free a spot in the box."]))
+            return
+        where = w.add_caught(Mon(sp, 5, w.rnd))
+        w.count("gifts")
+        self.front(self.pg(["Doc: Since you ran Vex", "off, folks trust you.",
+                            "This %s needs a" % sp, "courier. Take it."])
+                   + [("jingle", "heal")]
+                   + self.pg(["You received %s!" % sp] + (["It went to the box."] if where == "storage" else [])))
+
+    def got_note(self, nid):
+        """A person, sign or page hands you a Field Note: show its lesson and, the first time,
+        add it to the collection (track S.1)."""
+        items = self.pg(notes.lines(self.vm.storage, nid))
+        if self.w.find_note(nid):       # kept even if the card misread: the NOTES screen retries
+            title = next(n[1] for n in data.NOTES if n[0] == nid)
+            items += [("sfx", "item")] + self.pg(["Added to your Field", "Notes: %s." % title])
+        self.front(items)
 
     # ---- animations (generators: each yield shows one frame for N ms)
     def a_step(self, dx, dy):

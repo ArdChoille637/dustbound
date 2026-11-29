@@ -121,14 +121,21 @@ class World:
                     m.status = None
         return [("poison",)] if hurt else []
 
+    def wild_table(self):
+        """Some maps change once the boss is beaten ("wild_post")."""
+        if "boss" in self.flags and "wild_post" in self.m:
+            return self.m["wild_post"]
+        return self.m["wild"]
+
     def pick_wild(self):
         r = self.rnd(100)
         acc = 0
-        for w, sp, lv in self.m["wild"]:
+        table = self.wild_table()
+        for w, sp, lv in table:
             acc += w
             if r < acc:
                 return sp, lv
-        w, sp, lv = self.m["wild"][-1]
+        w, sp, lv = table[-1]
         return sp, lv
 
     def make_wild(self, sp, lv):
@@ -181,17 +188,24 @@ class World:
                 return [("shop",)]
             if "team" in n and not self.beaten(n):
                 return [("trainer", n)]
-            if "team" in n:
-                return [("text", n["after"])]
-            return [("text", n["talk"])]
+            ev = [("text", n["after"] if "team" in n else n["talk"])]
+            if "note" in n:
+                ev.append(("note", n["note"]))
+            return ev
         if self.tile(x, y) == "P":
             return [("box",)]
         sign = self.m["signs"].get((x, y))
         if sign:
-            return [("text", sign)]
+            ev = [("text", sign)]
+            nid = self.m.get("notes", {}).get((x, y))
+            if nid:
+                ev.append(("note", nid))
+            return ev
         it = self.item_at(x, y)
         if it:
             self.flags.add("item:%s:%d:%d" % (self.map, x, y))
+            if it.startswith("note:"):
+                return [("sfx", "item"), ("text", ["Found a page of notes!"]), ("note", it[5:])]
             self.bag[it] = self.bag.get(it, 0) + 1
             return [("sfx", "item"), ("text", ["Found a %s!" % it])]
         return []
@@ -219,6 +233,38 @@ class World:
         if ("own:" + species) in self.flags:
             return 2
         return 1 if ("seen:" + species) in self.flags else 0
+
+    # ---- field notes (track S.1): a found note is the flag "note:<id>"
+    def has_note(self, nid):
+        return ("note:" + nid) in self.flags
+
+    def find_note(self, nid):
+        """Add a note to the collection. True the first time, False if it was already there."""
+        if self.has_note(nid):
+            return False
+        self.flags.add("note:" + nid)
+        self.count("notes")
+        return True
+
+    def doc_note(self):
+        """The note Doc hands out on this visit, or None: snakebite first once you've met a
+        Rattler, then data.DOC_NOTES in order."""
+        if ("seen:Rattler" in self.flags) and not self.has_note("snakebite"):
+            return "snakebite"
+        for nid in data.DOC_NOTES:
+            if not self.has_note(nid):
+                return nid
+        return None
+
+    def doc_gift(self):
+        """After the boss, Doc finds homes for the starters you didn't pick, one per visit
+        (1.5: every critter can be caught). -> species or None."""
+        if "boss" not in self.flags:
+            return None
+        for sp in data.STARTERS:
+            if ("own:" + sp) not in self.flags:
+                return sp
+        return None
 
     def heal_all(self):
         for m in self.party:
@@ -264,6 +310,19 @@ class World:
             return False
         self.caps -= price
         self.bag[item] = self.bag.get(item, 0) + qty
+        return True
+
+    @staticmethod
+    def sell_price(item):
+        return data.ITEMS[item][0] // data.SELL_RATE
+
+    def sell(self, item, qty=1):
+        """Bag -> caps at half price. False if you don't have that many."""
+        if qty < 1 or self.bag.get(item, 0) < qty:
+            return False
+        self.bag[item] -= qty
+        self.caps += self.sell_price(item) * qty
+        self.count("sold", qty)
         return True
 
     def blackout(self):

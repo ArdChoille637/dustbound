@@ -31,8 +31,10 @@ from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V  # noqa: E402
 CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
-COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released")
+COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
+            "wildcaps", "sold", "notes", "gifts")  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
+OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1
 STATUSES = (None, "poison", "stun", "sleep")
 FACES = ("up", "down", "left", "right")
 OK, WARN, ERR = "ok", "warn", "error"
@@ -159,6 +161,9 @@ def check_save(d):
         elif kind == "beat":
             if rest not in trainer_ids:
                 out.append((ERR, "flag %s: no such trainer" % f))
+        elif kind == "note":
+            if rest not in {n[0] for n in data.NOTES}:
+                out.append((ERR, "flag %s: no such field note" % f))
         elif kind == "item":
             try:
                 mapname, x, y = rest.rsplit(":", 2)
@@ -267,8 +272,12 @@ def summarize_log(text):
     return L
 
 
-def wild_species():
-    return {sp for m in data.MAPS.values() for _, sp, _ in m["wild"]}
+def wild_species(post=False):
+    """Species in the wild; post=True adds the ones that only appear after the boss."""
+    out = {sp for m in data.MAPS.values() for _, sp, _ in m["wild"]}
+    if post:
+        out |= {sp for m in data.MAPS.values() for _, sp, _ in m.get("wild_post", ())}
+    return out
 
 
 def describe(d, w):
@@ -293,12 +302,19 @@ def describe(d, w):
     owned = [sp for sp in data.DEX if "own:" + sp in w.flags]
     seen = [sp for sp in data.DEX if "seen:" + sp in w.flags]
     L.append("DEX: %d/%d caught, %d/%d seen" % (len(owned), len(data.DEX), len(seen), len(data.DEX)))
-    wild = wild_species()
-    chosen = {m.species for m in held if m.species in data.STARTERS}
+    boss = "boss" in w.flags
+    wild = wild_species(post=boss)
     todo = [sp for sp in data.DEX if sp in wild and sp not in owned]
-    never = [sp for sp in data.DEX if sp not in wild and sp not in chosen]
+    later = [sp for sp in data.DEX if sp not in owned and sp not in wild]   # post-boss wild, Doc's gifts
+    never = [sp for sp in later if sp not in wild_species(post=True) and sp not in data.STARTERS]
     L.append("      still catchable in the wild: %s" % (", ".join(todo) or "nothing - every wild species is caught"))
-    L.append("      impossible to get this playthrough: %s" % (", ".join(never) or "none"))
+    if later:
+        L.append("      %s: %s" % ("not yet (Doc gives starters, one per visit)" if boss else
+                                   "after Boss Vex (Doc's gifts, a loose Clawmaw)", ", ".join(later)))
+    if never:
+        L.append("      impossible to get: %s" % ", ".join(never))
+    found = [n[1] for n in data.NOTES if ("note:" + n[0]) in w.flags]
+    L.append("NOTES: %d/%d field notes found%s" % (len(found), len(data.NOTES), (": " + ", ".join(found)) if found else ""))
     L.append("PARTY (saved order):")
     total = sum(m.exp for m in w.party) or 1
     for i, m in enumerate(w.party, 1):
@@ -313,10 +329,13 @@ def describe(d, w):
         pp == data.MOVES[mv][3] for m in w.party for mv, pp in zip(m.moves, m.pp)) else
         "hurt or low on AP: " + (", ".join(hurt) or "see party")))
     L.append("BAG: " + (", ".join("%s x%d" % (k, v) for k, v in sorted(w.bag.items())) or "empty"))
-    prizes = sum(n["reward"] * n["team"][-1][1] for m in data.MAPS.values() for n in m["npcs"]
-                 if "team" in n and w.beaten(n))
-    L.append("MONEY: %d caps now; %d earned from trainer prizes, %d in the starting purse" % (
-        w.caps, prizes, data.START_CAPS))
+    old = d.get("v") == 1 or d.get("gv") == "v1.1.0"       # written before 1.4 retuned the prizes
+    prizes = sum(OLD_PRIZES.get(n["id"], 0) if old else n["reward"] * n["team"][-1][1]
+                 for m in data.MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n))
+    wildcaps = w.stats.get("wildcaps") if not old and isinstance(w.stats.get("wildcaps"), int) else None
+    L.append("MONEY: %d caps now; %d earned from trainer prizes%s, %d in the starting purse%s" % (
+        w.caps, prizes, ", %d from wild fights" % wildcaps if wildcaps is not None else "", data.START_CAPS,
+        ", %d items sold" % w.stats["sold"] if w.stats.get("sold") else ""))
     top = max(w.party, key=lambda m: m.exp) if w.party else None
     if top and len(w.party) > 1:
         rest = sorted(m.level for m in w.party if m is not top)

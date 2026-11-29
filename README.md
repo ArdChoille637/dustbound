@@ -44,7 +44,8 @@ tools/install-to-sd.sh
 ```
 
 It copies the game, checks every file against `apps/`, and ejects the card. Or copy by hand:
-`apps/Dustbound.py` and the whole `apps/dbound/` folder (including `wav/`) go into `picoware/apps/`.
+`apps/Dustbound.py` and the whole `apps/dbound/` folder (including `wav/` and `notes.txt`) go into
+`picoware/apps/`.
 
 The first install has to come from the Mac. Picoware's SD driver doesn't fully set up folders it
 creates itself, and those folders break once they hold 7 files (details in
@@ -89,9 +90,15 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 - Your party holds 6 critters. Catch a 7th and it goes to the **box**. The storage terminal in the
   corner of Doc's clinic shows your party and the box (up to 20). There you can store critters, take
   them out, read their summaries and release the ones you don't need.
-- Trainers **spot you** when you walk into their line of sight, and they won't let you run.
+- Trainers **spot you** when you walk into their line of sight, and they won't let you run. They pick
+  their moves with care, and Boss Vex carries a Super Stim.
+- Wild fights you win pay a few caps, and trainers pay a prize.
 - Doc's clinic heals your team for free. The Trading Post sells Snares, Stims, Super Stims and
-  Antidotes for caps.
+  Antidotes, and buys items back at half price.
+- **Field Notes** (Start → NOTES) collect the survival know-how people, signs and lost pages share
+  with you. A to turn a note's page.
+- After the ending, Doc finds homes for the starters you didn't pick (one per visit), and Vex's
+  Clawmaw roams the scrub of Cactus Flats, so every critter can be caught.
 - If your whole team goes down, you lose half your caps and wake up in the clinic.
 
 Type matchups (attacker → defender):
@@ -131,14 +138,17 @@ tools/check.sh
   `tests/fixtures/save-playtest1.json` is a real save from the first full run, and every version must
   keep loading it.
 - `tools/balance_sim.py` plays the real battle engine thousands of times for win rates. Use it before and
-  after every balance change.
+  after every balance change. `--targets` checks the starter and boss balance targets and `--economy`
+  prints the caps ledger of an intended run; `tests/test_balance.py` holds both, so content can't
+  break them quietly.
 - `tools/sim_smoke.py` plays every scenario in Picoware's desktop simulator and fails on any error,
   missing text page or missing log line. `--show NAME` prints the run's text pages and log, and
   `--keys` takes other key presses for a screenshot (saved in `tests/sim/shots/`).
 - `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
-  state (wild, trainer, boss, bossend, lose, shop, party, oom, box, catch7, continue). It reads the
+  state (wild, trainer, boss, bossend, lose, shop, party, oom, box, catch7, notes, sell, doc,
+  continue). It reads the
   scenario name from `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every
   text page to the console.
 
@@ -158,6 +168,7 @@ package holds the rest:
 | `app.py`, `fight.py`, `menus.py`, `box.py` | Controller (`box.py` is the storage terminal) |
 | `snd.py` | Audio |
 | `blackbox.py` | The diagnostic log on the SD card |
+| `notes.py`, `notes.txt` | Field Notes: the lesson text stays on the card and is read a note at a time |
 
 The package is named `dbound` because a folder named `dustbound/` would clash with `Dustbound.py`
 on the case-insensitive FAT card.

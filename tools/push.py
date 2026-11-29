@@ -52,7 +52,7 @@ def collect():
     for sub in ("", "wav"):
         d = os.path.join(ROOT, "apps", PKG, sub)
         for name in sorted(os.listdir(d)):
-            if name.endswith((".py", ".wav")) and not name.startswith("."):
+            if name.endswith((".py", ".wav", ".txt")) and not name.startswith("."):
                 out.append((os.path.join(d, name), "/".join(p for p in (PKG, sub, name) if p)))
     return out
 

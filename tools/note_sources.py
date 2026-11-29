@@ -1,0 +1,27 @@
+"""Where every Field Note's lesson comes from (host side only, never shipped to the card).
+
+data.NOTES gives each note a source key. This table maps the key to the public pages it was
+checked against (docs/SURVIVAL.md, "Sources", checked 2026-11-28). tests/test_notes.py fails any
+note whose key is missing here. Re-check these before each release: guidance changes.
+"""
+SOURCES = {
+    "cdc_heat": ("CDC, symptoms of heat-related illness",
+                 ["https://www.cdc.gov/extreme-heat/signs-symptoms/"]),
+    "cdc_snakes": ("CDC NIOSH, venomous snakes",
+                   ["https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html"]),
+    "nps_water": ("NPS, Mojave National Preserve and Death Valley safety",
+                  ["https://www.nps.gov/moja/planyourvisit/safety.htm",
+                   "https://www.nps.gov/deva/planyourvisit/safety.htm"]),
+    "usfs_lost": ("Forest Service, if you get lost; NPS trip planning guide",
+                  ["https://www.fs.usda.gov/visit/know-before-you-go/if-you-get-lost",
+                   "https://www.fs.usda.gov/r06/mthood/safety-ethics",
+                   "https://home.nps.gov/subjects/healthandsafety/upload/Trip-Planning-Guide-Package-508c.pdf"]),
+    "cdc_rodents": ("CDC, how to clean up after rodents",
+                    ["https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html"]),
+    "cdc_boil": ("CDC, water treatment when hiking or camping",
+                 ["https://www.cdc.gov/drinking-water/prevention/water-treatment-hiking-camping-traveling.html",
+                  "https://www.cdc.gov/global-water-sanitation-hygiene/about/about-household-water-treatment.html"]),
+    "ready_bleeding": ("Ready.gov, steps to control bleeding; Stop the Bleed",
+                       ["https://www.ready.gov/training/steps_to_control_bleeding.pdf",
+                        "https://www.stopthebleed.org/get-trained/"]),
+}

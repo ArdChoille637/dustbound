@@ -114,6 +114,11 @@ class Fight:
             n = bt.trainer
             w.beat_trainer(n, bt.caps_won)
             items += self.pg(n.get("after", ["..."]))
+            if "note" in n:
+                items.append(("do", self.got_note, n["note"]))
+        elif r == "win":
+            w.caps += bt.caps_won
+            w.count("wildcaps", bt.caps_won)    # (trainer prizes are known from the beat: flags)
         items.append(("do", self.leave_battle, r, bool(bt.trainer and bt.trainer.get("boss"))))
         self.front(items)
 
@@ -127,6 +132,7 @@ class Fight:
         items = [("anim", self.a_fade())]
         if r == "lose":
             w.blackout()
+            blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
             items += self.pg(["...You wake up on a cot", "in the clinic."])
             items += self.pg(["Doc: Found you out cold.", "Your critters are fine."])
             items += self.pg(["Don't push so hard out", "there, courier."])

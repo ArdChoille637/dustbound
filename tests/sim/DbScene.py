@@ -11,6 +11,9 @@
 #   box     - in the clinic facing the storage terminal: full party, 9 critters in the box
 #   catch7  - full party vs a 1-HP wild Glowrat: the catch must go to the box
 #   continue - title screen with a damaged save.json and a good save.bak
+#   notes   - facing the old-timer: his Field Note, then START -> NOTES
+#   sell    - facing the Trading Post clerk: SELL a Snare
+#   doc     - after the boss, having met a Rattler: Doc's heal, snakebite note and a starter gift
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -51,8 +54,17 @@ def start(vm):
         w.load_map("Route 1", 4, 12, "down")
         a.enter_world()
         a.redraw()
-    elif sc == "shop":
+    elif sc in ("shop", "sell"):
         w.load_map("Trading Post", 4, 3, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "notes":
+        w.load_map("Dry Wells", 4, 9, "left")
+        a.enter_world()
+        a.redraw()
+    elif sc == "doc":
+        w.flags.update(("boss", "beat:vex", "seen:Rattler"))
+        w.load_map("Clinic", 4, 3, "up")
         a.enter_world()
         a.redraw()
     elif sc in ("boss", "bossend", "lose"):
