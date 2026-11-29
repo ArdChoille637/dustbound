@@ -211,9 +211,12 @@ def test_team_entries_take_moves():
 
 
 def test_trainer_ai_prefers_super_effective():
-    p = mon("Yipper", 10)                     # FERAL: GRIT hits it x2, SCALE is neutral
-    e = Mon("Hornback", 10, dvs=(8,) * 5, moves=["Tailsweep", "Sandkick"])
+    # Glowrat (RAD) gets no STAB from either move and both are 40-power physical, so only the type
+    # chart separates them: GRIT hits FERAL x2, FERAL vs FERAL is x1.
+    p = mon("Yipper", 10)
+    e = Mon("Glowrat", 10, dvs=(8,) * 5, moves=["Claw", "Sandkick"])
     b = Battle([p], [e], Lcg(3), trainer={"name": "T"})
+    assert b.ai_score("Sandkick") > b.ai_score("Claw")
     picks = [b.enemy_move() for _ in range(400)]
     assert picks.count("Sandkick") > 300      # best move 3 turns in 4, and often on the 4th
 

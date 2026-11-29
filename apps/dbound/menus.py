@@ -1,11 +1,12 @@
 # dbound/menus.py - every non-battle menu (mixin for App): START menu, party + summary,
-# bag, shop, options, critter dex, starter pick, YES/NO prompt.
-from dbound import art, data
+# bag, shop (buy and sell), options, critter dex, field notes, starter pick, YES/NO prompt.
+from dbound import art, data, notes
 from dbound.mon import exp_for
 from dbound.ui import pages, wrap, S0, S1, S2, S3, F_S, F_M, F_B, TEXT_Y
 from dbound.scene import STATUS
 
-START_ITEMS = ("CRITTERS", "BAG", "DEX", "SAVE", "OPTIONS", "QUIT")
+START_ITEMS = ("CRITTERS", "BAG", "DEX", "NOTES", "SAVE", "OPTIONS", "QUIT")
+SHOP_MENU = ("BUY", "SELL", "CANCEL")
 BRIGHT = (100, 80, 60, 40)
 PARTY_MSG = {"view": "Choose a critter.", "battle": "Bring out which one?",
              "forced": "Bring out which one?", "item": "Use it on which one?"}
@@ -80,6 +81,9 @@ class Menus:
                 return self.open_bag("world")
             if it == "DEX":
                 self.mode = "dex"
+            elif it == "NOTES":
+                self.sel["notespg"] = 0
+                self.mode = "notes"
             elif it == "SAVE":
                 return self.ask(["Save your progress?"], self.do_save)
             elif it == "OPTIONS":
@@ -333,14 +337,41 @@ class Menus:
     # ================================================================ shop
     def open_shop(self):
         self.sel["shop"] = 0
-        self.mode = "shop"
+        self.sel["shopmenu"] = 0
+        self.mode = "shopmenu"
+
+    def d_caps(self):
+        g = self.g
+        g.box(180, 34, 140, 50)
+        g.text(194, 48, "CAPS", S3, F_M)
+        g.right(306, 56, str(self.w.caps), S3, F_B)
+
+    def d_shopmenu(self):
+        self.d_world()
+        self.d_caps()
+        self.g.menu(12, 34, 140, SHOP_MENU, self.sel.get("shopmenu", 0))
+        self.g.textbox(["Clerk: What'll it be?"], more=False)
+
+    def k_shopmenu(self, k):
+        if k in ("up", "down"):
+            self.cyc("shopmenu", k, len(SHOP_MENU))
+        elif k == "a" and self.sel.get("shopmenu", 0) < 2:
+            self.snd.sfx("blip")
+            if self.sel["shopmenu"] == 0:
+                self.mode = "shop"
+            else:
+                self.sel["sell"] = 0
+                self.mode = "sell"
+        elif k in ("a", "b"):
+            self.mode = "world"
+            self.say(["Clerk: Come again!"])
+            return self.run_q()
+        self.redraw()
 
     def d_shop(self):
         g = self.g
         self.d_world()
-        g.box(180, 34, 140, 50)
-        g.text(194, 48, "CAPS", S3, F_M)
-        g.right(306, 56, str(self.w.caps), S3, F_B)
+        self.d_caps()
         sel = self.sel.get("shop", 0)
         g.box(12, 86, 308, 136)
         rows = list(data.SHOP) + ["CANCEL"]
@@ -358,7 +389,7 @@ class Menus:
             g.right(162, 52, "%dc" % (self.qty * data.ITEMS[it][0]), S3, F_B)
             g.textbox(["How many?"], more=False)
         else:
-            desc = data.ITEMS[rows[sel]][3] if sel < len(data.SHOP) else "Leave the shop."
+            desc = data.ITEMS[rows[sel]][3] if sel < len(data.SHOP) else "Done buying."
             g.textbox(pages(desc)[0], more=False)
 
     def k_shop(self, k):
@@ -374,9 +405,7 @@ class Menus:
             self.qty = 1
             self.mode = "qty"
         elif k in ("a", "b"):
-            self.mode = "world"
-            self.say(["Clerk: Come again!"])
-            return self.run_q()
+            self.mode = "shopmenu"
         self.redraw()
 
     def d_qty(self):
@@ -400,6 +429,73 @@ class Menus:
             if self.w.buy(it, self.qty):
                 self.q.append(("sfx", "item"))
                 self.say(["%s x%d. Thank you!" % (it, self.qty)])
+                return self.run_q()
+        self.redraw()
+
+    # ---- selling (1.4): anything in the bag, at half price
+    def sell_rows(self):
+        return [it for it in data.SHOP if self.w.bag.get(it, 0) > 0]
+
+    def d_sell(self):
+        g = self.g
+        self.d_world()
+        self.d_caps()
+        rows = self.sell_rows() + ["CANCEL"]
+        sel = min(self.sel.get("sell", 0), len(rows) - 1)
+        self.sel["sell"] = sel
+        g.box(12, 86, 308, 136)
+        for i, it in enumerate(rows):
+            y = 98 + i * 22
+            if i == sel:
+                g.cursor(24, y + 2)
+            g.text(36, y, it, S3, F_B)
+            if it in data.ITEMS:
+                g.text(196, y + 3, "x%d" % self.w.bag[it], S2, F_M)
+                g.right(304, y, "%dc" % self.w.sell_price(it), S3, F_B)
+        if self.mode == "sellqty":
+            it = rows[sel]
+            g.box(12, 34, 164, 50)
+            g.text(26, 52, "x%02d" % self.qty, S3, F_B)
+            g.right(162, 52, "%dc" % (self.qty * self.w.sell_price(it)), S3, F_B)
+            g.textbox(["How many?"], more=False)
+        else:
+            g.textbox(["Clerk: What're you" if rows[sel] != "CANCEL" else "Clerk: Anything else?",
+                       "selling?" if rows[sel] != "CANCEL" else ""], more=False)
+
+    def k_sell(self, k):
+        rows = self.sell_rows()
+        if k in ("up", "down"):
+            self.cyc("sell", k, len(rows) + 1)
+        elif k == "a" and self.sel.get("sell", 0) < len(rows):
+            self.snd.sfx("blip")
+            self.qty = 1
+            self.mode = "sellqty"
+        elif k in ("a", "b"):
+            self.mode = "shopmenu"
+        self.redraw()
+
+    def d_sellqty(self):
+        self.d_sell()
+
+    def k_sellqty(self, k):
+        it = self.sell_rows()[self.sel["sell"]]
+        mx = max(1, min(99, self.w.bag.get(it, 0)))
+        if k == "up":
+            self.qty = self.qty % mx + 1
+        elif k == "down":
+            self.qty = (self.qty - 2) % mx + 1
+        elif k == "right":
+            self.qty = min(mx, self.qty + 10)
+        elif k == "left":
+            self.qty = max(1, self.qty - 10)
+        elif k == "b":
+            self.mode = "sell"
+        elif k == "a":
+            self.mode = "sell"
+            got = self.qty * self.w.sell_price(it)
+            if self.w.sell(it, self.qty):
+                self.q.append(("sfx", "item"))
+                self.say(["Sold %s x%d" % (it, self.qty), "for %d caps." % got])
                 return self.run_q()
         self.redraw()
 
@@ -491,6 +587,46 @@ class Menus:
             self.mode = "start"
         self.redraw()
 
+    # ================================================================ field notes (S.1)
+    def note_text(self, nid):
+        """The note's lines, read from the card once per note shown (not every frame)."""
+        c = getattr(self, "_note", None)
+        if c is None or c[0] != nid:
+            c = (nid, notes.lines(self.vm.storage, nid))
+            self._note = None if c[1] is notes.SMUDGED else c    # retry a failed read next time
+        return c[1]
+
+    def d_notes(self):
+        g = self.g
+        w = self.w
+        g.clear(S0)
+        sel = self.sel.get("notes", 0)
+        found = sum(1 for n in data.NOTES if w.has_note(n[0]))
+        g.box(0, 0, 320, 224)
+        g.text(16, 10, "FIELD NOTES", S3, F_B)
+        g.right(304, 13, "%d/%d" % (found, len(data.NOTES)), S3, F_M)
+        for i, n in enumerate(data.NOTES):
+            y = 38 + i * 22
+            if i == sel:
+                g.cursor(16, y)
+            g.text(30, y, n[1] if w.has_note(n[0]) else "-----------", S3, F_M)
+        nid = data.NOTES[sel][0]
+        pg = pages(self.note_text(nid) if w.has_note(nid) else ["Not found yet."]) or [[""]]
+        i = self.sel.get("notespg", 0) % len(pg)
+        g.textbox(pg[i], more=i < len(pg) - 1)     # A turns the note's page, like the dex
+
+    def k_notes(self, k):
+        if k in ("up", "down"):
+            self.cyc("notes", k, len(data.NOTES))
+            self.sel["notespg"] = 0
+        elif k == "a":
+            self.sel["notespg"] = self.sel.get("notespg", 0) + 1
+        elif k == "b":
+            self.sel["notespg"] = 0
+            self._note = None
+            self.mode = "start"
+        self.redraw()
+
     # ================================================================ starter
     def open_starter(self):
         self.front(self.pg(["Doc: There you are! A", "courier needs a partner",
@@ -537,4 +673,5 @@ class Menus:
         self.say(["You received %s!" % sp])
         self.say(["Doc: And take 5 Snares", "and 2 Stims."])
         self.say(["Weaken a wild critter,", "then throw a Snare to", "catch it. Route 1 is", "north of town. Go on!"])
+        self.say(["Wild ones bite when", "grabbed. Snare, never", "hands."])
         self.run_q()

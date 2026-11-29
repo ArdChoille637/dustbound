@@ -231,6 +231,57 @@ def test_poison_walk_damage_stops_at_1():
     assert m.hp == 1 and m.status is None
 
 
+def test_selling_pays_half_price():
+    w = World()
+    w.bag = {"Super Stim": 3, "Snare": 1}
+    c = w.caps
+    assert w.sell("Super Stim", 2) and w.caps == c + 2 * data.ITEMS["Super Stim"][0] // 2
+    assert w.bag["Super Stim"] == 1 and w.stats["sold"] == 2
+    assert not w.sell("Snare", 2) and not w.sell("Stim") and not w.sell("Snare", 0)
+    assert w.bag["Snare"] == 1
+
+
+def test_wild_win_pays_caps():
+    from dbound.mon import Mon
+    p = Mon("Hornback", 20, dvs=(8,) * 5)
+    b = Battle([p], [Mon("Glowrat", 4, dvs=(8,) * 5)], World().rnd)
+    for _ in range(20):
+        ev = b.fight(0)
+        if b.result:
+            break
+    assert b.result == "win" and b.caps_won == data.WILD_CAPS * 4
+    assert any(e[0] == "text" and "caps" in e[1] for e in ev)
+
+
+def test_after_the_boss_clawmaw_roams_the_flats():
+    w = World(seed=5)
+    w.load_map("Cactus Flats", 5, 8, "up")
+    assert "Clawmaw" not in {w.pick_wild()[0] for _ in range(400)}
+    w.flags.add("boss")
+    seen = {w.pick_wild()[0] for _ in range(400)}
+    assert "Clawmaw" in seen
+    assert sum(x for x, _, _ in data.MAPS["Cactus Flats"]["wild_post"]) == 100
+
+
+def test_doc_gives_the_other_starters_after_the_boss():
+    w = World(seed=5)
+    w.give_starter("Burrowl")
+    assert w.doc_gift() is None                  # not before the boss
+    w.flags.add("boss")
+    got = []
+    while w.doc_gift():
+        sp = w.doc_gift()
+        got.append(sp)
+        w.own(sp)
+    assert got == ["Gilla", "Tinker"]
+
+
+def test_every_dex_entry_can_be_obtained():
+    """1.5: wild (before or after the boss), the starter you pick, or Doc's gifts."""
+    wild = {sp for m in data.MAPS.values() for t in (m["wild"], m.get("wild_post", ())) for _, sp, _ in t}
+    assert set(data.DEX) <= wild | set(data.STARTERS)
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

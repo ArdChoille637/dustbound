@@ -20,7 +20,7 @@ class Sound:
         self.a = None
         self.music_on = True
         self.sfx_on = True
-        self.volume = 70
+        self.volume = 60          # 1.6: the default (playtests settled on 60)
         self.cur = ""          # track that should be playing ("" = none)
         self.t0 = 0            # (re)start it once ticks_diff(now, t0) >= wait
         self.wait = 0
@@ -32,6 +32,7 @@ class Sound:
                 self.a = vm.audio
         except Exception:
             self.a = None
+        self.set_volume(self.volume)    # without options.json the default must reach the mixer too
 
     def _at(self, ms):
         """Schedule the next (re)start ms from now (start+length; never ticks_add, which

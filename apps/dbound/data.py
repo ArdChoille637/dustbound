@@ -2,7 +2,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.1.0"
+VERSION = "v1.1.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -96,6 +96,8 @@ ITEMS = {
     "Antidote": (80, "cure", "poison", "Cures poison."),
 }
 SHOP = ("Snare", "Stim", "Super Stim", "Antidote")
+SELL_RATE = 2                   # items sell for price // 2 (Gen-1)
+WILD_CAPS = 3                   # a won wild fight drops 3 caps per level of the critter
 
 # ---------------------------------------------------------------- maps
 # Tile legend: (name, walkable)
@@ -135,7 +137,8 @@ MAPS = {
                   (7, 0): ("Route 1", 6, 22, "up"), (8, 0): ("Route 1", 7, 22, "up")},
         "npcs": [
             {"id": "oldtimer", "name": "Old-timer", "x": 3, "y": 9, "face": "right", "look": "elder",
-             "talk": ["Dry Wells ain't much,", "but the Doc's clinic", "patches critters free."]},
+             "talk": ["Dry Wells ain't much,", "but the Doc's clinic", "patches critters free.",
+                      "Heat's what kills folks", "out here. Listen close."], "note": "heat"},
         ],
         "signs": {(6, 7): ["DRY WELLS", "Clinic west, Post east.", "Route 1 to the north."]},
         "items": {},
@@ -206,13 +209,17 @@ MAPS = {
                   (5, 0): ("Cactus Flats", 5, 8, "up"), (6, 0): ("Cactus Flats", 6, 8, "up")},
         "npcs": [
             {"id": "sal", "name": "Drifter Sal", "x": 8, "y": 13, "face": "left", "look": "drifter",
-             "sight": 3, "team": [("Yipper", 5)], "reward": 20,
+             "sight": 3, "team": [("Yipper", 5)], "reward": 30,
              "before": ["Hey! You look like", "you got a critter."], "after": ["Road's all yours."]},
             {"id": "moe", "name": "Prospector Moe", "x": 10, "y": 3, "face": "left", "look": "prospector",
-             "sight": 4, "team": [("Hornback", 6), ("Glowrat", 5)], "reward": 25,
-             "before": ["My claim! My rocks!", "Get offa my claim!"], "after": ["Fine, fine. Pass."]},
+             "sight": 4, "team": [("Hornback", 6), ("Glowrat", 5)], "reward": 35,
+             "before": ["My claim! My rocks!", "Get offa my claim!"],
+             "after": ["Fine, fine. Pass.", "My shack's full of rat", "mess. Here's what I do."],
+             "note": "droppings"},
         ],
-        "signs": {(8, 21): ["ROUTE 1", "Dry Wells <> Cactus Flats"]},
+        "signs": {(8, 21): ["ROUTE 1", "Dry Wells <> Cactus Flats", "Read before you go:"],
+                  (8, 16): ["A scrap of paper is", "caught on the spines."]},
+        "notes": {(8, 21): "water", (8, 16): "lost"},
         "items": {(1, 10): "Snare", (10, 20): "Stim", (10, 7): "Antidote"},
         "border": "o", "music": "route",
     },
@@ -231,21 +238,42 @@ MAPS = {
         ),
         "rate": 30,
         "wild": [(30, "Yipper", 6), (25, "Rattler", 7), (20, "Hornback", 7), (15, "Flyblow", 6), (10, "Glowrat", 7)],
+        # after Boss Vex: his Clawmaw runs loose (1.5: every critter can be caught)
+        "wild_post": [(27, "Yipper", 8), (23, "Rattler", 9), (18, "Hornback", 9), (14, "Flyblow", 8),
+                      (8, "Glowrat", 9), (10, "Clawmaw", 12)],
         "warps": {(5, 9): ("Route 1", 5, 1, "down"), (6, 9): ("Route 1", 6, 1, "down")},
         "npcs": [
             {"id": "vex", "name": "Boss Vex", "x": 5, "y": 2, "face": "down", "look": "boss",
              "sight": 3, "team": [("Rattler", 9, ["Venom Fang", "Spit", "Neurotoxin"]),
                                   ("Hornback", 10, ["Rockfall", "Sandkick", "Dust Cloud"]),
                                   ("Clawmaw", 11)],
-             "heals": ("Super Stim", 1), "reward": 60, "boss": True,
+             "heals": ("Super Stim", 1), "reward": 25, "boss": True,
              "before": ["So you're the courier", "beating my crew.", "Meet my pet."],
-             "after": ["...Take the road.", "Flats are yours."]},
+             "after": ["...Take the road.", "Flats are yours.", "My Clawmaw slipped its",
+                       "chain, too. It's loose", "out in the scrub now."]},
         ],
         "signs": {},
-        "items": {(10, 2): "Super Stim"},
+        "items": {(10, 2): "Super Stim", (1, 3): "note:boil"},
         "border": "T", "music": "route",
     },
 }
+# ---------------------------------------------------------------- field notes (track S.1)
+# Real survival lessons, each checked against a public source (docs/SURVIVAL.md). The text is in
+# notes.txt (read from the card a note at a time); the source keys map to links in
+# tools/note_sources.py. (id, title, source key, where it's found). The found flag is "note:<id>".
+NOTES = (
+    ("heat", "Heatstroke", "cdc_heat", "the old-timer, Dry Wells"),
+    ("exhaustion", "Heat exhaustion", "cdc_heat", "Doc, first visit"),
+    ("water", "Desert water", "nps_water", "the Route 1 sign"),
+    ("lost", "Lost", "usfs_lost", "a cactus on Route 1"),
+    ("snakebite", "Snakebite", "cdc_snakes", "Doc, after you meet a Rattler"),
+    ("droppings", "Rat droppings", "cdc_rodents", "Prospector Moe, once beaten"),
+    ("boil", "Safe water", "cdc_boil", "a page in Cactus Flats"),
+    ("bleeding", "Bleeding", "ready_bleeding", "Doc, a later visit"),
+)
+DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit, in this order
+# (and "snakebite" first, once you've met a Rattler)
+
 START = ("Dry Wells", 7, 9, "up")
 START_CAPS = 500
 TRAINER_BASE_EXP_BONUS = 15     # x10 -> 1.5x exp from trainer critters (Gen-1)
