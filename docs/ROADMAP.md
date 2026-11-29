@@ -71,10 +71,31 @@ a real play session with a saved game that passes `evaluate_save.py`.
 
 - **Drop A, beyond Cactus Flats.** Vex becomes the first boss. A new route and a second town (clinic and
   shop), about 3 maps, 6 critters, 3 trainers, and new items such as a Revive and an AP refill.
+  Its story is **Prepare** (track S): the town gets ready for storm season (go-bag, family plan, radio),
+  then the monsoon hits (flash floods, dust storms, lightning).
 - **Drop B, the underground.** A mine or ruin dungeon, about 3 maps, 6 critters, the first evolution lines
-  and a second boss.
+  and a second boss. Its story is **Respond**: an earthquake traps miners, with a gas leak, a radiation
+  plume and bleeding control, and you run messages between the command post and the teams.
 - **Drop C, the raider fort.** The final area and boss, post-game (rematches, rare wanderers, Clawmaw
-  catchable), and the last critters.
+  catchable), and the last critters. Its story is **Recover**: rebuild Dry Wells (safe water, food after
+  the outage, generators), get ready for next season, and unlock the reveal.
+
+## Track S: the hidden survival curriculum (alongside Phases 1 and 2)
+
+The game secretly teaches real survival skills and disaster preparedness, response and recovery. Every
+lesson is a mechanic in which the safe real-world move is also the winning move, and every lesson comes
+from a checked public source (CDC, NWS, Ready.gov and others). The full design, lesson list and sources
+are in [SURVIVAL.md](SURVIVAL.md).
+
+| # | Work | Size | Lands in |
+|---|---|---|---|
+| S.1 | **Field Notes**: a collection screen like the dex. The first 8 notes go on today's maps (heat, water, snakebite, getting lost, rodent droppings, safe water, bleeding) | S-M | v1.1 |
+| S.2 | **Desert conditions**: a canteen that drains in the open desert. Shade and wells restore it | M | Drop A |
+| S.3 | **The go-bag**: kit items with a real use and a game use (a flashlight for dark mines, a whistle, a radio) | M | Drop A |
+| S.4 | **Hazard events**, each warned about first and won by the safe move: flood, dust and lightning (A); quake, gas and radiation (B); outage aftermath (C) | L | A to C |
+| S.5 | **Helping others**: bleeding control, a heatstroke rescue, a generator in a garage, a family plan | M | B, C |
+| S.6 | **The reveal**: after the ending, a real-world page per note, with its source and the US help numbers | S | C |
+| S.7 | **Learning counters** in the save (safe and unsafe choices per hazard), reported by `evaluate_save.py` | S | With S.4 |
 
 ## Phase 3: systems (can run alongside Phase 2)
 
@@ -105,6 +126,10 @@ guide, and the decision of whether to share it publicly (D4).
 | **D2** | How does the dex become completable? | **Give the other two starters and Clawmaw in-game routes in Drop C, plus WiFi trading in Phase 4** |
 | **D3** | Add aimed shots as the signature mechanic? | **Yes.** The alternative is Gen-1 purity |
 | **D4** | Share publicly someday? | **Decide later.** Nothing in the plan needs it |
+| **D5** | How secret is the survival curriculum (track S)? | **In-world during play, and a credited real-world reveal after the ending** |
+| **D6** | Use real safety slogans? | **The plain instructions in the world** (they already match official wording). Campaign names such as Turn Around Don't Drown® appear only in the credited reveal |
+| **D7** | Whose safety rules? | **The United States** (911, Poison Help, Mojave hazards) |
+| **D8** | Who plays? | **About age 10 and up.** No gore, and first aid only as far as the public is taught |
 
 ## Risks
 
@@ -122,5 +147,8 @@ guide, and the decision of whether to share it publicly (D4).
 - **Playtest 2** (2026-11-28, [PLAYTEST-2.md](PLAYTEST-2.md)): v1.1.0 ran 27 minutes and 15 battles
   on the PicoCalc with no errors. The box, `save.bak` and the log all worked. 0.3's measurement is
   done and the `.mpy` switch is deferred (see 0.3). Vex beat a Gilla party twice, which 1.3 covers.
-- **Next: 1.2 to 1.6**, the rest of v1.1. Also in the next build: log the map after a blackout
+- **New direction** (2026-11-28): the game secretly teaches survival and disaster skills (track S,
+  [SURVIVAL.md](SURVIVAL.md)). The design, the first lessons and their sources are written down and
+  checked. The defaults for D5 to D8 stand until you change them.
+- **Next: 1.2 to 1.6 and S.1**, the rest of v1.1. Also in the next build: log the map after a blackout
   (PLAYTEST-2, finding 5).
