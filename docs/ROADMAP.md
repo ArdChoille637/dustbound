@@ -48,9 +48,9 @@ Everything later depends on seeing what the device does and never losing a save.
 |---|---|---|---|
 | 0.1 | **Black-box log.** One small file on the SD holding the game version, free and used heap at title, map entry and battle start and end, and every caught error with where it happened | S-M | A simulated MemoryError leaves a readable line, and a real session's log can be read from the card. **Built in v1.1.0** (`dbound/blackbox.py`). Lines are appended and the file is cut back at session start, rather than rewritten, so each line survives a crash. The first half of "done when" is checked by `tools/sim_smoke.py oom`; the second needs the next device session |
 | 0.2 | **Save hardening.** Game version, play time and counters (battles, wins, blackouts, catches, Snares and Stims used) in the save. Keep the last save as `save.bak` and fall back to it if `save.json` is damaged. Ignore unknown keys, and add a hook for migrating older formats | M | The playtest-1 fixture still loads, a damaged save falls back to the backup in a test, and `evaluate_save.py` reads the new fields. **Done in v1.1.0** (save format v2, `dbound/savefile.py`; tested on a fake card and in `sim_smoke.py continue`) |
-| 0.3 | **Memory headroom.** Read the heap numbers from 0.1 on the device. Then ship precompiled `.mpy` files instead of `.py` (mpy-cross for Picoware's MicroPython 1.28; the `.py` must not stay beside it, because `.py` wins the import). `install-to-sd.sh` and `push.py` learn about `.mpy` | M | Heap numbers at battle start are written into HARDWARE.md and a 5-battle device run shows more free heap than v1.0.1 |
+| 0.3 | **Memory headroom.** Read the heap numbers from 0.1 on the device. Then ship precompiled `.mpy` files instead of `.py` (mpy-cross for Picoware's MicroPython 1.28; the `.py` must not stay beside it, because `.py` wins the import). `install-to-sd.sh` and `push.py` learn about `.mpy` | M | Heap numbers at battle start are written into HARDWARE.md and a 5-battle device run shows more free heap than v1.0.1. **Measured on the device 2026-11-28** ([HARDWARE.md](HARDWARE.md#memory), [PLAYTEST-2.md](PLAYTEST-2.md)): lowest free 62.8 KB, lowest largest block 22.7 KB, no errors in 15 battles. **`.mpy` deferred:** v1.x doesn't need it, so it becomes one of 0.5's levers. When it ships, these v1.1.0 numbers are the baseline to beat, since v1.0.1 had no log |
 | 0.4 | **Quality gate.** `tools/check.sh` already runs every test, the playtest save and a compile. Add a simulator smoke run of every scenario that fails on any error | S | One command runs everything. **Done in v1.1.0** (`tools/sim_smoke.py`, run by `tools/check.sh`) |
-| 0.5 | **Content-size spike.** Decide how content scales: maps as small files loaded on entry and dropped on exit, compact species and move tables. Measure on desktop, then on the device | M | A written decision with numbers: how many maps and critters fit with room for a battle |
+| 0.5 | **Content-size spike.** Decide how content scales: maps as small files loaded on entry and dropped on exit, compact species and move tables. Measure on desktop, then on the device | M | A written decision with numbers: how many maps and critters fit with room for a battle. Measured so far: the tile cache keeps every tile ever drawn, 17 KB for today's 17 tile types. Holding only the current map's tiles caps it at the busiest map's count (10 KB now) |
 
 ## Phase 1: v1.1, fix what the playtest found
 
@@ -119,8 +119,8 @@ guide, and the decision of whether to share it publicly (D4).
 ## Progress
 
 - **v1.1.0** (2026-11-28): 0.1, 0.2, 0.4 and 1.1 are done, as noted in the tables.
-- **Next: 0.3 needs one device session.** Play about 5 battles on v1.1.0 (catching a 7th critter
-  and visiting the terminal is a bonus), save, then put the card in the Mac.
-  `python3 tools/evaluate_save.py` then reports the device's real heap numbers from the log, and
-  they decide how urgent the `.mpy` switch is.
-- After that: 1.2 to 1.6, the rest of v1.1.
+- **Playtest 2** (2026-11-28, [PLAYTEST-2.md](PLAYTEST-2.md)): v1.1.0 ran 27 minutes and 15 battles
+  on the PicoCalc with no errors. The box, `save.bak` and the log all worked. 0.3's measurement is
+  done and the `.mpy` switch is deferred (see 0.3). Vex beat a Gilla party twice, which 1.3 covers.
+- **Next: 1.2 to 1.6**, the rest of v1.1. Also in the next build: log the map after a blackout
+  (PLAYTEST-2, finding 5).

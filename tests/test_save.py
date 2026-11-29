@@ -150,6 +150,39 @@ def test_evaluator_accepts_the_real_save():
     assert not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
 
 
+# ---- the first real v2 save and log: v1.1.0 on the PicoCalc, playtest 2 (2026-11-28).
+# tests/fixtures/playtest2/ is the card's picoware/dustbound/ folder as it came back.
+PT2 = os.path.join(HERE, "fixtures", "playtest2")
+
+
+def load2():
+    return json.load(open(os.path.join(PT2, "save.json")))
+
+
+def test_device_v2_save_loads_and_keeps_every_value():
+    """Every future version must load the v2 save v1.1.0 wrote on the PicoCalc, keeping every value."""
+    d = load2()
+    w = World.from_dict(d)
+    again = w.to_dict()
+    assert {k: again[k] for k in d if k not in ("v", "gv")} == {k: d[k] for k in d if k not in ("v", "gv")}
+    assert [m.species for m in w.party] == ["Rattler", "Gilla", "Hornback", "Flyblow", "Yipper", "Scorpling"]
+    assert [m.species for m in w.storage] == ["Glowrat"]
+    assert (w.play_ms, w.stats["wild"], w.stats["trainer"], w.stats["lose"], w.stats["caught"]) == \
+        (1630000, 11, 4, 2, 6)
+    findings, _ = ev.check_save(load2())
+    assert not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+
+
+def test_device_log_summary():
+    """The device's own log: the memory numbers HARDWARE.md and roadmap 0.3 quote."""
+    lines = ev.summarize_log(open(os.path.join(PT2, "log.txt")).read())
+    assert lines[0] == "LOG: 2 session(s), 2 ended with a clean exit, 0 error(s)"
+    row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}
+    assert row["title"] == ["101456", "56232", "(2)"] and row["map"] == ["66368", "45401", "(44)"]
+    assert row["battle start"] == ["65344", "45378", "(15)"]
+    assert row["battle end"] == ["62816", "22764", "(15)"]
+
+
 # ---- the evaluator must notice damage
 def broken(mutate):
     d = copy.deepcopy(load())
