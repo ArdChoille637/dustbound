@@ -1,0 +1,84 @@
+== start, 302s after power-on
+    3 v1.1.0 title | free 101472 used 255968 big 59607
+    7 loaded save.json
+    7 map Cactus Flats | free 98656 used 258784 big 59491
+   15 map Route 1 | free 91776 used 265664 big 59458
+   19 map Dry Wells | free 86336 used 271104 big 59469
+   22 map Clinic | free 79808 used 277632 big 59484
+   29 saved
+   38 exit
+== start, 29s after power-on
+    3 v1.1.0 title | free 101456 used 255984 big 56232
+    4 map Dry Wells | free 101152 used 256288 big 56260
+   10 map Clinic | free 86080 used 271360 big 56269
+   19 map Dry Wells | free 78272 used 279168 big 56200
+   22 map Trading Post | free 75472 used 281968 big 56249
+   32 map Dry Wells | free 75312 used 282128 big 56277
+   35 map Route 1 | free 75184 used 282256 big 56181
+   46 battle sal Yipper Lv5 | free 73088 used 284352 big 56181
+   91 battle end win | free 71856 used 285584 big 34065
+  100 battle wild Scorpling Lv4 | free 72816 used 284624 big 56256
+  123 battle end caught | free 71616 used 285824 big 50018
+  127 map Dry Wells | free 73232 used 284208 big 54864
+  131 map Clinic | free 73248 used 284192 big 54876
+  135 map Dry Wells | free 73200 used 284240 big 54840
+  138 map Route 1 | free 73072 used 284368 big 54886
+  144 battle wild Flyblow Lv4 | free 72448 used 284992 big 54841
+  191 battle end caught | free 70512 used 286928 big 42094
+  194 map Dry Wells | free 72816 used 284624 big 54836
+  197 map Clinic | free 72832 used 284608 big 54848
+  203 saved
+  205 map Dry Wells | free 72848 used 284592 big 54860
+  209 map Route 1 | free 72720 used 284720 big 54763
+  232 battle moe Hornback Lv6 | free 71488 used 285952 big 54810
+  339 battle end win | free 68464 used 288976 big 44743
+  346 map Dry Wells | free 72384 used 285056 big 54792
+  349 map Clinic | free 72400 used 285040 big 54805
+  362 map Dry Wells | free 69600 used 287840 big 54855
+  367 map Trading Post | free 69584 used 287856 big 54843
+  370 map Dry Wells | free 69600 used 287840 big 54855
+  376 map Route 1 | free 69472 used 287968 big 54889
+  383 battle wild Glowrat Lv3 | free 68880 used 288560 big 54825
+  397 battle end caught | free 67984 used 289456 big 48938
+  400 battle wild Glowrat Lv3 | free 68640 used 288800 big 54767
+  404 battle end run | free 67776 used 289664 big 44954
+  406 battle wild Scorpling Lv4 | free 68592 used 288848 big 54862
+  411 battle end run | free 67552 used 289888 big 40192
+  420 map Dry Wells | free 69344 used 288096 big 54788
+  422 map Clinic | free 69328 used 288112 big 54776
+  426 map Dry Wells | free 69312 used 288128 big 54763
+  428 map Trading Post | free 69296 used 288144 big 54885
+  443 map Dry Wells | free 69344 used 288096 big 54788
+  446 map Route 1 | free 69216 used 288224 big 54822
+  449 battle wild Glowrat Lv3 | free 68592 used 288848 big 54862
+  453 battle end run | free 67744 used 289696 big 47311
+  457 map Cactus Flats | free 69296 used 288144 big 54885
+  472 battle wild Hornback Lv7 | free 66880 used 290560 big 53231
+  507 battle end caught | free 65952 used 291488 big 42070
+  511 battle wild Yipper Lv6 | free 66560 used 290880 big 52846
+  540 battle end caught | free 65520 used 291920 big 26073
+  549 battle wild Rattler Lv7 | free 66272 used 291168 big 48867
+  617 battle end caught | free 63680 used 293760 big 38259
+  620 map Route 1 | free 66416 used 291024 big 45735
+  625 map Dry Wells | free 66544 used 290896 big 45823
+  629 map Clinic | free 66560 used 290880 big 45834
+  671 map Dry Wells | free 66544 used 290896 big 45823
+  673 map Route 1 | free 66416 used 291024 big 45735
+  715 map Cactus Flats | free 66496 used 290944 big 45790
+  719 battle vex Rattler Lv9 | free 65392 used 292048 big 45667
+  905 battle end lose | free 62816 used 294624 big 23526
+  909 map Dry Wells | free 66496 used 290944 big 50071
+  909 map Clinic | free 66512 used 290928 big 50083
+  915 map Dry Wells | free 66496 used 290944 big 50071
+  918 map Route 1 | free 66368 used 291072 big 49974
+  923 map Cactus Flats | free 66448 used 290992 big 50035
+  927 battle vex Rattler Lv9 | free 65344 used 292096 big 49967
+ 1058 battle end lose | free 63424 used 294016 big 22764
+ 1064 map Dry Wells | free 66496 used 290944 big 45401
+ 1145 map Route 1 | free 66368 used 291072 big 45443
+ 1154 battle wild Yipper Lv3 | free 65712 used 291728 big 45378
+ 1175 battle end win | free 64496 used 292944 big 25162
+ 1186 battle wild Scorpling Lv4 | free 65744 used 291696 big 45400
+ 1628 battle end win | free 64464 used 292976 big 40240
+ 1634 saved
+ 1640 exit

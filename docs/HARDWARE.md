@@ -90,7 +90,37 @@ once more. Drawing never changes game state, so this is safe. PSRAM (`vm.has_psr
 Sizes measured on the desktop MicroPython build (64-bit, so roughly twice the PicoCalc's 32-bit
 numbers): importing the whole game takes about 159 KB in v1.1.0 (147 KB in v1.0.1; the data tables
 are 25 KB), a 6-critter world 5 KB, and each critter in the box about 520 bytes, so a full box of
-20 adds about 10 KB. The PicoCalc's own numbers come from the black-box log below.
+20 adds about 10 KB. The PicoCalc's own numbers are next.
+
+### Measured on the PicoCalc (v1.1.0, 2026-11-28)
+
+From the black-box log of [playtest 2](PLAYTEST-2.md): a new game, 27 minutes, all 5 maps and
+15 battles (two of them against Vex), a 7th critter sent to the box and a swap at the terminal.
+There were no errors.
+
+| Lowest seen (bytes) | Free | Largest block |
+|---|---|---|
+| Title | 101,456 | 56,232 |
+| Map entry | 66,368 | 45,401 |
+| Battle start | 65,344 | 45,378 |
+| Battle end, portraits still loaded | 62,816 | 22,764 |
+
+- **Total heap.** 357,440 bytes (free + used). At the title, 256 KB is already in use: the 100 KB
+  framebuffer, Picoware itself, and the game's compiled code and data.
+- **Free memory.** It drops the first time each map is drawn, then holds. For the last 17 minutes
+  it stayed between 66.3 and 66.6 KB, through two boss fights and two wild ones. That is the
+  picture caches filling, not a leak. The biggest cache is the tile cache (`art._tile_cache`):
+  - It keeps every 32×32 tile it has drawn, 1 KB each, and empties only after a MemoryError.
+  - The 5 maps use 17 tile types, so it settles at about 17 KB.
+  - The walking-sprite cache is capped at 24 sprites (about 7 KB), and portraits are dropped after
+    every battle.
+- **Largest block.** It is smallest at the end of a battle, down to 22.7 KB, and back to 45–50 KB
+  on the map. The largest single requests leave a wide margin:
+  - In battle, the 1.6 KB shade grid used while a portrait is built.
+  - On the map, where saving happens, the save text: 1.6 KB now, about 5 KB with a full box.
+- **Decision (roadmap 0.3): v1.x doesn't need precompiled `.mpy`.** When content grows, the first
+  lever is a tile cache that holds only the current map's tiles. That caps it at the busiest
+  map's tile count however many maps there are: 10 KB today, for Dry Wells.
 
 ## Diagnostics: the black-box log
 

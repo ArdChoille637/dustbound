@@ -111,6 +111,7 @@ and WiFi through Picoware's APIs. See [docs/HARDWARE.md](docs/HARDWARE.md) for t
 
 Where the project stands and where it goes next:
 - [docs/PLAYTEST-1.md](docs/PLAYTEST-1.md): what the first full run on a PicoCalc showed.
+- [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.0.1 to a full game.
 
 Run every test, the playtest save, a compile and the simulator scenarios before each commit:
