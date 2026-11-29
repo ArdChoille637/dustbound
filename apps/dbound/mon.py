@@ -9,6 +9,11 @@ def exp_for(level):
     return level * level * level
 
 
+def team(entries, rnd):
+    """A trainer's critters from its data: (species, level) or (species, level, [moves])."""
+    return [Mon(e[0], e[1], rnd, moves=e[2] if len(e) > 2 else None) for e in entries]
+
+
 class Mon:
     def __init__(self, species, level, rnd=None, moves=None, dvs=None):
         self.species = species

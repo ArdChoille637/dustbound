@@ -2,7 +2,7 @@
 # Gen-1 feel: tap a new direction to turn, tap again to walk; scrub tiles roll a wild
 # encounter each step (rate/256); trainers spot you along their line of sight.
 from dbound import data
-from dbound.mon import Mon
+from dbound.mon import Mon, team
 
 DIRS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HEAL_SPOT = ("Clinic", 4, 3, "up")
@@ -156,7 +156,7 @@ class World:
         return None
 
     def trainer_team(self, n):
-        return [Mon(sp, lv, self.rnd) for sp, lv in n["team"]]
+        return team(n["team"], self.rnd)
 
     def beat_trainer(self, n, caps):
         self.flags.add("beat:" + n["id"])

@@ -36,8 +36,13 @@ def test_data_integrity():
             assert data.TILES[data.MAPS[dst]["rows"][dy][dx]][1], (name, dst, dx, dy)
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
         for n in m["npcs"]:
-            for sp, lv in n.get("team", []):
-                assert sp in data.SPECIES
+            for e in n.get("team", []):
+                assert e[0] in data.SPECIES and 1 <= e[1] <= 100, (name, e)
+                for mv in (e[2] if len(e) > 2 else ()):
+                    assert mv in data.MOVES, (name, e)
+                assert len(e) < 3 or 1 <= len(e[2]) <= 4, (name, e)
+            if "heals" in n:
+                assert n["heals"][0] in data.ITEMS and data.ITEMS[n["heals"][0]][1] == "heal"
     for sp, s in data.SPECIES.items():
         for _, mv in s[4]:
             assert mv in data.MOVES, (sp, mv)
@@ -196,6 +201,63 @@ def test_save_roundtrip():
     m = mon("Rattler", 7); m.hp = 3; m.status = "poison"
     n = Mon.from_dict(m.to_dict())
     assert (n.species, n.level, n.hp, n.status, n.moves, n.maxhp) == (m.species, m.level, 3, "poison", m.moves, m.maxhp)
+
+
+def test_team_entries_take_moves():
+    from dbound.mon import team
+    t = team([("Hornback", 10, ["Rockfall", "Sandkick"]), ("Yipper", 5)], Lcg(1))
+    assert t[0].moves == ["Rockfall", "Sandkick"] and t[0].pp == [15, 35]
+    assert t[1].moves == ["Claw", "Snarl"]
+
+
+def test_trainer_ai_prefers_super_effective():
+    p = mon("Yipper", 10)                     # FERAL: GRIT hits it x2, SCALE is neutral
+    e = Mon("Hornback", 10, dvs=(8,) * 5, moves=["Tailsweep", "Sandkick"])
+    b = Battle([p], [e], Lcg(3), trainer={"name": "T"})
+    picks = [b.enemy_move() for _ in range(400)]
+    assert picks.count("Sandkick") > 300      # best move 3 turns in 4, and often on the 4th
+
+
+def test_trainer_ai_never_wastes_a_move_on_an_immune_foe():
+    p = mon("Tinker", 10)                     # TECH: VENOM does nothing
+    e = Mon("Rattler", 10, dvs=(8,) * 5, moves=["Barb", "Claw"])
+    b = Battle([p], [e], Lcg(4), trainer={"name": "T"})
+    assert all(b.enemy_move() == "Claw" for _ in range(300))
+    w = Battle([p], [e], Lcg(4))              # wild critters still pick at random
+    assert "Barb" in [w.enemy_move() for _ in range(50)]
+
+
+def test_trainer_ai_skips_status_when_it_can_finish():
+    p = mon("Yipper", 10); p.hp = 2
+    e = Mon("Scorpling", 10, dvs=(8,) * 5, moves=["Neurotoxin", "Claw"])
+    b = Battle([p], [e], Lcg(5), trainer={"name": "T"})
+    assert b.ai_score("Neurotoxin") == 0 and b.ai_score("Claw") > 0
+    p.hp = p.maxhp
+    assert b.ai_score("Neurotoxin") > 0       # a healthy foe is worth stunning
+
+
+def test_boss_heals_once_at_low_hp():
+    tr = {"name": "Boss", "heals": ("Super Stim", 1)}
+    p, e = mon("Gilla", 12), mon("Hornback", 10)
+    b = Battle([p], [e], Seq([0]), trainer=tr)
+    e.hp = e.maxhp // 5
+    ev = []
+    act = b.enemy_move()
+    assert act == ("heal", "Super Stim")
+    b.enemy_act(act, ev)
+    assert b.heals_left == 0 and e.hp == min(e.maxhp, e.maxhp // 5 + 50)
+    e.hp = 1
+    assert not isinstance(b.enemy_move(), tuple)   # none left
+
+
+def test_boss_heal_goes_before_the_players_move():
+    tr = {"name": "Boss", "heals": ("Super Stim", 1)}
+    p, e = mon("Yipper", 20), mon("Hornback", 10)
+    b = Battle([p], [e], Seq([0, 255]), trainer=tr)  # (a Seq of only 0s would spin the 217..255 roll)
+    e.hp = 3
+    ev = b.fight(0)
+    texts = [x[1] for x in ev if x[0] == "text"]
+    assert texts[0] == "Boss used a Super Stim!"
 
 
 if __name__ == "__main__":

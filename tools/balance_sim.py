@@ -4,13 +4,15 @@
 A simple, honest player is simulated: every turn it uses the damaging move with the best expected
 damage (type chart, STAB and accuracy included), and when a critter faints it brings in the
 strongest one left. It never uses items, never runs and ignores status moves, so the numbers are a
-conservative floor for what a careful human does. Enemy moves are random, exactly as in the game.
+conservative floor for what a careful human does. Enemies choose exactly as in the game: wild
+critters at random, trainers with the trainer AI in battle.py.
 
     python3 tools/balance_sim.py                       # saved party vs every trainer
     python3 tools/balance_sim.py --save path/save.json -n 4000
     python3 tools/balance_sim.py --curve 6 16          # solo starters at each level vs the boss
     python3 tools/balance_sim.py --starters            # the saved party, with each starter in turn
     python3 tools/balance_sim.py --pacing              # EXP per wild fight and grind length
+    python3 tools/balance_sim.py --targets             # the 1.3 balance targets, pass or miss
 
 Battles use `Battle` straight from apps/dbound/battle.py, so changing the rules or the data there
 changes these numbers. Use it before and after every balance change.
@@ -25,7 +27,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 sys.path.insert(0, os.path.join(ROOT, "apps"))
 from dbound import data                       # noqa: E402
 from dbound.battle import Battle              # noqa: E402
-from dbound.mon import Mon                    # noqa: E402
+from dbound.mon import Mon, team as make_team  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "save-playtest1.json")
 MAX_TURNS = 400
@@ -88,7 +90,7 @@ def replacement(bt):
 
 def play(party, npc, rnd):
     """One full trainer battle. Returns (won, turns, critters_standing, hp_left_fraction)."""
-    team = [Mon(sp, lv, rnd) for sp, lv in npc["team"]]
+    team = make_team(npc["team"], rnd)
     bt = Battle(party, team, rnd, trainer=npc, bag={})
     bt.start()
     turns = 0
@@ -140,7 +142,7 @@ def report_save(path, n, seed):
     party = d["party"]
     print("Saved party vs each trainer (%d trials each, best-damage play, no items):" % n)
     for mapname, npc in trainers():
-        team = ", ".join("%s Lv%d" % t for t in npc["team"])
+        team = ", ".join("%s Lv%d" % t[:2] for t in npc["team"])
         print("%s - %s: %s" % (mapname, npc["name"], team))
         print(fmt("whole party, strongest first", run(lambda rnd: fresh(party, "strongest"), npc, n, seed)))
         print(fmt("whole party, saved order (lead %s)" % party[0]["s"],
@@ -189,9 +191,112 @@ def report_pacing():
         "; start purse %d, shop: " % data.START_CAPS + ", ".join("%s %d" % (k, v[0]) for k, v in data.ITEMS.items()))
 
 
+# ---------------------------------------------------------------- the 1.3 balance targets
+# A "Lv9-10 party" is a starter at Lv10 leading three Lv9 critters caught on the way. Every
+# 3-critter mix of the six wild species is played and averaged, so no one mix decides the result.
+COMPANIONS = ("Yipper", "Glowrat", "Scorpling", "Flyblow", "Hornback", "Rattler")
+SOLO_LEVELS = (11, 12, 13, 14)
+PARTY_BAND = (0.60, 0.75)       # each starter's Lv9-10 party vs the boss, no items
+SOLO_SPREAD = 0.15              # max - min solo win rate of the starters at one level
+ROUTE_MIN = 0.70                # guardrail: a starter at Lv6 alone vs Sal, and at Lv7 with two
+                                # Lv5 companions (every mix) vs Moe, wins at least this
+
+
+def companion_mixes():
+    from itertools import combinations
+    return list(combinations(COMPANIONS, 3))
+
+
+def party_rate(starter, n, seed, boss="vex"):
+    """Mean win rate vs the boss of [starter Lv10] + every mix of three Lv9 companions."""
+    npc = trainer(boss)
+    mixes = companion_mixes()
+    per = max(1, n // len(mixes))
+    tot = 0.0
+    for k, mix in enumerate(mixes):
+        make = lambda rnd, mix=mix: [Mon(starter, 10, rnd)] + [Mon(c, 9, rnd) for c in mix]   # noqa: E731
+        tot += run(make, npc, per, seed + k)["win"]
+    return tot / len(mixes)
+
+
+def route_party_rate(starter, n, seed):
+    """[starter Lv7] + every mix of two Lv5 companions vs Prospector Moe."""
+    from itertools import combinations
+    mixes = list(combinations(COMPANIONS, 2))
+    per = max(1, n // len(mixes))
+    tot = 0.0
+    for k, mix in enumerate(mixes):
+        make = lambda rnd, mix=mix: [Mon(starter, 7, rnd)] + [Mon(c, 5, rnd) for c in mix]   # noqa: E731
+        tot += run(make, trainer("moe"), per, seed + k)["win"]
+    return tot / len(mixes)
+
+
+def targets(n=1200, seed=1):
+    """Every number the 1.3 targets are judged on (tests/test_balance.py checks them)."""
+    out = {"party": {}, "solo": {}, "route": {}, "fixture": {}}
+    for sp in data.STARTERS:
+        out["party"][sp] = party_rate(sp, n, seed)
+        out["solo"][sp] = {lv: run(lambda rnd, sp=sp, lv=lv: [Mon(sp, lv, rnd)], trainer("vex"), n // 4, seed)["win"]
+                           for lv in SOLO_LEVELS}
+        out["route"][sp] = {"sal": run(lambda rnd, sp=sp: [Mon(sp, 6, rnd)], trainer("sal"), n // 4, seed)["win"],
+                            "moe": route_party_rate(sp, n // 2, seed)}
+    d = json.load(open(FIXTURE))
+    own = next(x for x in d["party"] if x["s"] in data.STARTERS)
+    others = [x for x in d["party"] if x is not own]
+    for sp in data.STARTERS:
+        def make(rnd, sp=sp):
+            party = fresh(others, "saved") + [Mon(sp, own["l"], rnd)]
+            party.sort(key=lambda m: (-m.level, -m.maxhp))
+            return party
+        out["fixture"][sp] = run(make, trainer("vex"), n // 4, seed)["win"]
+    return out
+
+
+def misses(t):
+    """The targets a targets() result fails, as readable lines (empty = all met)."""
+    bad = []
+    lo, hi = PARTY_BAND
+    for sp, r in t["party"].items():
+        if not lo <= r <= hi:
+            bad.append("%s Lv9-10 party wins %.0f%%, target %.0f-%.0f%%" % (sp, 100 * r, 100 * lo, 100 * hi))
+    for lv in SOLO_LEVELS:
+        rates = [t["solo"][sp][lv] for sp in data.STARTERS]
+        if max(rates) - min(rates) > SOLO_SPREAD:
+            bad.append("solo Lv%d spread %.0f points (%s), target <= %.0f" % (
+                lv, 100 * (max(rates) - min(rates)),
+                ", ".join("%s %.0f%%" % (sp, 100 * t["solo"][sp][lv]) for sp in data.STARTERS), 100 * SOLO_SPREAD))
+    for sp, r in t["route"].items():
+        for who, v in r.items():
+            if v < ROUTE_MIN:
+                bad.append("%s vs %s wins %.0f%%, target >= %.0f%%" % (sp, who, 100 * v, 100 * ROUTE_MIN))
+    return bad
+
+
+def report_targets(n, seed):
+    t = targets(n, seed)
+    print("1.3 balance targets (best-damage play, no items; trainers use their real AI)")
+    print("  Lv9-10 party vs Boss Vex (mean of %d companion mixes), target %.0f-%.0f%%:" % (
+        len(companion_mixes()), 100 * PARTY_BAND[0], 100 * PARTY_BAND[1]))
+    for sp in data.STARTERS:
+        print("    %-8s %5.1f%%" % (sp, 100 * t["party"][sp]))
+    print("  Starter alone vs Boss Vex, target spread <= %.0f points:" % (100 * SOLO_SPREAD))
+    print("    %-8s" % "level" + "".join("%7d" % lv for lv in SOLO_LEVELS))
+    for sp in data.STARTERS:
+        print("    %-8s" % sp + "".join("%6.0f%%" % (100 * t["solo"][sp][lv]) for lv in SOLO_LEVELS))
+    print("  Route guardrail (starter Lv6 alone vs Sal; Lv7 + two Lv5 vs Moe), target >= %.0f%%:" % (100 * ROUTE_MIN))
+    for sp in data.STARTERS:
+        print("    %-8s Sal %5.1f%%   Moe %5.1f%%" % (sp, 100 * t["route"][sp]["sal"], 100 * t["route"][sp]["moe"]))
+    print("  Playtest-1 party with each starter at Lv10 (for reference, no target):")
+    for sp in data.STARTERS:
+        print("    %-8s %5.1f%%" % (sp, 100 * t["fixture"][sp]))
+    bad = misses(t)
+    print("  " + ("ALL TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    return t
+
+
 def report_curve(lo, hi, n, seed):
     npc = trainer("vex")
-    team = ", ".join("%s Lv%d" % t for t in npc["team"])
+    team = ", ".join("%s Lv%d" % t[:2] for t in npc["team"])
     print("Boss %s (%s): win rate of ONE critter on its own, by level (%d trials each)" % (npc["name"], team, n))
     print("  %-10s" % "level" + "".join("%7d" % lv for lv in range(lo, hi + 1)))
     for sp in data.STARTERS:
@@ -210,8 +315,11 @@ def main():
     ap.add_argument("--curve", nargs=2, type=int, metavar=("LO", "HI"), help="solo-starter win rate by level")
     ap.add_argument("--starters", action="store_true", help="swap the saved starter for each choice")
     ap.add_argument("--pacing", action="store_true", help="EXP per wild fight and grind length")
+    ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (party, solo, route)")
     a = ap.parse_args()
-    if a.pacing:
+    if a.targets:
+        report_targets(a.n, a.seed)
+    elif a.pacing:
         report_pacing()
     elif a.starters:
         report_starters(a.save, a.n, a.seed)
