@@ -109,6 +109,8 @@ TILES = {
 
 # Each map: rows, encounter rate (/256 per scrub step), encounter table [(weight%, species, level)],
 # warps {(x, y): (map, x, y, facing)}, npcs, signs {(x, y): text}, items {(x, y): item}
+# A trainer's team entry is (species, level) or (species, level, [moves]) to set its moves;
+# "heals": (item, count) lets it heal a critter below a quarter HP (battle.py's trainer AI).
 MAPS = {
     "Dry Wells": {
         "rows": (
@@ -232,7 +234,10 @@ MAPS = {
         "warps": {(5, 9): ("Route 1", 5, 1, "down"), (6, 9): ("Route 1", 6, 1, "down")},
         "npcs": [
             {"id": "vex", "name": "Boss Vex", "x": 5, "y": 2, "face": "down", "look": "boss",
-             "sight": 3, "team": [("Rattler", 9), ("Hornback", 10), ("Clawmaw", 11)], "reward": 60, "boss": True,
+             "sight": 3, "team": [("Rattler", 9, ["Venom Fang", "Spit", "Neurotoxin"]),
+                                  ("Hornback", 10, ["Rockfall", "Sandkick", "Dust Cloud"]),
+                                  ("Clawmaw", 11)],
+             "heals": ("Super Stim", 1), "reward": 60, "boss": True,
              "before": ["So you're the courier", "beating my crew.", "Meet my pet."],
              "after": ["...Take the road.", "Flats are yours."]},
         ],

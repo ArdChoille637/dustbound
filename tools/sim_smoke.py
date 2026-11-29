@@ -41,7 +41,7 @@ SCENARIOS = {
     "wild": ("w60 enter*10", ["A Glowrat bursts out of / the scrub!"], ["battle wild Glowrat Lv3 |"]),
     "trainer": ("w40 down right enter*30", ["Drifter Sal squares up!"], ["battle sal "]),
     "boss": ("w60 enter*40", ["Boss Vex squares up!"], ["battle vex "]),
-    "bossend": ("w60 enter*45", ["THE END ...of the road"], ["battle end win |"]),
+    "bossend": ("w60 enter*80", ["THE END ...of the road"], ["battle end win |"]),
     "lose": ("w60 enter*40", ["You wake up on a cot"], ["battle end lose |"]),
     "shop": ("w40 enter*2", ["Clerk: Welcome!"], []),
     "party": ("w40 enter", ["[mode] party"], []),

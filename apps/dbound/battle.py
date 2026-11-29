@@ -60,6 +60,8 @@ class Battle:
         self.caps_won = 0
         self.participants = {self.p.active}
         self.used = {}                  # item -> how many were used up in this battle
+        heal = trainer.get("heals") if trainer else None
+        self.heals_left = heal[1] if heal else 0   # ("Stim", 2): the boss's own items
 
     # ------------------------------------------------------------ helpers
     def name(self, side):
@@ -87,10 +89,122 @@ class Battle:
         s = m.agi * mult(side.st["spd"]) // 100
         return s // 4 if m.status == "stun" else s
 
+    # ------------------------------------------------------------ enemy choice
+    # Wild critters pick a move at random (Gen-1). Trainers score every move with AP left and
+    # use the best one 3 turns in 4; on the 4th they pick by weight among the useful ones, so
+    # they still vary and sometimes reach for a stat move. A trainer with "heals" in its data
+    # (bosses) may spend one on a critter below a quarter HP instead of attacking.
     def enemy_move(self):
+        """Enemy action this turn: a move name, STRUGGLE, or ("heal", item)."""
         m = self.e.mon
         usable = [i for i in range(len(m.moves)) if m.pp[i] > 0]
-        return STRUGGLE if not usable else m.moves[usable[self.rnd(len(usable))]]
+        if not usable:
+            return STRUGGLE
+        if not self.trainer:
+            return m.moves[usable[self.rnd(len(usable))]]
+        heal = self.trainer.get("heals")
+        if heal and self.heals_left > 0 and 0 < m.hp * 4 < m.maxhp and self.rnd(2) == 0:
+            return ("heal", heal[0])
+        scores = [self.ai_score(m.moves[i]) for i in usable]
+        best = max(scores)
+        if best <= 0:
+            return m.moves[usable[self.rnd(len(usable))]]
+        if self.rnd(4):
+            top = [usable[j] for j, s in enumerate(scores) if s == best]
+            return m.moves[top[self.rnd(len(top))]]
+        r = self.rnd(sum(s for s in scores if s > 0))
+        for j, s in enumerate(scores):
+            if s > 0:
+                if r < s:
+                    return m.moves[usable[j]]
+                r -= s
+        return m.moves[usable[0]]
+
+    def estimate(self, s, move):
+        """Expected damage of `move` by side s's active critter on the other side's, before
+        the random spread and crits (stat stages count). Accuracy is applied by ai_score."""
+        me, foe = self.side(s), self.side(1 - s)
+        m, t = me.mon, foe.mon
+        mtype, power = data.MOVES[move][0], data.MOVES[move][1]
+        if not power:
+            return 0
+        if mtype in data.PHYSICAL:
+            a, d, sa, sd = m.str, t.end, "atk", "def"
+        else:
+            a, d, sa, sd = m.int, t.int, "spc", "spc"
+        a = a * mult(me.st[sa]) // 100
+        d = d * mult(foe.st[sd]) // 100
+        if a > 255 or d > 255:
+            a, d = a // 4, d // 4
+        dmg = min(997, (2 * m.level // 5 + 2) * power * max(1, a) // max(1, d) // 50) + 2
+        if mtype in m.types:
+            dmg += dmg // 2
+        for tt in t.types:
+            dmg = dmg * data.CHART[mtype].get(tt, 10) // 10
+        return dmg * 236 // 255          # the mean of the 217..255 roll
+
+    def ai_score(self, move):
+        """How much the enemy trainer wants `move` now (0 = pointless). Damage moves score their
+        expected damage (capped at the foe's HP, so overkill isn't preferred, with a bonus for a
+        likely knockout). Status and stat moves score a share of the best attack, and only when
+        they would do something."""
+        me, foe = self.e, self.p
+        m, t = me.mon, foe.mon
+        mtype, power, acc, _, eff, chance = data.MOVES[move]
+        if power:
+            dmg = self.estimate(ENEMY, move)
+            if dmg <= 0:
+                return 0
+            sc = min(dmg, t.hp) * acc // 100
+            if dmg >= t.hp:
+                sc += t.hp * acc // 200       # finishing blow
+            if eff in ("poison", "stun", "sleep") and not t.status and not self.immune(t, eff):
+                sc += sc * chance // 200
+            return max(1, sc)
+        best = 0
+        for mv in m.moves:
+            if data.MOVES[mv][1]:
+                best = max(best, min(self.estimate(ENEMY, mv), t.hp))
+        best = max(best, 4)
+        if best >= t.hp:                      # it can finish the foe: just attack
+            return 0
+        if eff in ("poison", "stun", "sleep"):
+            if t.status or self.immune(t, eff):
+                return 0
+            k = {"sleep": 12, "stun": 9, "poison": 7}[eff]
+            return best * k * acc // 1000
+        if eff == "heal_half":
+            if m.hp * 3 < m.maxhp:
+                return best * 2
+            return best // 2 if m.hp * 2 < m.maxhp else 0
+        hale = m.hp * 2 > m.maxhp
+        if eff in ("atk_down", "acc_down"):
+            k = "atk" if eff == "atk_down" else "acc"
+            return best // 2 if hale and foe.st[k] > -2 else 0
+        if eff in ("def_up", "atk_up", "spd_up2"):
+            k = {"def_up": "def", "atk_up": "atk", "spd_up2": "spd"}[eff]
+            return best // 2 if hale and me.st[k] < 2 else 0
+        return 0
+
+    @staticmethod
+    def immune(t, eff):
+        return eff == "poison" and (data.VENOM in t.types or data.TECH in t.types)
+
+    def enemy_heal(self, item, ev):
+        """A boss spends one of its heals (the turn's action)."""
+        m = self.e.mon
+        self.heals_left -= 1
+        m.hp = min(m.maxhp, m.hp + data.ITEMS[item][2])
+        ev.append(("text", "%s used a %s!" % (self.trainer["name"], item)))
+        ev.append(("sfx", "item"))
+        ev.append(("hp", ENEMY, m.hp, m.maxhp))
+        ev.append(("text", "%s recovered HP!" % self.name(ENEMY)))
+
+    def enemy_act(self, emove, ev):
+        if isinstance(emove, tuple):
+            self.enemy_heal(emove[1], ev)
+        else:
+            self.use_move(ENEMY, emove, ev)
 
     # ------------------------------------------------------------ player actions
     def fight(self, idx):
@@ -107,7 +221,10 @@ class Battle:
         ev = []
         emove = self.enemy_move()
         ps, es = self.eff_speed(self.p), self.eff_speed(self.e)
-        first = PLAYER if ps > es or (ps == es and self.rnd(2) == 0) else ENEMY
+        if isinstance(emove, tuple):        # items go before moves, as the player's do
+            first = ENEMY
+        else:
+            first = PLAYER if ps > es or (ps == es and self.rnd(2) == 0) else ENEMY
         order = (PLAYER, ENEMY) if first == PLAYER else (ENEMY, PLAYER)
         for s in order:
             if self.result or self.need_switch:
@@ -115,7 +232,10 @@ class Battle:
             me = self.side(s)
             if me.mon.fainted:
                 continue
-            self.use_move(s, pmove if s == PLAYER else emove, ev)
+            if s == PLAYER:
+                self.use_move(s, pmove, ev)
+            else:
+                self.enemy_act(emove, ev)
             if self.check_faints(ev):
                 break
             self.residual(s, ev)
@@ -127,7 +247,7 @@ class Battle:
         """Enemy acts after the player used an item / switched / failed to run or catch."""
         if self.result:
             return ev
-        self.use_move(ENEMY, self.enemy_move(), ev)
+        self.enemy_act(self.enemy_move(), ev)
         if not self.check_faints(ev):
             self.residual(ENEMY, ev)
             self.check_faints(ev)
