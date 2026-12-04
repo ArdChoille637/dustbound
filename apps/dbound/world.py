@@ -278,8 +278,15 @@ class World:
         return None
 
     def heal_all(self):
+        """Doc (or a blackout) heals every critter you own: the party and the box. Returns how
+        many critters in the box needed it."""
+        n = 0
+        for m in self.storage:
+            n += m.hp < m.maxhp or m.status is not None or m.pp != [data.MOVES[x][3] for x in m.moves]
+            m.heal_full()
         for m in self.party:
             m.heal_full()
+        return n
 
     def add_caught(self, m):
         self.own(m.species)
