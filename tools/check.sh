@@ -1,20 +1,70 @@
 #!/bin/sh
-# One command before every commit: all host tests, the real playtest save, a compile of the game,
-# and (when Picoware's desktop simulator is built) a smoke run of every simulator scenario.
-# --quick skips the simulator (it takes a few minutes). Stops at the first failure.
-# Exit 0 means safe to commit.
-set -e
-cd "$(dirname "$0")/.."
+# One command before every commit. It runs, in this order:
+#   - every host test (tests/test_*.py)
+#   - tools/evaluate_save.py on both playtest saves in tests/fixtures
+#   - a CPython compile of the game code (in memory: no __pycache__ is written)
+#   - the same compile under MicroPython, when Picoware's desktop build of it exists (the device
+#     runs MicroPython, which rejects some syntax that CPython accepts)
+#   - a smoke run of every simulator scenario (8-15 minutes), when that build exists
+# --quick skips only the simulator. PICOWARE=<dir> names a Picoware checkout other than
+# ~/Claude/picoware.
+# Every step runs even when an earlier one failed. A failure is reported where it happens and
+# again in the list at the end. Exit 0 means safe to commit; exit 1 means a step failed.
+export PYTHONDONTWRITEBYTECODE=1
+cd "$(dirname "$0")/.." || exit 1
+quick=$1
+MPY="${PICOWARE:-$HOME/Claude/picoware}/builds/MicroPython/desktop/micropython"
+set -- apps/Dustbound.py apps/dbound/*.py tests/sim/DbScene.py      # the game code
+failed=""
+nfailed=0
+
+step() {        # step NAME COMMAND [ARG...]: run it; report and remember a failure, then go on
+    name=$1
+    shift
+    "$@" && return 0
+    echo "FAILED: $name"
+    failed="$failed
+  $name"
+    nfailed=$((nfailed + 1))
+}
+
+valid_save() {  # valid_save FILE: quiet unless the save is not valid
+    out=$(python3 tools/evaluate_save.py "$1" 2>&1) || { echo "$out"; return 1; }
+    echo "playtest save valid: $1"
+}
+
+compiles() {    # compiles INTERPRETER LABEL FILE...: compile every file, writing nothing
+    py=$1
+    label=$2
+    shift 2
+    bad=0
+    for p in "$@"; do
+        "$py" -c "compile(open('$p').read(), '$p', 'exec')" || bad=1
+    done
+    [ $bad = 0 ] && echo "game code compiles ($label, $# files)"
+}
+
 for t in tests/test_*.py; do
-    python3 "$t"
+    step "$t" python3 "$t"
 done
-python3 tools/evaluate_save.py tests/fixtures/save-playtest1.json >/dev/null && echo "playtest save: valid"
-python3 -m py_compile apps/Dustbound.py apps/dbound/*.py tests/sim/DbScene.py && echo "game code compiles"
-if [ "$1" = "--quick" ]; then
+for f in tests/fixtures/save-playtest1.json tests/fixtures/playtest2/save.json; do
+    step "evaluate_save $f" valid_save "$f"
+done
+step "CPython compile" compiles python3 CPython "$@"
+if [ -x "$MPY" ]; then
+    step "MicroPython compile" compiles "$MPY" MicroPython "$@"
+else
+    echo "MicroPython compile: skipped (Picoware's desktop MicroPython isn't built)"
+fi
+if [ "$quick" = "--quick" ]; then
     echo "simulator smoke: skipped (--quick)"
-elif [ -x "${PICOWARE:-$HOME/Claude/picoware}/builds/MicroPython/desktop/micropython" ]; then
-    python3 tools/sim_smoke.py
+elif [ -x "$MPY" ]; then
+    step "simulator smoke" python3 tools/sim_smoke.py
 else
     echo "simulator smoke: skipped (Picoware's desktop simulator isn't built)"
+fi
+if [ $nfailed -gt 0 ]; then
+    echo "FAILED steps ($nfailed):$failed"
+    exit 1
 fi
 echo "all checks passed"

@@ -16,8 +16,28 @@ def _log(where, e):
         pass
 
 
+def _unload():
+    # Drop art's picture caches and forget every dbound module, so the next start imports fresh
+    # ones. Picoware's own cleanup runs later (when another app opens) and only removes modules
+    # that have a __file__; a stale dbound package would hand its old submodules to a relaunch.
+    try:
+        from sys import modules
+        try:
+            for art in (modules.get("dbound.art"), getattr(modules.get("dbound"), "art", None)):
+                if art is not None:
+                    art.drop_caches()
+        except Exception:
+            pass
+        for name in list(modules):
+            if name == "dbound" or name.startswith("dbound."):
+                del modules[name]
+    except Exception:
+        pass
+
+
 def start(view_manager) -> bool:
     global _app
+    _unload()
     try:
         from dbound import blackbox
         blackbox.begin(view_manager.storage)
@@ -30,8 +50,14 @@ def start(view_manager) -> bool:
         return True
     except Exception as e:
         print("[Dustbound] start failed:", type(e).__name__, e)
+        if _app is not None:            # the music is playing and the backlight may be dimmed
+            try:
+                _app.stop()
+            except Exception:
+                pass
         _app = None
         _log("start", e)
+        _unload()
         return False
 
 
@@ -57,4 +83,5 @@ def stop(view_manager) -> None:
         except Exception:
             pass
     _app = None
+    _unload()
     collect()
