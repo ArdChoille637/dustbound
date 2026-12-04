@@ -114,7 +114,7 @@ Type matchups (attacker → defender):
 | RAD | FERAL, TECH | GRIT, RAD | |
 | TECH | SCALE, GRIT | RAD, TECH | |
 
-"No effect" covers status moves too: a VENOM move can't poison or weaken a TECH critter.
+"No effect" covers status moves too: a VENOM move can't poison or stun a TECH critter.
 
 ## Hardware
 
