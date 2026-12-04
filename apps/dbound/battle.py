@@ -169,7 +169,7 @@ class Battle:
         if best >= t.hp:                      # it can finish the foe: just attack
             return 0
         if eff in ("poison", "stun", "sleep"):
-            if t.status or self.immune(t, eff):
+            if t.status or self.immune(t, eff, mtype):
                 return 0
             k = {"sleep": 12, "stun": 9, "poison": 7}[eff]
             return best * k * acc // 1000
@@ -179,6 +179,8 @@ class Battle:
             return best // 2 if m.hp * 2 < m.maxhp else 0
         hale = m.hp * 2 > m.maxhp
         if eff in ("atk_down", "acc_down"):
+            if self.immune(t, eff, mtype):
+                return 0
             k = "atk" if eff == "atk_down" else "acc"
             return best // 2 if hale and foe.st[k] > -2 else 0
         if eff in ("def_up", "atk_up", "spd_up2"):
@@ -187,7 +189,13 @@ class Battle:
         return 0
 
     @staticmethod
-    def immune(t, eff):
+    def immune(t, eff, mtype=None):
+        """Would status effect `eff` do nothing to critter t? Poison never takes on VENOM or TECH.
+        With mtype, the type of a status move aimed at t, a x0 on the type chart counts as well."""
+        if mtype:
+            for tt in t.types:
+                if data.CHART[mtype].get(tt, 10) == 0:
+                    return True
         return eff == "poison" and (data.VENOM in t.types or data.TECH in t.types)
 
     def enemy_heal(self, item, ev):
@@ -244,12 +252,17 @@ class Battle:
         return ev
 
     def enemy_only(self, ev):
-        """Enemy acts after the player used an item / switched / failed to run or catch."""
+        """Enemy acts after the player used an item / switched / failed to run or catch. Poison
+        then ticks on both sides, as it does in turn(): the player's too, unless the battle is
+        over or the player's critter already went down (a fainted one never ticks twice)."""
         if self.result:
             return ev
         self.enemy_act(self.enemy_move(), ev)
         if not self.check_faints(ev):
             self.residual(ENEMY, ev)
+            self.check_faints(ev)
+        if not self.result and not self.need_switch:
+            self.residual(PLAYER, ev)
             self.check_faints(ev)
         return ev
 
@@ -399,6 +412,9 @@ class Battle:
             if eff and eff != "high_crit" and not t.fainted and self.rnd(100) < chance:
                 self.apply_effect(s, eff, ev, secondary=True)
         elif eff:
+            if not self_target and self.immune(t, None, mtype):   # x0 on the type chart: no effect
+                ev.append(("text", "%s shrugs it off." % self.name(1 - s)))
+                return
             self.apply_effect(s, eff, ev, secondary=False)
 
     def crit_roll(self, m, high):
@@ -505,8 +521,8 @@ class Battle:
                 self.participants = {self.p.active} if not self.p.mon.fainted else set()
                 ev.append(("send", ENEMY))
                 ev.append(("text", "%s lets %s loose!" % (self.trainer["name"], self.e.mon.species)))
-            else:
-                self.result = "win"
+            elif self.p.next_alive() >= 0:      # a win needs a critter still standing: a double
+                self.result = "win"             # KO that leaves none is a loss (below), no prize
                 if self.trainer:
                     self.caps_won = self.trainer.get("reward", 20) * self.e.mon.level
                     ev.append(("text", "You beat %s!" % self.trainer["name"]))

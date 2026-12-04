@@ -2,7 +2,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps"))
 from dbound import data
 from dbound.mon import Mon, exp_for
-from dbound.battle import Battle, PLAYER, ENEMY, mult
+from dbound.battle import Battle, PLAYER, ENEMY, STRUGGLE, mult
 
 
 class Seq:
@@ -261,6 +261,454 @@ def test_boss_heal_goes_before_the_players_move():
     ev = b.fight(0)
     texts = [x[1] for x in ev if x[0] == "text"]
     assert texts[0] == "Boss used a Super Stim!"
+
+
+def texts_of(ev):
+    return [x[1] for x in ev if x[0] == "text"]
+
+
+# ---- a double KO (engine:R4). The Seqs below are: hit, no crit, top damage roll. With no AP on
+# either side nobody picks a move, so Struggle (and its recoil) is the only thing rolled.
+def test_double_ko_with_nobody_left_standing_is_a_loss():
+    for trainer in (None, {"name": "T", "reward": 25}):
+        p, e = mon("Yipper", 10), mon("Glowrat", 5)
+        p.pp, e.pp = [0] * len(p.pp), [0] * len(e.pp)
+        p.hp = e.hp = 1
+        x0 = p.exp
+        b = Battle([p], [e], Seq([0, 255, 255]), trainer=trainer)
+        ev = b.fight(0)                       # the Yipper is faster: its recoil takes it down too
+        texts = texts_of(ev)
+        assert p.fainted and e.fainted
+        assert b.result == "lose" and b.caps_won == 0 and not b.need_switch
+        assert p.exp == x0 and not any("EXP" in s for s in texts)
+        assert not any("You beat" in s or "caps" in s for s in texts)
+        assert texts[-2:] == ["No critters left to fight!", "The heat takes you..."]
+        assert [x[1] for x in ev if x[0] == "faint"] == [ENEMY, PLAYER]
+
+
+def test_double_ko_from_the_enemys_recoil_is_a_loss_too():
+    p, e = mon("Hornback", 5), mon("Yipper", 10)
+    e.pp = [0] * len(e.pp)
+    p.hp = e.hp = 1
+    b = Battle([p], [e], Seq([0, 255, 255]), trainer={"name": "T", "reward": 25})
+    ev = b.fight(0)                           # the foe is faster and Struggles first
+    assert p.fainted and e.fainted and p.pp[0] == data.MOVES[p.moves[0]][3]
+    assert b.result == "lose" and b.caps_won == 0
+    assert not any("You beat" in s or "caps" in s for s in texts_of(ev))
+
+
+def test_double_ko_is_still_a_win_with_another_critter_standing():
+    p, p2, e = mon("Yipper", 10), mon("Gilla", 5), mon("Glowrat", 5)
+    p.pp, e.pp = [0] * len(p.pp), [0] * len(e.pp)
+    p.hp = e.hp = 1
+    b = Battle([p, p2], [e], Seq([0, 255, 255]), trainer={"name": "T", "reward": 25})
+    ev = b.fight(0)
+    assert p.fainted and e.fainted and not p2.fainted
+    assert b.result == "win" and b.caps_won == 25 * 5 and not b.need_switch
+    assert texts_of(ev)[-1] == "Yipper went down!" and ("text", "T pays up: 125 caps.") in ev
+    # ...and one in the middle of a trainer's team goes on: next foe out, the player must switch
+    p, p2, e, e2 = mon("Yipper", 10), mon("Gilla", 5), mon("Glowrat", 5), mon("Glowrat", 4)
+    p.pp, e.pp = [0] * len(p.pp), [0] * len(e.pp)
+    p.hp = e.hp = 1
+    b = Battle([p, p2], [e, e2], Seq([0, 255, 255]), trainer={"name": "T", "reward": 25})
+    ev = b.fight(0)
+    assert b.result is None and b.need_switch and b.e.mon is e2 and ("send", ENEMY) in ev
+
+
+# ---- status moves and the type chart (engine:R6)
+def test_status_move_does_nothing_where_the_type_chart_says_no_effect():
+    # VENOM has no effect on TECH, so Neurotoxin (VENOM, stun) can't stun a Tinker either.
+    a = Mon("Rattler", 10, dvs=(8,) * 5, moves=["Neurotoxin", "Venom Fang"])
+    t = mon("Tinker", 10)
+    b = Battle([a], [t], Seq([0]))            # (every roll hits; a x0 never reaches the damage roll)
+    ev = []
+    b.use_move(PLAYER, "Neurotoxin", ev)
+    assert t.status is None and a.pp[0] == 19     # the AP is spent all the same
+    assert ev == [("text", "Rattler used Neurotoxin!"), ("text", "Wild Tinker shrugs it off.")]
+    ev2 = []
+    b.use_move(PLAYER, "Venom Fang", ev2)         # the same line a damaging VENOM move gets
+    assert ev2[-1] == ev[-1] and t.hp == t.maxhp
+    y = mon("Yipper", 10)                         # it still lands on everything else
+    b = Battle([a], [y], Seq([0]))
+    b.use_move(PLAYER, "Neurotoxin", [])
+    assert y.status == "stun"
+    b = Battle([a], [t], Seq([255]))              # and it can miss first, as a damaging move can
+    ev = []
+    b.use_move(PLAYER, "Neurotoxin", ev)
+    assert ev[-1] == ("text", "But it missed!")
+
+
+def test_trainer_ai_never_wastes_a_status_move_on_an_immune_foe():
+    p = mon("Tinker", 10)
+    e = Mon("Rattler", 10, dvs=(8,) * 5, moves=["Neurotoxin", "Claw"])
+    b = Battle([p], [e], Lcg(6), trainer={"name": "T"})
+    assert Battle.immune(p, "stun", data.VENOM) and not Battle.immune(p, "stun")
+    assert b.ai_score("Neurotoxin") == 0 and b.ai_score("Claw") > 0
+    assert all(b.enemy_move() == "Claw" for _ in range(300))
+    y = mon("Yipper", 10)                         # against anything else it is still worth using
+    b2 = Battle([y], [e], Lcg(6), trainer={"name": "T"})
+    assert not Battle.immune(y, "stun", data.VENOM) and b2.ai_score("Neurotoxin") > 0
+    assert "Neurotoxin" in [b2.enemy_move() for _ in range(200)]
+
+
+def test_ai_and_engine_agree_on_status_immunity():
+    # Every foe-targeting status move against every species: the engine's "shrugs it off" and
+    # immune() say the same thing, and today that is exactly VENOM (Neurotoxin) against TECH.
+    for sp in data.DEX:
+        for mv in sorted(data.MOVES):
+            mtype, power, _, _, eff, _ = data.MOVES[mv]
+            if power or eff in ("def_up", "atk_up", "spd_up2", "heal_half"):
+                continue
+            t = mon(sp, 10)
+            a = Mon("Yipper", 10, dvs=(8,) * 5, moves=[mv, "Claw"])
+            b = Battle([t], [a], Seq([0]), trainer={"name": "T"})
+            ev = []
+            b.use_move(ENEMY, mv, ev)
+            shrug = ev[-1] == ("text", "%s shrugs it off." % sp)
+            assert shrug == Battle.immune(t, eff, mtype), (sp, mv)
+            assert shrug == (mtype == data.VENOM and data.TECH in t.types), (sp, mv)
+            if shrug:
+                assert t.status is None and not any(b.p.st.values()), (sp, mv)
+                assert b.ai_score(mv) == 0, (sp, mv)
+
+
+def test_status_immunity_follows_the_chart_and_spares_self_targeting_moves():
+    # Only VENOM has a x0 today and no VENOM move lowers a stat or targets its user, so borrow
+    # two for the test: pretend FERAL and TECH do nothing to SCALE.
+    old = (data.CHART[data.FERAL][data.SCALE], data.CHART[data.TECH][data.SCALE])
+    data.CHART[data.FERAL][data.SCALE] = data.CHART[data.TECH][data.SCALE] = 0
+    try:
+        g = mon("Gilla", 10)                                      # SCALE
+        y = mon("Yipper", 10)
+        b = Battle([g], [y], Seq([0]), trainer={"name": "T"})
+        ev = []
+        b.use_move(ENEMY, "Snarl", ev)                            # FERAL, lowers the foe's STR
+        assert ev[-1] == ("text", "Gilla shrugs it off.") and b.p.st["atk"] == 0
+        assert b.ai_score("Snarl") == 0
+        t = Mon("Tinker", 13, dvs=(8,) * 5)                       # Overclock and Self-Repair: TECH
+        b = Battle([g], [t], Seq([0]), trainer={"name": "T"})
+        t.hp = t.maxhp // 2 + 1
+        assert b.ai_score("Overclock") > 0                        # aimed at itself: still useful
+        ev = []
+        b.use_move(ENEMY, "Overclock", ev)
+        assert b.e.st["spd"] == 2 and ev[-1] == ("text", "Foe Tinker's AGI rose sharply!")
+        t.hp = 1
+        b.use_move(ENEMY, "Self-Repair", ev)
+        assert t.hp == 1 + t.maxhp // 2
+    finally:
+        data.CHART[data.FERAL][data.SCALE], data.CHART[data.TECH][data.SCALE] = old
+    assert data.CHART[data.FERAL][data.SCALE] == 5 and data.CHART[data.TECH][data.SCALE] == 20
+
+
+# ---- poison on the turns the player spends on something else (engine:R8). The foe has no AP
+# in these, so it Struggles and a 255 makes it miss: only the poison changes anybody's HP.
+def poison_setup(seq, hp=20):
+    p, q, e = mon("Gilla", 10), mon("Hornback", 10), mon("Yipper", 10)
+    p.status = q.status = "poison"
+    p.hp = q.hp = hp
+    e.pp = [0] * len(e.pp)
+    b = Battle([p, q], [e], Seq(seq), bag={"Stim": 2, "Snare": 2, "Antidote": 1})
+    return p, q, e, b
+
+
+def test_player_poison_ticks_on_item_switch_failed_run_and_failed_catch():
+    p, q, e, b = poison_setup([255])
+    ev = b.use_item("Stim")                   # +20 to the full 30, then the venom
+    assert p.hp == p.maxhp - 1 and ev[-2:] == [("hp", PLAYER, p.hp, p.maxhp), ("text", "Venom eats at Gilla!")]
+    assert texts_of(ev)[-2] == "But it missed!" and b.result is None and not b.need_switch
+
+    p, q, e, b = poison_setup([255])
+    ev = b.switch(1)                          # the one coming in is poisoned: it ticks, the benched one doesn't
+    assert q.hp == 20 - q.maxhp // 16 and p.hp == 20 and ev[-1] == ("text", "Venom eats at Hornback!")
+
+    p, q, e, b = poison_setup([255])
+    ev = b.run()                              # AGI 14 against 19 and a 255: no escape
+    assert b.result is None and p.hp == 19 and ev[0] == ("text", "Couldn't get away!")
+    assert ev[-1] == ("text", "Venom eats at Gilla!")
+
+    p, q, e, b = poison_setup([255])
+    ev = b.use_item("Snare")                  # a 255 is over the Yipper's catch rate
+    assert b.result is None and b.bag["Snare"] == 1 and p.hp == 19
+    assert ev[-1] == ("text", "Venom eats at Gilla!")
+
+    p, q, e, b = poison_setup([255])
+    e.status = "poison"                       # both sides tick once, the foe's first
+    ev = b.use_item("Stim")
+    assert texts_of(ev)[-2:] == ["Venom eats at Wild Yipper!", "Venom eats at Gilla!"]
+    assert e.hp == e.maxhp - e.maxhp // 16 and p.hp == p.maxhp - 1
+
+
+def test_no_poison_tick_on_a_catch_an_escape_a_cure_or_a_forced_switch():
+    p, q, e, b = poison_setup([0])
+    ev = b.use_item("Snare")                  # caught: the battle is over
+    assert b.result == "caught" and p.hp == 20 and not any("Venom" in s for s in texts_of(ev))
+
+    p, q, e, b = poison_setup([0])
+    ev = b.run()                              # got away
+    assert b.result == "run" and p.hp == 20 and len(ev) == 2
+
+    p, q, e, b = poison_setup([255])
+    ev = b.use_item("Antidote")               # cured before the tick
+    assert p.status is None and p.hp == 20 and not any("Venom" in s for s in texts_of(ev))
+
+    p, q, e, b = poison_setup([255], hp=1)
+    b.use_item("Stim", 1)                     # (the venom downs the Gilla: see the next test)
+    assert b.need_switch and q.hp == 21
+    ev = b.switch(1)                          # the replacement comes in for free: no foe turn, no tick
+    assert ev == [("send", PLAYER), ("text", "You're up, Hornback!")] and q.hp == 21
+
+
+def test_poison_faint_on_such_a_turn_forces_a_switch_or_loses():
+    p, q, e, b = poison_setup([255], hp=1)
+    ev = b.use_item("Stim", 1)                # heal the benched one; the venom takes the Gilla
+    assert p.fainted and b.need_switch and b.result is None
+    assert ev[-5:] == [("hp", PLAYER, 0, p.maxhp), ("text", "Venom eats at Gilla!"), ("sfx", "faint"),
+                       ("faint", PLAYER), ("text", "Gilla went down!")]
+    assert b.switch(1)[0] == ("send", PLAYER) and b.p.mon is q and not b.need_switch
+
+    p, q, e, b = poison_setup([255], hp=1)
+    ev = b.switch(1)                          # the Hornback comes in at 1 HP and the venom takes it
+    assert q.fainted and not p.fainted and b.need_switch and b.result is None
+    assert texts_of(ev)[-2:] == ["Venom eats at Hornback!", "Hornback went down!"]
+
+    for act in (lambda b: b.run(), lambda b: b.use_item("Snare")):
+        p, q, e, b = poison_setup([255], hp=1)
+        ev = act(b)                           # a failed escape, a failed catch: the same
+        assert p.fainted and b.need_switch and b.result is None
+        p, q, e, b = poison_setup([255], hp=1)
+        q.hp = 0                              # with nobody on the bench the turn loses the battle
+        ev = act(b)
+        assert p.fainted and b.result == "lose" and not b.need_switch
+        assert texts_of(ev)[-4:] == ["Venom eats at Gilla!", "Gilla went down!",
+                                     "No critters left to fight!", "The heat takes you..."]
+        assert [x[1] for x in ev if x[0] == "faint"] == [PLAYER]
+
+
+def test_no_poison_tick_after_the_foe_ends_the_turn():
+    # The foe knocks the poisoned critter out: one faint, no venom line for it afterwards.
+    p, q, e, b = poison_setup([0, 0, 255, 255], hp=1)
+    e.pp = [data.MOVES[m][3] for m in e.moves]            # (pick Claw, hit, no crit, top roll)
+    ev = b.use_item("Stim", 1)
+    assert p.fainted and b.need_switch
+    assert [x[1] for x in ev if x[0] == "faint"] == [PLAYER] and not any("Venom" in s for s in texts_of(ev))
+    # The foe's own poison finishes it: the battle is won, so the player's poison stays its hand.
+    p, q, e, b = poison_setup([255])
+    e.status, e.hp = "poison", 1
+    ev = b.use_item("Stim")
+    assert b.result == "win" and p.hp == p.maxhp and "Venom eats at Gilla!" not in texts_of(ev)
+    # A double KO from the foe's Struggle on a failed escape: a loss (engine:R4), nothing after it.
+    p, q, e, b = poison_setup([255, 0, 255, 255], hp=1)   # (no escape, then hit, no crit, top roll)
+    q.hp, e.hp = 0, 1
+    ev = b.run()
+    assert p.fainted and e.fainted and b.result == "lose" and b.caps_won == 0
+    assert [x[1] for x in ev if x[0] == "faint"] == [ENEMY, PLAYER] and not any("Venom" in s for s in texts_of(ev))
+
+
+def test_poison_ticks_once_a_turn_in_a_fight_too():
+    p, q, e, b = poison_setup([255])
+    e.status = "poison"
+    ev = b.fight(0)                           # both miss; each side's venom follows its own move
+    assert p.hp == 19 and e.hp == e.maxhp - e.maxhp // 16
+    assert sorted(s for s in texts_of(ev) if "Venom" in s) == ["Venom eats at Gilla!", "Venom eats at Wild Yipper!"]
+
+
+# ---- Struggle and running out of AP
+def test_player_with_no_ap_struggles_and_takes_recoil():
+    p, e = mon("Hornback", 10), mon("Tinker", 10)
+    p.pp = [0] * len(p.pp)
+    b = Battle([p], [e], Seq([1, 0, 255, 255]))   # the Tinker picks Overclock; then hit, no crit, top roll
+    ev = b.fight(1)                               # any slot: with no AP anywhere it is Struggle
+    dmg = (2 * 10 // 5 + 2) * 50 * p.str // e.end // 50 + 2      # power 50, no type: no STAB, no chart
+    assert e.hp == e.maxhp - dmg and p.hp == p.maxhp - dmg // 2 and p.pp == [0, 0]
+    texts = texts_of(ev)
+    assert "Hornback used Struggle!" in texts and texts[-1] == "Hornback is hit with recoil!"
+    assert ("sfx", "hit") in ev and ev[-2] == ("hp", PLAYER, p.hp, p.maxhp)
+
+
+def test_a_move_with_no_ap_costs_no_turn_and_a_used_one_costs_one_ap():
+    p, e = mon("Yipper", 10), mon("Glowrat", 3)
+    rng = Seq([255])                              # (everything misses)
+    b = Battle([p], [e], rng)
+    full = list(p.pp)
+    p.pp[0] = 0
+    assert b.fight(0) == [("text", "No AP left for that move!")]
+    assert rng.i == 0 and e.pp == [35, 25]        # nothing was rolled: the foe did not get a turn
+    ev = b.fight(2)
+    assert p.pp == [0, full[1], full[2] - 1]      # spent even though it missed
+    assert "Yipper used Lunge!" in texts_of(ev) and e.hp == e.maxhp
+
+
+def test_enemy_with_no_ap_struggles():
+    for trainer in (None, {"name": "T"}):
+        p, e = mon("Gilla", 10), mon("Yipper", 10)
+        e.pp = [0] * len(e.pp)
+        b = Battle([p], [e], Seq([0, 255, 255]), trainer=trainer)
+        assert b.enemy_move() == STRUGGLE
+        ev = []
+        b.enemy_act(STRUGGLE, ev)
+        dmg = (2 * 10 // 5 + 2) * 50 * e.str // p.end // 50 + 2
+        assert p.hp == p.maxhp - dmg and e.hp == e.maxhp - dmg // 2 and e.pp == [0, 0, 0]
+        assert ev[0] == ("text", "%s used Struggle!" % b.name(ENEMY))
+        assert ev[-1] == ("text", "%s is hit with recoil!" % b.name(ENEMY))
+        e.pp[1] = 3                               # one move with AP left: it is the only choice
+        b.rnd = Lcg(7)
+        assert all(b.enemy_move() == "Snarl" for _ in range(60))
+
+
+# ---- sleep and stun
+def test_sleep_turn_flow():
+    p, e = mon("Yipper", 10), mon("Hornback", 10)
+    b = Battle([p], [e], Seq([0, 255, 255, 99]))  # hit, no crit, top roll, no side effect
+    e.status, e.sleep = "sleep", 2
+    full = list(e.pp)
+    ev = []
+    b.use_move(ENEMY, "Sandkick", ev)
+    assert ev == [("text", "Wild Hornback is out like a light.")] and (e.status, e.sleep) == ("sleep", 1)
+    ev = []
+    b.use_move(ENEMY, "Sandkick", ev)             # the turn it wakes up is lost as well
+    assert ev == [("status", ENEMY), ("text", "Wild Hornback woke up!")] and e.status is None
+    assert e.pp == full and p.hp == p.maxhp and b.rnd.i == 0
+    ev = []
+    b.use_move(ENEMY, "Sandkick", ev)             # only now does it act
+    assert ev[0] == ("text", "Wild Hornback used Sandkick!") and e.pp[0] == full[0] - 1 and p.hp < p.maxhp
+
+
+def test_sleep_lasts_one_to_seven_turns_and_does_not_stack():
+    g = Mon("Glowrat", 10, dvs=(8,) * 5)          # knows Rad Haze
+    for roll, turns in ((0, 1), (6, 7)):
+        y = mon("Yipper", 10)
+        b = Battle([g], [y], Seq([0, roll]))      # hit, then the length
+        ev = []
+        b.use_move(PLAYER, "Rad Haze", ev)
+        assert (y.status, y.sleep) == ("sleep", turns) and ev[-1] == ("text", "Wild Yipper fell asleep!")
+        ev = []
+        b.use_move(PLAYER, "Rad Haze", ev)        # already asleep
+        assert ev[-1] == ("text", "But it failed!") and y.sleep == turns
+    y.sleep = 1                                   # a sleeper in a real turn: no move, no AP, the foe still acts
+    b = Battle([y], [mon("Glowrat", 3)], Seq([255]))
+    full = list(y.pp)
+    texts = texts_of(b.fight(0))
+    assert "Yipper woke up!" in texts and "Wild Glowrat used Irradiate!" in texts
+    assert y.pp == full and not any(s.startswith("Yipper used") for s in texts)
+
+
+def test_stun_turn_flow_and_speed():
+    p, e = mon("Yipper", 10), mon("Gilla", 10)
+    b = Battle([p], [e], Seq([62]))
+    fast = b.eff_speed(b.p)
+    p.status = "stun"
+    assert fast == p.agi and b.eff_speed(b.p) == fast // 4
+    full = list(p.pp)
+    ev = []
+    b.use_move(PLAYER, "Claw", ev)                # a 62 is under 63: it can't move, and spends no AP
+    assert ev == [("text", "Yipper is stunned stiff!")] and p.pp == full and e.hp == e.maxhp
+    b.rnd = Seq([63, 0, 255, 255])                # a 63 lets it act: then hit, no crit, top roll
+    ev = []
+    b.use_move(PLAYER, "Claw", ev)
+    assert ev[0] == ("text", "Yipper used Claw!") and p.pp[0] == full[0] - 1 and e.hp < e.maxhp
+    assert p.status == "stun"                     # it never wears off in battle
+    # AGI 19 against 14, but stunned it moves second (the Gilla picks Hide Up, which rolls nothing)
+    p, e = mon("Yipper", 10), mon("Gilla", 10)
+    p.status = "stun"
+    b = Battle([p], [e], Seq([1, 63, 0, 255, 255]))
+    used = [s for s in texts_of(b.fight(0)) if " used " in s]
+    assert used == ["Wild Gilla used Hide Up!", "Yipper used Claw!"]
+
+
+# ---- accuracy
+def test_accuracy_stage_math():
+    def hits(move, roll, acc=0, eva=0):
+        a, t = Mon("Glowrat", 10, dvs=(8,) * 5, moves=["Claw", "Lunge", "Rad Haze"]), mon("Yipper", 10)
+        b = Battle([a], [t], Seq([roll, 255, 255]))   # the roll, then no crit and the top damage roll
+        b.p.st["acc"], b.e.st["eva"] = acc, eva
+        ev = []
+        b.use_move(PLAYER, move, ev)
+        return ("text", "But it missed!") not in ev
+
+    def edge(move, thr, acc=0, eva=0):                # hits below the threshold, misses from it up
+        return hits(move, thr - 1, acc, eva) and not hits(move, thr, acc, eva)
+    assert edge("Claw", 255)                          # 100%: 255/256, the Gen-1 miss
+    assert edge("Lunge", 95 * 255 // 100) and edge("Rad Haze", 60 * 255 // 100)
+    assert edge("Claw", 255 * 66 // 100, acc=-1)      # one stage down: x0.66
+    assert edge("Claw", 255 * 66 // 100, eva=1)       # the foe's evasion up is the same step
+    assert edge("Claw", 255 * 66 // 100 * 66 // 100, acc=-1, eva=1)
+    assert edge("Claw", 255 * 25 // 100, acc=-6) and edge("Claw", 255 * 25 // 100 * 25 // 100, acc=-6, eva=6)
+    assert edge("Lunge", 95 * 255 // 100 * 66 // 100, acc=-1)
+    assert edge("Lunge", 255, acc=1)                  # 242 x1.5 is capped at 255
+    assert edge("Claw", 255, acc=6, eva=-6)
+
+
+def test_self_targeting_moves_never_miss_and_dust_cloud_stacks():
+    g, h = mon("Gilla", 10), mon("Hornback", 10)
+    b = Battle([g], [h], Seq([255]))
+    b.p.st["acc"] = -6
+    ev = []
+    b.use_move(PLAYER, "Hide Up", ev)             # no accuracy roll at all
+    assert b.p.st["def"] == 1 and b.rnd.i == 0 and ev[-1] == ("text", "Gilla's END rose!")
+    b = Battle([g], [h], Seq([0]))
+    for n in range(1, 7):
+        b.use_move(ENEMY, "Dust Cloud", [])
+        assert b.p.st["acc"] == -n
+    ev = []
+    b.use_move(ENEMY, "Dust Cloud", ev)
+    assert b.p.st["acc"] == -6 and ev[-1] == ("text", "Nothing happened!")
+
+
+# ---- EXP
+def test_exp_is_split_between_the_critters_that_fought():
+    for trainer, total in ((None, 50 * 5 // 7), ({"name": "T"}, 50 * 5 // 7 * 15 // 10)):
+        a, c, d = mon("Yipper", 10), mon("Gilla", 10), mon("Hornback", 10)
+        e = mon("Glowrat", 5)                     # base EXP 50
+        b = Battle([a, c, d], [e], Seq([255]), trainer=trainer)
+        b.switch(1)                               # (the foe misses) Yipper and Gilla have both been out
+        assert b.participants == {0, 1}
+        x = [m.exp for m in (a, c, d)]
+        e.hp = 0
+        ev = []
+        b.check_faints(ev)
+        assert [m.exp - x[i] for i, m in enumerate((a, c, d))] == [total // 2, total // 2, 0]
+        gained = [s for s in texts_of(ev) if "EXP" in s]
+        assert gained == ["Yipper gained %d EXP!" % (total // 2), "Gilla gained %d EXP!" % (total // 2)]
+    assert total == 52                            # x1.5 from a trainer's critter
+
+
+def test_exp_skips_the_fainted_and_starts_over_with_each_foe():
+    a, c = mon("Yipper", 10), mon("Gilla", 10)
+    e, e2 = mon("Glowrat", 5), mon("Glowrat", 5)
+    b = Battle([a, c], [e, e2], Seq([255]), trainer={"name": "T"})
+    b.switch(1)
+    a.hp = 0                                      # the Yipper fought and is down: the Gilla gets it all
+    x = c.exp
+    e.hp = 0
+    b.check_faints([])
+    assert c.exp - x == 52 and a.exp == exp_for(10) and b.e.mon is e2
+    assert b.participants == {1}                  # only the one that is out counts for the next foe
+    a.hp, x = a.maxhp, c.exp
+    e2.hp = 0
+    b.check_faints([])
+    assert c.exp - x == 52 and a.exp == exp_for(10) and b.result == "win"
+
+
+# ---- running
+def test_failed_run_costs_the_turn_and_each_try_gets_easier():
+    p, e = mon("Gilla", 10), mon("Yipper", 10)    # AGI 14 against 19: no free escape
+    b = Battle([p], [e], Seq([255, 0, 0, 255, 255]))      # no escape; the foe picks Claw: hit, no crit, top roll
+    ev = b.run()
+    assert b.result is None and b.runs == 1 and p.hp < p.maxhp and e.pp[0] == 34
+    assert texts_of(ev)[:2] == ["Couldn't get away!", "Wild Yipper used Claw!"]
+
+    def escapes(roll, tried):
+        p, e = mon("Gilla", 10), mon("Yipper", 10)
+        e.pp = [0] * len(e.pp)                    # (after a failed try its Struggle misses on the 255)
+        b = Battle([p], [e], Seq([roll, 255]))
+        b.runs = tried
+        b.run()
+        return b.result == "run"
+    f = p.agi * 32 // (e.agi // 4)
+    assert f == 112
+    assert escapes(f + 29, 0) and not escapes(f + 30, 0)  # first try: a roll under F + 30
+    assert escapes(f + 59, 1) and not escapes(f + 60, 1)  # every try adds 30
+    assert escapes(255, 4)                                # the fifth is over 255: it always works
 
 
 if __name__ == "__main__":
