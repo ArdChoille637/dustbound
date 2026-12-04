@@ -97,10 +97,16 @@ class Mon:
 
     @classmethod
     def from_dict(cls, d):
-        m = cls(d["s"], d["l"], moves=d["m"], dvs=d["d"])
+        # A later version may have dropped a saved move or lowered a base stat: keep the moves
+        # that still exist (the level's own set if none do) and never more HP than the maximum.
+        mv = [x for x in d["m"] if x in data.MOVES]
+        m = cls(d["s"], d["l"], moves=mv or None, dvs=d["d"])
         m.exp = d["x"]
-        m.pp = list(d["p"])
-        m.hp = d["h"]
+        if len(mv) == len(d["m"]):
+            m.pp = list(d["p"])
+        elif mv:
+            m.pp = [p for x, p in zip(d["m"], d["p"]) if x in data.MOVES]
+        m.hp = max(0, min(d["h"], m.maxhp))
         m.status = d.get("st")
         m.sleep = d.get("sl", 0)
         return m
