@@ -33,6 +33,7 @@ snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from
 | Enter, Space or Z | A: talk, confirm, next page |
 | Backspace, Esc or X | B: cancel, back, open menu while walking |
 | M or Tab | Start menu |
+| J, K | A and B again, for the right hand |
 | F1 | Screenshot (Picoware) |
 
 ## Install
@@ -73,7 +74,8 @@ sudo python3 tools/fix_picoware_dirs.py --apply && tools/install-to-sd.sh
 
 The repair zeroes only the parts of those two folders that Picoware left uninitialised, including
 any extra space the PicoCalc added to them while it retried. It saves the original bytes to
-`sd-backups/` first, and `--restore sd-backups/<file>.json` puts them back. If a folder holds
+`sd-backups/` first, and `--restore sd-backups/<file>.json` puts them back (only onto the card
+they came from, and it keeps a copy of what it overwrites). If a folder holds
 anything it doesn't recognise, it changes nothing and the install doesn't run. Afterwards a disk
 check may report a few orphaned clusters. That is the space the failed uploads used, and it is
 harmless.
@@ -112,6 +114,8 @@ Type matchups (attacker → defender):
 | RAD | FERAL, TECH | GRIT, RAD | |
 | TECH | SCALE, GRIT | RAD, TECH | |
 
+"No effect" covers status moves too: a VENOM move can't poison or weaken a TECH critter.
+
 ## Hardware
 
 Dustbound uses the PicoCalc's PWM stereo audio, battery gauge, backlight, microSD, real-time clock
@@ -122,7 +126,7 @@ and WiFi through Picoware's APIs. See [docs/HARDWARE.md](docs/HARDWARE.md) for t
 Where the project stands and where it goes next:
 - [docs/PLAYTEST-1.md](docs/PLAYTEST-1.md): what the first full run on a PicoCalc showed.
 - [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
-- [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.0.1 to a full game.
+- [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 
 Run every test, the playtest save, a compile and the simulator scenarios before each commit:
@@ -144,7 +148,8 @@ tools/check.sh
 - `tools/sim_smoke.py` plays every scenario in Picoware's desktop simulator and fails on any error,
   missing text page or missing log line. `--show NAME` prints the run's text pages and log, and
   `--keys` takes other key presses for a screenshot (saved in `tests/sim/shots/`).
-- `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`.
+- `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`. It keeps the
+  bass above the speakers' cutoff and stops if music plus the loudest effect could clip.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, bossend, lose, shop, party, oom, box, catch7, notes, sell, doc,
