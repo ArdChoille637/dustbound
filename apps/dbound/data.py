@@ -50,12 +50,16 @@ MOVES = {
 
 # ---------------------------------------------------------------- creatures
 # name -> (types, base (HP, STR, END, AGI, INT), catch_rate, base_exp, learnset [(level, move)], dex text)
+# Base AGI is also the crit stat: a high-crit move (Rend) crits AGI // 2 * 8 times in 256, so at base
+# AGI 64 or more it always crits. Burrowl and Yipper are over that line, Clawmaw is kept under it
+# (tests/test_battle.py pins each species). Stats, learnsets and Vex's team are tuned together for
+# the 1.3 targets: after any change here, run tools/balance_sim.py --targets -n 2400.
 SPECIES = {
-    "Gilla": ((SCALE,), (45, 52, 62, 40, 45), 45, 64,
-              [(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (12, "Jawlock")],
+    "Gilla": ((SCALE,), (45, 52, 62, 55, 45), 45, 64,
+              [(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (10, "Jawlock")],
               "Beaded desert lizard. Bites and won't let go."),
     "Burrowl": ((FERAL,), (40, 56, 40, 66, 45), 45, 64,
-                [(1, "Claw"), (1, "Snarl"), (8, "Dust Cloud"), (12, "Lunge")],
+                [(1, "Claw"), (1, "Snarl"), (7, "Rend"), (8, "Dust Cloud"), (12, "Lunge")],
                 "Digs a burrow and watches the road all night."),
     "Tinker": ((TECH,), (45, 45, 50, 45, 62), 45, 64,
                [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair")],
@@ -78,7 +82,7 @@ SPECIES = {
     "Rattler": ((VENOM,), (40, 58, 40, 56, 40), 150, 62,
                 [(1, "Barb"), (7, "Spit"), (13, "Venom Fang")],
                 "Shakes its tail as a warning. Once."),
-    "Clawmaw": ((SCALE, FERAL), (75, 95, 70, 70, 50), 25, 150,
+    "Clawmaw": ((FERAL,), (75, 95, 70, 48, 57), 25, 150,
                 [(1, "Rend"), (1, "Jawlock"), (1, "Snarl"), (1, "Lunge")],
                 "Apex of the flats. Raiders keep one on a chain."),
 }
@@ -244,9 +248,9 @@ MAPS = {
         "warps": {(5, 9): ("Route 1", 5, 1, "down"), (6, 9): ("Route 1", 6, 1, "down")},
         "npcs": [
             {"id": "vex", "name": "Boss Vex", "x": 5, "y": 2, "face": "down", "look": "boss",
-             "sight": 3, "team": [("Rattler", 9, ["Venom Fang", "Spit", "Neurotoxin"]),
-                                  ("Hornback", 10, ["Rockfall", "Sandkick", "Dust Cloud"]),
-                                  ("Clawmaw", 11)],
+             "sight": 3, "team": [("Rattler", 8, ["Venom Fang", "Spit", "Neurotoxin", "Dust Cloud"]),
+                                  ("Hornback", 9, ["Rockfall", "Sandkick", "Dust Cloud"]),
+                                  ("Clawmaw", 9, ["Rend", "Jawlock", "Gamma Burst", "Lunge"])],
              "heals": ("Super Stim", 1), "reward": 25, "boss": True,
              "before": ["So you're the courier", "beating my crew.", "Meet my pet."],
              "after": ["...Take the road.", "Flats are yours.", "My Clawmaw slipped its",

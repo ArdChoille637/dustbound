@@ -691,24 +691,50 @@ def test_exp_skips_the_fainted_and_starts_over_with_each_foe():
 
 # ---- running
 def test_failed_run_costs_the_turn_and_each_try_gets_easier():
-    p, e = mon("Gilla", 10), mon("Yipper", 10)    # AGI 14 against 19: no free escape
+    p, e = mon("Hornback", 10), mon("Yipper", 10) # AGI 13 against 19: no free escape
     b = Battle([p], [e], Seq([255, 0, 0, 255, 255]))      # no escape; the foe picks Claw: hit, no crit, top roll
     ev = b.run()
     assert b.result is None and b.runs == 1 and p.hp < p.maxhp and e.pp[0] == 34
     assert texts_of(ev)[:2] == ["Couldn't get away!", "Wild Yipper used Claw!"]
 
     def escapes(roll, tried):
-        p, e = mon("Gilla", 10), mon("Yipper", 10)
+        p, e = mon("Hornback", 10), mon("Yipper", 10)
         e.pp = [0] * len(e.pp)                    # (after a failed try its Struggle misses on the 255)
         b = Battle([p], [e], Seq([roll, 255]))
         b.runs = tried
         b.run()
         return b.result == "run"
     f = p.agi * 32 // (e.agi // 4)
-    assert f == 112
+    assert f == 104
     assert escapes(f + 29, 0) and not escapes(f + 30, 0)  # first try: a roll under F + 30
     assert escapes(f + 59, 1) and not escapes(f + 60, 1)  # every try adds 30
-    assert escapes(255, 4)                                # the fifth is over 255: it always works
+    assert escapes(255, 5)                                # the sixth is over 255: it always works
+
+
+# ---- 1.3 rebalance: the crit line and Burrowl's fifth move
+def test_high_crit_chance_per_species():
+    """Rend (high crit) crits base AGI // 2 * 8 times in 256: always at base AGI 64 or more.
+    The 1.3 tuning leans on which side of that line each Rend user is."""
+    def chance(sp):
+        b = Battle([mon(sp, 10)], [mon("Glowrat", 5)], Seq([0]))
+        return sum(b.crit_roll(b.p.mon, True) for b.rnd in [lambda n, x=x: x for x in range(256)])
+    assert chance("Burrowl") == 255           # 66 AGI: every roll but 255
+    assert chance("Yipper") == 255
+    assert chance("Clawmaw") == 192           # 48 AGI: 3 in 4, tuned for the boss fight
+    assert chance("Gilla") == 216 and chance("Tinker") == 176
+    for sp, s in data.SPECIES.items():        # the rule itself, for every species
+        assert chance(sp) == min(255, s[1][3] // 2 * 8), sp
+
+
+def test_fifth_move_pushes_out_the_oldest():
+    b = mon("Burrowl", 11)                    # Claw, Snarl, Rend (Lv7), Dust Cloud (Lv8)
+    assert b.moves == ["Claw", "Snarl", "Rend", "Dust Cloud"]
+    b.pp[1] = 3
+    msgs = b.gain_exp(exp_for(12) - b.exp)
+    assert b.level == 12 and b.moves == ["Snarl", "Rend", "Dust Cloud", "Lunge"]
+    assert b.pp == [3, 10, 20, 20]            # AP moves with its move; the new one starts full
+    assert msgs[-2:] == ["Burrowl forgot Claw and", "learned Lunge!"]
+    assert mon("Burrowl", 12).moves == ["Snarl", "Rend", "Dust Cloud", "Lunge"]   # a wild one: newest four
 
 
 if __name__ == "__main__":
