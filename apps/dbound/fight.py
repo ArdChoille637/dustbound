@@ -132,6 +132,7 @@ class Fight:
         items = [("anim", self.a_fade())]
         if r == "lose":
             w.blackout()
+            self.evict_tiles()                  # a map change without a warp
             blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
             who = next((n["name"] for n in w.npcs if n.get("role") == "doc"), "Doc")
             items += self.pg(["...You wake up on a cot", "in the clinic."])

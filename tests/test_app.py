@@ -299,12 +299,37 @@ def test_a_blackout_wakes_you_where_you_last_healed():
         app.w.load_map("Clinic", 4, 3, "up")
         app.w.rest_here()
         app.w.load_map("Route 1", 6, 20, "up")
+        app.redraw()
+        from dbound import art
+        assert "o" in art._tile_cache               # the route's rocks
         app.w.party[0].hp = 0
         pages = after_battle(app, "lose", None)
         assert (app.w.map, app.w.px, app.w.py) == ("Clinic", 4, 3)
+        assert "o" not in art._tile_cache           # waking up in the clinic drops them too
         assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
     finally:
         doc["name"] = "Doc"
+
+
+# ---- a warp forgets the tiles the new map never draws (runtime:R11)
+def test_a_warp_drops_the_tiles_the_new_map_does_not_use():
+    from dbound import art, data
+    app, vm = new_game()
+    w = app.w
+    w.px, w.py, w.face = 4, 5, "up"             # below the clinic door
+    app.redraw()
+    app.ow.crops["T"] = bytearray(512)          # (a left-edge crop, as a step left makes)
+    assert "T" in art._tile_cache               # Dry Wells has cactus all round
+    press(app, "up")
+    settle(app)
+    assert w.map == "Clinic"
+    inside = {ch for row in data.MAPS["Clinic"]["rows"] for ch in row}
+    assert set(art._tile_cache) <= inside and "T" not in art._tile_cache, sorted(art._tile_cache)
+    assert set(app.ow.crops) <= inside | {""}, sorted(app.ow.crops)
+    assert "_" in art._tile_cache               # the clinic's own floor was drawn (and kept)
+    press(app, "down")                          # back out: the town's tiles come back as drawn
+    settle(app)
+    assert w.map == "Dry Wells" and "T" in art._tile_cache and "_" not in art._tile_cache
 
 
 # ---- the simulator's test entry (runtime:R14)
