@@ -16,9 +16,25 @@ def pad(s, n):
     return s + " " * max(1, n - len(s))
 
 
+def window(sel, n, rows):
+    """A list of n entries on a screen that fits `rows` of them: the first entry to draw, so
+    that the selected one is on screen (near the middle while there is more either way)."""
+    return max(0, min(sel - rows // 2, n - rows))
+
+
 class Menus:
     def set_mode(self, m):
         self.mode = m
+
+    def arrows(self, x, y0, y1, top, n, rows):
+        """Small arrows above / below a windowed list when entries are hidden that way."""
+        g = self.g
+        if top:
+            g.rect(x + 4, y0, 2, 2, S2)
+            g.rect(x + 2, y0 + 2, 6, 2, S2)
+            g.rect(x, y0 + 4, 10, 2, S2)
+        if top + rows < n:
+            g.more(x, y1)
 
     def cyc(self, name, k, n):
         """Up/Down cursor movement with wrap-around for menu `name` of n rows."""
@@ -275,7 +291,9 @@ class Menus:
         sel = min(self.sel.get("bag", 0), len(rows))
         self.sel["bag"] = sel
         names = [pad(it, 12) + "x%d" % self.w.bag[it] for it in rows] + ["CANCEL"]
-        self.g.menu(72, 36, 248, names, sel)
+        top = window(sel, len(names), 6)
+        self.g.menu(72, 36, 248, names[top:top + 6], sel - top)
+        self.arrows(300, 40, 36 + 24 * min(6, len(names)) + 10, top, len(names), 6)
         desc = data.ITEMS[rows[sel]][3] if sel < len(rows) else "Close the bag."
         self.g.textbox(pages(desc)[0], more=False)
 
@@ -375,8 +393,11 @@ class Menus:
         sel = self.sel.get("shop", 0)
         g.box(12, 86, 308, 136)
         rows = list(data.SHOP) + ["CANCEL"]
-        for i, it in enumerate(rows):
-            y = 98 + i * 22
+        top = window(sel, len(rows), 5)
+        self.arrows(155, 90, 212, top, len(rows), 5)
+        for i in range(top, min(len(rows), top + 5)):
+            it = rows[i]
+            y = 98 + (i - top) * 22
             if i == sel:
                 g.cursor(24, y + 2)
             g.text(36, y, it, S3, F_B)
@@ -444,8 +465,11 @@ class Menus:
         sel = min(self.sel.get("sell", 0), len(rows) - 1)
         self.sel["sell"] = sel
         g.box(12, 86, 308, 136)
-        for i, it in enumerate(rows):
-            y = 98 + i * 22
+        top = window(sel, len(rows), 5)
+        self.arrows(155, 90, 212, top, len(rows), 5)
+        for i in range(top, min(len(rows), top + 5)):
+            it = rows[i]
+            y = 98 + (i - top) * 22
             if i == sel:
                 g.cursor(24, y + 2)
             g.text(36, y, it, S3, F_B)
@@ -556,8 +580,11 @@ class Menus:
         seen = sum(1 for sp in names if w.dex_state(sp))
         own = sum(1 for sp in names if w.dex_state(sp) == 2)
         g.box(0, 0, 196, 224)
-        for i, sp in enumerate(names):
-            y = 12 + i * 20
+        top = window(sel, len(names), 10)
+        self.arrows(180, 10, 210, top, len(names), 10)
+        for i in range(top, min(len(names), top + 10)):
+            sp = names[i]
+            y = 12 + (i - top) * 20
             st = w.dex_state(sp)
             if i == sel:
                 g.cursor(12, y)
@@ -605,8 +632,11 @@ class Menus:
         g.box(0, 0, 320, 224)
         g.text(16, 10, "FIELD NOTES", S3, F_B)
         g.right(304, 13, "%d/%d" % (found, len(data.NOTES)), S3, F_M)
-        for i, n in enumerate(data.NOTES):
-            y = 38 + i * 22
+        top = window(sel, len(data.NOTES), 8)
+        self.arrows(296, 36, 210, top, len(data.NOTES), 8)
+        for i in range(top, min(len(data.NOTES), top + 8)):
+            n = data.NOTES[i]
+            y = 38 + (i - top) * 22
             if i == sel:
                 g.cursor(16, y)
             g.text(30, y, n[1] if w.has_note(n[0]) else "-----------", S3, F_M)
