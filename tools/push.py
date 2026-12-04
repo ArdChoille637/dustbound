@@ -162,8 +162,13 @@ def push(host, port, dest, dry, send_all, verify):
         digest = hashlib.sha1(data).hexdigest()
         remote = dest + "/" + rel
         if not send_all:
-            known = done.get(rel) == digest or rel.endswith(".wav")
+            # A WAV that was never pushed (it came with the Mac install) is taken on its size; once
+            # it has been pushed its digest decides, so a re-made WAV of the same length is sent.
+            known = done.get(rel) == digest or (rel.endswith(".wav") and rel not in done)
             if known and remote_size(ftp, remote) == len(data):
+                if done.get(rel) != digest:         # taken on its size once: from now on by digest
+                    done[rel] = digest
+                    save_manifest(host, done)
                 skipped += 1
                 continue
         ok, err = False, ""

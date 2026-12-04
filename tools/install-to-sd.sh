@@ -9,6 +9,9 @@ SD=${SD:-/Volumes/PICOCALC}
 [ -d "$SD/picoware/apps" ] || { echo "SD card $SD not mounted (or no picoware/apps on it)"; exit 1; }
 cd "$(dirname "$0")/.."
 rsync -rt --exclude='__pycache__' --exclude='.DS_Store' apps/Dustbound.py apps/dbound "$SD/picoware/apps/"
+# The save folder, made here so that it is a properly zeroed one (the game makes it itself if it is
+# missing, and a folder the device makes is only safe for a few files). Existing saves are untouched.
+mkdir -p "$SD/picoware/dustbound"
 if ! diff -rq -x __pycache__ -x .DS_Store -x '._*' apps/dbound "$SD/picoware/apps/dbound" \
    || ! cmp -s apps/Dustbound.py "$SD/picoware/apps/Dustbound.py"; then
     echo "VERIFY FAILED - the card doesn't match apps/ (card left mounted so you can look)"
