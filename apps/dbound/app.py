@@ -36,6 +36,7 @@ SAVE_DIR = savefile.DIR
 OPTS = SAVE_DIR + "/options.json"
 FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
+BATT_MS = 30000          # read the gauge this often (the southbridge refreshes it every 20 s)
 VERSION = data.VERSION
 # What Doc says before and after handing over each Field Note (track S.1)
 DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
@@ -66,7 +67,9 @@ class App(Menus, Fight, Box):
         self.sel = {}
         self.batt = None
         self.low_saved = False
+        self.low_due = False        # battery is low: autosave at the next quiet moment on the map
         self.t_idle = ticks_ms()
+        self.t_batt = self.t_idle   # its own timer: key presses must not put the reading off
         self.t_tick = self.t_idle   # play time: counted per frame while a game is loaded
         self.title_i = 0
         try:
@@ -99,6 +102,11 @@ class App(Menus, Fight, Box):
                 self.pending = k
                 self.t_idle = now
         self.snd.update()
+        if ticks_diff(now, self.t_batt) > BATT_MS:      # in every mode, however busy the keys are
+            self.t_batt = now
+            self.read_battery()
+            if self.batt is not None and self.batt <= LOW_BATT and not self.low_saved:
+                self.low_due = not self.charging()
         if self.hold_ms:
             if ticks_diff(now, self.hold_t) < self.hold_ms:
                 return
@@ -113,6 +121,14 @@ class App(Menus, Fight, Box):
                 self.anim = None
                 self.run_q()
             return
+        if self.low_due and self.mode == "world" and self.page is None and not self.q:
+            self.low_due = False            # (a failed save is tried again at the next reading)
+            if self.save():
+                self.low_saved = True
+                self.q.append(("sfx", "item"))
+                self.say(["Battery low! Your game", "was saved automatically."])
+                self.run_q()
+                return
         k = self.pending
         if k is None:
             self.idle(now)
@@ -199,6 +215,23 @@ class App(Menus, Fight, Box):
                 self.free_memory()
                 blackbox.error("draw " + self.mode + " (recovered)", e)
 
+    def draw_world(self, ox=0, oy=0, step=0, bang=None, bars=0):
+        """One overworld animation frame, with the same out-of-memory retry as _draw: a step is
+        where a newly scrolled-in tile or a trainer's sprite is first built. bars: height of the
+        battle wipe's stripes."""
+        for attempt in (0, 1):
+            try:
+                self.ow.draw(self.w, ox, oy, step, self.hud_info(), bang)
+                for y in range(0, 320 if bars else 0, 40):
+                    self.g.rect(0, y, 320, bars, S3)
+                self.g.d.swap()
+                return
+            except MemoryError as e:
+                if attempt:
+                    raise
+                self.free_memory()
+                blackbox.error("draw world step (recovered)", e)
+
     def free_memory(self):
         art.drop_caches()
         self.ow.crops.clear()
@@ -214,9 +247,16 @@ class App(Menus, Fight, Box):
     def read_battery(self):
         try:
             b = self.vm.battery
-            self.batt = b.percentage if b is not None else None
+            self.batt = (b.percentage or None) if b is not None else None   # 0: no cells, or no reading
         except Exception:
             self.batt = None
+
+    def charging(self):
+        try:
+            from picoware_southbridge import is_battery_charging
+            return bool(is_battery_charging())
+        except Exception:               # the simulator, or a Picoware without the call
+            return False
 
     def clock(self):
         try:
@@ -237,24 +277,34 @@ class App(Menus, Fight, Box):
                 self.t_idle = now
                 self.title_i = (self.title_i + 1) % len(data.DEX)
                 self.redraw()
-        elif self.mode == "world" and not self.q and self.page is None and self.anim is None:
-            if ticks_diff(now, self.t_idle) > 30000:
-                self.t_idle = now
-                self.read_battery()
-                if self.batt is not None and 0 < self.batt <= LOW_BATT and not self.low_saved:
-                    if self.save():
-                        self.low_saved = True
-                        self.q.append(("sfx", "item"))
-                        self.say(["Battery low! Your game", "was saved automatically."])
-                self.run_q()
+
+    def backlight(self):
+        """The backlight level right now, in the southbridge's own units (0-255). The keyboard's
+        brightness keys change it behind Picoware's back, so ask the chip; Picoware's saved
+        setting is the fallback (it writes that number to the same register unscaled)."""
+        try:
+            from picoware_southbridge import read_lcd_backlight
+            v = int(read_lcd_backlight())
+            if v > 0:
+                return v
+        except Exception:
+            pass
+        from picoware.system.settings import Settings
+        return int(Settings(self.vm.storage).screen_brightness)
 
     def set_brightness(self, v):
+        """v: the SCREEN option, 100 / 80 / 60 / 40 % of the level the game found. The chip
+        rounds what it is given down to a multiple of 16 and never goes under 16, so aim at
+        those steps and keep each option at least one step under the one before, down to 16."""
         self.bright = v
         try:
             if self.sys_bright is None:
-                from picoware.system.settings import Settings
-                self.sys_bright = Settings(self.vm.storage).screen_brightness
-            self.vm.draw.set_brightness(v * self.sys_bright // 100)
+                self.sys_bright = self.backlight()
+            lv = self.sys_bright                    # 100 %: exactly the level found
+            if v < 100:
+                top = lv // 16 * 16
+                lv = max(16, min((lv * v // 100 + 8) // 16 * 16, top - (100 - v) // 20 * 16))
+            self.vm.draw.set_brightness(lv)
         except Exception:
             pass
 
@@ -386,6 +436,13 @@ class App(Menus, Fight, Box):
 
     def world_events(self, ev, talk=False):
         warped = any(e[0] == "warp" for e in ev)
+        spot = None
+        if not talk:
+            for e in ev:                # a trainer saw you: world.spotted() has already put them
+                if e[0] == "trainer":   # beside you. Stand them back where they were until the
+                    n = e[1]            # walk-up plays, so the step frame doesn't show them early
+                    spot = (n["x"], n["y"])
+                    n["x"], n["y"] = n.get("fx", n["x"]), n.get("fy", n["y"])
         for e in ev:
             k = e[0]
             if k == "bump":
@@ -402,7 +459,7 @@ class App(Menus, Fight, Box):
                 if talk:
                     self.q.append(("do", self.trainer_talk, n))
                 else:
-                    self.q += [("anim", self.a_spot(n)), ("do", self.trainer_talk, n)]
+                    self.q += [("anim", self.a_spot(n, spot[0], spot[1])), ("do", self.trainer_talk, n)]
             elif k == "wild":
                 self.q.append(("do", self.start_battle, [self.w.make_wild(e[1], e[2])], None))
             elif k == "text":
@@ -472,8 +529,7 @@ class App(Menus, Fight, Box):
     # ---- animations (generators: each yield shows one frame for N ms)
     def a_step(self, dx, dy):
         self.foot = 3 - self.foot
-        self.ow.draw(self.w, dx * 16, dy * 16, self.foot, self.hud_info())
-        self.g.d.swap()
+        self.draw_world(dx * 16, dy * 16, self.foot)
         yield 60
 
     def a_fade(self):
@@ -486,19 +542,19 @@ class App(Menus, Fight, Box):
         self.g.d.swap()
         yield 70
 
-    def a_spot(self, n):
+    def a_spot(self, n, tx, ty):
+        """The trainer n (still where they stood) shows a '!' and walks up to tile tx, ty."""
         self.snd.sfx("spot")
-        tx, ty = n["x"], n["y"]
-        n["x"], n["y"] = n.get("fx", tx), n.get("fy", ty)
-        self.ow.draw(self.w, hud=self.hud_info(), bang=n)
-        self.g.d.swap()
-        yield 700
-        while (n["x"], n["y"]) != (tx, ty):
-            n["x"] += (tx > n["x"]) - (tx < n["x"])
-            n["y"] += (ty > n["y"]) - (ty < n["y"])
-            self.d_world()
-            self.g.d.swap()
-            yield 150
+        try:
+            self.draw_world(bang=n)
+            yield 700
+            while (n["x"], n["y"]) != (tx, ty):
+                n["x"] += (tx > n["x"]) - (tx < n["x"])
+                n["y"] += (ty > n["y"]) - (ty < n["y"])
+                self.draw_world()
+                yield 150
+        finally:
+            n["x"], n["y"] = tx, ty         # whatever happens, the trainer ends up beside you
 
     def a_wipe(self):
         g = self.g
@@ -506,13 +562,9 @@ class App(Menus, Fight, Box):
             g.clear(S3)
             g.d.swap()
             yield 70
-            self.d_world()
-            g.d.swap()
+            self.draw_world()
             yield 70
         for i in range(1, 5):
-            self.d_world()
-            for y in range(0, 320, 40):
-                g.rect(0, y, 320, i * 10, S3)
-            g.d.swap()
+            self.draw_world(bars=i * 10)
             yield 50
 
