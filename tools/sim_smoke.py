@@ -12,19 +12,25 @@ The last frame of each run is saved as tests/sim/shots/<name>.png (not committed
 The simulator is far bigger than the PicoCalc (64-bit, 16 MiB heap), so this proves the flows
 work, not that they fit in the device's memory.
 
+Every run builds its own simulated SD card in a temporary folder and removes it at the end. The
+card's three game entries are links to the checkout this script lives in, so a run always tests
+its own checkout's code (a worktree included), and runs side by side do not touch each other.
+Nothing is written into the Picoware checkout. PICOWARE=<dir> names one other than
+~/Claude/picoware.
+
 Exit code: 0 = all passed, 1 = a scenario failed, 2 = the simulator wasn't found.
 """
 import argparse
 import os
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PICOWARE = os.environ.get("PICOWARE", os.path.expanduser("~/Claude/picoware"))
 SIM = os.path.join(PICOWARE, "builds/MicroPython/desktop/micropython")
-SD = os.path.join(PICOWARE, "simulator/sdcard/picoware")
-GAME_SD = os.path.join(SD, "dustbound")
 SHOTS = os.path.join(ROOT, "tests/sim/shots")
 LINKS = {"DbScene.py": "tests/sim/DbScene.py", "Dustbound.py": "apps/Dustbound.py", "dbound": "apps/dbound"}
 GAP = 25                    # input polls between key presses (lets animations finish)
@@ -84,40 +90,40 @@ def script(spec):
     return "\n".join(lines) + "\n", polls
 
 
-def link_game():
-    apps = os.path.join(SD, "apps")
+def make_card(tmp):
+    """This run's simulated SD card: tmp/sd, holding only links to this checkout's game. The
+    simulator adds what Picoware itself needs (settings, its bundled apps) when it starts."""
+    apps = os.path.join(tmp, "sd/picoware/apps")
+    os.makedirs(apps)
     for name, rel in LINKS.items():
-        p = os.path.join(apps, name)
-        if not os.path.lexists(p):
-            os.symlink(os.path.join(ROOT, rel), p)
+        os.symlink(os.path.join(ROOT, rel), os.path.join(apps, name))
 
 
-def run(name, show=False, keys=None):
+def run(name, tmp, show=False, keys=None):
     spec, want_out, want_log = SCENARIOS[name]
     if keys:                            # --keys: other presses (for a screenshot); no checks
         spec, want_out, want_log = keys, [], []
     keys = spec
-    os.makedirs(GAME_SD, exist_ok=True)
-    with open(os.path.join(GAME_SD, "scenario.txt"), "w") as f:
+    card = os.path.join(tmp, "sd")
+    game = os.path.join(card, "picoware/dustbound")
+    shutil.rmtree(game, ignore_errors=True)     # no saves or log left by the scenario before
+    os.makedirs(game)
+    with open(os.path.join(game, "scenario.txt"), "w") as f:
         f.write(name)
-    log = os.path.join(GAME_SD, "log.txt")
-    if os.path.exists(log):
-        os.remove(log)
+    log = os.path.join(game, "log.txt")
     text, polls = script(keys)
-    os.makedirs(SHOTS, exist_ok=True)
-    spath = os.path.join(SHOTS, name + ".txt")
+    spath = os.path.join(tmp, name + ".txt")
     with open(spath, "w") as f:
         f.write(text)
-    bmp = os.path.join(SHOTS, name + ".bmp")
-    cmd = [SIM, "simulator/run.py", "--headless", "--board", "picocalc-pico2w", "--app", "DbScene",
-           "--audio", "silent", "--network", "offline", "--script", spath,
+    bmp = os.path.join(tmp, name + ".bmp")
+    cmd = [SIM, "simulator/run.py", "--headless", "--board", "picocalc-pico2w", "--sd", card,
+           "--app", "DbScene", "--audio", "silent", "--network", "offline", "--script", spath,
            "--frames", str(polls + 20), "--screenshot", bmp]
     try:
         p = subprocess.run(cmd, cwd=PICOWARE, capture_output=True, text=True, timeout=900)
         out = p.stdout + p.stderr
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or "") + "\n(timed out)"
-    os.remove(spath)
     if show:
         print("\n".join(ln for ln in out.splitlines() if ln.startswith(("[page]", "[mode]", "[DbScene]"))))
     problems = []
@@ -132,9 +138,18 @@ def run(name, show=False, keys=None):
     for s in want_log:
         if s not in logtext:
             problems.append("log.txt lacks: " + s)
-    if os.path.exists(bmp) and shutil.which("sips"):
-        subprocess.run(["sips", "-s", "format", "png", bmp, "--out", bmp[:-4] + ".png"], capture_output=True)
-        os.remove(bmp)
+    # The simulator re-points a card link when Picoware bundles an app of the same name: then
+    # this run did not test this checkout's code.
+    for link, rel in LINKS.items():
+        if os.path.realpath(os.path.join(card, "picoware/apps", link)) != os.path.realpath(os.path.join(ROOT, rel)):
+            problems.append("the card's %s is not this checkout's %s" % (link, rel))
+    if os.path.exists(bmp):
+        os.makedirs(SHOTS, exist_ok=True)
+        if shutil.which("sips"):
+            subprocess.run(["sips", "-s", "format", "png", bmp, "--out", os.path.join(SHOTS, name + ".png")],
+                           capture_output=True)
+        else:
+            shutil.copyfile(bmp, os.path.join(SHOTS, name + ".bmp"))
     return problems, logtext
 
 
@@ -153,16 +168,21 @@ def main():
     if unknown:
         print("unknown scenario(s):", ", ".join(unknown), "- known:", ", ".join(SCENARIOS))
         return 2
-    link_game()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # killed: still clean up below
+    tmp = tempfile.mkdtemp(prefix="dustbound-sim-")
     failed = 0
-    for name in names:                  # one at a time: they share the simulated SD card
-        problems, logtext = run(name, a.show, a.keys)
-        if a.show and logtext:
-            print(logtext.rstrip())
-        print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
-        for s in problems:
-            print("          " + s)
-        failed += bool(problems)
+    try:
+        make_card(tmp)
+        for name in names:              # one at a time: the scenarios of a run share its card
+            problems, logtext = run(name, tmp, a.show, a.keys)
+            if a.show and logtext:
+                print(logtext.rstrip())
+            print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
+            for s in problems:
+                print("          " + s)
+            failed += bool(problems)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     print("simulator smoke: %d of %d scenarios passed" % (len(names) - failed, len(names)))
     return 1 if failed else 0
 
