@@ -199,6 +199,10 @@ COMPANIONS = ("Yipper", "Glowrat", "Scorpling", "Flyblow", "Hornback", "Rattler"
 SOLO_LEVELS = (11, 12, 13, 14)
 PARTY_BAND = (0.60, 0.75)       # each starter's Lv9-10 party vs the boss, no items
 SOLO_SPREAD = 0.15              # max - min solo win rate of the starters at one level
+SOLO10_MAX = 0.25               # a lone Lv10 starter must not beat the boss more often than this
+MIX_MIN = 0.30                  # and no single companion mix may win less often than this: the
+                                # two guards keep a tuning from meeting the band by a trivial boss
+                                # or by leaning on one lucky catch
 ROUTE_MIN = 0.70                # guardrail: a starter at Lv6 alone vs Sal, and at Lv7 with two
                                 # Lv5 companions (every mix) vs Moe, wins at least this
 
@@ -208,16 +212,22 @@ def companion_mixes():
     return list(combinations(COMPANIONS, 3))
 
 
-def party_rate(starter, n, seed, boss="vex"):
-    """Mean win rate vs the boss of [starter Lv10] + every mix of three Lv9 companions."""
+def mix_rates(starter, n, seed, boss="vex"):
+    """Win rate vs the boss of [starter Lv10] + each mix of three Lv9 companions, one per mix."""
     npc = trainer(boss)
     mixes = companion_mixes()
     per = max(1, n // len(mixes))
-    tot = 0.0
+    out = []
     for k, mix in enumerate(mixes):
         make = lambda rnd, mix=mix: [Mon(starter, 10, rnd)] + [Mon(c, 9, rnd) for c in mix]   # noqa: E731
-        tot += run(make, npc, per, seed + k)["win"]
-    return tot / len(mixes)
+        out.append(run(make, npc, per, seed + k)["win"])
+    return out
+
+
+def party_rate(starter, n, seed, boss="vex"):
+    """Mean win rate vs the boss of [starter Lv10] + every mix of three Lv9 companions."""
+    r = mix_rates(starter, n, seed, boss)
+    return sum(r) / len(r)
 
 
 def route_party_rate(starter, n, seed):
@@ -234,9 +244,12 @@ def route_party_rate(starter, n, seed):
 
 def targets(n=1200, seed=1):
     """Every number the 1.3 targets are judged on (tests/test_balance.py checks them)."""
-    out = {"party": {}, "solo": {}, "route": {}, "fixture": {}}
+    out = {"party": {}, "mixmin": {}, "solo10": {}, "solo": {}, "route": {}, "fixture": {}}
     for sp in data.STARTERS:
-        out["party"][sp] = party_rate(sp, n, seed)
+        r = mix_rates(sp, n, seed)
+        out["party"][sp] = sum(r) / len(r)
+        out["mixmin"][sp] = min(r)
+        out["solo10"][sp] = run(lambda rnd, sp=sp: [Mon(sp, 10, rnd)], trainer("vex"), n // 4, seed)["win"]
         out["solo"][sp] = {lv: run(lambda rnd, sp=sp, lv=lv: [Mon(sp, lv, rnd)], trainer("vex"), n // 4, seed)["win"]
                            for lv in SOLO_LEVELS}
         out["route"][sp] = {"sal": run(lambda rnd, sp=sp: [Mon(sp, 6, rnd)], trainer("sal"), n // 4, seed)["win"],
@@ -260,6 +273,12 @@ def misses(t):
     for sp, r in t["party"].items():
         if not lo <= r <= hi:
             bad.append("%s Lv9-10 party wins %.0f%%, target %.0f-%.0f%%" % (sp, 100 * r, 100 * lo, 100 * hi))
+    for sp in data.STARTERS:
+        if t["mixmin"][sp] < MIX_MIN:
+            bad.append("%s Lv9-10 party: its worst mix wins %.0f%%, target >= %.0f%%" % (
+                sp, 100 * t["mixmin"][sp], 100 * MIX_MIN))
+        if t["solo10"][sp] > SOLO10_MAX:
+            bad.append("%s alone at Lv10 wins %.0f%%, target <= %.0f%%" % (sp, 100 * t["solo10"][sp], 100 * SOLO10_MAX))
     for lv in SOLO_LEVELS:
         rates = [t["solo"][sp][lv] for sp in data.STARTERS]
         if max(rates) - min(rates) > SOLO_SPREAD:
@@ -279,7 +298,9 @@ def report_targets(n, seed):
     print("  Lv9-10 party vs Boss Vex (mean of %d companion mixes), target %.0f-%.0f%%:" % (
         len(companion_mixes()), 100 * PARTY_BAND[0], 100 * PARTY_BAND[1]))
     for sp in data.STARTERS:
-        print("    %-8s %5.1f%%" % (sp, 100 * t["party"][sp]))
+        print("    %-8s %5.1f%%   worst mix %3.0f%% (>= %.0f%%)   alone at Lv10 %3.0f%% (<= %.0f%%)" % (
+            sp, 100 * t["party"][sp], 100 * t["mixmin"][sp], 100 * MIX_MIN,
+            100 * t["solo10"][sp], 100 * SOLO10_MAX))
     print("  Starter alone vs Boss Vex, target spread <= %.0f points:" % (100 * SOLO_SPREAD))
     print("    %-8s" % "level" + "".join("%7d" % lv for lv in SOLO_LEVELS))
     for sp in data.STARTERS:
