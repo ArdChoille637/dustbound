@@ -482,7 +482,23 @@ class App(Menus, Fight, Box):
                 self.q.append(("do", self.got_note, e[1]))
         self.run_q()
 
+    def evict_tiles(self):
+        """A warp just loaded a new map: forget every cached tile picture this map never draws,
+        so a tile type costs memory only on the maps that use it (runtime:R11). Two caches hold
+        them, both keyed by the tile's map character: art._tile_cache (the 1 KB 32x32 picture)
+        and self.ow.crops (the 512-byte left half used at the screen's left edge; the key ""
+        is the black edge of a map without a border). This map draws the characters in
+        self.w.rows, plus self.w.m.get("border") (None when the map has none) outside them."""
+        keep = {self.w.m.get("border") or ""}   # no border: the black edge, crop key ""
+        for row in self.w.rows:                 # row by row: no map-sized temporary string
+            keep.update(row)
+        for cache in (art._tile_cache, self.ow.crops):
+            for ch in list(cache):              # (a dict must not change size while it is read)
+                if ch not in keep:
+                    del cache[ch]
+
     def on_warp(self):
+        self.evict_tiles()
         self.snd.music(self.w.m.get("music", "town"))
         self.snd.sfx("door")
         self.q[0:0] = [("anim", self.a_fade())]
