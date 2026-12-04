@@ -337,6 +337,49 @@ def test_the_installer_makes_the_save_folder_and_nothing_inside_it():
     assert code == ['mkdir -p "$SD/picoware/dustbound"']        # made, never filled or cleared
 
 
+# ---- make_audio.py (its output: the sound pack that ships)
+
+def wav_peaks():
+    """{name: peak} of the shipped sounds, checking each is 8-bit mono 11025 Hz on the way."""
+    d, out = os.path.join(ROOT, "apps", "dbound", "wav"), {}
+    for n in sorted(os.listdir(d)):
+        b = open(os.path.join(d, n), "rb").read()
+        assert b[:4] == b"RIFF" and b[8:16] == b"WAVEfmt " and b[36:40] == b"data", n
+        assert struct.unpack_from("<HHIIHH", b, 20) == (1, 1, 11025, 11025, 1, 8), n
+        assert struct.unpack_from("<I", b, 40)[0] == len(b) - 44, n
+        out[n[:-4]] = max(abs(x - 128) for x in b[44:])
+    return out
+
+
+def test_music_plus_the_loudest_effect_fits_in_8_bits():
+    # Picoware adds the two and clips the sum before the volume is applied (hardware:HW-5)
+    sys.path.insert(0, os.path.join(ROOT, "apps"))
+    from dbound import sndinfo
+    peaks = wav_peaks()
+    assert set(peaks) == set(sndinfo.MUSIC_MS) | set(sndinfo.EFFECTS)
+    music = max(peaks[n] for n in sndinfo.MUSIC_MS)
+    fx = max(peaks[n] for n in sndinfo.EFFECTS)
+    assert music + fx <= 127, (music, fx)
+    assert min(peaks.values()) >= 30, peaks           # and nothing was turned down to a whisper
+
+
+def test_music_lengths_match_the_files():
+    sys.path.insert(0, os.path.join(ROOT, "apps"))
+    from dbound import sndinfo
+    for name, ms in sndinfo.MUSIC_MS.items():
+        size = os.path.getsize(os.path.join(ROOT, "apps", "dbound", "wav", name + ".wav")) - 44
+        assert size * 1000 // 11025 == ms, name
+    # the loops the game re-triggers by length must not change length (v1.1.1 values)
+    assert [sndinfo.MUSIC_MS[n] for n in sndinfo.LOOPING] == [19999, 14544, 12000]
+
+
+def test_bass_lines_are_above_the_speaker_cutoff():
+    import make_audio                       # hardware:HW-4: the amps cut below about 226 Hz
+    for seq in (make_audio.TOWN_BASS, make_audio.ROUTE_BASS, make_audio.BATTLE_BASS):
+        low = min(f for f, beats in make_audio.parse(seq) if f) * 2 ** make_audio.BASS_UP
+        assert low >= 160, low              # E3 and up; it was E2 (82 Hz)
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
