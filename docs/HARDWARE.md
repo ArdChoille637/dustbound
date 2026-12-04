@@ -8,12 +8,12 @@ sound pack), the game keeps running without it.
 | Hardware | Source of truth | Picoware API | What Dustbound does with it |
 |---|---|---|---|
 | 320×320 LCD | Picoware `picocalc_lcd_blit` + `view_manager` draw | `vm.draw._bytearray / _fill_rectangle / _text / swap` | Map tiles are RGB332 blits (1 byte/pixel). Sprites, creature portraits, text and boxes are native fills. One `swap()` per frame |
-| Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of your system brightness (saves battery). The system value is restored on exit |
-| Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (Picoware resamples every 5 min) | HUD battery icon + %, red at ≤15 %. At ≤6 % the game **autosaves once** in the overworld |
-| Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber |
+| Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of the brightness the game found at start (saves battery), and that level is put back on exit. The level is read from the chip (`picoware_southbridge.read_lcd_backlight`, guarded) because the keyboard's brightness keys change it without telling Picoware. The chip only has steps of 16 and never goes under 16, so the four options land on its steps and each is at least one step under the one before: from 100 they are 100, 80, 64 and 48 |
+| Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (a live I²C read on each call; the keyboard chip refreshes its value every 20 s; bit 7 is the charging flag, which Picoware masks off; 0 means no cells or a failed read) | HUD battery icon + %, red at ≤15 %, hidden when the reading is 0. The game reads it every 30 s in every screen. At ≤6 % and not charging (`picoware_southbridge.is_battery_charging`, guarded) it **autosaves once**, at the next quiet moment on the map |
+| Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber. The system volume is put back on exit. See [Sound](#sound) for the two limits the sound pack is built around |
 | microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir` | In `picoware/dustbound/`: the save `save.json`, the save before it `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/dbound/wav/` |
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
-| Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z = A, Backspace/Esc/X = B, M/Tab = menu. A press made during an animation is held and used when it ends, not dropped |
+| Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z/J = A, Backspace/Esc/X/K = B, M/Tab = menu (Picoware's own CENTER, BACK and START buttons work too). A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
 | WiFi | Pico 2 W CYW43 | Picoware `ftp-server` app | Wireless updates with `tools/push.py`. The first install comes from the Mac (see below) |
 
@@ -50,27 +50,34 @@ What Dustbound does about it:
   first sector of `dbound/` and `dbound/wav/` and zeroes everything after it. That includes any
   extra cluster the device chained on while retrying, where the failed uploads left 0-byte entries.
   It backs up the original bytes first and refuses if anything past the first sector holds data
-  under a name that isn't Dustbound's. It needs sudo and the card in the Mac.
+  under a name that isn't Dustbound's (a size, a folder, or a start cluster all count as data). It
+  needs sudo and the card in the Mac. `--restore` writes a backup back only to the card it came
+  from (same volume ID and layout, the folder still in the same cluster) and first saves what it
+  is about to overwrite. `tests/test_tools.py` runs all of this on a small FAT32 image.
   It was tested on FAT32 images shaped like a real broken card: 32 KB clusters, two-cluster
   folders, and the same leftover entries. The tests covered fix, undo (byte-identical), fix again,
   a no-op second run, the refusal case, and `install-to-sd.sh` afterwards. Before the fix,
   `fsck_msdos -n` reports garbage entries. After it, the only report is the failed uploads'
   orphaned clusters, which are harmless.
-- **The save folder `picoware/dustbound/` is created on the device but stays safe.** It holds
-  exactly four files: `save.json`, `save.bak`, `options.json` and `log.txt`. With `.` and `..`
+- **The save folder `picoware/dustbound/` stays safe even when the device created it.**
+  `install-to-sd.sh` now makes it on the Mac, and on older cards the game made it. Either way it
+  holds exactly four files: `save.json`, `save.bak`, `options.json` and `log.txt`. With `.` and `..`
   that is 10 of the first sector's 16 slots. Rewriting a file doesn't use up slots: Picoware's
   `sd_mp.write()` overwrites by deleting the file and creating it again, and `new_entry()` in
   `fat32.c` takes the first run of free slots from the start of the folder, which is the run the
   delete just freed. Appending to `log.txt` only grows the file's data, not the folder. Never add a
   fifth file there.
 
-The upstream fix would be to `clear_cluster()` the new folder's whole cluster in
-`fat32_dir_create_unlocked()`, and to range-check `seq & 0x3F` (1..20) before using it.
+Upstream has fixed the first bug, but only on Picoware's `dev` branch: commit `7d80fff7`
+(2026-11-15) clears the new folder's whole cluster in `fat32_dir_create_unlocked()`. It is not in
+v2.6.0, so everything above stays until the PicoCalc runs a build with that commit. The second
+bug still wants a range check on `seq & 0x3F` (1..20) before it is used.
 
 ## Memory
 
 The MicroPython heap is tight. Picoware allocates the 320×320 framebuffer (100 KB) from it, and
-compiling about 120 KB of `.py` source on the device leaves the rest fragmented. v1.0 built each
+compiling the game's `.py` source on the device (about 120 KB in v1.0.1, 166 KB in v1.1.2)
+leaves the rest fragmented. v1.0 built each
 battle portrait as a 14 KB RGB332 buffer, and that ran out of memory at the first battle on real
 hardware.
 
@@ -93,6 +100,10 @@ are 25 KB), a 6-critter world 5 KB, and each critter in the box about 520 bytes,
 20 adds about 10 KB. The PicoCalc's own numbers are next.
 
 ### Measured on the PicoCalc (v1.1.0, 2026-11-28)
+
+These are v1.1.0's numbers. v1.1.1 and v1.1.2 added code (Field Notes, the trainer AI, the sell
+menu, save checks) and have not been measured on the device: the log from playtest 3 is the new
+baseline.
 
 From the black-box log of [playtest 2](PLAYTEST-2.md): a new game, 27 minutes, all 5 maps and
 15 battles (two of them against Vex), a 7th critter sent to the box and a swap at the terminal.
@@ -122,6 +133,28 @@ There were no errors.
   lever is a tile cache that holds only the current map's tiles. That caps it at the busiest
   map's tile count however many maps there are: 10 KB today, for Dry Wells.
 
+## Sound
+
+Two things on the board shape `tools/make_audio.py`:
+
+- **The speakers get nothing much below about 226 Hz.** Each speaker amp's input goes through
+  15 nF in series with 47 K (schematic, AUDIO sheet), a high-pass at about 226 Hz, and the
+  speakers are small. The bass lines were written at E2 to D3 (82-147 Hz); since v1.1.2 they play
+  one octave up (E3 and above). Headphones are not affected: that path leaves before the amps.
+- **Music and effects share one 8-bit range.** Picoware's mixer adds the streams and clips the
+  sum before the volume is applied, so turning the volume down does not help. Music is capped
+  at a peak of 56 and effects at 70 (of 127), and the generator stops if the two could exceed
+  127 together. Before v1.1.2, battle music plus the `super` effect reached 196.
+
+Neither change has been heard on the device yet (playtest 3).
+
+## Power
+
+What the keyboard chip's firmware does as the battery runs down, for reference next to the 6 %
+autosave: at 20 % and under the charge LED is lit, at 1 % and under it blinks, and four 20-second
+readings of 0 % in a row switch the PicoCalc off. The firmware's own notes put 5 % at about 3.5 V,
+so 6 % leaves real time to write a save. The HOME key leaves the game without saving.
+
 ## Diagnostics: the black-box log
 
 Picoware writes its own `picoware/log.txt` only in debug mode, so in normal use a crash left no
@@ -143,7 +176,12 @@ the log beside the save it checks.
 
 ## Not used yet (and why)
 
-- **Keyboard backlight** (`SB_REG_BK2` 0x0A): Picoware exposes no Python call for it.
+- **Keyboard backlight** (`SB_REG_BK2` 0x0A): reachable since Picoware added the
+  `picoware_southbridge` module (`read_keyboard_backlight` / `write_keyboard_backlight`). The chip
+  takes 0 (off) or 32 to 224 in steps of 32; 255 turns it off. Off by default because it costs
+  battery; roadmap 4.2.
+- **Power off** (`write_power_off_delay`, at least 6 s): would allow a "save and power off" menu
+  entry; roadmap 4.2.
 - **LCD hardware scroll**: it conflicts with Picoware's full-frame `swap()`, so the map scrolls by redraw.
 - **WiFi link battles / trades**: possible later over Picoware's socket APIs. Nothing in the save
   format blocks it.

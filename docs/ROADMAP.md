@@ -1,7 +1,8 @@
 # Dustbound roadmap: from a finished prototype to a full game
 
-Where we are: **v1.0.1 is a complete, small game.** Playtest 1 reached the ending on the real
-PicoCalc ([PLAYTEST-1.md](PLAYTEST-1.md) has the evidence). This plan takes it from there. It is ordered so that
+Where we are: **v1.1.2 is a complete, small game** with Phase 0 and Phase 1 done. Playtest 1
+reached the ending on the real PicoCalc with v1.0.1 ([PLAYTEST-1.md](PLAYTEST-1.md) has the
+evidence), and playtest 2 ran v1.1.0. This plan takes it from there. It is ordered so that
 every phase ends in a build you can play and every step can be checked with numbers.
 
 ## Where the game stands
@@ -10,20 +11,22 @@ every phase ends in a build you can play and every step can be checked with numb
 |---|---|---|
 | Maps | 5 (3 outdoor) | about 12 |
 | Critters | 10 (3 types have just one critter each) | about 30, with evolutions |
-| Moves | 21 (Gamma Burst is learned by nobody; nothing is learned after Lv15) | about 45 |
-| Trainers / bosses | 3 / 1 | about 12 / 3 |
+| Moves | 21 (no critter learns Gamma Burst, only Vex's Clawmaw has it; nothing is learned after Lv15) | about 45 |
+| Trainers / bosses | 2 + 1 boss | about 12 / 3 |
 | Items | 4 | about 10 |
 | Length | one short campaign (2,352 steps) | 3-4 hours |
 
-What playtest 1 found that the plan must fix:
-1. **The final boss is decided by the starter you pick.** Same party and level: Tinker wins 91%,
-   Gilla 6%, Burrowl 12%. The boss team is a near-perfect counter to TECH.
-2. **A 7th critter vanishes.** The storage box has no menu.
-3. **The dex can't be completed.** The other two starters and Clawmaw can never be obtained.
-4. **Trainers are weak.** No custom moves and random move choice, so the boss's Rattler and Hornback are harmless.
-5. **Money only drains**, and 75% of all prize money arrives in the last fight.
-6. **We can't see the device.** A crash leaves nothing on the card, and the save has no play time or version.
-7. **One critter does everything**, and nothing rewards training the rest.
+What playtest 1 found, and where each stands:
+1. **The final boss was decided by the starter you picked.** Same party and level: Tinker won 91%,
+   Gilla 6%, Burrowl 12%. Fixed in v1.1.2 (1.3): 66%, 66% and 67%.
+2. **A 7th critter vanished.** Fixed in v1.1.0 (1.1, the storage terminal).
+3. **The dex couldn't be completed.** Fixed in v1.1.1 (1.5).
+4. **Trainers were weak.** Fixed in v1.1.1 (1.2).
+5. **Money only drained**, and 75% of all prize money arrived in the last fight. Fixed in v1.1.1
+   (1.4); the boss prize is now 22% of the caps earned.
+6. **We couldn't see the device.** Fixed in v1.1.0 (0.1, 0.2).
+7. **One critter does everything**, and nothing rewards training the rest. Still open: a starter
+   alone at Lv13 beats Vex about 86% of the time. Phase 3 is where this gets answered.
 
 ## Rules for every phase
 
@@ -34,9 +37,11 @@ What playtest 1 found that the plan must fix:
 - **Balance changes come with numbers** from `python3 tools/balance_sim.py`, before and after.
 - **Run `tools/check.sh` before every commit.** Commit and push at each milestone.
 - **Everything stays original.** No names, art, music or lines from the inspirations.
-- **SD folders:** first installs come from the Mac. Keep `picoware/dustbound/` to 5 files or fewer. The
-  device made that folder, and Picoware's folder bug starts to bite past 7 files
-  ([HARDWARE.md](HARDWARE.md), upstream issue jblanked/Picoware#430).
+- **SD folders:** first installs come from the Mac. `picoware/dustbound/` holds exactly 4 files
+  (`save.json`, `save.bak`, `options.json`, `log.txt`) and never gets a fifth: new data goes inside
+  `save.json` or under `picoware/apps/dbound/`. The device may have made that folder, and
+  Picoware's folder bug bites at 7 files ([HARDWARE.md](HARDWARE.md), upstream issue
+  jblanked/Picoware#430; fixed on Picoware's `dev` branch only, commit `7d80fff7`, not in v2.6.0).
 
 Sizes: **S** is under an hour, **M** a focused session, **L** several sessions.
 
@@ -58,7 +63,7 @@ Everything later depends on seeing what the device does and never losing a save.
 |---|---|---|---|
 | 1.1 | **Storage box menu:** see, withdraw, deposit and release stored critters | M | Tests: a 7th catch lands in the box, withdraw and deposit swap, and a save round trip keeps it. **Done in v1.1.0**: a storage terminal in Doc's clinic (Gen-1 style: the box is only reachable there), 20 places, and the party always keeps one critter that can fight. A catch with party and box both full is refused before the Snare is thrown |
 | 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect. **Done in v1.1.1** (`battle.py` `enemy_move`/`ai_score`): the best-scored move 3 turns in 4, a weighted pick on the 4th, status and stat moves only when they'd do something, and `"heals"` for bosses (Vex: one Super Stim). With the same data, a Lv9-10 Tinker party's win rate vs Vex fell from 90% (random moves) to 19% |
-| 1.3 | **Starter and boss rebalance.** Proposed targets: at the same level each starter's solo win rate vs the boss is within about 15 points of the others, and a Lv9-10 party with no items wins roughly 60-75% (a human with items does better). Levers: starter move sets and stats, boss moves and typing, type chart | M | The targets are written as a test, so later content can't silently break them |
+| 1.3 | **Starter and boss rebalance.** Proposed targets: at the same level each starter's solo win rate vs the boss is within about 15 points of the others, and a Lv9-10 party with no items wins roughly 60-75% (a human with items does better). Levers: starter move sets and stats, boss moves and typing, type chart | M | The targets are written as a test, so later content can't silently break them. **Done in v1.1.2** (`tests/test_balance.py`, `balance_sim.py --targets -n 2400`). A Lv9-10 party with no items beats Vex 66% (Gilla), 66% (Burrowl) and 67% (Tinker); before, with v1.1.1's trainer AI, it was 0%, 0% and 53%. Alone, the starters are within 8 points of each other at Lv11-14 (26/21/24% at Lv11, 86/85/87% at Lv13). Two guards were added so the mean can't hide a bad case: the worst of the 20 companion mixes wins at least 30%, and a starter alone at Lv10 wins at most 25%. What changed: Gilla is faster (AGI 55) and learns Jawlock at Lv10; Burrowl learns Rend at Lv7; Clawmaw is pure FERAL with stats 75/95/70/48/57; Vex leads with a Lv8 Rattler (Venom Fang, Spit, Neurotoxin, Dust Cloud), then a Lv9 Hornback and a Lv9 Clawmaw (Rend, Jawlock, Gamma Burst, Lunge). A type that has no effect on another now blocks status moves too, so Vex's Rattler can't poison or weaken Tinker |
 | 1.4 | **Economy.** Wild fights pay small caps, items can be sold, and the boss prize stops being a jackpot at the end | S | A simulated intended run ends with a purse that still means something. **Done in v1.1.1**: wild wins pay 3 caps per level, the shop buys at half price (BUY/SELL menu), prizes are Sal 30, Moe 35 and Vex 25 per level. `balance_sim.py --economy`: the intended run ends with about 1,050 caps (about 710 with a blackout), and the boss prize is 26% of the caps earned, down from 75%. `tests/test_balance.py` holds the targets |
 | 1.5 | **Dex path** (see D2) | S-M | Every critter can be obtained. **Done in v1.1.1, as a post-game stand-in for D2's Drop C routes**: after Vex, Doc gives the starters you didn't pick (one per visit, Lv5), and Vex's Clawmaw roams Cactus Flats (10%, Lv12). A test checks every dex entry has a path |
 | 1.6 | Default volume 60 | S | **Done in v1.1.1**. The default now also reaches the mixer when there is no `options.json` yet (before, it never did) |
@@ -89,7 +94,7 @@ are in [SURVIVAL.md](SURVIVAL.md).
 
 | # | Work | Size | Lands in |
 |---|---|---|---|
-| S.1 | **Field Notes**: a collection screen like the dex. The first 8 notes go on today's maps (heat, water, snakebite, getting lost, rodent droppings, safe water, bleeding) | S-M | v1.1 |
+| S.1 | **Field Notes**: a collection screen like the dex. The first 8 notes go on today's maps (heat, heat exhaustion, water, snakebite, getting lost, rodent droppings, safe water, bleeding) | S-M | v1.1 |
 | S.2 | **Desert conditions**: a canteen that drains in the open desert. Shade and wells restore it | M | Drop A |
 | S.3 | **The go-bag**: kit items with a real use and a game use (a flashlight for dark mines, a whistle, a radio) | M | Drop A |
 | S.4 | **Hazard events**, each warned about first and won by the safe move: flood, dust and lightning (A); quake, gas and radiation (B); outage aftermath (C) | L | A to C |
@@ -111,7 +116,7 @@ are in [SURVIVAL.md](SURVIVAL.md).
 | # | Work | Size |
 |---|---|---|
 | 4.1 | **WiFi trades and battles** between two PicoCalcs. It closes the dex gap for good. The simulator can run two copies against each other on one machine, so most of it is testable without a second device | L |
-| 4.2 | Keyboard backlight and other hardware, once Picoware exposes Python calls for them | S |
+| 4.2 | Keyboard backlight (an option, or a pulse on an encounter) and a "save and power off" menu entry. Picoware has the calls (`picoware_southbridge`: `write_keyboard_backlight`, levels 0 and 32 to 224 in steps of 32; `write_power_off_delay`). Guard each one: older Picoware builds and the simulator lack the module | S |
 
 ## Phase 5: release
 
@@ -154,4 +159,13 @@ guide, and the decision of whether to share it publicly (D4).
   (PLAYTEST-2, finding 5). A 20-agent review checked the changes, a skeptic tried to refute each
   finding, and the 14 confirmed ones were fixed. The worst was a crash on the NOTES screen if the
   card misread. New simulator scenarios: notes, sell, doc.
-- **Next:** 1.3 (rebalance) finishes v1.1, then the next device playtest.
+- **v1.1.2** (2026-12-04): 1.3 is done, which finishes Phase 1. No new content. A review of the
+  whole code base against the PicoCalc schematics and the Picoware source found the rest of this
+  release ([handoff/REVIEW-FINDINGS.md](handoff/REVIEW-FINDINGS.md)): the game now unloads fully
+  between launches, the battery is read during play (not only when idle), a save is not replaced
+  unless its backup landed, saves from before a data change load, a double knock-out with nobody
+  left standing is a loss, long lists scroll, and the Mac tools check more before they write.
+  Host tests now drive the controller and menus, not just the rules. The sound pack was remade
+  (bass an octave up, headroom for effects over music) and has not been heard on the device yet.
+- **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
+  0.5 and Drop A.
