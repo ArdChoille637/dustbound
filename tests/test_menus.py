@@ -52,14 +52,48 @@ def test_todays_lists_show_every_entry():
     assert app.mode == "notes" and [s for y, s in drawn(vm, titles)] == titles
 
 
+def test_the_bag_and_sell_list_show_items_no_shop_sells():
+    data.ITEMS["Test Rev"] = (500, "revive", 50, "Brings a critter back.")
+    data.BAG = data.BAG + ("Test Rev",)
+    try:
+        app, vm = new_game()
+        app.w.bag = {"Test Rev": 1, "Stim": 2}
+        assert app.bag_rows() == ["Stim", "Test Rev"] and app.sell_rows() == ["Stim", "Test Rev"]
+        app.w.party[0].hp = 0
+        start_item(app, "BAG")
+        press(app, "down", "a", "a")            # Test Rev, then the fainted starter
+        assert "Gilla is back on / its feet!" in read_on(app)
+        assert app.w.party[0].hp == app.w.party[0].maxhp // 2 and app.w.bag["Test Rev"] == 0
+        assert app.w.stats["use:Test Rev"] == 1
+    finally:
+        del data.ITEMS["Test Rev"]
+        data.BAG = data.BAG[:-1]
+
+
+def test_a_shop_sells_its_own_stock_under_its_own_name():
+    app, vm = new_game()
+    app.open_shop({"id": "trader", "name": "Ada", "role": "shop", "stock": ("Antidote", "Snare")})
+    app.redraw()
+    assert "Ada: What'll it be?" in vm.draw.shown
+    press(app, "a")                             # BUY
+    assert app.mode == "shop" and app.stock() == ("Antidote", "Snare")
+    assert {"Antidote", "Snare", "CANCEL"} <= set(vm.draw.shown) and "Super Stim" not in vm.draw.shown
+    caps, snares = app.w.caps, app.w.bag.get("Snare", 0)
+    press(app, "down", "a", "a")                # Snare x1
+    assert app.w.bag["Snare"] == snares + 1 and app.w.caps == caps - data.ITEMS["Snare"][0]
+    app.open_shop()                             # no npc: the usual stock, the usual clerk
+    assert app.stock() == data.SHOP and app.clerk["name"] == "Clerk"
+
+
 def long_lists(times=3):
     """Three times today's content, to see the screens Phase 2 will have."""
-    old = (data.DEX, data.NOTES, data.SHOP, dict(data.ITEMS))
+    old = (data.DEX, data.NOTES, data.SHOP, dict(data.ITEMS), data.BAG)
     extra = {"Item %02d" % i: data.ITEMS["Stim"] for i in range(8)}
     data.ITEMS.update(extra)
     data.DEX = data.DEX * times
     data.NOTES = tuple((n[0], "%s %d" % (n[1], k)) + n[2:] for k in range(times) for n in data.NOTES)
     data.SHOP = data.SHOP + tuple(sorted(extra))
+    data.BAG = data.BAG + tuple(sorted(extra))
     return old
 
 
@@ -67,6 +101,7 @@ def restore(old):
     data.DEX, data.NOTES, data.SHOP = old[:3]
     data.ITEMS.clear()
     data.ITEMS.update(old[3])
+    data.BAG = old[4]
 
 
 def scroll_check(app, vm, names, key, rows, y0, y1):

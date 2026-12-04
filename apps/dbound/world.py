@@ -42,6 +42,7 @@ class World:
         self.play_ms = 0
         self.stats = {}             # counters: battles, wins, catches, items used, ... (save "n")
         self.moved = ""             # set by from_dict when the saved position was no longer valid
+        self.heal = HEAL_SPOT       # where a blackout wakes you: the last clinic that healed you
         self.load_map(*data.START)
 
     def count(self, key, n=1):
@@ -99,15 +100,15 @@ class World:
     def walk(self):
         nx, ny = self.facing_xy()
         warp = self.m["warps"].get((nx, ny))
-        if warp and warp[0] == "Route 1" and self.map == "Dry Wells" and not self.party:
-            return [("text", ["Doc: Hold it! The road's", "no place without a critter.", "Come see me at the clinic!"])]
+        if warp and len(warp) > 4 and not self.allows(warp[4]):
+            return [("text", warp[5])]
         if self.blocked(nx, ny):
             return [("bump",)]
         self.px, self.py = nx, ny
         self.steps += 1
         ev = [("moved",)]
         if warp:
-            self.load_map(*warp)
+            self.load_map(*warp[:4])
             ev.append(("warp", warp[0]))
             return ev
         ev += self.poison_steps()
@@ -118,6 +119,10 @@ class World:
         if self.tile(nx, ny) == "," and self.party and self.m["rate"] and self.rnd(256) < self.m["rate"]:
             ev.append(("wild",) + self.pick_wild())
         return ev
+
+    def allows(self, needs):
+        """A gated warp's requirement: "party" (you have a critter) or a flag you must hold."""
+        return bool(self.party) if needs == "party" else needs in self.flags
 
     def poison_steps(self):
         """Gen-1: poisoned critters lose 1 HP every 4 steps outside battle (survive at 1)."""
@@ -179,8 +184,8 @@ class World:
     def beat_trainer(self, n, caps):
         self.flags.add("beat:" + n["id"])
         self.caps += caps
-        if n.get("boss"):
-            self.flags.add("boss")
+        if n.get("flag"):               # e.g. Vex's "boss": the Flats change and Doc's gifts start
+            self.flags.add(n["flag"])
 
     # ------------------------------------------------------------ interaction (A button)
     def interact(self):
@@ -194,9 +199,9 @@ class World:
             if role == "doc":
                 if not self.party:
                     return [("starter",)]
-                return [("heal",)]
+                return [("heal", n)]
             if role == "shop":
-                return [("shop",)]
+                return [("shop", n)]
             if "team" in n and not self.beaten(n):
                 return [("trainer", n)]
             ev = [("text", n["after"] if "team" in n else n["talk"])]
@@ -288,6 +293,10 @@ class World:
             m.heal_full()
         return n
 
+    def rest_here(self):
+        """A clinic healed you: a blackout wakes you up here from now on."""
+        self.heal = (self.map, self.px, self.py, self.face)
+
     def add_caught(self, m):
         self.own(m.species)
         if len(self.party) < PARTY_MAX:
@@ -347,7 +356,7 @@ class World:
         """All critters fainted: lose half your caps, wake up at the clinic healed (Gen-1)."""
         self.caps //= 2
         self.heal_all()
-        self.load_map(*HEAL_SPOT)
+        self.load_map(*self.heal)
 
     def lead_alive(self):
         return any(not m.fainted for m in self.party)
@@ -357,7 +366,7 @@ class World:
         return {"v": SAVE_V, "gv": data.VERSION, "map": self.map, "x": self.px, "y": self.py,
                 "f": self.face, "party": [m.to_dict() for m in self.party],
                 "box": [m.to_dict() for m in self.storage], "bag": self.bag, "caps": self.caps,
-                "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s,
+                "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s, "heal": list(self.heal),
                 "t": self.play_ms // 1000, "n": self.stats}
 
     @classmethod
@@ -377,11 +386,20 @@ class World:
         w.steps = d.get("steps", 0)
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
+        h = d.get("heal")           # (saves before v1.2 have none: the Dry Wells clinic)
+        if h and len(h) == 4 and standable(*h):
+            w.heal = tuple(h)
         name, x, y, f = d["map"], d["x"], d["y"], d["f"]
-        rows = data.MAPS[name]["rows"] if name in data.MAPS else ()
-        if f in DIRS and 0 <= y < len(rows) and 0 <= x < len(rows[0]) and data.TILES[rows[y][x]][1]:
+        if standable(name, x, y, f):
             w.load_map(name, x, y, f)
         else:                       # a map that changed under the save: wake up at the clinic
             w.moved = "%s %s,%s" % (name, x, y)
-            w.load_map(*HEAL_SPOT)
+            w.load_map(*w.heal)
         return w
+
+
+def standable(name, x, y, f):
+    """Is (x, y) on map `name` a tile you can stand on, facing f? (Checks saved positions.)"""
+    rows = data.MAPS[name]["rows"] if name in data.MAPS else ()
+    return f in DIRS and isinstance(x, int) and isinstance(y, int) and 0 <= y < len(rows) \
+        and 0 <= x < len(rows[0]) and data.TILES[rows[y][x]][1]

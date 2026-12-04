@@ -92,14 +92,17 @@ DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornbac
        "Rattler", "Clawmaw")
 
 # ---------------------------------------------------------------- items
-# name -> (price, kind, value, description)
+# name -> (price, kind, value, description). Kinds: "catch" (value: catch factor), "heal" (HP),
+# "cure" (the status it cures), "revive" (a fainted critter comes back with value % of its max HP)
+# and "ap" (every move of one critter regains value uses; 99 = all of them).
 ITEMS = {
     "Snare": (100, "catch", 12, "Throw to catch a wild critter."),
     "Stim": (150, "heal", 20, "Restores 20 HP."),
     "Super Stim": (300, "heal", 50, "Restores 50 HP."),
     "Antidote": (80, "cure", "poison", "Cures poison."),
 }
-SHOP = ("Snare", "Stim", "Super Stim", "Antidote")
+SHOP = ("Snare", "Stim", "Super Stim", "Antidote")    # what a shop sells unless its npc has "stock"
+BAG = ("Snare", "Stim", "Super Stim", "Antidote")     # the order the bag lists items in: every item
 SELL_RATE = 2                   # items sell for price // 2 (Gen-1)
 WILD_CAPS = 3                   # a won wild fight drops 3 caps per level of the critter
 
@@ -115,8 +118,14 @@ TILES = {
 
 # Each map: rows, encounter rate (/256 per scrub step), encounter table [(weight%, species, level)],
 # warps {(x, y): (map, x, y, facing)}, npcs, signs {(x, y): text}, items {(x, y): item}
+# A warp may add (needs, [lines]): it only lets you through with "party" (a critter) or with that
+# flag (e.g. "beat:vex"); otherwise the lines show and you stay put.
+# An npc with "role": "doc" heals everything you own and becomes where a blackout wakes you; one with
+# "role": "shop" sells its "stock" (default SHOP). Field Notes and gifts come from the "doc" id only.
+# A trainer's "flag" is set when you beat it, and its "ending" pages play after the win (bosses).
 # A trainer's team entry is (species, level) or (species, level, [moves]) to set its moves;
 # "heals": (item, count) lets it heal a critter below a quarter HP (battle.py's trainer AI).
+NO_CRITTER = ["Doc: Hold it! The road's", "no place without a critter.", "Come see me at the clinic!"]
 MAPS = {
     "Dry Wells": {
         "rows": (
@@ -138,7 +147,8 @@ MAPS = {
         "rate": 0,
         "wild": [],
         "warps": {(4, 4): ("Clinic", 4, 5, "up"), (11, 4): ("Trading Post", 4, 5, "up"),
-                  (7, 0): ("Route 1", 6, 22, "up"), (8, 0): ("Route 1", 7, 22, "up")},
+                  (7, 0): ("Route 1", 6, 22, "up", "party", NO_CRITTER),
+                  (8, 0): ("Route 1", 7, 22, "up", "party", NO_CRITTER)},
         "npcs": [
             {"id": "oldtimer", "name": "Old-timer", "x": 3, "y": 9, "face": "right", "look": "elder",
              "talk": ["Dry Wells ain't much,", "but the Doc's clinic", "patches critters free.",
@@ -251,7 +261,10 @@ MAPS = {
              "sight": 3, "team": [("Rattler", 8, ["Venom Fang", "Spit", "Neurotoxin", "Dust Cloud"]),
                                   ("Hornback", 9, ["Rockfall", "Sandkick", "Dust Cloud"]),
                                   ("Clawmaw", 9, ["Rend", "Jawlock", "Gamma Burst", "Lunge"])],
-             "heals": ("Super Stim", 1), "reward": 25, "boss": True,
+             "heals": ("Super Stim", 1), "reward": 25, "boss": True, "flag": "boss",
+             "ending": [["With Boss Vex beaten,", "the raiders scatter."],
+                        ["Cactus Flats is safe", "again. Thanks, courier!"],
+                        ["THE END ...of the road", "for now. Keep catching!"]],
              "before": ["So you're the courier", "beating my crew.", "Meet my pet."],
              "after": ["...Take the road.", "Flats are yours.", "My Clawmaw slipped its",
                        "chain, too. It's loose", "out in the scrub now."]},

@@ -302,6 +302,15 @@ class Battle:
             target.status = None
             ev.append(("status", PLAYER))
             ev.append(("text", "%s was cured!" % target.species))
+        elif kind == "revive":
+            if not target.fainted:
+                return [("text", "It won't have any effect.")]
+            target.revive(data.ITEMS[item][2])          # (never the critter out there: it is up)
+            ev.append(("text", "%s is back on its feet!" % target.species))
+        elif kind == "ap":
+            if not target.restore_ap(data.ITEMS[item][2]):
+                return [("text", "It won't have any effect.")]
+            ev.append(("text", "%s's moves are rested." % target.species))
         self.spend(item)
         ev.insert(0, ("text", "Used %s." % item))
         return self.enemy_only(ev)

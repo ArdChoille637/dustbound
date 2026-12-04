@@ -53,7 +53,7 @@ def test_clinic_starter_heal_and_exit():
     w.give_starter("Gilla")
     assert w.party[0].species == "Gilla" and w.bag["Snare"] == 5
     w.party[0].hp = 1
-    assert w.interact() == [("heal",)]
+    assert w.interact() == [("heal", w.npc_at(4, 1))]
     w.heal_all()
     assert w.party[0].hp == w.party[0].maxhp
     walk(w, "down", 3)
@@ -134,6 +134,55 @@ def test_clinic_heals_the_box_too():
     assert w.storage[0].hp == w.storage[0].maxhp and w.party[0].hp == w.party[0].maxhp
 
 
+def test_a_gated_warp_needs_its_flag():
+    w = World()
+    w.give_starter("Gilla")
+    warps = data.MAPS["Dry Wells"]["warps"]
+    old = dict(warps)
+    warps[(7, 0)] = ("Route 1", 6, 22, "up", "beat:vex", ["The road is shut."])
+    try:
+        w.px, w.py, w.face = 7, 1, "up"
+        assert w.press("up") == [("text", ["The road is shut."])]
+        assert (w.map, w.px, w.py) == ("Dry Wells", 7, 1)
+        w.flags.add("beat:vex")
+        assert w.press("up")[-1] == ("warp", "Route 1") and (w.map, w.px, w.py) == ("Route 1", 6, 22)
+    finally:
+        warps.clear()
+        warps.update(old)
+
+
+def test_a_blackout_wakes_you_at_the_last_clinic():
+    w = World()
+    w.give_starter("Gilla")
+    assert w.heal == HEAL_SPOT
+    w.load_map("Trading Post", 4, 3, "up")       # (standing in for a second town's clinic)
+    w.rest_here()
+    assert w.heal == ("Trading Post", 4, 3, "up")
+    w.load_map("Route 1", 6, 20, "up")
+    w.party[0].hp = 0
+    w.blackout()
+    assert (w.map, w.px, w.py, w.face) == w.heal and w.party[0].hp == w.party[0].maxhp
+    d = json.loads(json.dumps(w.to_dict()))
+    assert d["heal"] == ["Trading Post", 4, 3, "up"] and World.from_dict(d).heal == w.heal
+    for bad in (["Nowhere", 1, 1, "up"], ["Clinic", 0, 0, "up"], ["Clinic", 4, 3, "sideways"], "junk"):
+        d["heal"] = bad                         # a clinic that changed under the save: Dry Wells'
+        assert World.from_dict(d).heal == HEAL_SPOT, bad
+    del d["heal"]                               # saves from before v1.2
+    assert World.from_dict(d).heal == HEAL_SPOT
+
+
+def test_beating_a_trainer_sets_its_own_flag():
+    w = World()
+    vex = next(n for n in data.MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
+    sal = next(n for n in data.MAPS["Route 1"]["npcs"] if n["id"] == "sal")
+    w.beat_trainer(sal, 0)
+    assert "boss" not in w.flags and w.wild_table is not None
+    w.beat_trainer(vex, 0)
+    assert {"beat:vex", "boss"} <= w.flags      # "boss" still means Vex is beaten (old saves)
+    w.load_map("Cactus Flats", 5, 6, "up")
+    assert w.wild_table() == data.MAPS["Cactus Flats"]["wild_post"]
+
+
 def test_shop_and_blackout():
     w = World()
     assert w.buy("Snare", 2) and w.caps == data.START_CAPS - 200 and w.bag["Snare"] == 2
@@ -147,7 +196,7 @@ def test_shop_and_blackout():
 def test_counter_talk_reaches_clerk():
     w = World()
     w.load_map("Trading Post", 4, 3, "up")
-    assert w.interact() == [("shop",)]
+    assert w.interact() == [("shop", w.npc_at(4, 1))]
 
 
 def test_save_roundtrip_json():

@@ -242,6 +242,15 @@ def test_evaluator_reads_v2_saves():
     assert not levels(released, ev.WARN) and any("released" in t for t in levels(released, ev.OK))
 
 
+def test_evaluator_knows_the_clinic_to_wake_up_in():
+    d = v2_save()
+    d["heal"] = ["Clinic", 4, 3, "up"]
+    findings, w = ev.check_save(d)
+    assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+    d["heal"] = ["Clinic", 0, 0, "up"]                  # inside a wall
+    assert any("wake up in" in t for t in levels(ev.check_save(d)[0], ev.WARN))
+
+
 def test_log_summary():
     log = "\n".join([
         "== start, 40s after power-on",

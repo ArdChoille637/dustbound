@@ -262,11 +262,49 @@ def test_doc_heals_the_box_as_well_as_the_party():
     w.storage.append(w.make_wild("Yipper", 5))
     w.storage[0].hp, w.storage[1].status = 0, "poison"
     pages = doc_visit(app)
-    assert "Doc: I looked after the / ones in the box, too." in pages, pages
+    assert "Doc: I saw to the / ones in your box, too." in pages, pages
     for m in w.party + w.storage:
         assert m.hp == m.maxhp and m.status is None
     assert "heal" in vm.audio.played
-    assert "Doc: I looked after the / ones in the box, too." not in doc_visit(app)   # all fine now
+    assert "Doc: I saw to the / ones in your box, too." not in doc_visit(app)   # all fine now
+
+
+def after_battle(app, r, trainer):
+    app.q = []
+    app.leave_battle(r, trainer)
+    app.run_q()
+    pages = []
+    while app.page is not None or app.q:
+        pages += read_on(app)
+        settle(app)
+    return pages
+
+
+def test_only_a_trainer_with_ending_pages_plays_an_ending():
+    from dbound import data
+    app, vm = new_game()
+    npcs = {n["id"]: n for m in data.MAPS.values() for n in m["npcs"]}
+    assert not any("THE END" in p for p in after_battle(app, "win", npcs["sal"]))
+    vm.audio.played[:] = []
+    pages = after_battle(app, "win", npcs["vex"])
+    assert pages[-1] == "THE END ...of the road / for now. Keep catching!" and "victory" in vm.audio.played
+
+
+def test_a_blackout_wakes_you_where_you_last_healed():
+    from dbound import data
+    app, vm = new_game()
+    doc = data.MAPS["Clinic"]["npcs"][0]
+    doc["name"] = "Medic"                       # (standing in for a second town's clinic)
+    try:
+        app.w.load_map("Clinic", 4, 3, "up")
+        app.w.rest_here()
+        app.w.load_map("Route 1", 6, 20, "up")
+        app.w.party[0].hp = 0
+        pages = after_battle(app, "lose", None)
+        assert (app.w.map, app.w.px, app.w.py) == ("Clinic", 4, 3)
+        assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
+    finally:
+        doc["name"] = "Doc"
 
 
 # ---- the simulator's test entry (runtime:R14)

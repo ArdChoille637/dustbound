@@ -119,10 +119,10 @@ class Fight:
         elif r == "win":
             w.caps += bt.caps_won
             w.count("wildcaps", bt.caps_won)    # (trainer prizes are known from the beat: flags)
-        items.append(("do", self.leave_battle, r, bool(bt.trainer and bt.trainer.get("boss"))))
+        items.append(("do", self.leave_battle, r, bt.trainer))
         self.front(items)
 
-    def leave_battle(self, r, boss):
+    def leave_battle(self, r, trainer):
         blackbox.mark("battle end " + r)    # before the portraits are dropped: battle-time heap
         self.bt = None
         self.dmon = [None, None]
@@ -133,14 +133,14 @@ class Fight:
         if r == "lose":
             w.blackout()
             blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
+            who = next((n["name"] for n in w.npcs if n.get("role") == "doc"), "Doc")
             items += self.pg(["...You wake up on a cot", "in the clinic."])
-            items += self.pg(["Doc: Found you out cold.", "Your critters are fine."])
+            items += self.pg(["%s: Out cold, eh?" % who, "Your critters are fine."])
             items += self.pg(["Don't push so hard out", "there, courier."])
-        elif boss:
+        elif r == "win" and trainer and trainer.get("ending"):
             items += [("jingle", "victory"), ("wait", 2400)]
-            items += self.pg(["With Boss Vex beaten,", "the raiders scatter."])
-            items += self.pg(["Cactus Flats is safe", "again. Thanks, courier!"])
-            items += self.pg(["THE END ...of the road", "for now. Keep catching!"])
+            for page in trainer["ending"]:
+                items += self.pg(page)
         self.snd.music(w.m.get("music", "town"))
         self.front(items)
 
