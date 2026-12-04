@@ -85,8 +85,12 @@ def check_mon(where, d, out):
         for mv, pp in zip(m.moves, m.pp):
             if not 0 <= pp <= data.MOVES[mv][3]:
                 out.append((ERR, "%s: %s has %d AP (max %d)" % (tag, mv, pp, data.MOVES[mv][3])))
-    if not 0 <= m.hp <= m.maxhp:
-        out.append((ERR, "%s: HP %d outside 0..%d" % (tag, m.hp, m.maxhp)))
+    hp = d.get("h", m.hp)           # the saved value: the loader itself clamps it to 0..max
+    if not 0 <= hp <= m.maxhp:
+        out.append((ERR, "%s: HP %d outside 0..%d" % (tag, hp, m.maxhp)))
+    gone = [mv for mv in d.get("m", ()) if mv not in data.MOVES]
+    if gone:                        # the loader drops these and keeps the rest
+        out.append((ERR, "%s: unknown move(s) %s" % (tag, ", ".join(map(str, gone)))))
     if m.status not in STATUSES:
         out.append((ERR, "%s: unknown status %r" % (tag, m.status)))
     if m.sleep < 0:
@@ -119,6 +123,8 @@ def check_save(d):
         out.append((ERR, "the game's loader rejects it: %s: %s" % (type(e).__name__, e)))
         return out, None
     out.append((OK, "the game's own loader accepts it"))
+    if w.moved:
+        out.append((ERR, "saved position %s is not a place to stand: the game loads it at the clinic" % w.moved))
 
     again = w.to_dict()                    # v and gv change on purpose: they name the new writer
     drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]

@@ -20,6 +20,16 @@ class Rng:
         return (self.s >> 8) % n
 
 
+def migrate(d):
+    """Bring a save dict from any older format up to SAVE_V, one version at a time. A version that
+    renames a map, species, move, item or npc id rewrites the old names here ("map", the names
+    inside "party" and "box", the "bag" keys, and the "item:<map>:x:y" and "beat:<id>" flags)."""
+    if d.get("v", 1) < 2:           # v1 (v1.0.x): no play time and no counters yet
+        d.setdefault("t", 0)
+        d.setdefault("n", {})
+    return d
+
+
 class World:
     def __init__(self, seed=0x2F6E2B1):
         self.rnd = Rng(seed)
@@ -31,6 +41,7 @@ class World:
         self.steps = 0
         self.play_ms = 0
         self.stats = {}             # counters: battles, wins, catches, items used, ... (save "n")
+        self.moved = ""             # set by from_dict when the saved position was no longer valid
         self.load_map(*data.START)
 
     def count(self, key, n=1):
@@ -347,16 +358,23 @@ class World:
         """Loads every save format so far. Unknown keys are ignored. Older formats are upgraded
         here: a v1 save (v1.0.x) has no play time ("t") or counters ("n"), so both start at 0.
         gv is the game version that wrote the save; it is rewritten on every save."""
+        d = migrate(d)
         w = cls(d.get("seed", 1))
         w.play_ms = int(d.get("t", 0)) * 1000         # int(): a damaged value fails the load here
         w.stats = {k: int(c) for k, c in d.get("n", {}).items()}   # (and save.bak is tried)
         w.party = [Mon.from_dict(x) for x in d["party"]]
         w.storage = [Mon.from_dict(x) for x in d.get("box", [])]
-        w.bag = dict(d["bag"])
+        w.bag = {k: n for k, n in d["bag"].items() if k in data.ITEMS}
         w.caps = d["caps"]
         w.flags = set(d["flags"])
         w.steps = d.get("steps", 0)
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
-        w.load_map(d["map"], d["x"], d["y"], d["f"])
+        name, x, y, f = d["map"], d["x"], d["y"], d["f"]
+        rows = data.MAPS[name]["rows"] if name in data.MAPS else ()
+        if f in DIRS and 0 <= y < len(rows) and 0 <= x < len(rows[0]) and data.TILES[rows[y][x]][1]:
+            w.load_map(name, x, y, f)
+        else:                       # a map that changed under the save: wake up at the clinic
+            w.moved = "%s %s,%s" % (name, x, y)
+            w.load_map(*HEAL_SPOT)
         return w
