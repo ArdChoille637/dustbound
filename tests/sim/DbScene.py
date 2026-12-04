@@ -20,6 +20,27 @@ _app = None
 
 
 def start(vm):
+    # A failed start is logged and cleaned up the way the real entry (apps/Dustbound.py) does it.
+    global _app
+    try:
+        return _start(vm)
+    except Exception as e:
+        print("[DbScene] start failed:", type(e).__name__, e)
+        try:
+            if _app is not None:
+                _app.stop()
+        except Exception:
+            pass
+        _app = None
+        try:
+            from dbound import blackbox
+            blackbox.error("start", e)
+        except Exception:
+            pass
+        return False
+
+
+def _start(vm):
     global _app
     from dbound import blackbox
     blackbox.begin(vm.storage)
@@ -145,6 +166,13 @@ def run(vm):
 
 def stop(vm):
     global _app
+    from gc import collect
     if _app is not None:
-        _app.stop()
+        try:
+            _app.stop()
+            from dbound import blackbox
+            blackbox.line("exit")
+        except Exception:
+            pass
     _app = None
+    collect()

@@ -238,6 +238,48 @@ def test_default_volume_reaches_the_mixer_and_exit_gives_the_old_one_back():
     assert vm.audio.volumes == [] and vm.audio.played == []
 
 
+# ---- the simulator's test entry (runtime:R14)
+def scene():
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim", "DbScene.py")
+    spec = importlib.util.spec_from_file_location("DbScene", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_simulator_entry_logs_its_exit_like_the_real_one():
+    import contextlib, io
+    sc, vm = scene(), FakeVM()
+    vm.storage.files["picoware/dustbound/scenario.txt"] = "shop"
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert sc.start(vm) is True
+    assert sc._app.mode == "world"
+    stops = vm.audio.stops
+    sc.stop(vm)
+    assert sc._app is None and vm.audio.stops > stops and vm.audio.volume == 77
+    assert log_of(vm).rstrip().endswith("exit")
+
+
+def test_the_simulator_entry_logs_a_failed_start():
+    import contextlib, io
+    from dbound import app as appmod
+    sc, vm = scene(), FakeVM()
+    real = appmod.App.enter_world
+
+    def broken(self, *a):
+        raise MemoryError("no room")
+
+    appmod.App.enter_world = broken
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert sc.start(vm) is False
+    finally:
+        appmod.App.enter_world = real
+    assert sc._app is None and vm.audio.volume == 77
+    assert "ERROR in start: MemoryError: no room" in log_of(vm)
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
