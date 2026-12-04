@@ -64,6 +64,20 @@ class Mon:
         self.sleep = 0
         self.pp = [data.MOVES[m][3] for m in self.moves]
 
+    def revive(self, pct):
+        """Back from fainting with pct % of max HP (at least 1), no status."""
+        self.hp = max(1, self.maxhp * pct // 100)
+        self.status = None
+        self.sleep = 0
+
+    def restore_ap(self, n):
+        """Every move regains n uses, up to its maximum. False if none was missing."""
+        full = [data.MOVES[m][3] for m in self.moves]
+        if self.pp == full:
+            return False
+        self.pp = [min(f, p + n) for f, p in zip(full, self.pp)]
+        return True
+
     # ---- growth
     def gain_exp(self, n):
         """Add experience; returns messages for level-ups and new moves."""

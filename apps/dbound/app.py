@@ -65,6 +65,7 @@ class App(Menus, Fight, Box):
         self.fast = False           # tests: skip animation timing (simulator scripts)
         self.foot = 1
         self.sel = {}
+        self.clerk = {"name": "Clerk"}   # the shop npc you're talking to (its name and stock)
         self.batt = None
         self.low_saved = False
         self.low_due = False        # battery is low: autosave at the next quiet moment on the map
@@ -469,14 +470,14 @@ class App(Menus, Fight, Box):
             elif k == "starter":
                 self.q.append(("do", self.open_starter))
             elif k == "heal":
-                self.q.append(("do", self.doc_heal))
+                self.q.append(("do", self.doc_heal, e[1]))
             elif k == "box":
                 self.q.append(("sfx", "blip"))
                 self.say(["The storage terminal", "flickers to life."])
                 self.q.append(("do", self.open_box))
             elif k == "shop":
-                self.say(["Clerk: Welcome! Take", "a look around."])
-                self.q.append(("do", self.open_shop))
+                self.say(["%s: Welcome!" % e[1]["name"], "Take a look around."])
+                self.q.append(("do", self.open_shop, e[1]))
             elif k == "note":
                 self.q.append(("do", self.got_note, e[1]))
         self.run_q()
@@ -491,19 +492,24 @@ class App(Menus, Fight, Box):
         self.front(self.pg(n.get("before", ["Let's battle!"]))
                    + [("do", self.start_battle, self.w.trainer_team(n), n)])
 
-    def doc_heal(self):
+    def doc_heal(self, n):
+        """Any clinic: heal everything you own and wake up here after a blackout. Dry Wells'
+        Doc also hands out Field Notes and, after the boss, the starters you didn't pick."""
         w = self.w
+        who = n["name"]
         boxed = w.heal_all()                    # party and box (the jingle below is the show)
-        items = (self.pg(["Doc: Let me patch up", "your critters."])
+        w.rest_here()
+        items = (self.pg(["%s: Let me patch" % who, "up your critters."])
                  + [("do", w.count, "doc"), ("jingle", "heal"), ("wait", 1300)]
-                 + (self.pg(["Doc: I looked after the", "ones in the box, too."]) if boxed else [])
-                 + self.pg(["Doc: Good as new. Come", "back any time."]))
-        nid = w.doc_note()                      # one Field Note per visit
-        if nid:
-            items += self.pg(DOC_SAYS[nid]) + [("do", self.got_note, nid)] + self.pg(DOC_AFTER.get(nid, []))
-        gift = w.doc_gift()                     # after the boss: the starters you didn't pick
-        if gift:
-            items.append(("do", self.doc_give, gift))
+                 + (self.pg(["%s: I saw to the" % who, "ones in your box, too."]) if boxed else [])
+                 + self.pg(["%s: Good as new." % who, "Come back any time."]))
+        if n["id"] == "doc":
+            nid = w.doc_note()                  # one Field Note per visit
+            if nid:
+                items += self.pg(DOC_SAYS.get(nid, [])) + [("do", self.got_note, nid)] + self.pg(DOC_AFTER.get(nid, []))
+            gift = w.doc_gift()                 # after the boss: the starters you didn't pick
+            if gift:
+                items.append(("do", self.doc_give, gift))
         self.front(items)
 
     def doc_give(self, sp):
@@ -524,7 +530,7 @@ class App(Menus, Fight, Box):
         add it to the collection (track S.1)."""
         items = self.pg(notes.lines(self.vm.storage, nid))
         if self.w.find_note(nid):       # kept even if the card misread: the NOTES screen retries
-            title = next(n[1] for n in data.NOTES if n[0] == nid)
+            title = next((n[1] for n in data.NOTES if n[0] == nid), nid)
             items += [("sfx", "item")] + self.pg(["Added to your Field", "Notes: %s." % title])
         self.front(items)
 

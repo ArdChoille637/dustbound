@@ -274,7 +274,7 @@ class Menus:
 
     # ================================================================ bag
     def bag_rows(self):
-        return [it for it in data.SHOP if self.w.bag.get(it, 0) > 0]
+        return [it for it in data.BAG if self.w.bag.get(it, 0) > 0]
 
     def open_bag(self, ctx):
         self.bctx = ctx
@@ -344,6 +344,11 @@ class Menus:
         elif kind == "cure" and m.status == val:
             m.status = None
             msg = ["%s was cured!" % m.species]
+        elif kind == "revive" and m.fainted:
+            m.revive(val)
+            msg = ["%s is back on" % m.species, "its feet!"]
+        elif kind == "ap" and m.restore_ap(val):
+            msg = ["%s's moves are" % m.species, "rested."]
         if msg:
             w.bag[item] -= 1
             w.count("use:" + item)
@@ -353,10 +358,15 @@ class Menus:
         self.run_q()
 
     # ================================================================ shop
-    def open_shop(self):
+    def open_shop(self, n=None):
+        self.clerk = n or {"name": "Clerk"}
         self.sel["shop"] = 0
         self.sel["shopmenu"] = 0
         self.mode = "shopmenu"
+
+    def stock(self):
+        """What this shop sells: its npc's "stock", or the usual SHOP."""
+        return self.clerk.get("stock", data.SHOP)
 
     def d_caps(self):
         g = self.g
@@ -368,7 +378,7 @@ class Menus:
         self.d_world()
         self.d_caps()
         self.g.menu(12, 34, 140, SHOP_MENU, self.sel.get("shopmenu", 0))
-        self.g.textbox(["Clerk: What'll it be?"], more=False)
+        self.g.textbox(["%s: What'll it be?" % self.clerk["name"]], more=False)
 
     def k_shopmenu(self, k):
         if k in ("up", "down"):
@@ -382,7 +392,7 @@ class Menus:
                 self.mode = "sell"
         elif k in ("a", "b"):
             self.mode = "world"
-            self.say(["Clerk: Come again!"])
+            self.say(["%s: Come again!" % self.clerk["name"]])
             return self.run_q()
         self.redraw()
 
@@ -392,7 +402,8 @@ class Menus:
         self.d_caps()
         sel = self.sel.get("shop", 0)
         g.box(12, 86, 308, 136)
-        rows = list(data.SHOP) + ["CANCEL"]
+        stock = self.stock()
+        rows = list(stock) + ["CANCEL"]
         top = window(sel, len(rows), 5)
         self.arrows(155, 90, 212, top, len(rows), 5)
         for i in range(top, min(len(rows), top + 5)):
@@ -404,21 +415,21 @@ class Menus:
             if it in data.ITEMS:
                 g.right(304, y, "%dc" % data.ITEMS[it][0], S3, F_B)
         if self.mode == "qty":
-            it = data.SHOP[sel]
+            it = stock[sel]
             g.box(12, 34, 164, 50)          # beside CAPS, so no price in the list is covered
             g.text(26, 52, "x%02d" % self.qty, S3, F_B)
             g.right(162, 52, "%dc" % (self.qty * data.ITEMS[it][0]), S3, F_B)
             g.textbox(["How many?"], more=False)
         else:
-            desc = data.ITEMS[rows[sel]][3] if sel < len(data.SHOP) else "Done buying."
+            desc = data.ITEMS[rows[sel]][3] if sel < len(stock) else "Done buying."
             g.textbox(pages(desc)[0], more=False)
 
     def k_shop(self, k):
-        n = len(data.SHOP) + 1
+        stock = self.stock()
         if k in ("up", "down"):
-            self.cyc("shop", k, n)
-        elif k == "a" and self.sel.get("shop", 0) < len(data.SHOP):
-            it = data.SHOP[self.sel["shop"]]
+            self.cyc("shop", k, len(stock) + 1)
+        elif k == "a" and self.sel.get("shop", 0) < len(stock):
+            it = stock[self.sel["shop"]]
             if self.w.caps < data.ITEMS[it][0]:
                 self.say(["You don't have enough", "caps for that."])
                 return self.run_q()
@@ -433,7 +444,7 @@ class Menus:
         self.d_shop()
 
     def k_qty(self, k):
-        it = data.SHOP[self.sel["shop"]]
+        it = self.stock()[self.sel["shop"]]
         mx = max(1, min(99, self.w.caps // data.ITEMS[it][0]))
         if k == "up":
             self.qty = self.qty % mx + 1
@@ -455,7 +466,7 @@ class Menus:
 
     # ---- selling (1.4): anything in the bag, at half price
     def sell_rows(self):
-        return [it for it in data.SHOP if self.w.bag.get(it, 0) > 0]
+        return self.bag_rows()
 
     def d_sell(self):
         g = self.g
@@ -483,7 +494,8 @@ class Menus:
             g.right(162, 52, "%dc" % (self.qty * self.w.sell_price(it)), S3, F_B)
             g.textbox(["How many?"], more=False)
         else:
-            g.textbox(["Clerk: What're you" if rows[sel] != "CANCEL" else "Clerk: Anything else?",
+            who = self.clerk["name"]
+            g.textbox(["%s: What're you" % who if rows[sel] != "CANCEL" else "%s: Anything else?" % who,
                        "selling?" if rows[sel] != "CANCEL" else ""], more=False)
 
     def k_sell(self, k):

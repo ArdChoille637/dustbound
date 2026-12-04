@@ -25,15 +25,51 @@ def mon(sp, lv, dv=8):
     return Mon(sp, lv, dvs=(dv, dv, dv, dv, dv))
 
 
+def test_every_item_is_listed_once_and_ids_are_unique():
+    assert sorted(data.BAG) == sorted(data.ITEMS) and len(set(data.BAG)) == len(data.BAG)
+    assert all(it in data.ITEMS for it in data.SHOP)
+    ids = [n["id"] for m in data.MAPS.values() for n in m["npcs"]]
+    assert len(ids) == len(set(ids)), ids
+
+
+def test_revive_and_ap_items():
+    data.ITEMS["Test Rev"] = (500, "revive", 50, "test")
+    data.ITEMS["Test AP"] = (400, "ap", 5, "test")
+    try:
+        a, b = mon("Gilla", 10), mon("Burrowl", 10)
+        bt = Battle([a, b], [mon("Glowrat", 3)], lambda n: 0, bag={"Test Rev": 1, "Test AP": 2})
+        bt.start()
+        b.hp = 0
+        assert bt.use_item("Test AP", 0) == [("text", "It won't have any effect.")]   # nothing spent
+        ev = bt.use_item("Test Rev", 1)
+        assert ev[0] == ("text", "Used Test Rev.") and b.hp == b.maxhp * 50 // 100 and not b.fainted
+        assert bt.bag["Test Rev"] == 0 and bt.used == {"Test Rev": 1}
+        assert any(e[0] == "text" and "back on its feet" in e[1] for e in ev)
+        a.pp = [0] * len(a.moves)
+        bt.use_item("Test AP", 0)
+        assert a.pp == [min(5, data.MOVES[m][3]) for m in a.moves] and bt.bag["Test AP"] == 1
+        assert bt.use_item("Test Rev", 1) == [("text", "You have no Test Rev.")]
+        c = mon("Tinker", 10)
+        c.hp = 0
+        c.revive(1)                             # 1 % of a small max HP still brings it back
+        assert c.hp == 1
+        c.pp[0] = 0
+        assert c.restore_ap(99) and c.pp == [data.MOVES[m][3] for m in c.moves] and not c.restore_ap(99)
+    finally:
+        del data.ITEMS["Test Rev"], data.ITEMS["Test AP"]
+
+
 def test_data_integrity():
     for name, m in data.MAPS.items():
         assert len({len(r) for r in m["rows"]}) == 1, name
         for r in m["rows"]:
             for ch in r:
                 assert ch in data.TILES, (name, ch)
-        for (x, y), (dst, dx, dy, f) in m["warps"].items():
-            assert dst in data.MAPS
+        for (x, y), wp in m["warps"].items():
+            dst, dx, dy, f = wp[:4]
+            assert dst in data.MAPS and f in ("up", "down", "left", "right"), (name, wp)
             assert data.TILES[data.MAPS[dst]["rows"][dy][dx]][1], (name, dst, dx, dy)
+            assert len(wp) == 4 or (len(wp) == 6 and isinstance(wp[4], str) and wp[5]), (name, wp)
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
         for n in m["npcs"]:
             for e in n.get("team", []):
@@ -43,6 +79,10 @@ def test_data_integrity():
                 assert len(e) < 3 or 1 <= len(e[2]) <= 4, (name, e)
             if "heals" in n:
                 assert n["heals"][0] in data.ITEMS and data.ITEMS[n["heals"][0]][1] == "heal"
+            assert all(it in data.ITEMS for it in n.get("stock", ())), (name, n["id"])
+            if n.get("role") in ("doc", "shop"):    # their name starts lines: "Doc: Good as new."
+                assert len(n["name"]) <= 7, n["name"]
+            assert all(isinstance(p, list) and 1 <= len(p) <= 3 for p in n.get("ending", ())), n["id"]
     for sp, s in data.SPECIES.items():
         for _, mv in s[4]:
             assert mv in data.MOVES, (sp, mv)

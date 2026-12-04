@@ -31,6 +31,7 @@ from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V  # noqa: E402
 CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
+OPTIONAL = ("heal",)                        # v1.2+: the clinic a blackout wakes you in (default Dry Wells)
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
             "wildcaps", "sold", "notes", "gifts")  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
@@ -114,7 +115,7 @@ def check_save(d):
             out.append((ERR, "a v%d save without %s" % (v, ", ".join(v2_gone))))
     else:
         out.append((WARN, "save format v%r; this game writes v%d" % (v, SAVE_V)))
-    extra = sorted(set(d) - set(REQUIRED) - set(V2_KEYS))
+    extra = sorted(set(d) - set(REQUIRED) - set(V2_KEYS) - set(OPTIONAL))
     if extra:
         out.append((WARN, "keys this game doesn't know (ignored on load, dropped on the next save): " + ", ".join(extra)))
     try:
@@ -125,6 +126,8 @@ def check_save(d):
     out.append((OK, "the game's own loader accepts it"))
     if w.moved:
         out.append((ERR, "saved position %s is not a place to stand: the game loads it at the clinic" % w.moved))
+    if "heal" in d and list(w.heal) != d["heal"]:
+        out.append((WARN, "the clinic to wake up in, %r, is not a place to stand: the game uses Dry Wells'" % (d["heal"],)))
 
     again = w.to_dict()                    # v and gv change on purpose: they name the new writer
     drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
@@ -158,7 +161,7 @@ def check_save(d):
         out.append((ERR, "steps %r" % d["steps"]))
 
     trainer_ids = {n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
-    boss_ids = {n["id"] for m in data.MAPS.values() for n in m["npcs"] if n.get("boss")}
+    win_flags = {n["flag"]: n["id"] for m in data.MAPS.values() for n in m["npcs"] if n.get("flag")}
     for f in sorted(w.flags):
         kind, _, rest = f.partition(":")
         if kind in ("seen", "own"):
@@ -177,10 +180,11 @@ def check_save(d):
                     out.append((ERR, "flag %s: nothing lies there" % f))
             except (ValueError, KeyError):
                 out.append((ERR, "flag %s: malformed" % f))
-        elif f not in ("starter", "boss"):
+        elif f != "starter" and f not in win_flags:
             out.append((WARN, "flag %s: unknown" % f))
-    if ("boss" in w.flags) != any(("beat:" + b) in w.flags for b in boss_ids):
-        out.append((ERR, "the 'boss' flag and the boss's 'beat:' flag disagree"))
+    for f, nid in sorted(win_flags.items()):    # a trainer's own flag goes with its "beat:" flag
+        if (f in w.flags) != ("beat:" + nid in w.flags):
+            out.append((ERR, "the '%s' flag and the 'beat:%s' flag disagree" % (f, nid)))
     released = w.stats.get("released", 0)
     gone = sorted(f[4:] for f in w.flags if f.startswith("own:") and f[4:] not in {m.species for m in held if m})
     if "starter" in w.flags and not any(m and m.species in data.STARTERS for m in held):
@@ -278,6 +282,12 @@ def summarize_log(text):
     return L
 
 
+def ending_reached(w):
+    """Has this save beaten the trainer whose ending pages say THE END?"""
+    return any(w.beaten(n) for m in data.MAPS.values() for n in m["npcs"]
+               if any("THE END" in ln for page in n.get("ending", ()) for ln in page))
+
+
 def wild_species(post=False):
     """Species in the wild; post=True adds the ones that only appear after the boss."""
     out = {sp for m in data.MAPS.values() for _, sp, _ in m["wild"]}
@@ -304,7 +314,7 @@ def describe(d, w):
     beaten = [n["name"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n)]
     left = [n["name"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]
     L.append("STORY: trainers beaten: %s%s%s" % (", ".join(beaten) or "none", "; still to fight: " + ", ".join(left) if left else "",
-                                                    "  -> ENDING REACHED" if "boss" in w.flags else ""))
+                                                    "  -> ENDING REACHED" if ending_reached(w) else ""))
     owned = [sp for sp in data.DEX if "own:" + sp in w.flags]
     seen = [sp for sp in data.DEX if "seen:" + sp in w.flags]
     L.append("DEX: %d/%d caught, %d/%d seen" % (len(owned), len(data.DEX), len(seen), len(data.DEX)))
