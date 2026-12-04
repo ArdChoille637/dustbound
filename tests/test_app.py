@@ -1,0 +1,246 @@
+"""The controller (dbound/app.py) run headless: the battery timer and low-battery autosave, the
+out-of-memory retry on animation frames, the SCREEN brightness steps, a trainer's walk-up, and
+what the game gives back when it stops. tests/stubs/harness.py stands in for the device."""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stubs"))
+from harness import FakeVM, boot, new_game, press, tick, wait, settle, read_on, log_of
+from dbound import art, savefile
+from dbound.app import BATT_MS, LOW_BATT
+
+
+# ---- battery (hardware:HW-1, HW-6, runtime:R4)
+def test_battery_is_read_on_its_own_timer_while_keys_are_pressed():
+    app, vm = new_game()
+    assert app.batt == 80
+    vm.battery.percentage = 41
+    for i in range(BATT_MS // 500 + 2):         # a key every half second: never idle
+        tick(app, ("left", "right")[i % 2], 500)
+        settle(app)
+    assert app.batt == 41 and savefile.SAVE not in vm.storage.files
+
+
+def test_low_battery_autosaves_once_during_active_play():
+    app, vm = new_game()
+    vm.battery.percentage = LOW_BATT - 1
+    pages = []
+    for i in range(3 * BATT_MS // 500):
+        tick(app, ("left", "right")[i % 2], 500)
+        settle(app)
+        pages += read_on(app)
+    assert pages == ["Battery low! Your game / was saved automatically."]
+    assert savefile.SAVE in vm.storage.files and app.w.stats["saves"] == 1
+    assert "item" in vm.audio.played and log_of(vm).count("saved") == 1
+
+
+def test_low_battery_in_a_menu_saves_back_on_the_map():
+    app, vm = new_game()
+    press(app, "start")
+    assert app.mode == "start"
+    vm.battery.percentage = 3
+    wait(app, BATT_MS + 1000, 500)
+    assert app.batt == 3 and app.low_due and savefile.SAVE not in vm.storage.files
+    press(app, "b")
+    assert app.mode == "world"
+    tick(app)
+    assert savefile.SAVE in vm.storage.files and read_on(app) == ["Battery low! Your game / was saved automatically."]
+    assert not app.low_due and app.low_saved
+
+
+def test_a_failed_low_battery_save_is_tried_again():
+    app, vm = new_game()
+    vm.battery.percentage = 2
+    vm.storage.fail = (savefile.SAVE,)
+    wait(app, BATT_MS + 1000, 500)
+    assert savefile.SAVE not in vm.storage.files and app.page is None and not app.low_saved
+    assert "save FAILED" in log_of(vm) and app.w.stats.get("saves", 0) == 0
+    vm.storage.fail = ()
+    wait(app, BATT_MS + 1000, 500)
+    assert savefile.SAVE in vm.storage.files and app.low_saved
+
+
+def test_no_gauge_without_a_battery_and_no_autosave_while_charging():
+    app, vm = new_game()
+    vm.battery.percentage = 0                   # no cells fitted, or the read failed
+    wait(app, BATT_MS + 1000, 500)
+    assert app.batt is None and app.hud_info()[1] is None and savefile.SAVE not in vm.storage.files
+    app.redraw()
+    assert not any(s.endswith("%") for s in vm.draw.shown)
+    vm.battery.percentage = 4
+    sys.modules["picoware_southbridge"] = type(sys)("picoware_southbridge")
+    sys.modules["picoware_southbridge"].is_battery_charging = lambda: True
+    try:
+        wait(app, BATT_MS + 1000, 500)
+        assert app.batt == 4 and savefile.SAVE not in vm.storage.files and app.page is None
+        app.redraw()
+        assert "4%" in vm.draw.shown
+        sys.modules["picoware_southbridge"].is_battery_charging = lambda: False
+        wait(app, BATT_MS + 1000, 500)
+        assert savefile.SAVE in vm.storage.files
+    finally:
+        del sys.modules["picoware_southbridge"]
+
+
+# ---- out of memory on an animation frame (runtime:R2)
+def out_of_memory_once(app):
+    """The next tile built raises MemoryError, as on a full heap; -> a list that gets the call."""
+    real, hits = art.tile, []
+
+    def tile(ch):
+        if not hits:
+            hits.append(ch)
+            raise MemoryError("simulated")
+        return real(ch)
+    app.free_memory()                           # empty caches, so the next frame must build tiles
+    art.tile = tile
+    return hits, real
+
+
+def test_a_step_frame_recovers_from_out_of_memory():
+    app, vm = new_game()
+    x = app.w.px
+    hits, real = out_of_memory_once(app)
+    try:
+        press(app, "left")
+    finally:
+        art.tile = real
+    assert hits and app.w.px == x - 1 and app.mode == "world" and app.anim is None
+    assert "ERROR in draw world step (recovered): MemoryError: simulated" in log_of(vm)
+
+
+def spot_setup():
+    app, vm = new_game()
+    app.w.load_map("Route 1", 5, 14, "up")
+    sal = next(n for n in app.w.npcs if n["id"] == "sal")
+    assert (sal["x"], sal["y"], sal["face"]) == (8, 13, "left")
+    app.fast = False                            # real frame times: every frame can be looked at
+    return app, vm, sal
+
+
+def test_a_spotting_trainer_stays_put_until_the_walk_up(frames=None):
+    """runtime:R9: the step frame must not show the trainer already beside the player."""
+    app, vm, sal = spot_setup()
+    seen, real = [], app.ow.draw
+
+    def draw(w, *a, **k):
+        seen.append((sal["x"], sal["y"]))
+        return real(w, *a, **k)
+    app.ow.draw = draw
+    tick(app, "up")                             # the step into Sal's line of sight
+    assert app.w.py == 13 and seen == [(8, 13)]
+    wait(app, 4000, 10)
+    assert seen[1] == (8, 13)                   # the '!' frame, still at the start
+    assert seen[2:5] == [(7, 13), (6, 13), (6, 13)][:len(seen) - 2] or seen[2:4] == [(7, 13), (6, 13)]
+    assert (sal["x"], sal["y"]) == (6, 13) and "spot" in vm.audio.played
+    assert read_on(app)[:1] and app.mode in ("battle", "world")
+
+
+def test_the_walk_up_recovers_from_out_of_memory_too():
+    app, vm, sal = spot_setup()
+    tick(app, "up")
+    hits, real = out_of_memory_once(app)
+    try:
+        wait(app, 4000, 10)
+    finally:
+        art.tile = real
+    assert hits and (sal["x"], sal["y"]) == (6, 13)
+    assert "draw world step (recovered)" in log_of(vm)
+
+
+def test_a_draw_that_fails_twice_still_leaves_the_trainer_beside_you():
+    app, vm, sal = spot_setup()
+    tick(app, "up")
+    real = art.tile
+    app.free_memory()
+    art.tile = lambda ch: (_ for _ in ()).throw(MemoryError("still full"))
+    try:
+        wait(app, 4000, 10)
+        assert False, "a second MemoryError should reach Picoware"
+    except MemoryError:
+        pass
+    finally:
+        art.tile = real
+    assert (sal["x"], sal["y"]) == (6, 13)
+
+
+def test_stepping_left_draws_the_column_scrolling_in_on_the_right():
+    """runtime:R8: mid-step left, the screen's last 16 px belong to a 12th column."""
+    app, vm = new_game()
+    app.w.load_map("Route 1", 5, 14, "left")
+    xs = []
+    real = app.g.blit
+    app.ow.g.blit = lambda x, y, w, h, buf, *a: xs.append((x, w)) or real(x, y, w, h, buf, *a)
+    app.ow.draw(app.w, -16, 0, 1)
+    assert max(x + w for x, w in xs) >= 320 and min(x for x, w in xs) == 0   # (the blit clips at 320)
+    del xs[:]
+    app.ow.draw(app.w, 16, 0, 1)
+    assert max(x + w for x, w in xs) >= 320 and min(x for x, w in xs) == 0   # (the blit clips at 320)
+
+
+# ---- SCREEN brightness (hardware:HW-2, HW-7)
+def levels(base, chip=None):
+    """The backlight values the four SCREEN options write when the game finds level `base`."""
+    from picoware.system.settings import Settings
+    Settings.screen_brightness = base
+    if chip is not None:
+        sys.modules["picoware_southbridge"] = type(sys)("picoware_southbridge")
+        sys.modules["picoware_southbridge"].read_lcd_backlight = lambda: chip
+    try:
+        app, vm = boot()
+        out = []
+        for v in (100, 80, 60, 40):
+            app.set_brightness(v)
+            out.append(vm.draw.brightness[-1])
+        app.stop()
+        return out, vm.draw.brightness[-1]
+    finally:
+        Settings.screen_brightness = 100
+        sys.modules.pop("picoware_southbridge", None)
+
+
+def test_screen_levels_are_distinct_steps_of_16():
+    assert levels(100) == ([100, 80, 64, 48], 100)      # the chip shows 96 / 80 / 64 / 48
+    assert levels(50) == ([50, 32, 16, 16], 50)         # only three steps exist under 48
+    assert levels(30) == ([30, 16, 16, 16], 30)
+    assert levels(100, chip=240) == ([240, 192, 144, 96], 240)
+    for base in range(16, 256):
+        lv, back = levels(100, chip=base)
+        assert back == base and lv[0] == base
+        shown = [max(16, v // 16 * 16) for v in lv]     # what the chip makes of each
+        assert shown[1:] == lv[1:]                      # the game only asks for real steps
+        for a, b in zip(shown, shown[1:]):
+            assert b < a or a == 16, (base, lv)         # each option is dimmer, down to the floor
+
+
+def test_exit_restores_the_level_the_chip_had_not_the_saved_setting():
+    assert levels(100, chip=160)[1] == 160              # set with the keyboard's brightness keys
+    app, vm = boot()                                    # SCREEN never touched: nothing is written
+    app.stop()
+    assert vm.draw.brightness == []
+    app, vm = boot(opts={"music": True, "sfx": True, "vol": 40, "bright": 60})
+    assert vm.draw.brightness == [64] and app.bright == 60
+    app.stop()
+    assert vm.draw.brightness == [64, 100]
+
+
+# ---- sound volume (runtime:R6, roadmap 1.6)
+def test_default_volume_reaches_the_mixer_and_exit_gives_the_old_one_back():
+    app, vm = boot()
+    assert vm.audio.volumes == [60] and app.snd.volume == 60 and vm.audio.played == ["town"]
+    app.stop()
+    assert vm.audio.volume == 77 and vm.audio.stops >= 1
+    app, vm = boot(opts={"music": False, "sfx": True, "vol": 30, "bright": 100})
+    assert vm.audio.volume == 30 and not app.snd.music_on
+    app.stop()
+    assert vm.audio.volume == 77
+    vm = FakeVM(sound=False)                    # no sound pack on the card: the mixer is left alone
+    app, vm = boot(vm)
+    app.stop()
+    assert vm.audio.volumes == [] and vm.audio.played == []
+
+
+if __name__ == "__main__":
+    n = 0
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f(); n += 1
+    print(n, "app tests passed")

@@ -68,7 +68,7 @@ class Overworld:
             if Y <= 0 or Y >= 320:
                 continue
             row = rows[ty] if 0 <= ty < H else None
-            for tx in range(cx - 5, cx + 6):
+            for tx in range(cx - 5, cx + 7):    # one more on the right: a step left shows it
                 X = (tx - cx + 4) * 32 + ox
                 if X <= -32 or X >= 320:
                     continue
