@@ -113,6 +113,27 @@ def test_item_pickup_once_and_sign():
     assert w.interact()[0][1][0] == "ROUTE 1"
 
 
+def test_clinic_heals_the_box_too():
+    w = World()
+    w.give_starter("Gilla")
+    for sp in ("Glowrat", "Yipper", "Rattler"):
+        w.storage.append(w.make_wild(sp, 5))
+    hurt, sick, tired = w.storage
+    hurt.hp = 0
+    sick.status, sick.sleep = "sleep", 3
+    tired.pp[0] = 0
+    w.party[0].hp = 1
+    assert w.heal_all() == 3
+    for m in w.party + w.storage:
+        assert m.hp == m.maxhp and m.status is None and m.sleep == 0
+        assert m.pp == [data.MOVES[x][3] for x in m.moves]
+    assert w.heal_all() == 0                    # nothing left to do in the box
+    w.storage[0].hp = 1
+    w.party[0].hp = 0
+    w.blackout()                                # waking up in the clinic heals the box too
+    assert w.storage[0].hp == w.storage[0].maxhp and w.party[0].hp == w.party[0].maxhp
+
+
 def test_shop_and_blackout():
     w = World()
     assert w.buy("Snare", 2) and w.caps == data.START_CAPS - 200 and w.bag["Snare"] == 2

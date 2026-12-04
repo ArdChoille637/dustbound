@@ -493,8 +493,10 @@ class App(Menus, Fight, Box):
 
     def doc_heal(self):
         w = self.w
+        boxed = w.heal_all()                    # party and box (the jingle below is the show)
         items = (self.pg(["Doc: Let me patch up", "your critters."])
-                 + [("do", w.heal_all), ("do", w.count, "doc"), ("jingle", "heal"), ("wait", 1300)]
+                 + [("do", w.count, "doc"), ("jingle", "heal"), ("wait", 1300)]
+                 + (self.pg(["Doc: I looked after the", "ones in the box, too."]) if boxed else [])
                  + self.pg(["Doc: Good as new. Come", "back any time."]))
         nid = w.doc_note()                      # one Field Note per visit
         if nid:

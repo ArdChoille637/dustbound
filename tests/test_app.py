@@ -238,6 +238,37 @@ def test_default_volume_reaches_the_mixer_and_exit_gives_the_old_one_back():
     assert vm.audio.volumes == [] and vm.audio.played == []
 
 
+# ---- Doc's clinic heals every critter you own
+def doc_visit(app):
+    w = app.w
+    w.load_map("Clinic", 4, 3, "up")
+    app.enter_world()
+    app.redraw()
+    press(app, "a")
+    pages = []
+    while app.page is not None or app.q:
+        pages += read_on(app)
+        settle(app)
+    return pages
+
+
+def test_doc_heals_the_box_as_well_as_the_party():
+    app, vm = new_game()
+    w = app.w
+    w.flags.add("note:exhaustion")              # (no Field Note this visit: just the heal)
+    w.flags.add("note:bleeding")
+    w.party[0].hp = 1
+    w.storage.append(w.make_wild("Glowrat", 5))
+    w.storage.append(w.make_wild("Yipper", 5))
+    w.storage[0].hp, w.storage[1].status = 0, "poison"
+    pages = doc_visit(app)
+    assert "Doc: I looked after the / ones in the box, too." in pages, pages
+    for m in w.party + w.storage:
+        assert m.hp == m.maxhp and m.status is None
+    assert "heal" in vm.audio.played
+    assert "Doc: I looked after the / ones in the box, too." not in doc_visit(app)   # all fine now
+
+
 # ---- the simulator's test entry (runtime:R14)
 def scene():
     import importlib.util
