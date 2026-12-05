@@ -185,6 +185,8 @@ def check_save(d):
                 mapname, x, y = rest.rsplit(":", 2)
                 if (int(x), int(y)) not in data.MAPS[mapname]["items"]:
                     out.append((ERR, "flag %s: nothing lies there" % f))
+                elif mapname not in ways:
+                    out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, mapname)))
             except (ValueError, KeyError):
                 out.append((ERR, "flag %s: malformed" % f))
         elif f != "starter" and f not in win_flags:

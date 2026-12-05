@@ -197,6 +197,14 @@ def route2_pacing():
     return e, tx, max(0, 15 ** 3 - 11 ** 3 - tx) / e, max(0, 13 ** 3 - 9 ** 3 - tx / 2) / (e / 2)
 
 
+def route2_plan():
+    """Drop A: the levels (lead, bench) after the plan's ROUTE2_FIGHTS wild fights and the three
+    trainers, for a Lv11 lead that fights them all and three Lv9 on half shares."""
+    e, tx = route2_pacing()[:2]
+    lv = lambda x: max(n for n in range(1, 101) if n ** 3 <= x)       # noqa: E731
+    return lv(11 ** 3 + tx + ROUTE2_FIGHTS * e), lv(9 ** 3 + tx / 2 + ROUTE2_FIGHTS * e / 2)
+
+
 def report_pacing():
     gap = 10 ** 3 - 5 ** 3                       # Lv5 starter -> Lv10, medium-fast curve (level^3)
     print("Wild-fight pacing (EXP per fight when you fight alone; a Lv5 starter needs %d EXP to reach Lv10):" % gap)
@@ -214,6 +222,8 @@ def report_pacing():
     print("  Route 2: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
           " three Lv9 on the bench reach Lv13 in ~%.0f (~%.0f if each had to fight alone)" % (
               e, tx, lead, bench, 3 * (13 ** 3 - 9 ** 3) / e))
+    print("  The plan's %d Route 2 fights (--economy) leave that lead at Lv%d and the bench at Lv%d;"
+          " Volta's targets play Lv%d + three Lv%d" % ((ROUTE2_FIGHTS,) + route2_plan() + VOLTA_PARTY))
 
 
 # ---------------------------------------------------------------- the 1.3 balance targets
@@ -526,10 +536,14 @@ AIMS = {"never": None,
 
 def report_aim(n, seed):
     """Party win rates for each aiming policy in the fights after Wren's lesson: Bo and Ines at the
-    levels of ROUTE2_GUARD, then Volta (Lv15 + three Lv13)."""
-    print("Aimed shots (3.2): party win rate by aiming policy (%d battles per line; no items)" % n)
+    levels of ROUTE2_GUARD, then Volta (Lv15 + three Lv13). A figure is one starter's mean over
+    every 3-mix of the pool: n // mixes battles a mix, and at least one (pool_rates)."""
+    from math import comb
+    print("Aimed shots (3.2): party win rate by aiming policy (no items)")
     for boss, (a, b), pool in tuple((g[0], g[1:3], g[3]) for g in ROUTE2_GUARD[1:]) + (("volta", VOLTA_PARTY, POOL),):
-        print("  vs %s, Lv%d + three Lv%d:" % (trainer(boss)["name"], a, b))
+        mixes = comb(len(pool), 3)
+        print("  vs %s, Lv%d + three Lv%d (%d battles per figure):" % (
+            trainer(boss)["name"], a, b, mixes * max(1, n // mixes)))
         for name, pol in AIMS.items():
             rates = []
             for sp in data.STARTERS:
@@ -599,9 +613,10 @@ def econ_misses():
 
 
 # Drop A: the road north, from the purse the run above ends with. Route 2's fights are the ones
-# that bring the party to the expected Lv15 + three Lv13 with the bench share (route2_pacing: the
-# count it gives must be no more than ROUTE2_FIGHTS and no less than two thirds of it). The purse at
-# the Tinroof shop buys the basket below and at most three of it.
+# that bring the bench to the expected Lv13 on half shares (route2_pacing: the count it gives must
+# be no more than ROUTE2_FIGHTS and no less than two thirds of it). A lead that fights all of them
+# is Lv16 by then (route2_plan), one level over the Lv15 that Volta's targets play: --pacing says
+# so. The purse at the Tinroof shop buys the basket below and at most three of it.
 ROUTE2_FIGHTS = 15
 SHOPPING2 = (("Pick-Me-Up", 1), ("Trail Mix", 1), ("Super Stim", 1))
 ECON2 = {"shop_min": sum(data.ITEMS[it][0] * q for it, q in SHOPPING2),
@@ -644,7 +659,7 @@ def econ2_misses():
         bad.append("Volta's prize is %.0f%% of the road's caps > %.0f%%" % (100 * a["boss_share"], 100 * ECON2["boss_share_max"]))
     if a["shop"] > ECON2["shop_max"]:
         bad.append("purse at the Tinroof shop %d > %d" % (a["shop"], ECON2["shop_max"]))
-    need = max(route2_pacing()[2:])
+    need = route2_pacing()[3]                   # the bench's count: on half shares always the larger
     if not ROUTE2_FIGHTS * 2 <= need * 3 <= ROUTE2_FIGHTS * 3:
         bad.append("Route 2 takes %.1f wild fights to reach Lv15 + three Lv13; the plan counts %d" % (need, ROUTE2_FIGHTS))
     return bad

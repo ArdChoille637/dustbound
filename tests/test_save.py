@@ -437,8 +437,8 @@ def test_the_evaluator_only_lists_what_a_save_can_reach():
 
 
 def test_the_evaluator_knows_what_lies_behind_the_gate():
-    """The game cannot write a save that is north of Cactus Flats, wakes up there or has a win
-    there without having beaten Vex, nor one that aimed before Wren's lesson."""
+    """The game cannot write a save that is north of Cactus Flats, wakes up there, or has a win or
+    a picked-up item there without having beaten Vex, nor one that aimed before Wren's lesson."""
     def north(mutate):
         d = v2_save()                           # playtest 2: Sal and Moe beaten, Vex not
         mutate(d)
@@ -449,9 +449,11 @@ def test_the_evaluator_knows_what_lies_behind_the_gate():
     assert any("Tinroof" in t and "wake" in t for t in levels(f, ev.ERR)), f
     f = north(lambda d: d["flags"].append("beat:volta"))
     assert any("beat:volta" in t and "Tinroof" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d["flags"].append("item:Route 2:10:8"))        # Route 2's Trail Mix
+    assert any("item:Route 2:10:8" in t and "Route 2" in t for t in levels(f, ev.ERR)), f
     f = north(lambda d: d["n"].__setitem__("aim", 2))
     assert any("aim" in t for t in levels(f, ev.WARN)) and not levels(f, ev.ERR), f
-    f = north(lambda d: d.update(flags=sorted(d["flags"] + ["beat:vex", "boss", "beat:volta"])))
+    f = north(lambda d: d.update(flags=sorted(d["flags"] + ["beat:vex", "boss", "beat:volta", "item:Route 2:10:8"])))
     assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f      # ...and with Vex beaten, fine
 
 
