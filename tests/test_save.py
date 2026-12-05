@@ -288,7 +288,7 @@ def test_balance_sim_is_deterministic_and_terminates():
 
 
 def test_every_trainer_is_simulated():
-    assert [n["id"] for _, n in bs.trainers()] == ["sal", "moe", "vex"]
+    assert [n["id"] for _, n in bs.trainers()] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta"]
 
 
 # ---- v1.1.2 hardening: a failed backup, sizes in bytes, saves from before a data change
