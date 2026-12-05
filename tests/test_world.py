@@ -352,6 +352,154 @@ def test_every_dex_entry_can_be_obtained():
     assert set(data.DEX) <= wild | set(data.STARTERS)
 
 
+# ---- Drop A content rules (Route 2, Tinroof, Mayor Volta)
+def strings(o):
+    if isinstance(o, str):
+        yield o
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            yield from strings(k)
+            yield from strings(v)
+    elif isinstance(o, (list, tuple)):
+        for v in o:
+            yield from strings(v)
+
+
+def test_drop_a_text_and_names_follow_the_rules():
+    for name in ("MOVES", "SPECIES", "ITEMS", "MAPS", "DEX", "BAG", "TILES"):
+        assert all(s.isascii() for s in strings(getattr(data, name))), name
+    for mname, m in data.MAPS.items():
+        lines = [s for n in m["npcs"] for k in ("before", "after", "talk") for s in n.get(k, ())]
+        lines += [s for t in m["signs"].values() for s in t]
+        lines += [s for wp in m["warps"].values() if len(wp) > 4 for s in wp[5]]
+        lines += [s for n in m["npcs"] for page in n.get("ending", ()) for s in page]
+        assert all(len(s) <= 24 for s in lines), (mname, [s for s in lines if len(s) > 24])
+        assert all(len(wp) < 6 or isinstance(wp[5], list) and len(wp[5]) <= 3 for wp in m["warps"].values())
+    assert all(len(s) <= 9 and s[0] not in "AEIOU" for s in data.SPECIES)   # "A %s bursts out"
+    assert all(len(s) <= 11 for s in data.MOVES) and all(len(s) <= 10 for s in data.ITEMS)
+
+
+def test_every_move_has_a_user_and_every_species_keeps_a_stab_attack():
+    from dbound import art
+    from dbound.mon import Mon
+    used = {mv for s in data.SPECIES.values() for _, mv in s[4]}
+    used |= {mv for m in data.MAPS.values() for n in m["npcs"] for e in n.get("team", ()) for mv in e[2:3] and e[2]}
+    assert set(data.MOVES) <= used, set(data.MOVES) - used
+    assert any(mv == "Gamma Burst" for s in data.SPECIES.values() for _, mv in s[4])
+    for sp, s in data.SPECIES.items():
+        for lv in range(3, 41):                   # (Glowrat learns its first RAD move at Lv3)
+            assert any(data.MOVES[mv][1] and data.MOVES[mv][0] in s[0] for mv in Mon(sp, lv).moves), (sp, lv)
+        # engine:R3: base AGI 64+ makes a high-crit move a sure crit; only Burrowl may have one
+        if s[1][3] >= 64 and sp != "Burrowl":
+            assert not any(data.MOVES[mv][4] == "high_crit" for _, mv in s[4]), sp
+    looks = {n["look"] for m in data.MAPS.values() for n in m["npcs"]}
+    assert looks <= set(art.LOOKS), looks - set(art.LOOKS)
+
+
+DIRV = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+
+
+def walkable(m, x, y):
+    r = m["rows"]
+    return 0 <= y < len(r) and 0 <= x < len(r[0]) and data.TILES[r[y][x]][1]
+
+
+def reach(mname, start, avoid=()):
+    """Every cell you can walk to from `start` (npcs, items and the `avoid` cells are in the way)."""
+    m = data.MAPS[mname]
+    solid = {(n["x"], n["y"]) for n in m["npcs"]} | set(m["items"]) | set(avoid)
+    seen, todo = {start}, [start]
+    while todo:
+        x, y = todo.pop()
+        for dx, dy in DIRV.values():
+            p = (x + dx, y + dy)
+            if p not in seen and walkable(m, *p) and p not in solid:
+                seen.add(p)
+                todo.append(p)
+    return seen
+
+
+def sight(mname, nid):
+    n = next(n for n in data.MAPS[mname]["npcs"] if n["id"] == nid)
+    dx, dy = DIRV[n["face"]]
+    return {(n["x"] + dx * k, n["y"] + dy * k) for k in range(1, n.get("sight", 3) + 1)}
+
+
+def near(seen, p, m=None):
+    """Can you stand in `seen` and face p (or, across one counter tile, the cell behind it)?"""
+    for dx, dy in DIRV.values():
+        if (p[0] + dx, p[1] + dy) in seen:
+            return True
+        if m is not None and m["rows"][p[1] + dy][p[0] + dx] == "C" and (p[0] + 2 * dx, p[1] + 2 * dy) in seen:
+            return True
+    return False
+
+
+def entries(mname):
+    """Where you can arrive on a map: every warp that leads there, and the start."""
+    out = {wp[1:3] for m in data.MAPS.values() for wp in m["warps"].values() if wp[0] == mname}
+    return out | ({data.START[1:3]} if data.START[0] == mname else set())
+
+
+def test_maps_connect_and_the_lesson_trainers_block_the_road():
+    for mname, m in data.MAPS.items():
+        assert len(set("".join(m["rows"])) | {m.get("border", "T")}) <= 10, mname   # tile cache cap
+        for wp in m["warps"].values():
+            assert any(back[0] == mname for back in data.MAPS[wp[0]]["warps"].values()), (mname, wp)
+    south, north = (6, 20), (6, 0)                # Route 2: in from the Flats, out to Tinroof
+    assert north in reach("Route 2", south)
+    for nid in ("wren", "ines"):                  # the lessons can't be walked around...
+        assert north not in reach("Route 2", south, sight("Route 2", nid)), nid
+    assert north in reach("Route 2", south, sight("Route 2", "bo"))      # ...Bo can be
+    town = reach("Tinroof", (6, 10), sight("Tinroof", "volta"))
+    for nid in ("medic", "trader"):               # the clinic and the shop without meeting Volta
+        n = next(n for n in data.MAPS["Tinroof"]["npcs"] if n["id"] == nid)
+        assert near(town, (n["x"], n["y"])), nid
+    assert near(town, (3, 4)) and data.MAPS["Tinroof"]["rows"][4][3] == "P"   # the box terminal
+
+
+def test_every_warp_npc_sign_terminal_and_item_can_be_reached():
+    for mname, m in data.MAPS.items():
+        seen = set()
+        for e in entries(mname):
+            seen |= reach(mname, e)
+        assert seen, mname
+        assert all(p in seen for p in m["warps"]), (mname, [p for p in m["warps"] if p not in seen])
+        things = [(n["id"], (n["x"], n["y"])) for n in m["npcs"]]
+        things += [("sign", p) for p in m["signs"]] + [("item", p) for p in m["items"]]
+        things += [("terminal", (x, y)) for y, r in enumerate(m["rows"]) for x, ch in enumerate(r) if ch == "P"]
+        for what, p in things:
+            assert near(seen, p, m), (mname, what, p)
+
+
+def test_the_road_north_opens_after_vex():
+    w = World(seed=3)
+    w.give_starter("Gilla")
+    w.load_map("Cactus Flats", 6, 1, "up")
+    assert walk(w, "up") == [("text", data.VEX_GATE)] and w.map == "Cactus Flats"
+    w.flags.add("beat:vex")
+    walk(w, "up")
+    assert (w.map, w.px, w.py) == ("Route 2", 6, 20)
+    w.load_map("Route 2", 6, 1, "up")
+    walk(w, "up")
+    assert (w.map, w.px, w.py) == ("Tinroof", 6, 10)
+
+
+def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():
+    dirs = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+    for mname, m in data.MAPS.items():
+        r, npcs = m["rows"], {(n["x"], n["y"]) for n in m["npcs"]}
+        for n in m["npcs"]:
+            if "team" in n:                       # every cell a trainer watches can be stood on
+                dx, dy = dirs[n["face"]]
+                for k in range(1, n.get("sight", 3) + 1):
+                    x, y = n["x"] + dx * k, n["y"] + dy * k
+                    assert 0 <= y < len(r) and 0 <= x < len(r[0]) and data.TILES[r[y][x]][1] \
+                        and (x, y) not in npcs, (mname, n["id"], x, y)
+    # engine:R3: at base AGI 64 a high-crit move is a sure crit; only the two shipped species are there
+    assert {sp for sp, s in data.SPECIES.items() if s[1][3] >= 64} == {"Burrowl", "Yipper"}
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

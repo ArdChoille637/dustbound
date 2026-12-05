@@ -107,8 +107,8 @@ class Fight:
         if r == "caught":
             m = bt.e.mon
             if w.add_caught(m) == "storage":
-                items += self.pg(["Your party is full, so", "%s went to the box." % m.species,
-                                  "Use the terminal in", "Doc's clinic to see it."])
+                items += self.pg(["Your party is full, so", "%s is in the box." % m.species,
+                                  "Use a storage terminal:", "Doc's clinic or Tinroof."])
             else:
                 items += self.pg(["%s joined your" % m.species, "party!"])
         elif r == "win" and bt.trainer:

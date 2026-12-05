@@ -276,7 +276,7 @@ class App(Menus, Fight, Box):
         if self.mode == "title":
             if ticks_diff(now, self.t_idle) > 3500:
                 self.t_idle = now
-                self.title_i = (self.title_i + 1) % len(data.DEX)
+                self.title_i = (self.title_i + 1) % len(art.CREATURES)   # (DEX starts with them)
                 self.redraw()
 
     def backlight(self):

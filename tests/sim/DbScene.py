@@ -4,7 +4,14 @@
 #   wild    - wild Glowrat battle on Route 1 with a Lv8 Burrowl
 #   trainer - walk into Drifter Sal's line of sight
 #   boss    - Boss Vex battle
-#   bossend - Boss Vex vs a Lv40 Clawmaw (ending)      lose - vs a Lv2 Glowrat (blackout)
+#   vexend  - Boss Vex vs a Lv40 Clawmaw (his pages open the gate north)
+#   bossend - Mayor Volta vs a Lv40 Clawmaw (ending)   lose - Vex vs a Lv2 Glowrat (blackout)
+#   gate    - on the Flats below the north gate, Vex not beaten: it stays shut
+#   north   - the same after Vex: through the gate to Route 2
+#   volta   - in Tinroof, one step below Mayor Volta's line of sight
+#   aim     - after Wren's lesson: a leg shot at a wild Plodshell on Route 2
+#   medic   - in Tinroof facing the Medic, the party hurt (the second clinic)
+#   trader  - in Tinroof facing the Trader: buy a Pick-Me-Up
 #   shop    - facing the Trading Post clerk
 #   party   - start menu -> party, with a mixed team
 #   oom     - the first battle draw runs out of memory (must recover and log it)
@@ -88,17 +95,41 @@ def _start(vm):
         w.load_map("Clinic", 4, 3, "up")
         a.enter_world()
         a.redraw()
-    elif sc in ("boss", "bossend", "lose"):
+    elif sc in ("boss", "bossend", "vexend", "lose"):
         if sc == "boss":
             w.party += [Mon("Hornback", 10, w.rnd), Mon("Rattler", 9, w.rnd)]
-        elif sc == "bossend":           # one-shots everything: reaches the ending quickly
+        elif sc in ("bossend", "vexend"):   # one-shots everything: reaches the pages quickly
             w.party[0] = Mon("Clawmaw", 40, w.rnd)
         else:                           # a lone Lv2 critter: reaches the blackout quickly
             w.party[0] = Mon("Glowrat", 2, w.rnd)
-        w.load_map("Cactus Flats", 5, 6, "up")
+        if sc == "bossend":             # the last boss: Mayor Volta in Tinroof
+            w.flags.update(("boss", "beat:vex"))
+            w.load_map("Tinroof", 6, 3, "up")
+        else:
+            w.load_map("Cactus Flats", 5, 6, "up")
         a.enter_world()
-        n = w.npcs[0]
+        n = next(n for n in w.npcs if n["id"] == ("volta" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
+        a.run_q()
+    elif sc in ("gate", "north", "volta", "medic", "trader"):
+        if sc != "gate":
+            w.flags.update(("boss", "beat:vex"))
+        if sc == "volta":
+            w.party += [Mon("Ramshack", 13, w.rnd), Mon("Glazard", 13, w.rnd), Mon("Hornback", 13, w.rnd)]
+        w.party[0].hp = 1
+        if sc == "trader":
+            w.caps = 1000               # (a Pick-Me-Up costs 500: not the whole starting purse)
+        w.load_map(*{"gate": ("Cactus Flats", 6, 1, "up"), "north": ("Cactus Flats", 6, 1, "up"),
+                     "volta": ("Tinroof", 6, 6, "up"), "medic": ("Tinroof", 2, 6, "up"),
+                     "trader": ("Tinroof", 10, 6, "up")}[sc])
+        a.enter_world()
+        a.redraw()
+    elif sc == "aim":
+        w.flags.update(("boss", "beat:vex", "aim"))
+        w.load_map("Route 2", 2, 9, "down")
+        a.enter_world()
+        a.start_battle([w.make_wild("Plodshell", 11)], None)
+        a.bt.e.st["eva"] = -6           # an aimed shot (7 in 8) lands 255 times in 256, whatever else drew
         a.run_q()
     elif sc == "party":
         w.party += [Mon("Glowrat", 4, w.rnd), Mon("Scorpling", 6, w.rnd)]
