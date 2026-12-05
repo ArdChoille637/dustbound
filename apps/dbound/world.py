@@ -392,6 +392,11 @@ class World:
         name, x, y, f = d["map"], d["x"], d["y"], d["f"]
         if standable(name, x, y, f):
             w.load_map(name, x, y, f)
+            n = w.npc_at(x, y)      # saved on the cell a beaten trainer walked up from: it is put
+            if n and w.beaten(n):   # a step ahead, the way it went, not back on top of you
+                dx, dy = DIRS[n["face"]]
+                if not w.blocked(x + dx, y + dy):
+                    n["x"], n["y"] = x + dx, y + dy
         else:                       # a map that changed under the save: wake up at the clinic
             w.moved = "%s %s,%s" % (name, x, y)
             w.load_map(*w.heal)

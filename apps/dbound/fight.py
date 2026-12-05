@@ -176,7 +176,8 @@ class Fight:
             self.bv.menu(self.bt.p.mon, self.bsel)
         elif self.bstate == "moves":
             m = self.bt.p.mon
-            ok = "aim" in self.w.flags and self.msel < len(m.moves) and data.MOVES[m.moves[self.msel]][1]
+            ok = "aim" in self.w.flags and self.msel < len(m.moves) and m.pp[self.msel] \
+                and data.MOVES[m.moves[self.msel]][1]
             self.bv.moves(m, self.msel, self.aim if ok else None)
         elif self.last_page:
             self.g.textbox(self.last_page, more=False)
@@ -213,7 +214,7 @@ class Fight:
             if k in ("up", "down"):
                 self.msel = (self.msel + (1 if k == "down" else -1)) % n
                 self.aim = 0
-            elif k in ("left", "right") and "aim" in self.w.flags and mv[1]:
+            elif k in ("left", "right") and "aim" in self.w.flags and mv[1] and m.pp[self.msel]:
                 d = 1 if k == "right" else 3
                 self.aim = (self.aim + d) % 4
                 if self.aim == 1 and mv[4] == "high_crit":     # it crits anyway: no head shot
@@ -224,8 +225,10 @@ class Fight:
             elif k == "a":
                 self.snd.sfx("blip")
                 a, self.aim = self.aim, 0
-                if a and m.pp[self.msel] >= 2:
-                    self.w.count("aim")
-                self.act(bt.fight(self.msel, a))
+                name = m.moves[self.msel]       # (a level-up in the turn can push it off the list)
+                ev = bt.fight(self.msel, a)
+                if a and ("text", "%s used %s!" % (m.species, name)) in ev:
+                    self.w.count("aim")         # counted when fired: not asleep, stunned or out first
+                self.act(ev)
                 return
             self.redraw()

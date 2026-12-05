@@ -445,6 +445,52 @@ def test_aiming_waits_for_wren_and_left_right_pick_the_part():
     assert app.w.party[0].pp[0] == data.MOVES["Tailsweep"][3] - 2 and app.w.stats["aim"] == 1 and app.aim == 0
 
 
+def test_the_aim_counter_counts_shots_fired_not_shots_chosen():
+    from dbound.mon import Mon
+    app, vm = new_game()
+    app.w.flags.add("aim")
+    battle_menu(app, Mon("Glowrat", 3, app.w.rnd))
+    app.bt.rnd = lambda n: n - 1                  # every roll at its top: both sides miss
+    g = app.w.party[0]
+    g.status, g.sleep = "sleep", 2                # asleep: the turn is lost and no AP goes
+    press(app, "a", "right", "a")
+    read_on(app)
+    assert g.sleep == 1 and g.pp[0] == 35 and "aim" not in app.w.stats
+    g.status, g.pp[0] = None, 1                   # awake, with 1 AP: not enough to aim
+    press(app, "a", "right", "a")
+    assert read_on(app) == ["Not enough AP to aim!"] and g.pp[0] == 1 and "aim" not in app.w.stats
+    g.pp[0] = 2                                   # 2 AP: fired, and a miss is a shot too
+    press(app, "a", "right", "a")
+    assert "But it missed!" in read_on(app) and g.pp[0] == 0 and app.w.stats["aim"] == 1
+
+
+def test_a_move_with_no_ap_cannot_be_aimed():
+    from dbound.mon import Mon
+    app, vm = new_game()
+    app.w.flags.add("aim")
+    battle_menu(app, Mon("Glowrat", 3, app.w.rnd))
+    app.w.party[0].pp[0] = 0                      # (with every move at 0 it would be a Struggle)
+    press(app, "a", "right")
+    assert app.aim == 0 and "AP" in vm.draw.shown
+    assert not {"AP -2", "<AIM>", "<HEAD>"} & set(vm.draw.shown)
+    press(app, "left")
+    assert app.aim == 0 and "<ARMS>" not in vm.draw.shown
+
+
+def test_backing_out_drops_the_aim_and_a_high_crit_move_has_no_head_shot():
+    from dbound.mon import Mon
+    app, vm = new_game()
+    app.w.flags.add("aim")
+    battle_menu(app, Mon("Glowrat", 3, app.w.rnd))
+    press(app, "a", "right", "b", "a")            # at the head, back to the menu, in again
+    assert app.bstate == "moves" and app.aim == 0 and "<AIM>" in vm.draw.shown
+    app.w.party[0].moves[0] = "Rend"              # it crits anyway: RIGHT goes body, legs, arms
+    press(app, "right")
+    assert app.aim == 2 and "<LEGS>" in vm.draw.shown
+    press(app, "left")
+    assert app.aim == 0 and "<AIM>" in vm.draw.shown
+
+
 def test_a_blackout_after_the_tinroof_medic_wakes_you_in_tinroof():
     app, vm = new_game()
     app.w.flags.add("beat:vex")
