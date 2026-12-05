@@ -706,9 +706,11 @@ def test_exp_is_split_between_the_critters_that_fought():
         e.hp = 0
         ev = []
         b.check_faints(ev)
-        assert [m.exp - x[i] for i, m in enumerate((a, c, d))] == [total // 2, total // 2, 0]
+        share = total // 2                        # the Hornback sat out: the bench gets half a share
+        assert [m.exp - x[i] for i, m in enumerate((a, c, d))] == [share, share, share // 2]
         gained = [s for s in texts_of(ev) if "EXP" in s]
-        assert gained == ["Yipper gained %d EXP!" % (total // 2), "Gilla gained %d EXP!" % (total // 2)]
+        assert gained == ["Yipper gained %d EXP!" % share, "Gilla gained %d EXP!" % share,
+                          "The rest got %d EXP." % (share // 2)]
     assert total == 52                            # x1.5 from a trainer's critter
 
 
@@ -723,10 +725,10 @@ def test_exp_skips_the_fainted_and_starts_over_with_each_foe():
     b.check_faints([])
     assert c.exp - x == 52 and a.exp == exp_for(10) and b.e.mon is e2
     assert b.participants == {1}                  # only the one that is out counts for the next foe
-    a.hp, x = a.maxhp, c.exp
+    a.hp, x = a.maxhp, c.exp                      # back on its feet (a revive): the bench share
     e2.hp = 0
     b.check_faints([])
-    assert c.exp - x == 52 and a.exp == exp_for(10) and b.result == "win"
+    assert c.exp - x == 52 and a.exp == exp_for(10) + 26 and b.result == "win"
 
 
 # ---- running
@@ -775,6 +777,104 @@ def test_fifth_move_pushes_out_the_oldest():
     assert b.pp == [3, 10, 20, 20]            # AP moves with its move; the new one starts full
     assert msgs[-2:] == ["Burrowl forgot Claw and", "learned Lunge!"]
     assert mon("Burrowl", 12).moves == ["Snarl", "Rend", "Dust Cloud", "Lunge"]   # a wild one: newest four
+
+
+# ---- Drop A: aimed shots (unlocked by Wren's "aim" flag; the engine takes aim from the UI)
+def one_move(sp, lv, move):
+    m = mon(sp, lv)
+    m.moves, m.pp = [move], [data.MOVES[move][3]]
+    return m
+
+
+def test_an_aimed_shot_costs_2_ap_and_hits_7_times_in_8():
+    for aim, roll, hit in ((0, 223, True), (2, 223, False), (2, 222, True), (1, 222, True)):
+        p, e = one_move("Gilla", 10, "Tailsweep"), mon("Hornback", 10)
+        b = Battle([p], [e], Seq([roll, 255, 255]))     # accuracy 100: 255 in 256, 223 aimed
+        b.use_move(PLAYER, "Tailsweep", [], aim)
+        assert p.pp == [35 - (2 if aim else 1)] and (e.hp < e.maxhp) == hit, (aim, roll)
+
+
+def test_a_head_shot_quadruples_the_crit_odds_and_a_high_crit_move_gets_none():
+    g = mon("Gilla", 10)                          # base AGI 55: 27 in 256, 108 at the head
+    assert Battle.crit_chance(g, False) == 27 and Battle.crit_chance(g, False, True) == 108
+    assert Battle.crit_chance(g, True) == Battle.crit_chance(g, True, True) == 216
+    for sp, s in data.SPECIES.items():
+        assert Battle.crit_chance(mon(sp, 5), False, True) == min(255, s[1][3] // 2 * 4), sp
+    p, e = one_move("Burrowl", 12, "Rend"), mon("Hornback", 12)
+    b = Battle([p], [e], Lcg(3))
+    b.fight(0, 1)                                 # HEAD on Rend is just a body shot: 1 AP
+    assert p.pp == [data.MOVES["Rend"][3] - 1]
+
+
+def test_legs_and_arms_shots_lower_agi_and_str_down_to_minus_2():
+    for aim, k, label in ((2, "spd", "AGI"), (3, "atk", "STR")):
+        p, e = one_move("Gilla", 10, "Tailsweep"), mon("Hornback", 10)
+        e.hp = e.maxhp = 999
+        b = Battle([p], [e], Seq([0, 255, 255]))   # hit, no crit, top roll
+        said = []
+        for _ in range(3):
+            ev = []
+            b.use_move(PLAYER, "Tailsweep", ev, aim)
+            said.append(texts_of(ev))
+        assert b.e.st[k] == -2 and "Wild Hornback's %s fell!" % label in said[1], said
+        assert not any("fell" in s for s in said[2])          # the third hit: already at -2
+
+
+def test_aiming_needs_an_attack_and_the_ap_to_pay_for_it():
+    p, e = mon("Gilla", 10), mon("Hornback", 10)
+    e.hp = e.maxhp = 999
+    i, h = p.moves.index("Tailsweep"), p.moves.index("Hide Up")
+    p.pp[i] = 1
+    b = Battle([p], [e], Seq([0, 255, 255]))
+    assert b.fight(i, 1) == [("text", "Not enough AP to aim!")] and p.pp[i] == 1 and b.rnd.i == 0
+    ap = p.pp[h]
+    b.fight(h, 2)                                 # a status move is never aimed: 1 AP, no drop
+    assert p.pp[h] == ap - 1 and b.e.st["spd"] == 0
+    p.pp = [0] * len(p.pp)                        # nor is Struggle
+    b.fight(i, 2)
+    assert b.e.st["spd"] == 0 and e.hp < 999
+
+
+def test_the_ai_estimate_counts_crits_at_raw_stats():
+    p, e = mon("Gilla", 10), mon("Hornback", 10)
+    b = Battle([p], [e], Seq([0]))
+    b.e.st["def"] = 2                             # a body hit sees the stage, a crit does not
+
+    def dmg(lv, d):
+        x = min(997, (2 * lv // 5 + 2) * 45 * p.str // d // 50) + 2
+        x += x // 2                               # Tailsweep is SCALE, like Gilla
+        for t in e.types:
+            x = x * data.CHART[data.SCALE].get(t, 10) // 10
+        return x
+    body, crit = dmg(10, e.end * mult(2) // 100), dmg(20, e.end)
+    assert b.estimate(PLAYER, "Tailsweep") == (body * 229 + crit * 27) // 256 * 236 // 255
+    assert b.estimate(PLAYER, "Tailsweep", True) == (body * 148 + crit * 108) // 256 * 236 // 255
+
+
+def test_a_def_down_move_lowers_end():
+    data.MOVES["Test Grind"] = (data.GRIT, 55, 95, 25, "def_down", 30)
+    try:
+        p, e = one_move("Burrowl", 15, "Test Grind"), mon("Hornback", 15)
+        e.hp = e.maxhp = 999
+        b = Battle([p], [e], Seq([0, 255, 255, 0]))   # hit, no crit, top roll, then the 30% effect
+        ev = []
+        b.use_move(PLAYER, "Test Grind", ev)
+        assert b.e.st["def"] == -1 and texts_of(ev)[-1] == "Wild Hornback's END fell!"
+    finally:
+        del data.MOVES["Test Grind"]
+
+
+def test_the_bench_gets_half_a_share_in_one_line():
+    a, c, d, f = mon("Yipper", 10), mon("Gilla", 10), mon("Hornback", 10), mon("Tinker", 10)
+    f.hp = 0                                      # the two standing on the bench get 26 each,
+                                                  # the fainted one nothing
+    b = Battle([a, c, d, f], [mon("Glowrat", 5)], Seq([255]), trainer={"name": "T"})
+    x = [m.exp for m in (a, c, d, f)]
+    b.e.mon.hp = 0
+    ev = []
+    b.check_faints(ev)
+    assert [m.exp - x[i] for i, m in enumerate((a, c, d, f))] == [52, 26, 26, 0]
+    assert [s for s in texts_of(ev) if "EXP" in s] == ["Yipper gained 52 EXP!", "The rest got 26 EXP."]
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ class Fight:
         self.sink = [0, 0]
         self.bsel = 0
         self.msel = 0
+        self.aim = 0                    # Drop A: 0 body, 1 head, 2 legs, 3 arms (after Wren's lesson)
         self.snared = False
         self.bstate = "events"
         self.snd.music("battle")
@@ -135,7 +136,7 @@ class Fight:
             self.evict_tiles()                  # a map change without a warp
             blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
             who = next((n["name"] for n in w.npcs if n.get("role") == "doc"), "Doc")
-            items += self.pg(["...You wake up on a cot", "in the clinic."])
+            items += self.pg(["...You wake up on a cot", "back in town."])   # Dry Wells or Tinroof
             items += self.pg(["%s: Out cold, eh?" % who, "Your critters are fine."])
             items += self.pg(["Don't push so hard out", "there, courier."])
         elif r == "win" and trainer and trainer.get("ending"):
@@ -174,7 +175,9 @@ class Fight:
         if self.bstate == "menu":
             self.bv.menu(self.bt.p.mon, self.bsel)
         elif self.bstate == "moves":
-            self.bv.moves(self.bt.p.mon, self.msel)
+            m = self.bt.p.mon
+            ok = "aim" in self.w.flags and self.msel < len(m.moves) and data.MOVES[m.moves[self.msel]][1]
+            self.bv.moves(m, self.msel, self.aim if ok else None)
         elif self.last_page:
             self.g.textbox(self.last_page, more=False)
         else:
@@ -206,14 +209,23 @@ class Fight:
         elif self.bstate == "moves":
             m = bt.p.mon
             n = len(m.moves)
-            if k == "up":
-                self.msel = (self.msel - 1) % n
-            elif k == "down":
-                self.msel = (self.msel + 1) % n
+            mv = data.MOVES[m.moves[self.msel]]
+            if k in ("up", "down"):
+                self.msel = (self.msel + (1 if k == "down" else -1)) % n
+                self.aim = 0
+            elif k in ("left", "right") and "aim" in self.w.flags and mv[1]:
+                d = 1 if k == "right" else 3
+                self.aim = (self.aim + d) % 4
+                if self.aim == 1 and mv[4] == "high_crit":     # it crits anyway: no head shot
+                    self.aim = (self.aim + d) % 4
             elif k == "b":
                 self.bstate = "menu"
+                self.aim = 0
             elif k == "a":
                 self.snd.sfx("blip")
-                self.act(bt.fight(self.msel))
+                a, self.aim = self.aim, 0
+                if a and m.pp[self.msel] >= 2:
+                    self.w.count("aim")
+                self.act(bt.fight(self.msel, a))
                 return
             self.redraw()

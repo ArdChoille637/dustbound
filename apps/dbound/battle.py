@@ -4,11 +4,12 @@
 # engine/items/item_effects.asm, engine/battle/experience.asm); no code or data copied:
 #   damage   = ((2L/5 + 2) * Power * A / D) / 50 + 2, STAB x1.5, type x2/x0.5/x0,
 #              then x(217..255)/255; a crit doubles L and ignores stat stages
-#   crit     = random byte < base AGI / 2   (x8 for high-crit moves, cap 255)
+#   crit     = random byte < base AGI / 2   (x8 for high-crit moves, x4 for a head shot, cap 255)
 #   accuracy = random byte < acc% * 255 * stage(acc) * stage(-eva)
 #   catch    = Snare is the basic ball: Rand1 in 0..255, status bonus, W = MaxHP*255/12 / (HP/4)
 #   escape   = F = AGI_player*32 / (AGI_enemy/4 mod 256) + 30*tries
-#   exp      = base_exp * enemy level / 7, x1.5 vs trainers, split between participants
+#   exp      = base_exp * enemy level / 7, x1.5 vs trainers, split between participants;
+#              every other critter still standing gets half a share (the bench)
 # Every action returns a list of events for the UI to play back:
 #   ("text", s)  ("hp", side, hp, maxhp)  ("faint", side)  ("send", side)  ("sfx", name)  ("status", side)
 from dbound import data
@@ -120,9 +121,10 @@ class Battle:
                 r -= s
         return m.moves[usable[0]]
 
-    def estimate(self, s, move):
-        """Expected damage of `move` by side s's active critter on the other side's, before
-        the random spread and crits (stat stages count). Accuracy is applied by ai_score."""
+    def estimate(self, s, move, head=False):
+        """Expected damage of `move` by side s's active critter on the other side's, before the
+        random spread, crits included: p in 256 hits crit (double level, raw stats, as damage()
+        does) and the rest use the stat stages. Accuracy is applied by ai_score."""
         me, foe = self.side(s), self.side(1 - s)
         m, t = me.mon, foe.mon
         mtype, power = data.MOVES[move][0], data.MOVES[move][1]
@@ -132,16 +134,19 @@ class Battle:
             a, d, sa, sd = m.str, t.end, "atk", "def"
         else:
             a, d, sa, sd = m.int, t.int, "spc", "spc"
-        a = a * mult(me.st[sa]) // 100
-        d = d * mult(foe.st[sd]) // 100
-        if a > 255 or d > 255:
-            a, d = a // 4, d // 4
-        dmg = min(997, (2 * m.level // 5 + 2) * power * max(1, a) // max(1, d) // 50) + 2
-        if mtype in m.types:
-            dmg += dmg // 2
-        for tt in t.types:
-            dmg = dmg * data.CHART[mtype].get(tt, 10) // 10
-        return dmg * 236 // 255          # the mean of the 217..255 roll
+        p = self.crit_chance(m, data.MOVES[move][4] == "high_crit", head)
+        out = 0
+        for lv, x, y, w in ((m.level, a * mult(me.st[sa]) // 100, d * mult(foe.st[sd]) // 100, 256 - p),
+                            (2 * m.level, a, d, p)):
+            if x > 255 or y > 255:
+                x, y = x // 4, y // 4
+            dmg = min(997, (2 * lv // 5 + 2) * power * max(1, x) // max(1, y) // 50) + 2
+            if mtype in m.types:
+                dmg += dmg // 2
+            for tt in t.types:
+                dmg = dmg * data.CHART[mtype].get(tt, 10) // 10
+            out += dmg * w
+        return out // 256 * 236 // 255      # 236: the mean of the 217..255 roll
 
     def ai_score(self, move):
         """How much the enemy trainer wants `move` now (0 = pointless). Damage moves score their
@@ -215,17 +220,24 @@ class Battle:
             self.use_move(ENEMY, emove, ev)
 
     # ------------------------------------------------------------ player actions
-    def fight(self, idx):
+    def fight(self, idx, aim=0):
+        """aim (3.2): 0 body, 1 head, 2 legs, 3 arms. An aimed shot costs 2 AP. Only attacks can be
+        aimed, and a high-crit move has no head shot (it crits anyway)."""
         m = self.p.mon
         if all(pp <= 0 for pp in m.pp):
-            move = STRUGGLE
+            move, aim = STRUGGLE, 0
         else:
             if m.pp[idx] <= 0:
                 return [("text", "No AP left for that move!")]
             move = m.moves[idx]
-        return self.turn(move)
+            mv = data.MOVES[move]
+            if not mv[1] or (aim == 1 and mv[4] == "high_crit"):
+                aim = 0
+            if aim and m.pp[idx] < 2:
+                return [("text", "Not enough AP to aim!")]
+        return self.turn(move, aim)
 
-    def turn(self, pmove):
+    def turn(self, pmove, aim=0):
         ev = []
         emove = self.enemy_move()
         ps, es = self.eff_speed(self.p), self.eff_speed(self.e)
@@ -241,7 +253,7 @@ class Battle:
             if me.mon.fainted:
                 continue
             if s == PLAYER:
-                self.use_move(s, pmove, ev)
+                self.use_move(s, pmove, ev, aim)
             else:
                 self.enemy_act(emove, ev)
             if self.check_faints(ev):
@@ -366,7 +378,7 @@ class Battle:
         return self.enemy_only([("text", "Couldn't get away!")])
 
     # ------------------------------------------------------------ move resolution
-    def use_move(self, s, move, ev):
+    def use_move(self, s, move, ev, aim=0):
         me, foe = self.side(s), self.side(1 - s)
         m, t = me.mon, foe.mon
         # status that blocks acting
@@ -386,7 +398,7 @@ class Battle:
             mtype, power, acc, eff, chance = None, 50, 100, None, 0
         else:
             i = m.moves.index(move)
-            m.pp[i] -= 1
+            m.pp[i] -= 2 if aim else 1
             mtype, power, acc, _, eff, chance = data.MOVES[move]
         ev.append(("text", "%s used %s!" % (self.name(s), move)))
         # accuracy (status moves that only raise the user's stats never miss)
@@ -394,13 +406,15 @@ class Battle:
         if not self_target:
             thr = acc * 255 // 100
             thr = thr * mult(me.st["acc"]) // 100 * mult(-foe.st["eva"]) // 100
+            if aim:                         # an aimed shot hits 7 times in 8
+                thr = thr * 7 // 8
             thr = max(1, min(255, thr))
             if self.rnd(256) >= thr:
                 ev.append(("sfx", "miss"))
                 ev.append(("text", "But it missed!"))
                 return
         if power:
-            crit = self.crit_roll(m, eff == "high_crit")
+            crit = self.crit_roll(m, eff == "high_crit", aim == 1)
             dmg, e10 = self.damage(m, me, t, foe, mtype, power, crit)
             if e10 == 0:
                 ev.append(("text", "%s shrugs it off." % self.name(1 - s)))
@@ -420,17 +434,25 @@ class Battle:
                 ev.append(("text", "%s is hit with recoil!" % self.name(s)))
             if eff and eff != "high_crit" and not t.fainted and self.rnd(100) < chance:
                 self.apply_effect(s, eff, ev, secondary=True)
+            if aim > 1 and not t.fainted:   # a hit leg slows it, a hit arm weakens it (to -2)
+                k = "spd" if aim == 2 else "atk"
+                if foe.st[k] > -2:
+                    foe.st[k] -= 1
+                    ev.append(("text", "%s's %s fell!" % (self.name(1 - s), "AGI" if aim == 2 else "STR")))
         elif eff:
             if not self_target and self.immune(t, None, mtype):   # x0 on the type chart: no effect
                 ev.append(("text", "%s shrugs it off." % self.name(1 - s)))
                 return
             self.apply_effect(s, eff, ev, secondary=False)
 
-    def crit_roll(self, m, high):
+    @staticmethod
+    def crit_chance(m, high, head=False):
+        """Crit odds in 256: base AGI // 2, x8 for a high-crit move, x4 for a head shot, cap 255."""
         b = data.SPECIES[m.species][1][3] // 2
-        if high:
-            b = min(255, b * 8)
-        return self.rnd(256) < b
+        return min(255, b * 8 if high else b * 4 if head else b)
+
+    def crit_roll(self, m, high, head=False):
+        return self.rnd(256) < self.crit_chance(m, high, head)
 
     def damage(self, m, me, t, foe, mtype, power, crit):
         if mtype is None or mtype in data.PHYSICAL:
@@ -482,13 +504,14 @@ class Battle:
             ev.append(("status", 1 - s))
             ev.append(("text", "%s %s" % (self.name(1 - s), {"poison": "was poisoned!", "stun": "is stunned!",
                                                               "sleep": "fell asleep!"}[eff])))
-        elif eff in ("atk_down", "acc_down"):
-            k = "atk" if eff == "atk_down" else "acc"
+        elif eff in ("atk_down", "acc_down", "def_down"):
+            k = eff[:3]
             if foe.st[k] <= -6:
                 ev.append(("text", "Nothing happened!"))
                 return
             foe.st[k] -= 1
-            ev.append(("text", "%s's %s fell!" % (self.name(1 - s), "STR" if k == "atk" else "accuracy")))
+            ev.append(("text", "%s's %s fell!" % (self.name(1 - s), "STR" if k == "atk" else
+                                                   "END" if k == "def" else "accuracy")))
         elif eff in ("def_up", "atk_up", "spd_up2"):
             k, n = {"def_up": ("def", 1), "atk_up": ("atk", 1), "spd_up2": ("spd", 2)}[eff]
             if me.st[k] >= 6:
@@ -563,10 +586,15 @@ class Battle:
         if self.trainer:
             n = n * data.TRAINER_BASE_EXP_BONUS // 10
         n = max(1, n // len(alive))
-        for i in sorted(alive):
+        bench = [i for i, m in enumerate(self.p.party) if i not in alive and not m.fainted]
+        for i in sorted(alive) + bench:         # the bench: every other critter still standing
             m = self.p.party[i]
-            ev.append(("text", "%s gained %d EXP!" % (m.species, n)))
-            for msg in m.gain_exp(n):
+            k = n if i in alive else max(1, n // 2)
+            if i in alive:
+                ev.append(("text", "%s gained %d EXP!" % (m.species, k)))
+            elif i == bench[0]:
+                ev.append(("text", "The rest got %d EXP." % k))
+            for msg in m.gain_exp(k):
                 if "grew to" in msg:
                     ev.append(("sfx", "levelup"))
                     if i == self.p.active:
