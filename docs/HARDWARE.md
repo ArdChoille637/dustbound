@@ -96,7 +96,7 @@ once more. Drawing never changes game state, so this is safe. PSRAM (`vm.has_psr
 Sizes measured on the desktop MicroPython build (64-bit, so roughly twice the PicoCalc's 32-bit
 numbers): importing the whole game takes about 159 KB in v1.1.0 (147 KB in v1.0.1; the data tables
 are 25 KB), a 6-critter world 5 KB, and each critter in the box about 520 bytes, so a full box of
-20 adds about 10 KB. Drop A (two maps, six critters, aimed shots) adds 8.4 KB to importing the pure
+20 adds about 10 KB. Drop A (two maps, six critters, aimed shots) adds 8.3 KB to importing the pure
 modules and 8.9 KB to the whole game (158.7 to 167.5 KB). `data.py` grows from 30.2 to 44.3 KB, and
 `art.py` shrinks from 39.6 to 32.7 KB: the portraits are kept as text since Drop A (an op was a
 tuple before), and sixteen of them now take less memory than ten did. Compiling `data.py` needs a

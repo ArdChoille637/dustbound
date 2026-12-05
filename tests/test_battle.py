@@ -78,6 +78,8 @@ def test_data_integrity():
             assert len(wp) == 4 or (len(wp) == 6 and isinstance(wp[4], str) and wp[5]), (name, wp)
             assert len(wp) == 4 or wp[4] == "party" or wp[4] in sets, (name, wp)  # a gate nobody can open
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
+        assert bool(m["wild"]) == (m["rate"] > 0), name        # a table needs a rate to be met at all,
+        assert not m["wild"] or any("," in r for r in m["rows"]), name     # and scrub to be met in
         assert not m.get("wild_post") or sum(w for w, _, _ in m["wild_post"]) == 100, name
         for _, sp, lv in list(m["wild"]) + list(m.get("wild_post", ())):
             assert sp in data.SPECIES and 1 <= lv <= 100, (name, sp, lv)
@@ -283,6 +285,12 @@ def test_trainer_ai_never_wastes_a_move_on_an_immune_foe():
     assert all(b.enemy_move() == "Claw" for _ in range(300))
     w = Battle([p], [e], Lcg(4))              # wild critters still pick at random
     assert "Barb" in [w.enemy_move() for _ in range(50)]
+    p = mon("Tincrab", 14)                    # TECH again, against a Claw too weak to estimate:
+    e = Mon("Scorpling", 13, dvs=(8,) * 5, moves=["Neurotoxin", "Spit", "Claw", "Barb"])
+    b = Battle([p], [e], Lcg(4), trainer={"name": "T"})
+    b.e.st["atk"], b.p.st["def"] = -1, 1      # (an arms shot and a Hide Up: it does 1 to 4)
+    assert b.estimate(ENEMY, "Claw") == 0 and b.ai_score("Claw") == 1      # a hit is still a hit
+    assert all(b.enemy_move() == "Claw" for _ in range(300))
 
 
 def test_trainer_ai_skips_status_when_it_can_finish():
@@ -888,6 +896,59 @@ def test_the_ai_estimate_counts_crits_at_raw_stats():
     body, crit = dmg(10, e.end * mult(2) // 100), dmg(20, e.end)
     assert b.estimate(PLAYER, "Tailsweep") == (body * 229 + crit * 27) // 256 * 236 // 255
     assert b.estimate(PLAYER, "Tailsweep", True) == (body * 148 + crit * 108) // 256 * 236 // 255
+
+
+def test_the_ai_estimate_is_the_crit_weighted_mean_of_what_damage_deals():
+    """Every species against every species with every attack of its learnset, at three levels and
+    sets of stages (all different, so a mixed-up one shows; the third reaches the quartering of
+    stats over 255 and the 997 cap). estimate() must be damage() at the top roll without and with
+    a crit, weighted by the crit odds, times 236/255: the mean of the 217..255 roll."""
+    n = 0
+    for lv, atk, spc, df, fspc in ((5, 0, 0, 0, 0), (30, 2, -3, 6, -1), (100, 6, 5, -6, -5)):
+        for sp, s in data.SPECIES.items():
+            for sq in data.SPECIES:
+                p, e = mon(sp, lv), mon(sq, lv)
+                b = Battle([p], [e], Seq([255]))
+                b.p.st["atk"], b.p.st["spc"], b.e.st["def"], b.e.st["spc"] = atk, spc, df, fspc
+                for _, move in s[4]:
+                    mtype, power, _, _, eff, _ = data.MOVES[move]
+                    if not power:
+                        continue
+                    body = b.damage(p, b.p, e, b.e, mtype, power, False)[0]
+                    crit = b.damage(p, b.p, e, b.e, mtype, power, True)[0]
+                    for head in (False, True):            # (a head shot: tools/balance_sim.py asks)
+                        w = Battle.crit_chance(p, eff == "high_crit", head)
+                        want = (body * (256 - w) + crit * w) // 256 * 236 // 255
+                        assert b.estimate(PLAYER, move, head) == want, (sp, sq, move, lv, head)
+                        n += 1
+    assert n > 5000
+
+
+def test_ai_score_weighs_accuracy_overkill_a_finishing_blow_and_a_status_rider():
+    data.MOVES["Test Sure"] = (data.FERAL, 40, 100, 35, None, 0)
+    data.MOVES["Test Wild"] = (data.FERAL, 40, 80, 35, None, 0)
+    data.MOVES["Test Sting"] = (data.FERAL, 40, 100, 35, "poison", 30)
+    try:
+        p, e = mon("Yipper", 10), mon("Gilla", 10)
+        b = Battle([p], [e], Lcg(1), trainer={"name": "T"})
+        d = b.estimate(ENEMY, "Test Sure")
+        assert 2 < d < p.hp
+        assert b.ai_score("Test Sure") == d and b.ai_score("Test Wild") == d * 80 // 100
+        assert b.ai_score("Test Sting") == d + d * 30 // 200       # it may poison a healthy foe
+        p.hp = d - 1                              # it would finish: no credit past the foe's HP,
+        assert b.ai_score("Test Sure") == p.hp + p.hp // 2          # half as much again for the kill
+        assert b.ai_score("Test Wild") == p.hp * 80 // 100 + p.hp * 80 // 200
+    finally:
+        for k in ("Test Sure", "Test Wild", "Test Sting"):
+            del data.MOVES[k]
+
+
+def test_a_boss_heals_only_under_a_quarter_hp_and_only_on_a_coin_flip():
+    for hp, coin, heal in ((9, 0, True), (9, 1, False), (10, 0, False)):
+        e = mon("Hornback", 20)
+        e.maxhp, e.hp = 40, hp
+        b = Battle([mon("Gilla", 20)], [e], Seq([coin]), trainer={"name": "T", "heals": ("Stim", 1)})
+        assert (b.enemy_move() == ("heal", "Stim")) == heal, (hp, coin)
 
 
 def test_a_def_down_move_lowers_end():

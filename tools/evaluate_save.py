@@ -161,7 +161,11 @@ def check_save(d):
     if not isinstance(d["steps"], int) or d["steps"] < 0:
         out.append((ERR, "steps %r" % d["steps"]))
 
-    trainer_ids = {n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
+    trainer_ids = {n["id"]: name for name, m in data.MAPS.items() for n in m["npcs"] if "team" in n}
+    ways = reachable_maps(w.flags, bool(w.party))       # a gate is passed with its flag, or not at all
+    for what, name in (("saved position", w.map), ("clinic to wake up in", w.heal[0])):
+        if name not in ways:
+            out.append((ERR, "the %s is on %s, which these flags cannot reach" % (what, name)))
     win_flags = {n["flag"]: n["id"] for m in data.MAPS.values() for n in m["npcs"] if n.get("flag")}
     for f in sorted(w.flags):
         kind, _, rest = f.partition(":")
@@ -171,6 +175,8 @@ def check_save(d):
         elif kind == "beat":
             if rest not in trainer_ids:
                 out.append((ERR, "flag %s: no such trainer" % f))
+            elif trainer_ids[rest] not in ways:
+                out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, trainer_ids[rest])))
         elif kind == "note":
             if rest not in {n[0] for n in data.NOTES}:
                 out.append((ERR, "flag %s: no such field note" % f))
@@ -228,6 +234,8 @@ def check_counters(d, out):
             out.append((ERR, "counter %s = %r" % (k, c)))
         elif k not in COUNTERS and not (k.startswith("use:") and k[4:] in data.ITEMS):
             out.append((WARN, "counter %s: unknown" % k))
+    if n.get("aim") and "aim" not in d["flags"]:        # aiming starts with Wren's lesson
+        out.append((WARN, "counter aim = %r without the 'aim' flag" % n["aim"]))
     started = n.get("wild", 0) + n.get("trainer", 0)
     ended = sum(n.get(k, 0) for k in ENDS)
     if started != ended:

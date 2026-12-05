@@ -157,9 +157,9 @@ class Battle:
         m, t = me.mon, foe.mon
         mtype, power, acc, _, eff, chance = data.MOVES[move]
         if power:
+            if self.immune(t, None, mtype):   # x0 on the type chart. (A hit too weak to estimate,
+                return 0                      # 0 below, still lands for 1 or more: it scores 1.)
             dmg = self.estimate(ENEMY, move)
-            if dmg <= 0:
-                return 0
             sc = min(dmg, t.hp) * acc // 100
             if dmg >= t.hp:
                 sc += t.hp * acc // 200       # finishing blow

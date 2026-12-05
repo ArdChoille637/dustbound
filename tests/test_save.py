@@ -436,6 +436,25 @@ def test_the_evaluator_only_lists_what_a_save_can_reach():
     assert "Plodshell" not in still(load2()) and "Plodshell" in still(load())   # playtest 2 / playtest 1
 
 
+def test_the_evaluator_knows_what_lies_behind_the_gate():
+    """The game cannot write a save that is north of Cactus Flats, wakes up there or has a win
+    there without having beaten Vex, nor one that aimed before Wren's lesson."""
+    def north(mutate):
+        d = v2_save()                           # playtest 2: Sal and Moe beaten, Vex not
+        mutate(d)
+        return ev.check_save(d)[0]
+    f = north(lambda d: d.update(map="Tinroof", x=6, y=10, f="up"))
+    assert any("Tinroof" in t and "position" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d.update(heal=["Tinroof", 2, 6, "up"]))
+    assert any("Tinroof" in t and "wake" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d["flags"].append("beat:volta"))
+    assert any("beat:volta" in t and "Tinroof" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d["n"].__setitem__("aim", 2))
+    assert any("aim" in t for t in levels(f, ev.WARN)) and not levels(f, ev.ERR), f
+    f = north(lambda d: d.update(flags=sorted(d["flags"] + ["beat:vex", "boss", "beat:volta"])))
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f      # ...and with Vex beaten, fine
+
+
 def test_a_save_from_the_road_north_loads_and_evaluates():
     """Drop A adds no save key: its state is flags, the `aim` counter and a heal spot in Tinroof."""
     d = v2_save()

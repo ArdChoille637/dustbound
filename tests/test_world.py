@@ -506,13 +506,12 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
             assert v.npc_at(x, y) is None, (mname, n0["id"])
             assert v.npc_at(x + dx, y + dy)["id"] == n0["id"]           # where you last saw it
             assert (n0["x"], n0["y"]) == (x, y) and len(v.npcs) == len(m["npcs"])   # (the map data is as it was)
-    d = json.loads(json.dumps(w.to_dict()))       # the last of them once more, with something on
-    m["npcs"].append({"id": "crate", "x": x + dx, "y": y + dy})         # the cell ahead: it stays put
-    try:
-        v = World.from_dict(d)
-    finally:
-        m["npcs"].pop()
-    assert v.npc_at(x, y)["id"] == n0["id"] and v.npc_at(x + dx, y + dy)["id"] == "crate"
+            m["npcs"].append({"id": "crate", "x": x + dx, "y": y + dy})     # with something on the
+            try:                                                            # cell ahead it stays put
+                v = World.from_dict(json.loads(json.dumps(w.to_dict())))
+            finally:
+                m["npcs"].pop()
+            assert v.npc_at(x, y)["id"] == n0["id"] and v.npc_at(x + dx, y + dy)["id"] == "crate"
 
 
 def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():

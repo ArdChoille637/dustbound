@@ -9,8 +9,11 @@ import balance_sim as bs
 
 
 def test_starter_and_boss_targets():
-    bad = bs.misses(bs.targets(n=2400, seed=1))
-    assert not bad, "1.3 balance targets missed:\n  " + "\n  ".join(bad)
+    """Seed 3 is the one that misses when Vex carries a Super Stim again (Drop A gave him a Stim to
+    re-centre him after the AI learned to count crits); seed 1 alone does not notice."""
+    for seed in (1, 3):
+        bad = bs.misses(bs.targets(n=2400, seed=seed))
+        assert not bad, "1.3 balance targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
 
 
 def test_volta_targets():
@@ -24,6 +27,30 @@ def test_volta_targets():
 def test_economy_targets():
     bad = bs.econ_misses() + bs.econ2_misses()
     assert not bad, "1.4 economy targets missed:\n  " + "\n  ".join(bad)
+
+
+def test_the_road_north_targets_notice_a_route_that_levels_or_pays_wrongly():
+    from dbound import data
+    m, real = data.MAPS["Route 2"], data.MAPS["Route 2"]["wild"]
+    for lv, word in ((2, "wild fights"), (40, "wild fights")):          # a crawl, then a sprint
+        m["wild"] = [(w, sp, lv) for w, sp, _ in real]
+        try:
+            assert any(word in ln for ln in bs.econ2_misses()), lv
+        finally:
+            m["wild"] = real
+    npcs = [bs.trainer(nid) for nid in ("wren", "bo", "ines")]
+    pay = [n["reward"] for n in npcs]
+    for n in npcs:
+        n["reward"] *= 10                       # prizes that buy the shop out
+    try:
+        assert any("purse at the Tinroof shop" in ln for ln in bs.econ2_misses())
+    finally:
+        for n, r in zip(npcs, pay):
+            n["reward"] = r
+    assert not bs.econ2_misses()
+    led = bs.economy2(blackout=True)["ledger"]  # a blackout leaves caps // 2, as World.blackout does
+    i = [step for step, _, _ in led].index("black out (lose half)")
+    assert led[i][2] == led[i - 1][2] // 2
 
 
 def test_every_aim_policy_plays_a_battle_and_the_report_prints_them():
@@ -40,6 +67,7 @@ def test_every_aim_policy_plays_a_battle_and_the_report_prints_them():
     with redirect_stdout(out):
         bs.report_aim(24, 1)
     assert all(name in out.getvalue() for name in bs.AIMS) and all(sp in out.getvalue() for sp in data.STARTERS)
+    assert "Boss Vex" not in out.getvalue() and "Mayor Volta" in out.getvalue()     # nobody aims before Wren
 
 
 def test_smart_aim_goes_for_the_arms_only_of_a_physical_hitter():
