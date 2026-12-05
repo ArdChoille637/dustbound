@@ -60,6 +60,9 @@ def test_revive_and_ap_items():
 
 
 def test_data_integrity():
+    from dbound.ui import pages
+    sets = {"beat:" + n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
+    sets |= {n["flag"] for m in data.MAPS.values() for n in m["npcs"] if n.get("flag")}   # flags a win sets
     for name, m in data.MAPS.items():
         assert len({len(r) for r in m["rows"]}) == 1, name
         for r in m["rows"]:
@@ -68,9 +71,19 @@ def test_data_integrity():
         for (x, y), wp in m["warps"].items():
             dst, dx, dy, f = wp[:4]
             assert dst in data.MAPS and f in ("up", "down", "left", "right"), (name, wp)
+            assert data.TILES[m["rows"][y][x]][1], (name, x, y)                 # you can stand on the warp
             assert data.TILES[data.MAPS[dst]["rows"][dy][dx]][1], (name, dst, dx, dy)
+            assert (dx, dy) not in data.MAPS[dst]["warps"], (name, wp)         # ... and arrive beside it
+            assert all((n["x"], n["y"]) != (dx, dy) for n in data.MAPS[dst]["npcs"]), (name, wp)
             assert len(wp) == 4 or (len(wp) == 6 and isinstance(wp[4], str) and wp[5]), (name, wp)
+            assert len(wp) == 4 or wp[4] == "party" or wp[4] in sets, (name, wp)  # a gate nobody can open
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
+        assert not m.get("wild_post") or sum(w for w, _, _ in m["wild_post"]) == 100, name
+        for _, sp, lv in list(m["wild"]) + list(m.get("wild_post", ())):
+            assert sp in data.SPECIES and 1 <= lv <= 100, (name, sp, lv)
+        for (x, y), it in m["items"].items():
+            assert it in data.ITEMS or (it.startswith("note:") and it[5:] in [n[0] for n in data.NOTES]), (name, it)
+            assert data.TILES[m["rows"][y][x]][1], (name, it)
         for n in m["npcs"]:
             for e in n.get("team", []):
                 assert e[0] in data.SPECIES and 1 <= e[1] <= 100, (name, e)
@@ -87,6 +100,8 @@ def test_data_integrity():
         for _, mv in s[4]:
             assert mv in data.MOVES, (sp, mv)
         assert all(t in data.TYPES for t in s[0])
+    for it, v in data.ITEMS.items():
+        assert len(pages(v[3])) == 1, it                 # the bag shows a description on one page
 
 
 def test_stats_gen1_formula():

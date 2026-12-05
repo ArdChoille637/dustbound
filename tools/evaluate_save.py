@@ -289,11 +289,25 @@ def ending_reached(w):
                if any("THE END" in ln for page in n.get("ending", ()) for ln in page))
 
 
-def wild_species(post=False):
-    """Species in the wild; post=True adds the ones that only appear after the boss."""
-    out = {sp for m in data.MAPS.values() for _, sp, _ in m["wild"]}
+def reachable_maps(flags, party=True):
+    """The maps a save can walk to: through every warp whose gate it passes ("party" needs a
+    critter, any other gate needs that flag)."""
+    seen, todo = {"Dry Wells"}, ["Dry Wells"]
+    while todo:
+        for wp in data.MAPS[todo.pop()]["warps"].values():
+            if wp[0] not in seen and (len(wp) < 6 or (party if wp[4] == "party" else wp[4] in flags)):
+                seen.add(wp[0])
+                todo.append(wp[0])
+    return seen
+
+
+def wild_species(post=False, maps=None):
+    """Species in the wild (on `maps`, default every map); post=True adds the ones that only
+    appear after the boss."""
+    ms = [m for k, m in data.MAPS.items() if maps is None or k in maps]
+    out = {sp for m in ms for _, sp, _ in m["wild"]}
     if post:
-        out |= {sp for m in data.MAPS.values() for _, sp, _ in m.get("wild_post", ())}
+        out |= {sp for m in ms for _, sp, _ in m.get("wild_post", ())}
     return out
 
 
@@ -320,14 +334,14 @@ def describe(d, w):
     seen = [sp for sp in data.DEX if "seen:" + sp in w.flags]
     L.append("DEX: %d/%d caught, %d/%d seen" % (len(owned), len(data.DEX), len(seen), len(data.DEX)))
     boss = "boss" in w.flags
-    wild = wild_species(post=boss)
+    wild = wild_species(post=boss, maps=reachable_maps(w.flags, bool(w.party)))
     todo = [sp for sp in data.DEX if sp in wild and sp not in owned]
     later = [sp for sp in data.DEX if sp not in owned and sp not in wild]   # post-boss wild, Doc's gifts
     never = [sp for sp in later if sp not in wild_species(post=True) and sp not in data.STARTERS]
     L.append("      still catchable in the wild: %s" % (", ".join(todo) or "nothing - every wild species is caught"))
     if later:
         L.append("      %s: %s" % ("not yet (Doc gives starters, one per visit)" if boss else
-                                   "after Boss Vex (Doc's gifts, a loose Clawmaw)", ", ".join(later)))
+                                   "after Boss Vex (Doc's gifts, a loose Clawmaw, the road north)", ", ".join(later)))
     if never:
         L.append("      impossible to get: %s" % ", ".join(never))
     found = [n[1] for n in data.NOTES if ("note:" + n[0]) in w.flags]

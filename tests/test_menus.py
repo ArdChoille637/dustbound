@@ -45,7 +45,11 @@ def test_todays_lists_show_every_entry():
     for n in data.NOTES:
         app.w.find_note(n[0])
     start_item(app, "DEX")
-    assert app.mode == "dex" and [s for y, s in drawn(vm, data.DEX)] == list(data.DEX)
+    seen = []
+    for _ in data.DEX:                          # 16 species in 10 rows: walk down the whole list
+        seen += [s for y, s in drawn(vm, data.DEX) if s not in seen]
+        press(app, "down")
+    assert app.mode == "dex" and seen == list(data.DEX) and len(data.DEX) > 10
     press(app, "b", "b")
     start_item(app, "NOTES")
     titles = [n[1] for n in data.NOTES]

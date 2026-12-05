@@ -64,6 +64,17 @@ def test_caches_can_be_dropped():
     assert not art._mon_cache and not art._spr_cache and not art._tile_cache
 
 
+def test_the_art_preview_sheet_holds_every_tile_look_and_species():
+    """tools/preview_art.py (where the new portraits will be drawn) grows with the content; a
+    drawing past its end would lengthen the buffer, so the size check catches an overflow."""
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import preview_art
+    from dbound import data
+    W, H, img = preview_art.render()
+    assert len(img) == W * H and H > 86 * ((len(data.SPECIES) + 4) // 5)
+    assert len(set(img)) == 4                     # the four shades, nothing else
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

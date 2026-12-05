@@ -117,6 +117,20 @@ def _gen_tile(ch):
         for y in range(16):
             for x in range(16):
                 g[y][x] = 1 if ((x // 4) + (y // 4)) % 2 else 0
+    elif ch == "^":                         # canyon cliff: horizontal rock ledges with specks
+        for y in range(16):
+            for x in range(16):
+                g[y][x] = 3 if y % 8 == 7 else 2 if y % 8 == 6 or (x * 3 + y) % 11 == 0 else 1
+    elif ch == "H":                         # water tower: a roofed, banded tank on two braced legs
+        for y in range(16):
+            for x in range(16):
+                d = abs(2 * x - 15)
+                if y < 3:
+                    g[y][x] = 3 if d <= 2 * y + 3 else 0
+                elif y < 11:
+                    g[y][x] = 0 if d > 11 else 3 if d > 9 or y in (3, 10) else 2 if y == 6 else 1
+                else:
+                    g[y][x] = 3 if x in (4, 11) or (y == 13 and d < 8) else 0
     return g
 
 
@@ -186,6 +200,7 @@ SPR = {
 LOOKS = {   # (hat shade, body shade)
     "player": (1, 2), "doc": (3, 0), "clerk": (2, 1), "elder": (0, 1),
     "drifter": (2, 2), "prospector": (1, 1), "boss": (3, 2),
+    "mayor": (3, 1),
 }
 # walking frames: step 1 = left foot forward, step 2 = right foot forward
 FEET = {("v", 1): "....333.........", ("v", 2): ".........333....",

@@ -285,8 +285,10 @@ def test_only_a_trainer_with_ending_pages_plays_an_ending():
     app, vm = new_game()
     npcs = {n["id"]: n for m in data.MAPS.values() for n in m["npcs"]}
     assert not any("THE END" in p for p in after_battle(app, "win", npcs["sal"]))
+    pages = after_battle(app, "win", npcs["vex"])         # Vex's pages open the road north
+    assert pages[-1] == "The gate north of the / Flats swings open." and not any("THE END" in p for p in pages)
     vm.audio.played[:] = []
-    pages = after_battle(app, "win", npcs["vex"])
+    pages = after_battle(app, "win", npcs["volta"])
     assert pages[-1] == "THE END ...of the road / for now. Keep catching!" and "victory" in vm.audio.played
 
 
@@ -356,6 +358,40 @@ def test_the_simulator_entry_logs_its_exit_like_the_real_one():
     assert log_of(vm).rstrip().endswith("exit")
 
 
+def test_the_title_screen_only_cycles_through_species_with_a_portrait():
+    from dbound import data
+    app, vm = boot()
+    shown = set()
+    for _ in range(len(art.CREATURES) + 3):     # a full lap and a little more
+        shown.add(data.DEX[app.title_i])
+        wait(app, 3600, 100)                    # (it moves on after 3.5 s without a key)
+    assert shown == set(art.CREATURES)
+
+
+def test_the_new_simulator_scenarios_start_where_they_say():
+    import contextlib, io
+    from dbound import data
+    where = {"gate": ("Cactus Flats", None), "north": ("Cactus Flats", None), "volta": ("Tinroof", None),
+             "medic": ("Tinroof", "medic"), "trader": ("Tinroof", "trader"),
+             "vexend": ("Cactus Flats", "vex"), "bossend": ("Tinroof", "volta"), "aim": ("Route 2", "Plodshell")}
+    for name, (mapname, who) in where.items():
+        sc, vm = scene(), FakeVM()
+        vm.storage.files["picoware/dustbound/scenario.txt"] = name
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert sc.start(vm) is True, name
+        w = sc._app.w
+        assert w.map == mapname and ("beat:vex" in w.flags) == (name not in ("gate", "vexend")), name
+        if name in ("medic", "trader"):             # facing the one the keys talk to
+            assert w.npc_at(*w.facing_xy())["id"] == who, name
+        if name == "trader":
+            assert w.caps >= data.ITEMS["Pick-Me-Up"][0] + 500, name
+        if name in ("vexend", "bossend"):
+            assert sc._app.bt.trainer["id"] == who, name
+        if name == "aim":
+            assert sc._app.bt.e.mon.species == who and "aim" in w.flags, name
+        sc.stop(vm)
+
+
 def test_the_simulator_entry_logs_a_failed_start():
     import contextlib, io
     from dbound import app as appmod
@@ -407,6 +443,20 @@ def test_aiming_waits_for_wren_and_left_right_pick_the_part():
     assert app.aim == 0
     press(app, "up", "left", "a")                 # Tailsweep at the arms
     assert app.w.party[0].pp[0] == data.MOVES["Tailsweep"][3] - 2 and app.w.stats["aim"] == 1 and app.aim == 0
+
+
+def test_a_blackout_after_the_tinroof_medic_wakes_you_in_tinroof():
+    app, vm = new_game()
+    app.w.flags.add("beat:vex")
+    app.w.load_map("Tinroof", 2, 6, "up")
+    ev = app.w.interact()                       # the Medic is a doc: she heals and becomes home
+    assert ev[0][0] == "heal" and ev[0][1]["id"] == "medic"
+    app.w.rest_here()
+    app.w.load_map("Route 2", 6, 20, "up")
+    app.w.party[0].hp = 0
+    pages = after_battle(app, "lose", None)
+    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof", 2, 6)
+    assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
 
 
 if __name__ == "__main__":
