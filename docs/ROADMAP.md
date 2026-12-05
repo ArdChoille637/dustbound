@@ -83,9 +83,8 @@ a real play session with a saved game that passes `evaluate_save.py`.
   then the monsoon hits (flash floods, dust storms, lightning).
   **Built (not yet played on the device):** Vex's win opens the gate north; Route 2 (Wren, Bo, Ines;
   Wren teaches aimed shots) leads to Tinroof (medic, trader, box terminal) and Mayor Volta, whose
-  ending now says THE END. 2 maps, 6 critters, 4 trainers, Pick-Me-Up and Trail Mix. The six new
-  critters share the Glowrat portrait until their portraits are drawn. The Prepare story and the
-  track S items are not built.
+  ending now says THE END. 2 maps, 6 critters with their portraits, 4 trainers, Pick-Me-Up and
+  Trail Mix. The Prepare story and the track S items are not built.
 - **Drop B, the underground.** A mine or ruin dungeon, about 3 maps, 6 critters, the first evolution lines
   and a second boss. Its story is **Respond**: an earthquake traps miners, with a gas leak, a radiation
   plume and bleeding control, and you run messages between the command post and the teams.
@@ -176,7 +175,7 @@ guide, and the decision of whether to share it publicly (D4).
   Host tests now drive the controller and menus, not just the rules. The sound pack was remade
   (bass an octave up, headroom for effects over music) and has not been heard on the device yet.
 - **Drop A** (2026-12-04, built, not yet on the device): the road north, aimed shots and the bench EXP
-  share. Vex now carries a Stim (re-centred after the crit-aware AI). 200 test functions, 21 simulator
+  share. Vex now carries a Stim (re-centred after the crit-aware AI). 204 test functions, 21 simulator
   scenarios.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
