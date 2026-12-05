@@ -291,6 +291,13 @@ def test_trainer_ai_never_wastes_a_move_on_an_immune_foe():
     b.e.st["atk"], b.p.st["def"] = -1, 1      # (an arms shot and a Hide Up: it does 1 to 4)
     assert b.estimate(ENEMY, "Claw") == 0 and b.ai_score("Claw") == 1      # a hit is still a hit
     assert all(b.enemy_move() == "Claw" for _ in range(300))
+    for foe, sp, mv in (("Tinker", "Glowrat", "Irradiate"), ("Scorpling", "Rattler", "Spit")):
+        e = Mon(sp, 12, dvs=(8,) * 5, moves=[mv])       # an attack whose poison cannot take (TECH,
+        b = Battle([mon(foe, 12)], [e], Lcg(4), trainer={"name": "T"})      # VENOM) loses the bonus,
+        est = b.estimate(ENEMY, mv)                                         # never the attack
+        assert 0 < est < b.p.mon.hp and b.ai_score(mv) == est * data.MOVES[mv][2] // 100, (foe, mv)
+        b = Battle([mon("Yipper", 12)], [e], Lcg(4), trainer={"name": "T"})
+        assert b.ai_score(mv) > b.estimate(ENEMY, mv) * data.MOVES[mv][2] // 100, mv    # (FERAL: it pays)
 
 
 def test_trainer_ai_skips_status_when_it_can_finish():

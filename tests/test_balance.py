@@ -10,7 +10,9 @@ import balance_sim as bs
 
 def test_starter_and_boss_targets():
     """Seed 3 is the one that misses when Vex carries a Super Stim again (Drop A gave him a Stim to
-    re-centre him after the AI learned to count crits); seed 1 alone does not notice."""
+    re-centre him after the AI learned to count crits); seed 1 alone does not notice. A second Stim
+    stays inside the targets at both seeds, so the heal each boss was tuned with is pinned as data."""
+    assert bs.trainer("vex")["heals"] == ("Stim", 1) and bs.trainer("volta")["heals"] == ("Super Stim", 1)
     for seed in (1, 3):
         bad = bs.misses(bs.targets(n=2400, seed=seed))
         assert not bad, "1.3 balance targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
@@ -30,32 +32,36 @@ def test_economy_targets():
 
 
 def test_the_road_north_targets_notice_a_route_that_levels_or_pays_wrongly():
+    """Each bound is tried at the last value inside it and the first one past it."""
     from dbound import data
     m, real = data.MAPS["Route 2"], data.MAPS["Route 2"]["wild"]
-    for lv, word in ((2, "wild fights"), (40, "wild fights")):          # a crawl, then a sprint
-        m["wild"] = [(w, sp, lv) for w, sp, _ in real]
-        try:
-            assert any(word in ln for ln in bs.econ2_misses()), lv
+    for shift, miss in ((-1, True), (0, False), (4, False), (5, True)):     # 15.5, 14.2, 10.5 and 9.9
+        m["wild"] = [(w, sp, lv + shift) for w, sp, lv in real]            # fights: the plan counts 15,
+        try:                                                                # and 10 is two thirds of it
+            assert any("wild fights" in ln for ln in bs.econ2_misses()) == miss, shift
         finally:
             m["wild"] = real
     npcs = [bs.trainer(nid) for nid in ("wren", "bo", "ines")]
     pay = [n["reward"] for n in npcs]
-    for n in npcs:
-        n["reward"] *= 10                       # prizes that buy the shop out
-    try:
-        assert any("purse at the Tinroof shop" in ln for ln in bs.econ2_misses())
-    finally:
-        for n, r in zip(npcs, pay):
-            n["reward"] = r
+    for reward, miss in ((49, False), (50, True)):      # a purse of 3143, then 3176: three baskets are 3150
+        for n in npcs:
+            n["reward"] = reward
+        try:
+            assert any("purse at the Tinroof shop" in ln and " > " in ln for ln in bs.econ2_misses()) == miss, reward
+        finally:
+            for n, r in zip(npcs, pay):
+                n["reward"] = r
     assert not bs.econ2_misses()
-    led = bs.economy2(blackout=True)["ledger"]  # a blackout leaves caps // 2, as World.blackout does
-    i = [step for step, _, _ in led].index("black out (lose half)")
-    assert led[i][2] == led[i - 1][2] // 2
+    assert [round(x, 2) for x in bs.route2_pacing()[2:]] == [7.25, 14.16]   # a Lv11 lead; three Lv9 on half shares
+    assert bs.route2_plan() == (16, 13) and bs.VOLTA_PARTY == (15, 13)      # the plan: the bench where Volta's
+    for led in (bs.economy(blackout=True)["ledger"], bs.economy2(blackout=True)["ledger"]):   # targets play it,
+        i = [step for step, _, _ in led].index("black out (lose half)")                      # the lead one over
+        assert led[i][2] == led[i - 1][2] // 2          # a blackout leaves caps // 2, as World.blackout does
 
 
 def test_every_aim_policy_plays_a_battle_and_the_report_prints_them():
     """balance_sim --aim (roadmap 3.2): play(aim=...) hands each policy's choice to Battle.fight."""
-    import io
+    import io, re
     from contextlib import redirect_stdout
     from dbound import data
     from dbound.mon import Mon
@@ -63,11 +69,23 @@ def test_every_aim_policy_plays_a_battle_and_the_report_prints_them():
     for name, pol in bs.AIMS.items():
         r = bs.run(make, bs.trainer("vex"), 8, 1, pol)
         assert 0.0 <= r["win"] <= 1.0 and r["turns"] < bs.MAX_TURNS, name
-    out = io.StringIO()
-    with redirect_stdout(out):
-        bs.report_aim(24, 1)
-    assert all(name in out.getvalue() for name in bs.AIMS) and all(sp in out.getvalue() for sp in data.STARTERS)
-    assert "Boss Vex" not in out.getvalue() and "Mayor Volta" in out.getvalue()     # nobody aims before Wren
+    out, played, real = io.StringIO(), [0], bs.play
+
+    def counting(*a, **k):
+        played[0] += 1
+        return real(*a, **k)
+    bs.play = counting
+    try:
+        with redirect_stdout(out):
+            bs.report_aim(24, 1)
+    finally:
+        bs.play = real
+    text = out.getvalue()
+    assert all(name in text for name in bs.AIMS) and all(sp in text for sp in data.STARTERS)
+    assert "Boss Vex" not in text and "Scout Wren" not in text      # nobody aims before Wren's lesson
+    assert all(who in text for who in ("Mechanic Bo", "Hermit Ines", "Mayor Volta"))
+    said = [int(x) for x in re.findall(r"\((\d+) battles per figure\)", text)]   # each row says what it plays
+    assert len(said) == 3 and played[0] == sum(said) * len(bs.AIMS) * len(data.STARTERS), (said, played)
 
 
 def test_smart_aim_goes_for_the_arms_only_of_a_physical_hitter():
@@ -117,6 +135,7 @@ def test_the_drop_a_reports_print_their_verdicts_and_main_exits_with_them():
     assert "The road north" in text and "Same road with one blackout on Route 2" in text and "Volta's prize =" in text
     _, text = shown(bs.report_pacing)
     assert "Route 2: avg " in text and "three Lv9 on the bench reach Lv13 in ~" in text
+    assert "leave that lead at Lv16 and the bench at Lv13; Volta's targets play Lv15 + three Lv13" in text
     real = bs.misses2
     bs.misses2 = lambda t: ["a made-up Drop A miss"]
     try:
