@@ -7,7 +7,8 @@ A Game Boy-style critter-catching RPG set in the post-war Mojave, for the
 [ClockworkPi PicoCalc](https://www.clockworkpi.com/picocalc) running Picoware (MicroPython).
 
 You're a courier in the desert town of Dry Wells. Pick a partner critter from Doc, explore the scrub,
-snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from Boss Vex.
+snare wild critters, beat the raiders on Route 1, take back Cactus Flats from Boss Vex, then follow
+Route 2 north to the town of Tinroof and its mayor.
 
 | | | |
 |---|---|---|
@@ -34,6 +35,7 @@ snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from
 | Backspace, Esc or X | B: cancel, back, open menu while walking |
 | M or Tab | Start menu |
 | J, K | A and B again, for the right hand |
+| Left / Right in a move list | Aim the attack: HEAD, LEGS, ARMS (after Scout Wren's lesson) |
 | F1 | Screenshot (Picoware) |
 
 ## Install
@@ -89,19 +91,28 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 ## Playing
 
 - Walking through **scrub** can start a wild battle. Weaken the critter, then use **BAG → Snare**.
-- Your party holds 6 critters. Catch a 7th and it goes to the **box**. The storage terminal in the
-  corner of Doc's clinic shows your party and the box (up to 20). There you can store critters, take
-  them out, read their summaries and release the ones you don't need.
+- Your party holds 6 critters. Catch a 7th and it goes to the **box**. The storage terminals, in the
+  corner of Doc's clinic and in Tinroof, show your party and the box (up to 20). There you can store
+  critters, take them out, read their summaries and release the ones you don't need.
 - Trainers **spot you** when you walk into their line of sight, and they won't let you run. They pick
-  their moves with care, and Boss Vex carries a Super Stim.
+  their moves with care, and Boss Vex carries a Stim, Mayor Volta a Super Stim.
 - Wild fights you win pay a few caps, and trainers pay a prize.
-- Doc's clinic heals your team for free. The Trading Post sells Snares, Stims, Super Stims and
-  Antidotes, and buys items back at half price.
+- Critters that sit out a won fight but are still standing get half an EXP share.
+- Scout Wren on Route 2 teaches **aimed shots**. After her lesson LEFT/RIGHT in the move list picks a
+  part to aim an attack at: HEAD crits more, LEGS lowers the foe's AGI, ARMS lowers its STR (which
+  only FERAL, SCALE and GRIT attacks use). An aimed shot costs 2 AP and misses a little more often.
+- Mayor Volta in Tinroof is built for a Lv15 lead with three Lv13 critters. Her Sparkjaw shrugs off
+  FERAL, SCALE, TECH and VENOM hits and fears RAD and GRIT, so catch some of Route 2's critters first.
+- Doc's clinic heals your team for free, and so does the medic in Tinroof. The Trading Post sells
+  Snares, Stims, Super Stims and Antidotes, and buys items back at half price. Tinroof's trader also
+  sells Pick-Me-Ups (revive a downed critter) and Trail Mix (10 AP back for every move).
 - **Field Notes** (Start → NOTES) collect the survival know-how people, signs and lost pages share
   with you. A to turn a note's page.
-- After the ending, Doc finds homes for the starters you didn't pick (one per visit), and Vex's
-  Clawmaw roams the scrub of Cactus Flats, so every critter can be caught.
-- If your whole team goes down, you lose half your caps and wake up in the clinic.
+- After you beat Boss Vex, Doc finds homes for the starters you didn't pick (one per visit), and Vex's
+  Clawmaw roams the scrub of Cactus Flats. Route 2's critters can be caught on the road north, so every
+  critter can be caught.
+- If your whole team goes down, you lose half your caps and wake up in the last clinic you healed at
+  (Dry Wells or Tinroof).
 
 Type matchups (attacker → defender):
 
@@ -142,9 +153,10 @@ tools/check.sh
   `tests/fixtures/save-playtest1.json` is a real save from the first full run, and every version must
   keep loading it.
 - `tools/balance_sim.py` plays the real battle engine thousands of times for win rates. Use it before and
-  after every balance change. `--targets` checks the starter and boss balance targets and `--economy`
-  prints the caps ledger of an intended run; `tests/test_balance.py` holds both, so content can't
-  break them quietly.
+  after every balance change. `--targets` checks the starter and boss balance targets (Boss Vex and
+  Mayor Volta), `--economy` prints the caps ledger of an intended run and the road north, and `--aim`
+  compares aiming policies; a missed target makes the exit status 1. `tests/test_balance.py` holds
+  the targets, so content can't break them quietly.
 - `tools/sim_smoke.py` plays every scenario in Picoware's desktop simulator and fails on any error,
   missing text page or missing log line. `--show NAME` prints the run's text pages and log, and
   `--keys` takes other key presses for a screenshot (saved in `tests/sim/shots/`).
@@ -152,10 +164,10 @@ tools/check.sh
   bass above the speakers' cutoff and stops if music plus the loudest effect could clip.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
-  state (wild, trainer, boss, bossend, lose, shop, party, oom, box, catch7, notes, sell, doc,
-  continue). It reads the
-  scenario name from `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every
-  text page to the console.
+  state (wild, trainer, boss, vexend, bossend, gate, north, volta, aim, medic, trader, lose, shop,
+  party, oom, box, catch7, notes, sell, doc, continue). It reads the scenario name from
+  `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page to the
+  console.
 
 Code layout: `apps/Dustbound.py` is the Picoware entry point (`start`/`run`/`stop`). The `apps/dbound/`
 package holds the rest:
