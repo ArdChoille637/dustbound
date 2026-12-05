@@ -39,7 +39,7 @@ SECTOR = 512
 EOC = 0x0FFFFFF8
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BACKUPS = os.path.join(ROOT, "sd-backups")
-TARGETS = ("picoware/apps/dbound", "picoware/apps/dbound/wav")
+TARGETS = ("picoware/apps/games/dbound", "picoware/apps/games/dbound/wav")
 SFN_OK = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !#$%&'()-@^_`{}~")
 
 

@@ -1,7 +1,8 @@
 # Dustbound: project rules
 
 A MicroPython critter-catching RPG for the ClockworkPi PicoCalc (Pico 2 W) running Picoware.
-`apps/Dustbound.py` is the entry point Picoware loads, and `apps/dbound/` holds the game.
+`apps/Dustbound.py` is the entry point Picoware loads, and `apps/dbound/` holds the game. On the
+card both lie in Picoware's games folder, `picoware/apps/games/`.
 The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
 [docs/HARDWARE.md](docs/HARDWARE.md).
 

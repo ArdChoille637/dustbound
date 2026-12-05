@@ -8,6 +8,21 @@ from dbound import art, savefile
 from dbound.app import BATT_MS, LOW_BATT
 
 
+# ---- where the game lies on the card
+def test_the_game_looks_for_its_files_where_the_tools_put_them():
+    # Picoware's games folder. The sound pack and the notes are read by their full card path, so
+    # a game installed anywhere else runs silent and shows smudged notes without an error.
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    import push
+    from dbound import notes, snd
+    assert push.DEST == "/sd/picoware/apps/games"
+    card = [push.DEST[len("/sd/"):] + "/" + rel for _, rel in push.collect()]      # an install's files
+    assert snd.STORE + "town.wav" in card and notes.STORE in card
+    assert snd.ROOT == "/" + snd.STORE                  # play_wav: the same folder from the card's root
+    app, vm = boot()
+    assert app.snd.ok and vm.audio.played == ["town"]
+
+
 # ---- battery (hardware:HW-1, HW-6, runtime:R4)
 def test_battery_is_read_on_its_own_timer_while_keys_are_pressed():
     app, vm = new_game()

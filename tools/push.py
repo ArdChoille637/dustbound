@@ -5,6 +5,9 @@ The first install must come from the Mac (tools/install-to-sd.sh). Picoware's FA
 initialises the first sector of a folder it creates, so a folder made over FTP breaks at its 8th
 file: "550 Failed to open file", and reading it can crash the device (docs/HARDWARE.md). This tool
 therefore never creates folders: it refuses until dbound/ and dbound/wav/ exist from a Mac install.
+The game lies in Picoware's games folder (picoware/apps/games). It also refuses while a copy from
+before that move is still in picoware/apps: Picoware would run that one, and the Mac install
+removes it.
 
 On the PicoCalc: Library > Applications > ftp-server (WiFi must be connected). It shows its IP;
 BACK stops it. Then on the Mac:
@@ -41,7 +44,8 @@ CONF_DIR = os.path.expanduser("~/.config/dustbound")
 CONF = os.path.join(CONF_DIR, "host")
 MANIFEST = os.path.join(CONF_DIR, "pushed.json")
 OLD_CONF = os.path.expanduser("~/.config/dustline/host")    # same PicoCalc, so reuse its address
-DEST = "/sd/picoware/apps"          # SD card is mounted at /sd on the device
+DEST = "/sd/picoware/apps/games"    # SD card is mounted at /sd on the device; Picoware's games folder
+OLD = "/sd/picoware/apps"           # where earlier versions lay: Picoware looks here first
 PKG = "dbound"
 PAUSE_S = 1.0                       # breathing room between files for the device's heap + WiFi
 
@@ -148,12 +152,22 @@ def push(host, port, dest, dry, send_all, verify):
         for src, rel in files:
             print("would send %-26s %7d bytes -> %s/%s" % (rel, os.path.getsize(src), dest, rel))
         return 0
-    done = {} if send_all else load_manifest(host)
+    card = host + dest                  # what is on the card is remembered per folder
+    done = {} if send_all else load_manifest(card)
     ftp = connect(host, port)
     missing = dirs_exist(ftp, dest + "/" + PKG, dest + "/" + PKG + "/wav")
     if missing:
         print("%s isn't on the card. Do the first install from the Mac (tools/install-to-sd.sh):" % missing)
         print("folders Picoware creates over FTP break after 7 files. Updates over WiFi work after that.")
+        ftp.quit()
+        return len(files)
+    old = [n for n in ("Dustbound.py", "Dustbound.mpy")
+           if dest != OLD and remote_size(ftp, OLD + "/" + n) is not None]
+    if old:
+        print("An older copy (%s/%s) is still on the card, and Picoware runs that one instead of the"
+              % (OLD, old[0]))
+        print("game in %s. Put the card in the Mac and run tools/install-to-sd.sh once: it" % dest)
+        print("removes the old copy. Updates over WiFi work after that.")
         ftp.quit()
         return len(files)
     bad = skipped = streak = 0
@@ -168,7 +182,7 @@ def push(host, port, dest, dry, send_all, verify):
             if known and remote_size(ftp, remote) == len(data):
                 if done.get(rel) != digest:         # taken on its size once: from now on by digest
                     done[rel] = digest
-                    save_manifest(host, done)
+                    save_manifest(card, done)
                 skipped += 1
                 continue
         ok, err = False, ""
@@ -194,7 +208,7 @@ def push(host, port, dest, dry, send_all, verify):
                                           "  (" + err + ")" if err else ""))
         if ok:
             done[rel] = digest
-            save_manifest(host, done)               # progress survives a crash mid-push
+            save_manifest(card, done)               # progress survives a crash mid-push
             streak = 0
         else:
             bad += 1

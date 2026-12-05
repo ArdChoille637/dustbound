@@ -10,7 +10,7 @@ backlight dimmed (runtime:R7).
 CPython cannot import dbound/app.py (utime, picoware) or dbound/blackbox.py (gc.mem_free), so
 an import hook serves small stand-ins for those two. Everything else here is the real code.
 """
-import contextlib, importlib.util, io, os, sys
+import contextlib, importlib.util, io, os, sys, tempfile
 APPS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps"))
 sys.path.insert(0, APPS)
 
@@ -203,6 +203,31 @@ def test_start_does_not_trust_a_package_left_loaded():
         assert sys.modules[k] is not stale[k], k
     assert sys.modules["dbound.app"].art is sys.modules["dbound.art"]
     entry.stop(vm)
+
+
+def test_start_loads_the_package_beside_the_entry_not_one_found_earlier():
+    # Picoware searches picoware/apps before picoware/apps/games, where the game lies. An install
+    # from before the move leaves a dbound folder in picoware/apps, and that one is found first.
+    # (MicroPython takes even an empty folder for the package: the simulator's "launch" scenario
+    # covers that. CPython needs an __init__.py in it to do the same.)
+    fresh()
+    with tempfile.TemporaryDirectory() as older:
+        os.mkdir(os.path.join(older, "dbound"))
+        open(os.path.join(older, "dbound", "__init__.py"), "w").close()
+        sys.path.insert(0, older)
+        try:
+            import dbound
+            assert dbound.__file__.startswith(older)        # the search order is the device's
+            fresh()
+            entry, vm, order = load_entry(), VM(), list(sys.path)
+            assert start(entry, vm) == (True, "")
+            assert sys.modules["dbound"].__file__.startswith(APPS + os.sep)
+            assert sys.modules["dbound.world"].__file__.startswith(APPS + os.sep)
+            assert sys.path == order                        # and it is Picoware's again afterwards
+            entry.stop(vm)
+        finally:
+            sys.path.remove(older)
+            fresh()
 
 
 def test_stop_is_safe_when_nothing_started():

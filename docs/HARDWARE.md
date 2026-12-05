@@ -11,7 +11,7 @@ sound pack), the game keeps running without it.
 | Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of the brightness the game found at start (saves battery), and that level is put back on exit. The level is read from the chip (`picoware_southbridge.read_lcd_backlight`, guarded) because the keyboard's brightness keys change it without telling Picoware. The chip only has steps of 16 and never goes under 16, so the four options land on its steps and each is at least one step under the one before: from 100 they are 100, 80, 64 and 48 |
 | Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (a live I²C read on each call; the keyboard chip refreshes its value every 20 s; bit 7 is the charging flag, which Picoware masks off; 0 means no cells or a failed read) | HUD battery icon + %, red at ≤15 %, hidden when the reading is 0. The game reads it every 30 s in every screen. At ≤6 % and not charging (`picoware_southbridge.is_battery_charging`, guarded) it **autosaves once**, at the next quiet moment on the map |
 | Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber. The system volume is put back on exit. See [Sound](#sound) for the two limits the sound pack is built around |
-| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir` | In `picoware/dustbound/`: the save `save.json`, the save before it `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/dbound/wav/` |
+| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir` | In `picoware/dustbound/`: the save `save.json`, the save before it `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/games/dbound/wav/` |
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
 | Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z/J = A, Backspace/Esc/X/K = B, M/Tab = menu (Picoware's own CENTER, BACK and START buttons work too). A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
@@ -45,6 +45,12 @@ Dustline's wireless pushes always worked: its folder was first made on the Mac.
 
 What Dustbound does about it:
 - **First install from the Mac** (`tools/install-to-sd.sh`). After that, updates go over WiFi.
+- **The game lies in Picoware's games folder**, `picoware/apps/games/`, and is opened from Library →
+  Applications → Games. Picoware's loader puts `picoware/apps` on the import path ahead of
+  `picoware/apps/games` and never takes either off again, so a copy that an older install left in
+  `picoware/apps` is the one that runs, from both menus. The install removes it and `push.py`
+  refuses beside it. An emptied `picoware/apps/dbound/` folder is enough to hide the package (the
+  App Store deletes files, never folders), so the entry imports the `dbound` that lies beside it.
 - **`tools/push.py` never creates folders.** It refuses until `dbound/` and `dbound/wav/` exist.
 - **`tools/fix_picoware_dirs.py` repairs a card that already has broken folders.** It keeps the
   first sector of `dbound/` and `dbound/wav/` and zeroes everything after it. That includes any
@@ -142,11 +148,14 @@ There were no errors.
 
 ### Drop A device check (to do)
 
-Drop A is built and tested on the desktop only. To check it on the PicoCalc, play a new game or a
+Drop A is built and tested on the desktop only. To check it on the PicoCalc, install it from the
+Mac (`tools/install-to-sd.sh`; it puts the game in `picoware/apps/games/` and removes the copy in
+`picoware/apps/`) and open it from Library → Applications → Games. Play a new game or a
 save that has beaten Vex: walk Route 2, fight Scout Wren, heal at the medic in Tinroof and fight
 Mayor Volta, then read the `log.txt` heap table and compare it with the v1.1.0 table above. The
 build label is still v1.1.2, so tell this log from a playtest 3 log by its `map Route 2` and
-`battle volta` lines.
+`battle volta` lines. The game has never been started from the Games menu on the device: the
+`title` line is also the first measurement of what that menu leaves on the heap.
 
 Pass line, in absolute numbers from the v1.1.0 table (playtest 3's log can tighten it later):
 - no MemoryError at start (one means `data.py` no longer compiles in the largest free block);

@@ -1,5 +1,5 @@
-# picoware/apps/Dustbound.py - Game Boy-style critter-catching RPG (thin entry point).
-# Helper modules live in picoware/apps/dbound/ (named differently: the SD card is FAT and
+# picoware/apps/games/Dustbound.py - Game Boy-style critter-catching RPG (thin entry point).
+# Helper modules live in picoware/apps/games/dbound/ (named differently: the SD card is FAT and
 # case-insensitive, so "dustbound/" would collide with this file's module name).
 # Errors are written to picoware/dustbound/log.txt (dbound/blackbox.py) before Picoware
 # shows them, so a crash on the PicoCalc leaves a trace on the card.
@@ -35,9 +35,27 @@ def _unload():
         pass
 
 
+def _package():
+    # Import the dbound that lies beside this file. Picoware searches picoware/apps before
+    # picoware/apps/games, so a dbound folder left in picoware/apps by an install from before the
+    # game moved would be found first: even an empty one, and the App Store deletes an app's files
+    # but never its folders.
+    try:
+        from sys import path
+        here = __file__.rsplit("/", 1)[0]
+        path.insert(0, here)
+        try:
+            import dbound
+        finally:
+            path.remove(here)
+    except Exception:
+        pass
+
+
 def start(view_manager) -> bool:
     global _app
     _unload()
+    _package()
     try:
         from dbound import blackbox
         blackbox.begin(view_manager.storage)

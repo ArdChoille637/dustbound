@@ -42,7 +42,7 @@ What playtest 1 found, and where each stands:
 - **Everything stays original.** No names, art, music or lines from the inspirations.
 - **SD folders:** first installs come from the Mac. `picoware/dustbound/` holds exactly 4 files
   (`save.json`, `save.bak`, `options.json`, `log.txt`) and never gets a fifth: new data goes inside
-  `save.json` or under `picoware/apps/dbound/`. The device may have made that folder, and
+  `save.json` or under `picoware/apps/games/dbound/`. The device may have made that folder, and
   Picoware's folder bug bites at 7 files ([HARDWARE.md](HARDWARE.md), upstream issue
   jblanked/Picoware#430; fixed on Picoware's `dev` branch only, commit `7d80fff7`, not in v2.6.0).
 
@@ -175,7 +175,9 @@ guide, and the decision of whether to share it publicly (D4).
   Host tests now drive the controller and menus, not just the rules. The sound pack was remade
   (bass an octave up, headroom for effects over music) and has not been heard on the device yet.
 - **Drop A** (2026-12-04, built, not yet on the device): the road north, aimed shots and the bench EXP
-  share. Vex now carries a Stim (re-centred after the crit-aware AI). 217 test functions, 21 simulator
+  share. Vex now carries a Stim (re-centred after the crit-aware AI). The game installs into
+  Picoware's games folder (`picoware/apps/games/`) and is opened from the Games menu; the install
+  removes the copy older versions left in `picoware/apps/`. 228 test functions, 22 simulator
   scenarios.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in

@@ -131,7 +131,7 @@ class FakeVM:
         self.button = -1
         self.backs = 0
         if sound:
-            self.storage.files["picoware/apps/dbound/wav/town.wav"] = "RIFF"
+            self.storage.files["picoware/apps/games/dbound/wav/town.wav"] = "RIFF"
 
     def back(self):
         self.backs += 1

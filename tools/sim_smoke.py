@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simulator smoke run: plays every DbScene scenario headless in Picoware's desktop simulator.
+"""Simulator smoke run: plays every scenario headless in Picoware's desktop simulator.
 
     python3 tools/sim_smoke.py              # every scenario (a few minutes)
     python3 tools/sim_smoke.py box oom      # just these
@@ -8,6 +8,9 @@
 Each scenario starts the real game in a prepared state (tests/sim/DbScene.py) and presses the
 keys below. It passes when the simulator printed no traceback or error, every text page it
 expects appeared, and the black-box log on the simulated SD card holds the lines it expects.
+The game is opened the way a player opens it: it lies in picoware/apps/games on the card and
+the simulator picks it from Picoware's Games menu. "launch" opens the real entry
+(apps/Dustbound.py) that way, the others the test entry.
 The last frame of each run is saved as tests/sim/shots/<name>.png (not committed).
 The simulator is far bigger than the PicoCalc (64-bit, 16 MiB heap), so this proves the flows
 work, not that they fit in the device's memory.
@@ -33,17 +36,20 @@ PICOWARE = os.environ.get("PICOWARE", os.path.expanduser("~/Claude/picoware"))
 SIM = os.path.join(PICOWARE, "builds/MicroPython/desktop/micropython")
 SHOTS = os.path.join(ROOT, "tests/sim/shots")
 LINKS = {"DbScene.py": "tests/sim/DbScene.py", "Dustbound.py": "apps/Dustbound.py", "dbound": "apps/dbound"}
+APPS = "picoware/apps"      # Picoware looks for a module here first...
+GAMES = APPS + "/games"     # ...and then here, where the game lies (the Games menu lists this folder)
 GAP = 25                    # input polls between key presses (lets animations finish)
-# --app opens the game by walking Picoware's menus, which takes a varying number of polls, and a
+# --game opens the game by walking Picoware's menus, which takes a varying number of polls, and a
 # script's waits count from the simulator's start. Keys sent before the game is open land in the
 # menus and shift every later key by one, so every script first waits as long as the simulator
-# itself waits before --keys with --app (run.py: delayed_loops = 180).
+# itself waits before --keys with --game (run.py: delayed_loops = 180).
 LAUNCH = 180
 
 # name: (keys, text that must appear in the output, text that must appear in log.txt)
 # keys: wN = wait N polls; a key name (enter, down, right, back, ...) presses it; key*N repeats.
 # Text pages print as "line 1 / line 2", wrapped at 24 characters the way the game shows them.
 SCENARIOS = {
+    "launch": ("w40", [], ["title |"]),
     "wild": ("w60 enter*10", ["A Glowrat bursts out of / the scrub!"], ["battle wild Glowrat Lv3 |"]),
     "trainer": ("w40 down right enter*30", ["Drifter Sal squares up!"], ["battle sal "]),
     "boss": ("w60 enter*40", ["Boss Vex squares up!"], ["battle vex "]),
@@ -80,6 +86,11 @@ SCENARIOS = {
 # Output lines with "Error" in them that a scenario causes on purpose
 NOISE = {"oom": ("simulated MemoryError",),
          "continue": ("Error deserializing file picoware/dustbound/save.json",)}
+# Scenarios that open the real entry instead of DbScene. They run with an empty dbound folder in
+# picoware/apps, which is what an install from before the game moved to games/ leaves behind once
+# its files are deleted: Picoware finds that folder first, and the entry must still load the game
+# that lies beside it.
+REAL = ("launch",)
 
 
 def script(spec):
@@ -101,10 +112,10 @@ def script(spec):
 def make_card(tmp):
     """This run's simulated SD card: tmp/sd, holding only links to this checkout's game. The
     simulator adds what Picoware itself needs (settings, its bundled apps) when it starts."""
-    apps = os.path.join(tmp, "sd/picoware/apps")
-    os.makedirs(apps)
+    games = os.path.join(tmp, "sd", GAMES)
+    os.makedirs(games)
     for name, rel in LINKS.items():
-        os.symlink(os.path.join(ROOT, rel), os.path.join(apps, name))
+        os.symlink(os.path.join(ROOT, rel), os.path.join(games, name))
 
 
 def run(name, tmp, show=False, keys=None):
@@ -124,14 +135,21 @@ def run(name, tmp, show=False, keys=None):
     with open(spath, "w") as f:
         f.write(text)
     bmp = os.path.join(tmp, name + ".bmp")
+    real = name in REAL
     cmd = [SIM, "simulator/run.py", "--headless", "--board", "picocalc-pico2w", "--sd", card,
-           "--app", "DbScene", "--audio", "silent", "--network", "offline", "--script", spath,
-           "--frames", str(polls + 20), "--screenshot", bmp]
+           "--game", "Dustbound" if real else "DbScene", "--audio", "silent", "--network", "offline",
+           "--script", spath, "--frames", str(polls + 20), "--screenshot", bmp]
+    left = os.path.join(card, APPS, "dbound")
+    if real:
+        os.makedirs(left)
     try:
         p = subprocess.run(cmd, cwd=PICOWARE, capture_output=True, text=True, timeout=900)
         out = p.stdout + p.stderr
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or "") + "\n(timed out)"
+    finally:
+        if real:                        # the scenarios of a run share its card
+            shutil.rmtree(left, ignore_errors=True)
     if show:
         print("\n".join(ln for ln in out.splitlines() if ln.startswith(("[page]", "[mode]", "[DbScene]"))))
     problems = []
@@ -146,11 +164,17 @@ def run(name, tmp, show=False, keys=None):
     for s in want_log:
         if s not in logtext:
             problems.append("log.txt lacks: " + s)
-    # The simulator re-points a card link when Picoware bundles an app of the same name: then
-    # this run did not test this checkout's code.
+    if not real and "[DbScene] sound on" not in out:    # the game runs without its sound pack, silently
+        problems.append("the sound pack was not found where the game looks for it")
+    # The simulator re-points a card link when Picoware bundles an app of the same name, and a
+    # bundled copy in picoware/apps is found before the one in games/: either way this run did
+    # not test this checkout's code.
     for link, rel in LINKS.items():
-        if os.path.realpath(os.path.join(card, "picoware/apps", link)) != os.path.realpath(os.path.join(ROOT, rel)):
+        if os.path.realpath(os.path.join(card, GAMES, link)) != os.path.realpath(os.path.join(ROOT, rel)):
             problems.append("the card's %s is not this checkout's %s" % (link, rel))
+        if os.path.lexists(os.path.join(card, APPS, link)) or \
+                os.path.lexists(os.path.join(card, APPS, link.replace(".py", ".mpy"))):
+            problems.append("the card has a %s in %s, which Picoware runs instead of this checkout's" % (link, APPS))
     if os.path.exists(bmp):
         os.makedirs(SHOTS, exist_ok=True)
         if shutil.which("sips"):

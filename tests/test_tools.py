@@ -1,20 +1,23 @@
 """The device tools, tested without a device: tools/fix_picoware_dirs.py on a small FAT32 image
-built in a temporary folder, and tools/push.py against a stand-in FTP connection.
+built in a temporary folder, tools/push.py against a stand-in FTP connection, tools/install-to-sd.sh
+on a folder that stands in for the card, and tools/sim_smoke.py's own checks without the simulator.
 
 Nothing here touches a real disk or the network: the fixer is given an image file (never a /dev
-path; the one /dev test replaces diskutil), and push.py's connect() is replaced.
+path; the one /dev test replaces diskutil), push.py's connect() is replaced, and the installer is
+given a temporary folder as its card and a stand-in diskutil.
 """
-import contextlib, hashlib, io, json, os, plistlib, struct, sys, tempfile
+import contextlib, hashlib, io, json, os, plistlib, struct, subprocess, sys, tempfile, types
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import fix_picoware_dirs as fix
 import push
+import sim_smoke
 
 SEC = 512
 SPC, RSV, NFATS, FATSZ = 8, 32, 2, 8            # 4 KB clusters, data starts at sector 48
 DATA = RSV + NFATS * FATSZ
 NCLUS = 16
-ROOT_CL, PW_CL, APPS_CL, DB_CL, WAV_CL = 2, 3, 4, 5, 6
+ROOT_CL, PW_CL, APPS_CL, DB_CL, WAV_CL, GAMES_CL = 2, 3, 4, 5, 6, 7
 
 
 def ent(name, attr=0x20, cluster=0, size=0):
@@ -47,8 +50,8 @@ def our_short_names(n):
 
 
 def make_image(path, serial=0x1234ABCD, stale=None, full=True):
-    """A FAT32 volume with picoware/apps/dbound made the way Picoware makes it: the first sector
-    written, the rest of the cluster left as it was (stale)."""
+    """A FAT32 volume with picoware/apps/games/dbound made the way Picoware makes it: the first
+    sector written, the rest of the cluster left as it was (stale)."""
     img = bytearray((DATA + NCLUS * SPC) * SEC)
     bs = bytearray(SEC)
     struct.pack_into("<HBHB", bs, 11, SEC, SPC, RSV, NFATS)
@@ -59,7 +62,7 @@ def make_image(path, serial=0x1234ABCD, stale=None, full=True):
     bs[510:512] = b"\x55\xaa"
     img[0:SEC] = bs
     for f in range(NFATS):
-        for cl in (0, 1, ROOT_CL, PW_CL, APPS_CL, DB_CL, WAV_CL):
+        for cl in (0, 1, ROOT_CL, PW_CL, APPS_CL, DB_CL, WAV_CL, GAMES_CL):
             struct.pack_into("<I", img, (RSV + f * FATSZ) * SEC + cl * 4, 0x0FFFFFFF)
 
     def put(cl, data, sector=0):
@@ -68,9 +71,10 @@ def make_image(path, serial=0x1234ABCD, stale=None, full=True):
 
     put(ROOT_CL, ent("PICOWARE", 0x10, PW_CL))
     put(PW_CL, folder(PW_CL, 0, ent("APPS", 0x10, APPS_CL)))
-    put(APPS_CL, folder(APPS_CL, PW_CL, ent("DBOUND", 0x10, DB_CL)))
+    put(APPS_CL, folder(APPS_CL, PW_CL, ent("GAMES", 0x10, GAMES_CL)))
+    put(GAMES_CL, folder(GAMES_CL, APPS_CL, ent("DBOUND", 0x10, DB_CL)))
     files = [ent(n, 0x20, 0, 100) for n in our_short_names(13 if full else 5)]
-    put(DB_CL, folder(DB_CL, APPS_CL, ent("WAV", 0x10, WAV_CL), *files))    # 16 slots = a full sector
+    put(DB_CL, folder(DB_CL, GAMES_CL, ent("WAV", 0x10, WAV_CL), *files))   # 16 slots = a full sector
     put(WAV_CL, folder(WAV_CL, DB_CL))
     if stale is None:       # leftovers of deleted files: a 0-byte entry of ours, then plain bytes
         stale = ent(our_short_names(1)[0], 0x20, 0, 0) + bytes(range(1, 200)) * 3
@@ -123,7 +127,7 @@ def test_apply_clears_after_the_first_sector_and_backs_up():
         before = cluster_bytes(img)
         whole = open(img, "rb").read()
         code, out = tool(tmp, img, "--apply")
-        assert code == 0 and "FIXED picoware/apps/dbound" in out, out
+        assert code == 0 and "FIXED picoware/apps/games/dbound" in out, out
         after = cluster_bytes(img)
         assert after[:SEC] == before[:SEC]                      # the folder's entries are kept
         assert after[SEC:].count(0) == len(after) - SEC
@@ -282,7 +286,10 @@ class FakeFTP:
     close = quit
 
 
-def run_push(tmp, files, card, send_all=False):
+GAMES = "/sd/picoware/apps/games/"      # where push.py and the installer put the game
+
+
+def run_push(tmp, files, card, send_all=False, dest=None):
     """push() with these local files [(rel, bytes)] and this card {remote path: bytes}."""
     local = []
     for rel, data in files:
@@ -296,7 +303,7 @@ def run_push(tmp, files, card, send_all=False):
     push.time.sleep = lambda s: None
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            bad = push.push("calc", 21, "/sd/picoware/apps", False, send_all, False)
+            bad = push.push("calc", 21, dest or push.DEST, False, send_all, False)
     finally:
         push.collect, push.connect, push.CONF_DIR, push.MANIFEST, push.time.sleep = saved
     return bad, ftp.sent
@@ -305,29 +312,60 @@ def run_push(tmp, files, card, send_all=False):
 def test_push_sends_a_remade_wav_of_the_same_length():
     wav, code = "dbound/wav/hit.wav", "dbound/data.py"
     with tempfile.TemporaryDirectory() as tmp:
-        card = {"/sd/picoware/apps/" + wav: b"A" * 400}     # from the Mac install, never pushed
+        card = {GAMES + wav: b"A" * 400}                    # from the Mac install, never pushed
         # first push: the WAV is on the card at the right size, so it is not sent again
         bad, sent = run_push(tmp, [(code, b"x = 1\n"), (wav, b"A" * 400)], card)
-        assert bad == 0 and sent == ["/sd/picoware/apps/" + code], sent
-        man = json.load(open(os.path.join(tmp, "pushed.json")))["calc"]
+        assert bad == 0 and sent == [GAMES + code], sent
+        man = json.load(open(os.path.join(tmp, "pushed.json")))["calc/sd/picoware/apps/games"]
         assert man[wav] == hashlib.sha1(b"A" * 400).hexdigest()
         # nothing changed: nothing is sent
         assert run_push(tmp, [(code, b"x = 1\n"), (wav, b"A" * 400)], card) == (0, [])
         # the sound is made again with the same length: now it goes over
         bad, sent = run_push(tmp, [(code, b"x = 1\n"), (wav, b"B" * 400)], card)
-        assert bad == 0 and sent == ["/sd/picoware/apps/" + wav], sent
-        assert card["/sd/picoware/apps/" + wav] == b"B" * 400
+        assert bad == 0 and sent == [GAMES + wav], sent
+        assert card[GAMES + wav] == b"B" * 400
         assert run_push(tmp, [(code, b"x = 1\n"), (wav, b"B" * 400)], card) == (0, [])
 
 
 def test_push_sends_a_wav_whose_size_differs_and_code_that_changed():
     wav, code = "dbound/wav/hit.wav", "dbound/data.py"
     with tempfile.TemporaryDirectory() as tmp:
-        card = {"/sd/picoware/apps/" + wav: b"A" * 300, "/sd/picoware/apps/" + code: b"x = 1\n"}
+        card = {GAMES + wav: b"A" * 300, GAMES + code: b"x = 1\n"}
         bad, sent = run_push(tmp, [(code, b"x = 1\n"), (wav, b"A" * 400)], card)
-        assert bad == 0 and sorted(sent) == sorted("/sd/picoware/apps/" + r for r in (code, wav))
+        assert bad == 0 and sorted(sent) == sorted(GAMES + r for r in (code, wav))
         bad, sent = run_push(tmp, [(code, b"x = 2\n"), (wav, b"A" * 400)], card)
-        assert bad == 0 and sent == ["/sd/picoware/apps/" + code]
+        assert bad == 0 and sent == [GAMES + code]
+
+
+def test_push_goes_to_the_games_folder_and_refuses_beside_an_older_copy():
+    # Picoware looks in picoware/apps before picoware/apps/games: a launcher left there by an
+    # install from before the move is the one that runs, whatever is pushed to games/
+    code = "dbound/data.py"
+    assert push.DEST == GAMES.rstrip("/") and push.OLD == "/sd/picoware/apps"
+    for old in ("Dustbound.py", "Dustbound.mpy"):
+        with tempfile.TemporaryDirectory() as tmp:
+            card = {"/sd/picoware/apps/" + old: b"old"}
+            bad, sent = run_push(tmp, [(code, b"x = 1\n")], card)
+            assert bad == 1 and sent == [] and list(card) == ["/sd/picoware/apps/" + old], old
+            del card["/sd/picoware/apps/" + old]            # the Mac install removed it
+            assert run_push(tmp, [(code, b"x = 1\n")], card) == (0, [GAMES + code])
+    with tempfile.TemporaryDirectory() as tmp:              # asked to push to the old folder itself
+        card = {"/sd/picoware/apps/Dustbound.py": b"old"}
+        bad, sent = run_push(tmp, [("Dustbound.py", b"new")], card, dest=push.OLD)
+        assert bad == 0 and card == {"/sd/picoware/apps/Dustbound.py": b"new"}
+
+
+def test_push_keeps_its_records_per_folder():
+    # what was pushed to picoware/apps says nothing about the file of the same name in games/
+    code = "dbound/data.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        card = {}
+        assert run_push(tmp, [(code, b"x = 1\n")], card, dest=push.OLD) == (0, ["/sd/picoware/apps/" + code])
+        card[GAMES + code] = b"x = 7\n"                     # another build of it, the same length
+        assert run_push(tmp, [(code, b"x = 1\n")], card) == (0, [GAMES + code])
+        assert card[GAMES + code] == b"x = 1\n"
+        assert sorted(json.load(open(os.path.join(tmp, "pushed.json")))) == \
+            ["calc/sd/picoware/apps", "calc/sd/picoware/apps/games"]
 
 
 def test_the_installer_makes_the_save_folder_and_nothing_inside_it():
@@ -335,6 +373,144 @@ def test_the_installer_makes_the_save_folder_and_nothing_inside_it():
     assert 'mkdir -p "$SD/picoware/dustbound"' in sh
     code = [ln for ln in sh.splitlines() if "picoware/dustbound" in ln and not ln.startswith("#")]
     assert code == ['mkdir -p "$SD/picoware/dustbound"']        # made, never filled or cleared
+
+
+def put(card, *rels):
+    for rel in rels:
+        os.makedirs(os.path.dirname(os.path.join(card, rel)), exist_ok=True)
+        open(os.path.join(card, rel), "w").write("on the card before: " + rel)
+
+
+def install(tmp, *rels):
+    """Run tools/install-to-sd.sh on a folder that stands in for the card and already holds the
+    files rels. diskutil is a stand-in that only notes how it was called.
+    -> (exit code, what was printed, diskutil's calls, the card's folder)"""
+    card, stub, calls = (os.path.join(tmp, n) for n in ("PICOCALC", "bin", "diskutil.calls"))
+    os.makedirs(os.path.join(card, "picoware", "apps"))
+    put(card, *rels)
+    os.makedirs(stub)
+    with open(os.path.join(stub, "diskutil"), "w") as f:
+        f.write('#!/bin/sh\necho "$@" >> "%s"\n' % calls)
+    os.chmod(os.path.join(stub, "diskutil"), 0o755)
+    assert os.path.realpath(card).startswith(os.path.realpath(tempfile.gettempdir()) + os.sep)  # no real card
+    env = dict(os.environ, SD=card, PATH=stub + os.pathsep + os.environ["PATH"])
+    p = subprocess.run(["sh", os.path.join(ROOT, "tools", "install-to-sd.sh")], env=env,
+                       capture_output=True, text=True)
+    return p.returncode, p.stdout + p.stderr, open(calls).read().splitlines() if os.path.exists(calls) else [], card
+
+
+OLDER = ("picoware/apps/Dustbound.mpy", "picoware/apps/dbound/app.mpy", "picoware/apps/dbound/wav/town.wav",
+         "picoware/apps/._Dustbound.py")                # an install from before the move to games/
+
+
+def test_the_installer_puts_the_game_in_the_games_folder_and_removes_an_older_copy():
+    # Picoware looks in picoware/apps before picoware/apps/games, so a copy left there would run
+    others = ("picoware/apps/Dustline.py", "picoware/apps/dust/game.py", "picoware/apps/games/Other.py",
+              "picoware/dustbound/save.json")
+    twins = ("picoware/apps/games/Dustbound.mpy", "picoware/apps/games/dbound/app.mpy")
+    with tempfile.TemporaryDirectory() as tmp:
+        code, out, ejects, card = install(tmp, *(OLDER + others + twins))
+        assert code == 0 and "installed in Games and verified" in out, out
+        assert ejects == ["eject " + card]
+        apps = os.path.join(card, "picoware", "apps")
+        for src, rel in push.collect():                 # the whole game, where push.py updates it
+            assert open(os.path.join(card, push.DEST[len("/sd/"):], rel), "rb").read() == open(src, "rb").read(), rel
+        assert sorted(os.listdir(apps)) == ["Dustline.py", "dust", "games"]
+        assert sorted(os.listdir(os.path.join(apps, "games"))) == ["Dustbound.py", "Other.py", "dbound"]
+        game = [n for _, _, names in os.walk(os.path.join(apps, "games", "dbound")) for n in names]
+        assert len(game) == len(push.collect()) - 1 and not [n for n in game if n.endswith(".mpy")], game
+        for rel in others:                              # nobody else's files, and never the save
+            assert open(os.path.join(card, rel)).read() == "on the card before: " + rel
+        assert os.listdir(os.path.join(card, "picoware", "dustbound")) == ["save.json"]
+
+
+def test_the_installer_works_on_a_card_without_a_games_folder():
+    with tempfile.TemporaryDirectory() as tmp:
+        code, out, ejects, card = install(tmp)
+        assert code == 0 and ejects == ["eject " + card], out
+        assert sorted(os.listdir(os.path.join(card, "picoware", "apps", "games"))) == ["Dustbound.py", "dbound"]
+        assert os.listdir(os.path.join(card, "picoware", "dustbound")) == []
+
+
+def test_the_installer_keeps_the_older_copy_when_the_new_one_does_not_verify():
+    with tempfile.TemporaryDirectory() as tmp:          # a file on the card that is not the game's
+        code, out, ejects, card = install(tmp, "picoware/apps/games/dbound/leftover.py", *OLDER)
+        assert code == 1 and "VERIFY FAILED" in out and ejects == [], out
+        for rel in OLDER:
+            assert os.path.exists(os.path.join(card, rel)), rel
+
+
+# ---- sim_smoke.py (the card it builds and its own checks; the simulator itself is replaced)
+
+def smoke(name, out, during=lambda card: None):
+    """sim_smoke.run() of one scenario with a stand-in simulator: it prints out, writes a title
+    line to the log and calls during(card).
+    -> (problems, the simulator's arguments, what picoware/apps holds afterwards)"""
+    seen = []
+
+    def simulator(cmd, **kw):
+        seen.append(list(cmd))
+        card = cmd[cmd.index("--sd") + 1]
+        with open(os.path.join(card, "picoware", "dustbound", "log.txt"), "w") as f:
+            f.write("    0 v1.1.2 title | free 1 used 1 big 1\n")
+        during(card)
+        return types.SimpleNamespace(stdout=out, stderr="")
+
+    real = sim_smoke.subprocess.run
+    sim_smoke.subprocess.run = simulator
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            sim_smoke.make_card(tmp)
+            problems = sim_smoke.run(name, tmp)[0]
+            return problems, seen[0], sorted(os.listdir(os.path.join(tmp, "sd", "picoware", "apps")))
+    finally:
+        sim_smoke.subprocess.run = real
+
+
+PARTY = "[DbScene] sound on\n[mode] party\n"          # what the party scenario must print
+
+
+def test_the_smoke_opens_the_game_from_the_games_folder():
+    seen = {}
+
+    def look(card):
+        apps = os.path.join(card, "picoware", "apps")
+        seen.update(apps=os.listdir(apps), game=os.path.realpath(os.path.join(apps, "games", "dbound")))
+    problems, cmd, after = smoke("party", PARTY, look)
+    assert problems == [], problems
+    assert cmd[cmd.index("--game") + 1] == "DbScene" and "--app" not in cmd
+    assert seen == {"apps": ["games"], "game": os.path.realpath(os.path.join(ROOT, "apps", "dbound"))}, seen
+
+
+def test_the_launch_scenario_opens_the_real_entry_beside_an_older_installs_empty_folder():
+    seen = {}
+
+    def look(card):
+        seen["left"] = os.listdir(os.path.join(card, "picoware", "apps", "dbound"))
+    problems, cmd, after = smoke("launch", "", look)
+    assert problems == [] and seen == {"left": []}, (problems, seen)
+    assert cmd[cmd.index("--game") + 1] == "Dustbound"
+    assert after == ["games"]                           # the next scenario gets the card without it
+
+
+def test_the_smoke_notices_code_that_is_not_this_checkouts():
+    def bundled(card):      # Picoware's tree ships the game in picoware/apps: the simulator links it in
+        open(os.path.join(card, "picoware", "apps", "Dustbound.mpy"), "w").close()
+        os.mkdir(os.path.join(card, "picoware", "apps", "dbound"))
+    problems = smoke("party", PARTY, bundled)[0]
+    assert len(problems) == 2 and all("in picoware/apps, which Picoware runs instead" in s for s in problems), problems
+
+    def repointed(card):    # ...or in games/: the simulator re-points the link of the same name
+        link = os.path.join(card, "picoware", "apps", "games", "Dustbound.py")
+        os.remove(link)
+        os.symlink(os.path.join(ROOT, "tests", "sim", "DbScene.py"), link)
+    problems = smoke("party", PARTY, repointed)[0]
+    assert problems == ["the card's Dustbound.py is not this checkout's apps/Dustbound.py"], problems
+
+
+def test_the_smoke_notices_a_game_that_found_no_sound_pack():
+    problems = smoke("party", "[DbScene] sound off\n[mode] party\n")[0]
+    assert problems == ["the sound pack was not found where the game looks for it"], problems
 
 
 # ---- make_audio.py (its output: the sound pack that ships)

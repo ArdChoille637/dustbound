@@ -72,6 +72,7 @@ def _start(vm):
     a = App(vm)
     a.fast = True                   # script waits count input polls, not ms: no anim timing
     _app = a
+    print("[DbScene] sound", "on" if a.snd.ok else "off")      # off: no sound pack where snd.py looks
     if sc == "continue":
         a.redraw()
         return True
