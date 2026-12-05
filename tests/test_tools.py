@@ -380,6 +380,24 @@ def test_bass_lines_are_above_the_speaker_cutoff():
         assert low >= 160, low              # E3 and up; it was E2 (82 Hz)
 
 
+def test_the_art_sheet_draws_packed_sprites_and_grows_with_the_game():
+    import preview_art
+    from dbound import art, data
+    w, h, img = preview_art.render()        # it crashed on packed rectangles from v1.0.1 on
+    assert len(img) == w * h
+    assert art.P332[3] in img[(h - preview_art.MON) * w:], "the last row of portraits is empty"
+    for i in range(7):                      # more critters and looks than one sheet held
+        data.SPECIES["Zz%d" % i] = None
+        art.LOOKS["zz%d" % i] = (1, 2)
+    try:
+        w2, h2, img2 = preview_art.render()
+    finally:
+        for i in range(7):
+            del data.SPECIES["Zz%d" % i], art.LOOKS["zz%d" % i]
+    assert w2 == w and h2 > h
+    assert art.P332[3] in img2[(h2 - preview_art.MON) * w2:], "the extra critters were not drawn"
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
