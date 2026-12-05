@@ -261,7 +261,7 @@ MAPS = {
              "sight": 3, "team": [("Rattler", 8, ["Venom Fang", "Spit", "Neurotoxin", "Dust Cloud"]),
                                   ("Hornback", 9, ["Rockfall", "Sandkick", "Dust Cloud"]),
                                   ("Clawmaw", 9, ["Rend", "Jawlock", "Gamma Burst", "Lunge"])],
-             "heals": ("Super Stim", 1), "reward": 25, "boss": True, "flag": "boss",
+             "heals": ("Stim", 1), "reward": 25, "boss": True, "flag": "boss",
              "ending": [["With Boss Vex beaten,", "the raiders scatter."],
                         ["Cactus Flats is safe", "again. Thanks, courier!"],
                         ["THE END ...of the road", "for now. Keep catching!"]],

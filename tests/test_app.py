@@ -307,6 +307,7 @@ def test_a_blackout_wakes_you_where_you_last_healed():
         assert (app.w.map, app.w.px, app.w.py) == ("Clinic", 4, 3)
         assert "o" not in art._tile_cache           # waking up in the clinic drops them too
         assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
+        assert "...You wake up on a cot / back in town." in pages
     finally:
         doc["name"] = "Doc"
 
@@ -372,6 +373,40 @@ def test_the_simulator_entry_logs_a_failed_start():
         appmod.App.enter_world = real
     assert sc._app is None and vm.audio.volume == 77
     assert "ERROR in start: MemoryError: no room" in log_of(vm)
+
+
+def battle_menu(app, foe):
+    """A wild battle against `foe`, played up to the battle menu."""
+    app.start_battle([foe], None)
+    app.run_q()
+    for _ in range(50):
+        settle(app)
+        read_on(app)
+        if app.mode == "battle" and app.bstate == "menu":
+            return
+    raise AssertionError("the battle menu never came up")
+
+
+def test_aiming_waits_for_wren_and_left_right_pick_the_part():
+    from dbound import data
+    from dbound.mon import Mon
+    app, vm = new_game()                          # Gilla Lv5: Tailsweep, Hide Up
+    battle_menu(app, Mon("Glowrat", 3, app.w.rnd))
+    press(app, "a", "right")                      # FIGHT; no lesson yet: RIGHT does nothing
+    assert app.bstate == "moves" and app.aim == 0 and "<AIM>" not in vm.draw.shown
+    app.w.flags.add("aim")                        # Wren's lesson
+    press(app, "right")
+    assert app.aim == 1 and "<HEAD>" in vm.draw.shown and "AP -2" in vm.draw.shown
+    press(app, "right", "left", "left")
+    assert app.aim == 0 and "<AIM>" in vm.draw.shown and "AP" in vm.draw.shown
+    press(app, "left")
+    assert app.aim == 3 and "<ARMS>" in vm.draw.shown
+    press(app, "down")                            # Hide Up: a status move is never aimed
+    assert app.aim == 0 and not {"<AIM>", "<ARMS>"} & set(vm.draw.shown)
+    press(app, "left")
+    assert app.aim == 0
+    press(app, "up", "left", "a")                 # Tailsweep at the arms
+    assert app.w.party[0].pp[0] == data.MOVES["Tailsweep"][3] - 2 and app.w.stats["aim"] == 1 and app.aim == 0
 
 
 if __name__ == "__main__":

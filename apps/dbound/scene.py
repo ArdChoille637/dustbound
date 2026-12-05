@@ -179,7 +179,8 @@ class BattleView:
                 g.cursor(x - 14, y + 2)
             g.text(x, y, s, S3, F_B)
 
-    def moves(self, m, sel):
+    def moves(self, m, sel, aim=None):
+        """The FIGHT menu. aim: None (no aiming), else the part LEFT/RIGHT picked (0 = body)."""
         g = self.g
         g.box(0, TEXT_Y, 104, 96)
         g.box(100, TEXT_Y, 220, 96)
@@ -195,5 +196,7 @@ class BattleView:
             mv = data.MOVES[m.moves[sel]]
             g.text(14, TEXT_Y + 14, "TYPE/", S3, F_M)
             g.text(22, TEXT_Y + 32, mv[0], S3, F_M)
-            g.text(14, TEXT_Y + 54, "AP", S3, F_M)
+            g.text(14, TEXT_Y + 54, "AP -2" if aim else "AP", S3, F_M)
             g.right(92, TEXT_Y + 72, "%d/%d" % (m.pp[sel], mv[3]), S3, F_M)
+            if aim is not None:         # right of the longest name (11 x 12 px from x=124)
+                g.right(308, TEXT_Y + 14 + sel * 20, ("<AIM>", "<HEAD>", "<LEGS>", "<ARMS>")[aim], S2, F_M)

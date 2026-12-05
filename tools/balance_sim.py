@@ -14,9 +14,13 @@ critters at random, trainers with the trainer AI in battle.py.
     python3 tools/balance_sim.py --pacing              # EXP per wild fight and grind length
     python3 tools/balance_sim.py --targets             # the 1.3 balance targets, pass or miss
     python3 tools/balance_sim.py --economy             # the 1.4 caps ledger of an intended run
+    python3 tools/balance_sim.py --aim                 # party win rates by aiming policy (roadmap 3.2)
 
 Battles use `Battle` straight from apps/dbound/battle.py, so changing the rules or the data there
 changes these numbers. Use it before and after every balance change.
+
+Exit code: 1 when --targets or --economy ends with MISSED (so a loop over seeds can be checked
+with $?), else 0.
 """
 import argparse
 import json
@@ -27,7 +31,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps"))
 from dbound import data                       # noqa: E402
-from dbound.battle import Battle              # noqa: E402
+from dbound.battle import Battle, PLAYER      # noqa: E402
 from dbound.mon import Mon, team as make_team  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "save-playtest1.json")
@@ -51,9 +55,10 @@ def trainer(npc_id):
     raise KeyError(npc_id)
 
 
-def expected_damage(me, foe, move):
-    """Expected damage per use of `move` (no randomness, no stat stages): the engine's formula."""
-    mtype, power, acc, _, _, _ = data.MOVES[move]
+def expected_damage(me, foe, move, head=False):
+    """Expected damage per use of `move` (no randomness, no stat stages): the engine's formula,
+    crits included (Battle.crit_chance in 256; a crit doubles the level)."""
+    mtype, power, acc, _, eff, _ = data.MOVES[move]
     if not power:
         return 0.0
     if mtype in data.PHYSICAL:
@@ -62,12 +67,16 @@ def expected_damage(me, foe, move):
         a, d = me.int, foe.int
     if a > 255 or d > 255:
         a, d = a // 4, d // 4
-    dmg = min(997, (2 * me.level // 5 + 2) * power * max(1, a) // max(1, d) // 50) + 2
-    if mtype in me.types:
-        dmg += dmg // 2
-    for t in foe.types:
-        dmg = dmg * data.CHART[mtype].get(t, 10) // 10
-    return dmg * acc / 100.0
+    p = Battle.crit_chance(me, eff == "high_crit", head) / 256.0
+    out = 0.0
+    for lv, w in ((me.level, 1.0 - p), (2 * me.level, p)):
+        dmg = min(997, (2 * lv // 5 + 2) * power * max(1, a) // max(1, d) // 50) + 2
+        if mtype in me.types:
+            dmg += dmg // 2
+        for t in foe.types:
+            dmg = dmg * data.CHART[mtype].get(t, 10) // 10
+        out += dmg * w
+    return out * acc / 100.0
 
 
 def best_move(bt):
@@ -89,8 +98,9 @@ def replacement(bt):
     return max(alive, key=lambda i: (bt.p.party[i].level, bt.p.party[i].hp)) if alive else -1
 
 
-def play(party, npc, rnd):
-    """One full trainer battle. Returns (won, turns, critters_standing, hp_left_fraction)."""
+def play(party, npc, rnd, aim=None):
+    """One full trainer battle. Returns (won, turns, critters_standing, hp_left_fraction).
+    aim: None (never aims, the floor every target uses) or a policy from AIMS."""
     team = make_team(npc["team"], rnd)
     bt = Battle(party, team, rnd, trainer=npc, bag={})
     bt.start()
@@ -100,7 +110,8 @@ def play(party, npc, rnd):
         if bt.need_switch:
             bt.switch(replacement(bt))
         else:
-            bt.fight(best_move(bt))
+            i = best_move(bt)
+            bt.fight(i, aim(bt, i) if aim else 0)
     standing = sum(1 for m in party if not m.fainted)
     left = sum(max(0, m.hp) for m in party) / max(1, sum(m.maxhp for m in party))
     return bt.result == "win", turns, standing, left
@@ -118,14 +129,14 @@ def fresh(dicts, order):
     return party
 
 
-def run(make_party, npc, n, seed):
+def run(make_party, npc, n, seed, aim=None):
     """Win rate and averages over n trials (new random DVs for the enemy every trial)."""
     r = random.Random(seed)
     rnd = lambda k: r.randrange(k)           # noqa: E731
     wins = turns = standing = 0
     left = 0.0
     for _ in range(n):
-        ok, t, s, h = play(make_party(rnd), npc, rnd)
+        ok, t, s, h = play(make_party(rnd), npc, rnd, aim)
         wins += ok
         turns += t
         standing += s
@@ -250,8 +261,8 @@ def targets(n=1200, seed=1):
         out["party"][sp] = sum(r) / len(r)
         out["mixmin"][sp] = min(r)
         out["solo10"][sp] = run(lambda rnd, sp=sp: [Mon(sp, 10, rnd)], trainer("vex"), n // 4, seed)["win"]
-        out["solo"][sp] = {lv: run(lambda rnd, sp=sp, lv=lv: [Mon(sp, lv, rnd)], trainer("vex"), n // 4, seed)["win"]
-                           for lv in SOLO_LEVELS}
+        out["solo"][sp] = {lv: run(lambda rnd, sp=sp, lv=lv: [Mon(sp, lv, rnd)], trainer("vex"), n, seed)["win"]
+                           for lv in SOLO_LEVELS}       # n trials a cell: the spread is judged on them
         out["route"][sp] = {"sal": run(lambda rnd, sp=sp: [Mon(sp, 6, rnd)], trainer("sal"), n // 4, seed)["win"],
                             "moe": route_party_rate(sp, n // 2, seed)}
     d = json.load(open(FIXTURE))
@@ -313,7 +324,70 @@ def report_targets(n, seed):
         print("    %-8s %5.1f%%" % (sp, 100 * t["fixture"][sp]))
     bad = misses(t)
     print("  " + ("ALL TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
-    return t
+    return bad
+
+
+# ---------------------------------------------------------------- 3.2: what aiming is worth
+def pool_rates(starter, npc_id, lv_s, lv_c, pool, n, seed, aim=None):
+    """{mix: win rate} of [starter Lv lv_s] + each 3-mix of pool at Lv lv_c; n battles in all."""
+    from itertools import combinations
+    npc = trainer(npc_id)
+    mixes = list(combinations(pool, 3))
+    per = max(1, n // len(mixes))
+    out = {}
+    for k, mix in enumerate(mixes):
+        make = lambda rnd, mix=mix: [Mon(starter, lv_s, rnd)] + [Mon(c, lv_c, rnd) for c in mix]   # noqa: E731
+        out[mix] = run(make, npc, per, seed + k, aim)["win"]
+    return out
+
+
+def can_aim(bt, i, part):
+    mv = data.MOVES[bt.p.mon.moves[i]]
+    return bool(mv[1]) and bt.p.mon.pp[i] >= 2 and not (part == 1 and mv[4] == "high_crit")
+
+
+def physical_foe(foe):
+    """Do most of the foe's attacks hit with STR vs END (FERAL, SCALE, GRIT)? Only those feel an
+    arm shot, and a player can read it off the foe's moves."""
+    hits = [data.MOVES[mv][0] in data.PHYSICAL for mv in foe.moves if data.MOVES[mv][1]]
+    return sum(hits) * 2 > len(hits)
+
+
+def smart_aim(bt, i):
+    """Aim only when it pays: never on a hit that finishes the foe; legs on a foe that moves first
+    and arms on one that mostly uses physical moves (each until it is down 2 stages); else the head
+    when a head shot's expected damage (7/8 accuracy, 4x crits) beats a body shot's."""
+    me, foe = bt.p.mon, bt.e.mon
+    mv = me.moves[i]
+    if not can_aim(bt, i, 2) or bt.estimate(PLAYER, mv) >= foe.hp:
+        return 0
+    if bt.eff_speed(bt.e) >= bt.eff_speed(bt.p) and bt.e.st["spd"] > -2:
+        return 2
+    if physical_foe(foe) and bt.e.st["atk"] > -2:
+        return 3
+    if can_aim(bt, i, 1) and bt.estimate(PLAYER, mv, True) * 7 > bt.estimate(PLAYER, mv) * 8:
+        return 1
+    return 0
+
+
+AIMS = {"never": None,
+        "always head": lambda bt, i: 1 if can_aim(bt, i, 1) else 0,
+        "always legs": lambda bt, i: 2 if can_aim(bt, i, 2) else 0,
+        "always arms": lambda bt, i: 3 if can_aim(bt, i, 3) else 0,
+        "when it pays": smart_aim}
+
+
+def report_aim(n, seed):
+    """Party win rates for each aiming policy, vs Vex (Lv10 + three Lv9) and Volta (Lv15 + three Lv13)."""
+    print("Aimed shots (3.2): party win rate by aiming policy (%d battles per line; no items)" % n)
+    for boss, (a, b), pool in (("vex", (10, 9), COMPANIONS),):
+        print("  vs %s, Lv%d + three Lv%d:" % (trainer(boss)["name"], a, b))
+        for name, pol in AIMS.items():
+            rates = []
+            for sp in data.STARTERS:
+                r = pool_rates(sp, boss, a, b, pool, n, seed, pol)
+                rates.append(sum(r.values()) / len(r))
+            print("    %-13s " % name + "   ".join("%s %5.1f%%" % (sp, 100 * v) for sp, v in zip(data.STARTERS, rates)))
 
 
 # ---------------------------------------------------------------- 1.4: the economy of an intended run
@@ -384,6 +458,7 @@ def report_economy():
         print("  boss prize = %.0f%% of all caps earned" % (100 * r["boss_share"]))
     bad = econ_misses()
     print("ALL ECONOMY TARGETS MET" if not bad else "MISSED:\n  " + "\n  ".join(bad))
+    return bad
 
 
 def report_curve(lo, hi, n, seed):
@@ -399,7 +474,8 @@ def report_curve(lo, hi, n, seed):
         print("  %-10s" % sp + "".join(row))
 
 
-def main():
+def main(argv=None):
+    """Runs the report the flags ask for; returns the exit code (1 = a target was missed)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--save", default=FIXTURE, help="save.json to take the party from (default: the playtest-1 fixture)")
     ap.add_argument("-n", type=int, default=1000, help="trials per line")
@@ -409,11 +485,15 @@ def main():
     ap.add_argument("--pacing", action="store_true", help="EXP per wild fight and grind length")
     ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (party, solo, route)")
     ap.add_argument("--economy", action="store_true", help="the 1.4 caps ledger of an intended run")
-    a = ap.parse_args()
+    ap.add_argument("--aim", action="store_true", help="party win rates by aiming policy (3.2)")
+    a = ap.parse_args(argv)
+    bad = []
     if a.economy:
-        report_economy()
+        bad = report_economy()
+    elif a.aim:
+        report_aim(a.n, a.seed)
     elif a.targets:
-        report_targets(a.n, a.seed)
+        bad = report_targets(a.n, a.seed)
     elif a.pacing:
         report_pacing()
     elif a.starters:
@@ -422,7 +502,8 @@ def main():
         report_curve(a.curve[0], a.curve[1], a.n, a.seed)
     else:
         report_save(a.save, a.n, a.seed)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

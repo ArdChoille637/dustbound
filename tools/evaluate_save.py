@@ -33,7 +33,8 @@ REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
 OPTIONAL = ("heal",)                        # v1.2+: the clinic a blackout wakes you in (default Dry Wells)
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
-            "wildcaps", "sold", "notes", "gifts")  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
+            "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
+            "aim")                                  # Drop A: aimed shots
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1
 STATUSES = (None, "poison", "stun", "sleep")
