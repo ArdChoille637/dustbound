@@ -188,6 +188,15 @@ def avg_exp(table, species_exp=None):
     return sum(w * (data.SPECIES[sp][3] * lv // 7) for w, sp, lv in table) / 100.0
 
 
+def route2_pacing():
+    """Drop A: (mean EXP of a Route 2 wild fight, the EXP Wren, Bo and Ines give, the wild fights
+    until a Lv11 lead is Lv15, the wild fights until three Lv9 on the bench are Lv13 on half shares)."""
+    e = avg_exp(data.MAPS["Route 2"]["wild"])
+    tx = sum(data.SPECIES[t[0]][3] * t[1] // 7 * data.TRAINER_BASE_EXP_BONUS // 10
+             for nid in ("wren", "bo", "ines") for t in trainer(nid)["team"])
+    return e, tx, max(0, 15 ** 3 - 11 ** 3 - tx) / e, max(0, 13 ** 3 - 9 ** 3 - tx / 2) / (e / 2)
+
+
 def report_pacing():
     gap = 10 ** 3 - 5 ** 3                       # Lv5 starter -> Lv10, medium-fast curve (level^3)
     print("Wild-fight pacing (EXP per fight when you fight alone; a Lv5 starter needs %d EXP to reach Lv10):" % gap)
@@ -201,13 +210,10 @@ def report_pacing():
     print("  Trainer prizes (reward x last critter's level): " + ", ".join(
         "%s %d caps" % (n["name"], n["reward"] * n["team"][-1][1]) for _, n in trainers()) +
         "; start purse %d, shop: " % data.START_CAPS + ", ".join("%s %d" % (k, v[0]) for k, v in data.ITEMS.items()))
-    e = avg_exp(data.MAPS["Route 2"]["wild"])     # Drop A: the bench share (half) for the ones that sit out
-    tx = sum(data.SPECIES[t[0]][3] * t[1] // 7 * data.TRAINER_BASE_EXP_BONUS // 10
-             for nid in ("wren", "bo", "ines") for t in trainer(nid)["team"])
-    lead, rest = 15 ** 3 - 11 ** 3, 13 ** 3 - 9 ** 3
+    e, tx, lead, bench = route2_pacing()          # Drop A: the bench share (half) for the ones that sit out
     print("  Route 2: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
           " three Lv9 on the bench reach Lv13 in ~%.0f (~%.0f if each had to fight alone)" % (
-              e, tx, max(0, lead - tx) / e, max(0, rest - tx / 2) / (e / 2), 3 * rest / e))
+              e, tx, lead, bench, 3 * (13 ** 3 - 9 ** 3) / e))
 
 
 # ---------------------------------------------------------------- the 1.3 balance targets
@@ -519,9 +525,10 @@ AIMS = {"never": None,
 
 
 def report_aim(n, seed):
-    """Party win rates for each aiming policy, vs Vex (Lv10 + three Lv9) and Volta (Lv15 + three Lv13)."""
+    """Party win rates for each aiming policy in the fights after Wren's lesson: Bo and Ines at the
+    levels of ROUTE2_GUARD, then Volta (Lv15 + three Lv13)."""
     print("Aimed shots (3.2): party win rate by aiming policy (%d battles per line; no items)" % n)
-    for boss, (a, b), pool in (("vex", (10, 9), COMPANIONS), ("volta", VOLTA_PARTY, POOL)):
+    for boss, (a, b), pool in tuple((g[0], g[1:3], g[3]) for g in ROUTE2_GUARD[1:]) + (("volta", VOLTA_PARTY, POOL),):
         print("  vs %s, Lv%d + three Lv%d:" % (trainer(boss)["name"], a, b))
         for name, pol in AIMS.items():
             rates = []
@@ -569,7 +576,7 @@ def economy(blackout=False):
     half = FLATS_FIGHTS // 2
     add("Cactus Flats: %d wild fights" % half, half * wild_caps("Cactus Flats"))
     if blackout:
-        add("black out (lose half)", -(purse // 2))
+        add("black out (lose half)", purse // 2 - purse)
     add("Cactus Flats: %d wild fights" % (FLATS_FIGHTS - half), (FLATS_FIGHTS - half) * wild_caps("Cactus Flats"))
     before = purse
     add("beat Boss Vex", prize("vex"))
@@ -592,11 +599,14 @@ def econ_misses():
 
 
 # Drop A: the road north, from the purse the run above ends with. Route 2's fights are the ones
-# that bring the party to the expected Lv15 + three Lv13 with the bench share (see --pacing).
+# that bring the party to the expected Lv15 + three Lv13 with the bench share (route2_pacing: the
+# count it gives must be no more than ROUTE2_FIGHTS and no less than two thirds of it). The purse at
+# the Tinroof shop buys the basket below and at most three of it.
 ROUTE2_FIGHTS = 15
 SHOPPING2 = (("Pick-Me-Up", 1), ("Trail Mix", 1), ("Super Stim", 1))
 ECON2 = {"shop_min": sum(data.ITEMS[it][0] * q for it, q in SHOPPING2),
          "blackout_shop_min": data.ITEMS["Pick-Me-Up"][0], "boss_share_max": 0.40}
+ECON2["shop_max"] = 3 * ECON2["shop_min"]
 
 
 def economy2(blackout=False):
@@ -612,7 +622,7 @@ def economy2(blackout=False):
     half = ROUTE2_FIGHTS // 2
     add("Route 2: %d wild fights" % half, half * wild_caps("Route 2"))
     if blackout:
-        add("black out (lose half)", -(purse // 2))
+        add("black out (lose half)", purse // 2 - purse)
     add("Route 2: %d wild fights" % (ROUTE2_FIGHTS - half), (ROUTE2_FIGHTS - half) * wild_caps("Route 2"))
     for nid in ("wren", "bo", "ines"):
         add("beat " + trainer(nid)["name"], prize(nid))
@@ -632,6 +642,11 @@ def econ2_misses():
         bad.append("purse at Tinroof after a Route 2 blackout %d < %d" % (b["shop"], ECON2["blackout_shop_min"]))
     if a["boss_share"] > ECON2["boss_share_max"]:
         bad.append("Volta's prize is %.0f%% of the road's caps > %.0f%%" % (100 * a["boss_share"], 100 * ECON2["boss_share_max"]))
+    if a["shop"] > ECON2["shop_max"]:
+        bad.append("purse at the Tinroof shop %d > %d" % (a["shop"], ECON2["shop_max"]))
+    need = max(route2_pacing()[2:])
+    if not ROUTE2_FIGHTS * 2 <= need * 3 <= ROUTE2_FIGHTS * 3:
+        bad.append("Route 2 takes %.1f wild fights to reach Lv15 + three Lv13; the plan counts %d" % (need, ROUTE2_FIGHTS))
     return bad
 
 
