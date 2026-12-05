@@ -48,11 +48,18 @@ tools/install-to-sd.sh
 
 It copies the game, checks every file against `apps/`, and ejects the card. Or copy by hand:
 `apps/Dustbound.py` and the whole `apps/dbound/` folder (including `wav/` and `notes.txt`) go into
-`picoware/apps/`.
+`picoware/apps/games/`. On the PicoCalc the game is then under Library → Applications → **Games**.
+
+Earlier versions lay in `picoware/apps/` itself, and Picoware's own apps folder shipped the game
+there as `.mpy`. Picoware looks in that folder first, so a copy left there runs instead of the new
+one. The script removes it. When you copy by hand, delete `picoware/apps/Dustbound.py` (or
+`Dustbound.mpy`) and the folder `picoware/apps/dbound/` yourself. Saves are in `picoware/dustbound/`
+and stay where they are.
 
 The first install has to come from the Mac. Picoware's SD driver doesn't fully set up folders it
 creates itself, and those folders break once they hold 7 files (details in
-[docs/HARDWARE.md](docs/HARDWARE.md)). `push.py` therefore never creates folders.
+[docs/HARDWARE.md](docs/HARDWARE.md)). `push.py` therefore never creates folders, and it refuses
+while an older copy is still in `picoware/apps/`.
 
 **Updates: over WiFi.**
 1. On the PicoCalc, open Library → Applications → **ftp-server** (WiFi must be connected).
@@ -158,8 +165,10 @@ tools/check.sh
   compares aiming policies; a missed target makes the exit status 1. `tests/test_balance.py` holds
   the targets, so content can't break them quietly.
 - `tools/sim_smoke.py` plays every scenario in Picoware's desktop simulator and fails on any error,
-  missing text page or missing log line. `--show NAME` prints the run's text pages and log, and
-  `--keys` takes other key presses for a screenshot (saved in `tests/sim/shots/`).
+  missing text page or missing log line. The game lies in the simulated card's games folder and is
+  opened from Picoware's Games menu, as on the PicoCalc; the `launch` scenario opens the real
+  `apps/Dustbound.py` that way. `--show NAME` prints the run's text pages and log, and `--keys`
+  takes other key presses for a screenshot (saved in `tests/sim/shots/`).
 - `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`. It keeps the
   bass above the speakers' cutoff and stops if music plus the loudest effect could clip.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.

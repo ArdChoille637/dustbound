@@ -9,8 +9,8 @@
 from utime import ticks_ms, ticks_diff
 from dbound import sndinfo
 
-ROOT = "/picoware/apps/dbound/wav/"         # play_wav path (SD root)
-STORE = "picoware/apps/dbound/wav/"         # storage path (no leading slash)
+ROOT = "/picoware/apps/games/dbound/wav/"         # play_wav path (SD root)
+STORE = "picoware/apps/games/dbound/wav/"         # storage path (no leading slash)
 GUARD_MS = 35                               # restart a loop this early to hide the seam
 RETRY_MS = 120                              # mixer full -> retry soon instead of going silent
 

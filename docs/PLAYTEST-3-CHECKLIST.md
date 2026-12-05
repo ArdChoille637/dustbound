@@ -9,8 +9,10 @@ Mac: it reads the save, the backup and `log.txt` together.
 - [ ] Read the two diffs that could not be tried for real:
   `git show cccfcf2` (the sound pack) and `git show 56a5f35` (the tools that write to the card).
 - [ ] Install from the Mac: `tools/install-to-sd.sh`. It now also makes `picoware/dustbound/` if
-  the card doesn't have it. Your saves are not touched. (`tools/push.py` works too; it sends all
-  22 sounds once, because each one changed.)
+  the card doesn't have it. Your saves are not touched. The game moves to Picoware's games folder
+  (`picoware/apps/games/`): open it from Library → Applications → Games. The script removes the
+  copy in `picoware/apps/`, which would otherwise be the one that runs. (`tools/push.py` cannot do
+  this install: it never makes folders, and it refuses while the old copy is on the card.)
 - [ ] The title screen says **v1.1.2**.
 - [ ] CONTINUE loads your playtest-2 save.
 
