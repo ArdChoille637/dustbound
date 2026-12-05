@@ -175,7 +175,7 @@ guide, and the decision of whether to share it publicly (D4).
   Host tests now drive the controller and menus, not just the rules. The sound pack was remade
   (bass an octave up, headroom for effects over music) and has not been heard on the device yet.
 - **Drop A** (2026-12-04, built, not yet on the device): the road north, aimed shots and the bench EXP
-  share. Vex now carries a Stim (re-centred after the crit-aware AI). 204 test functions, 21 simulator
+  share. Vex now carries a Stim (re-centred after the crit-aware AI). 212 test functions, 21 simulator
   scenarios.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in

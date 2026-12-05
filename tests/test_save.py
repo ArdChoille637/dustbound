@@ -199,7 +199,8 @@ def test_evaluator_catches_corruption():
         "unknown item": lambda d: d["bag"].__setitem__("Nuke", 1),
         "negative caps": lambda d: d.__setitem__("caps", -5),
         "inside a wall": lambda d: d.update(x=0, y=0),
-        "on the boss": lambda d: d.update(map="Cactus Flats", x=5, y=2),
+        "on the doc": lambda d: d.update(map="Clinic", x=4, y=1),
+        "on a trainer who has not lost": lambda d: d.update(map="Route 2", x=7, y=17),
         "bad status": lambda d: d["party"][1].__setitem__("st", "burning"),
         "seven critters": lambda d: d["party"].append(copy.deepcopy(d["party"][0])),
         "boss flag without the win": lambda d: d["flags"].remove("boss"),
@@ -209,6 +210,15 @@ def test_evaluator_catches_corruption():
     }
     for name, mutate in cases.items():
         assert levels(broken(mutate), ev.ERR), "not caught: " + name
+
+
+def test_a_save_on_the_cell_a_beaten_trainer_left_is_not_damage():
+    """Vex walks up to you, so after the fight the cell it stood on (on the way north) is free."""
+    d = copy.deepcopy(load())
+    d.update(map="Cactus Flats", x=5, y=2)
+    findings, w = ev.check_save(d)
+    assert not levels(findings, ev.ERR), findings
+    assert (w.px, w.py) == (5, 2) and w.npc_at(5, 2) is None and w.npc_at(5, 3)["id"] == "vex"
 
 
 def test_evaluator_warns_on_odd_but_loadable_saves():

@@ -802,11 +802,16 @@ def one_move(sp, lv, move):
 
 
 def test_an_aimed_shot_costs_2_ap_and_hits_7_times_in_8():
-    for aim, roll, hit in ((0, 223, True), (2, 223, False), (2, 222, True), (1, 222, True)):
+    for aim, roll, hit in ((0, 223, True), (2, 223, False), (2, 222, True), (1, 222, True), (1, 223, False)):
         p, e = one_move("Gilla", 10, "Tailsweep"), mon("Hornback", 10)
         b = Battle([p], [e], Seq([roll, 255, 255]))     # accuracy 100: 255 in 256, 223 aimed
         b.use_move(PLAYER, "Tailsweep", [], aim)
         assert p.pp == [35 - (2 if aim else 1)] and (e.hp < e.maxhp) == hit, (aim, roll)
+    p, e = one_move("Gilla", 10, "Tailsweep"), mon("Hornback", 10)
+    b = Battle([p], [e], Seq([254, 255, 255]))
+    b.p.st["acc"] = 1                             # 382 in 256: 7/8 of that is still a sure hit,
+    b.use_move(PLAYER, "Tailsweep", [], 2)        # so the 7/8 comes before the cap of 255
+    assert e.hp < e.maxhp
 
 
 def test_a_head_shot_quadruples_the_crit_odds_and_a_high_crit_move_gets_none():
@@ -815,6 +820,12 @@ def test_a_head_shot_quadruples_the_crit_odds_and_a_high_crit_move_gets_none():
     assert Battle.crit_chance(g, True) == Battle.crit_chance(g, True, True) == 216
     for sp, s in data.SPECIES.items():
         assert Battle.crit_chance(mon(sp, 5), False, True) == min(255, s[1][3] // 2 * 4), sp
+    for aim, roll, crit in ((1, 107, True), (1, 108, False), (2, 26, True), (2, 27, False)):
+        p, e = one_move("Gilla", 10, "Tailsweep"), mon("Hornback", 10)
+        e.hp = e.maxhp = 999
+        ev = []                                   # hit, the crit roll, top damage roll
+        Battle([p], [e], Seq([0, roll, 255])).use_move(PLAYER, "Tailsweep", ev, aim)
+        assert ("A critical hit!" in texts_of(ev)) == crit, (aim, roll)     # only the head gets x4
     p, e = one_move("Burrowl", 12, "Rend"), mon("Hornback", 12)
     b = Battle([p], [e], Lcg(3))
     b.fight(0, 1)                                 # HEAD on Rend is just a body shot: 1 AP
@@ -833,6 +844,14 @@ def test_legs_and_arms_shots_lower_agi_and_str_down_to_minus_2():
             said.append(texts_of(ev))
         assert b.e.st[k] == -2 and "Wild Hornback's %s fell!" % label in said[1], said
         assert not any("fell" in s for s in said[2])          # the third hit: already at -2
+    for aim, hp in ((1, 999), (2, 1), (3, 1)):    # a head shot lowers nothing, nor does a limb
+        p, e = one_move("Gilla", 10, "Tailsweep"), mon("Hornback", 10)      # shot that drops the foe
+        e.hp = e.maxhp = hp
+        b = Battle([p], [e], Seq([0, 255, 255]))
+        ev = []
+        b.use_move(PLAYER, "Tailsweep", ev, aim)
+        assert e.hp < hp and e.fainted == (hp == 1) and not any(b.e.st.values()), aim
+        assert not any("fell" in s for s in texts_of(ev)), aim
 
 
 def test_aiming_needs_an_attack_and_the_ap_to_pay_for_it():
@@ -848,6 +867,11 @@ def test_aiming_needs_an_attack_and_the_ap_to_pay_for_it():
     p.pp = [0] * len(p.pp)                        # nor is Struggle
     b.fight(i, 2)
     assert b.e.st["spd"] == 0 and e.hp < 999
+    p, e = one_move("Gilla", 10, "Tailsweep"), one_move("Hornback", 10, "Hide Up")
+    p.pp = [2]                                    # exactly 2 AP is enough
+    b = Battle([p], [e], Seq([0, 0, 255, 255]))   # the foe's pick; then hit, no crit, top roll
+    b.fight(0, 2)
+    assert p.pp == [0] and b.e.st["spd"] == -1
 
 
 def test_the_ai_estimate_counts_crits_at_raw_stats():
@@ -890,6 +914,50 @@ def test_the_bench_gets_half_a_share_in_one_line():
     b.check_faints(ev)
     assert [m.exp - x[i] for i, m in enumerate((a, c, d, f))] == [52, 26, 26, 0]
     assert [s for s in texts_of(ev) if "EXP" in s] == ["Yipper gained 52 EXP!", "The rest got 26 EXP."]
+
+
+def test_the_smallest_bench_share_is_1():
+    party = [mon(sp, 10) for sp in ("Yipper", "Gilla", "Hornback", "Tinker", "Burrowl")]
+    b = Battle(party, [mon("Glowrat", 1)], Seq([255]))        # wild, Lv1: 7 EXP between four fighters
+    b.participants = {0, 1, 2, 3}
+    x = [m.exp for m in party]
+    b.e.mon.hp = 0
+    ev = []
+    b.check_faints(ev)
+    assert [m.exp - x[i] for i, m in enumerate(party)] == [1, 1, 1, 1, 1]
+    assert "The rest got 1 EXP." in texts_of(ev)
+
+
+def test_a_bench_level_up_is_told_in_full_and_leaves_the_hp_bar_alone():
+    a, c = mon("Yipper", 10), mon("Gilla", 14)
+    c.exp = exp_for(15) - 1                       # one short of Lv15, where a Gilla learns a fifth move
+    b = Battle([a, c], [mon("Glowrat", 5)], Seq([255]))
+    b.e.mon.hp = 0
+    ev = []
+    b.check_faints(ev)
+    said = texts_of(ev)
+    i = said.index("The rest got 17 EXP.")
+    assert said[i + 1:i + 4] == ["Gilla grew to Lv15!", "Gilla forgot Tailsweep and", "learned Rockfall!"]
+    assert c.moves == ["Hide Up", "Barb", "Jawlock", "Rockfall"] and c.pp == [30, 35, 15, 15]
+    assert not [x for x in ev if x[0] == "hp"]    # the bar on screen is the Yipper's
+    a.exp = exp_for(11) - 1                       # the one that is out: its bar grows with it
+    b = Battle([a, c], [mon("Glowrat", 5)], Seq([255]))
+    b.e.mon.hp = 0
+    ev = []
+    b.check_faints(ev)
+    assert [x for x in ev if x[0] == "hp"] == [("hp", PLAYER, a.hp, a.maxhp)] and a.level == 11
+
+
+def test_a_double_ko_that_wins_still_pays_the_bench():
+    p, c, d, e = mon("Yipper", 10), mon("Gilla", 10), mon("Hornback", 10), mon("Glowrat", 5)
+    p.pp, e.pp = [0] * len(p.pp), [0] * len(e.pp)
+    p.hp = e.hp = 1                               # Struggle and its recoil: both go down
+    x = [m.exp for m in (p, c, d)]
+    b = Battle([p, c, d], [e], Seq([0, 255, 255]), trainer={"name": "T", "reward": 25})
+    ev = b.fight(0)
+    assert p.fainted and b.result == "win"        # nobody fought and stands: half of the whole 52
+    assert [m.exp - x[i] for i, m in enumerate((p, c, d))] == [0, 26, 26]
+    assert [s for s in texts_of(ev) if "EXP" in s] == ["The rest got 26 EXP."]
 
 
 if __name__ == "__main__":

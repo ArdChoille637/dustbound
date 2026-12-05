@@ -580,12 +580,10 @@ class Battle:
     def award_exp(self, ev):
         e = self.e.mon
         alive = [i for i in self.participants if not self.p.party[i].fainted]
-        if not alive:
-            return
         n = data.SPECIES[e.species][3] * e.level // 7
         if self.trainer:
             n = n * data.TRAINER_BASE_EXP_BONUS // 10
-        n = max(1, n // len(alive))
+        n = max(1, n // max(1, len(alive)))     # (no fighter left standing: the bench halves it all)
         bench = [i for i, m in enumerate(self.p.party) if i not in alive and not m.fainted]
         for i in sorted(alive) + bench:         # the bench: every other critter still standing
             m = self.p.party[i]
