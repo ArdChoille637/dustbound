@@ -9,12 +9,12 @@ every phase ends in a build you can play and every step can be checked with numb
 
 | | Now | Target (proposed, see D1) |
 |---|---|---|
-| Maps | 5 (3 outdoor) | about 12 |
-| Critters | 10 (3 types have just one critter each) | about 30, with evolutions |
-| Moves | 21 (no critter learns Gamma Burst, only Vex's Clawmaw has it; nothing is learned after Lv15) | about 45 |
-| Trainers / bosses | 2 + 1 boss | about 12 / 3 |
-| Items | 4 | about 10 |
-| Length | one short campaign (2,352 steps) | 3-4 hours |
+| Maps | 7 (5 outdoor) | about 12 |
+| Critters | 16 (every type has at least two critters) | about 30, with evolutions |
+| Moves | 27 (Gamma Burst has four learners; moves are learned up to Lv21) | about 45 |
+| Trainers / bosses | 5 + 2 bosses | about 12 / 3 |
+| Items | 6 | about 10 |
+| Length | one short campaign (2,352 steps before Drop A, not re-counted) | 3-4 hours |
 
 What playtest 1 found, and where each stands:
 1. **The final boss was decided by the starter you picked.** Same party and level: Tinker won 91%,
@@ -26,7 +26,10 @@ What playtest 1 found, and where each stands:
    (1.4); the boss prize is now 22% of the caps earned.
 6. **We couldn't see the device.** Fixed in v1.1.0 (0.1, 0.2).
 7. **One critter does everything**, and nothing rewards training the rest. Still open: a starter
-   alone at Lv13 beats Vex about 86% of the time. Phase 3 is where this gets answered.
+   alone at Lv13 beats Vex about 86% of the time (1.3 judges the party and the spread, so that is
+   accepted for the first boss). Drop A pushes back: critters on the bench get half an EXP share, and
+   Mayor Volta (a lone Lv15 starter wins at most 25%, a Lv17 one at most 50%) is built to need a
+   party. Phase 3 is where the rest gets answered.
 
 ## Rules for every phase
 
@@ -62,7 +65,7 @@ Everything later depends on seeing what the device does and never losing a save.
 | # | Work | Size | Done when |
 |---|---|---|---|
 | 1.1 | **Storage box menu:** see, withdraw, deposit and release stored critters | M | Tests: a 7th catch lands in the box, withdraw and deposit swap, and a save round trip keeps it. **Done in v1.1.0**: a storage terminal in Doc's clinic (Gen-1 style: the box is only reachable there), 20 places, and the party always keeps one critter that can fight. A catch with party and box both full is refused before the Snare is thrown |
-| 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect. **Done in v1.1.1** (`battle.py` `enemy_move`/`ai_score`): the best-scored move 3 turns in 4, a weighted pick on the 4th, status and stat moves only when they'd do something, and `"heals"` for bosses (Vex: one Super Stim). With the same data, a Lv9-10 Tinker party's win rate vs Vex fell from 90% (random moves) to 19% |
+| 1.2 | **Trainers that fight.** Optional `moves` per trainer critter, and smarter picks: prefer super-effective moves, use stat moves sometimes, bosses heal at low HP | M | Vex's Rattler and Hornback have real moves, and the simulator shows the effect. **Done in v1.1.1** (`battle.py` `enemy_move`/`ai_score`): the best-scored move 3 turns in 4, a weighted pick on the 4th, status and stat moves only when they'd do something, and `"heals"` for bosses (Vex: one Stim since Drop A, a Super Stim before; Volta: one Super Stim). With the same data, a Lv9-10 Tinker party's win rate vs Vex fell from 90% (random moves) to 19% |
 | 1.3 | **Starter and boss rebalance.** Proposed targets: at the same level each starter's solo win rate vs the boss is within about 15 points of the others, and a Lv9-10 party with no items wins roughly 60-75% (a human with items does better). Levers: starter move sets and stats, boss moves and typing, type chart | M | The targets are written as a test, so later content can't silently break them. **Done in v1.1.2** (`tests/test_balance.py`, `balance_sim.py --targets -n 2400`). A Lv9-10 party with no items beats Vex 66% (Gilla), 66% (Burrowl) and 67% (Tinker); before, with v1.1.1's trainer AI, it was 0%, 0% and 53%. Alone, the starters are within 8 points of each other at Lv11-14 (26/21/24% at Lv11, 86/85/87% at Lv13). Two guards were added so the mean can't hide a bad case: the worst of the 20 companion mixes wins at least 30%, and a starter alone at Lv10 wins at most 25%. What changed: Gilla is faster (AGI 55) and learns Jawlock at Lv10; Burrowl learns Rend at Lv7; Clawmaw is pure FERAL with stats 75/95/70/48/57; Vex leads with a Lv8 Rattler (Venom Fang, Spit, Neurotoxin, Dust Cloud), then a Lv9 Hornback and a Lv9 Clawmaw (Rend, Jawlock, Gamma Burst, Lunge). A type that has no effect on another now blocks status moves too, so Vex's Rattler can't stun Tinker with Neurotoxin |
 | 1.4 | **Economy.** Wild fights pay small caps, items can be sold, and the boss prize stops being a jackpot at the end | S | A simulated intended run ends with a purse that still means something. **Done in v1.1.1**: wild wins pay 3 caps per level, the shop buys at half price (BUY/SELL menu), prizes are Sal 30, Moe 35 and Vex 25 per level. `balance_sim.py --economy`: the intended run ends with about 1,050 caps (about 710 with a blackout), and the boss prize is 26% of the caps earned, down from 75%. `tests/test_balance.py` holds the targets |
 | 1.5 | **Dex path** (see D2) | S-M | Every critter can be obtained. **Done in v1.1.1, as a post-game stand-in for D2's Drop C routes**: after Vex, Doc gives the starters you didn't pick (one per visit, Lv5), and Vex's Clawmaw roams Cactus Flats (10%, Lv12). A test checks every dex entry has a path |
@@ -78,6 +81,11 @@ a real play session with a saved game that passes `evaluate_save.py`.
   shop), about 3 maps, 6 critters, 3 trainers, and new items such as a Revive and an AP refill.
   Its story is **Prepare** (track S): the town gets ready for storm season (go-bag, family plan, radio),
   then the monsoon hits (flash floods, dust storms, lightning).
+  **Built (not yet played on the device):** Vex's win opens the gate north; Route 2 (Wren, Bo, Ines;
+  Wren teaches aimed shots) leads to Tinroof (medic, trader, box terminal) and Mayor Volta, whose
+  ending now says THE END. 2 maps, 6 critters, 4 trainers, Pick-Me-Up and Trail Mix. The six new
+  critters share the Glowrat portrait until their portraits are drawn. The Prepare story and the
+  track S items are not built.
 - **Drop B, the underground.** A mine or ruin dungeon, about 3 maps, 6 critters, the first evolution lines
   and a second boss. Its story is **Respond**: an earthquake traps miners, with a gas leak, a radiation
   plume and bleeding control, and you run messages between the command post and the teams.
@@ -107,7 +115,7 @@ are in [SURVIVAL.md](SURVIVAL.md).
 | # | Work | Size |
 |---|---|---|
 | 3.1 | **Evolution**, level-based, about 8 lines, with new portraits and dex text | M |
-| 3.2 | **Aimed shots** (see D3): spend extra AP to aim at a weak point. Head raises crit chance, legs cut AGI, arms cut STR. This is the one feature that makes AP matter and gives Dustbound its own identity | L |
+| 3.2 | **Aimed shots** (see D3): spend extra AP to aim at a weak point. Head raises crit chance, legs cut AGI, arms cut STR. This is the one feature that makes AP matter and gives Dustbound its own identity. **Built with Drop A**: 2 AP, accuracy x7/8, head crits x4, legs cut AGI and arms cut STR one stage (to -2; only FERAL, SCALE and GRIT attacks use STR); `balance_sim.py --aim` compares the policies | L |
 | 3.3 | **Trainer AI tiers**, from random to type-aware to boss-smart | M |
 | 3.4 | **Time of day** from the real-time clock when it is set, with night-only critters. Falls back to day when the clock was never set | S-M |
 
@@ -167,5 +175,9 @@ guide, and the decision of whether to share it publicly (D4).
   left standing is a loss, long lists scroll, and the Mac tools check more before they write.
   Host tests now drive the controller and menus, not just the rules. The sound pack was remade
   (bass an octave up, headroom for effects over music) and has not been heard on the device yet.
+- **Drop A** (2026-12-04, built, not yet on the device): the road north, aimed shots and the bench EXP
+  share. Vex now carries a Stim (re-centred after the crit-aware AI). 200 test functions, 21 simulator
+  scenarios.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
-  0.5 and Drop A.
+  0.5 and Drop B; Drop A waits for the device check in
+  [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

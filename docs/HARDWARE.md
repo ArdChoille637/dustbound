@@ -76,10 +76,9 @@ bug still wants a range check on `seq & 0x3F` (1..20) before it is used.
 ## Memory
 
 The MicroPython heap is tight. Picoware allocates the 320×320 framebuffer (100 KB) from it, and
-compiling the game's `.py` source on the device (about 120 KB in v1.0.1, 166 KB in v1.1.2)
-leaves the rest fragmented. v1.0 built each
-battle portrait as a 14 KB RGB332 buffer, and that ran out of memory at the first battle on real
-hardware.
+compiling the game's `.py` source on the device (about 120 KB in v1.0.1, 166 KB in v1.1.2, 171 KB at
+HEAD before Drop A, 181 KB with it) leaves the rest fragmented. v1.0 built each battle portrait as a
+14 KB RGB332 buffer, and that ran out of memory at the first battle on real hardware.
 
 Since v1.0.1, portraits and walking sprites are stored as packed rectangles and drawn with native
 fills:
@@ -97,7 +96,11 @@ once more. Drawing never changes game state, so this is safe. PSRAM (`vm.has_psr
 Sizes measured on the desktop MicroPython build (64-bit, so roughly twice the PicoCalc's 32-bit
 numbers): importing the whole game takes about 159 KB in v1.1.0 (147 KB in v1.0.1; the data tables
 are 25 KB), a 6-critter world 5 KB, and each critter in the box about 520 bytes, so a full box of
-20 adds about 10 KB. The PicoCalc's own numbers are next.
+20 adds about 10 KB. Drop A (two maps, six critters, aimed shots) adds 15.6 KB to importing the pure
+modules (`data.py` 30.1 to 44.1 KB) and 15.9 KB to the whole game (157.8 to 173.7 KB). Compiling
+`data.py` needs a heap of 79.9 KB (54.3 KB before) and importing every module one of 331.8 KB
+(314.4 KB before): the lowest heap at which that size and the next two all import. The PicoCalc's own
+numbers are next.
 
 ### Measured on the PicoCalc (v1.1.0, 2026-11-28)
 
@@ -121,17 +124,39 @@ There were no errors.
 - **Free memory.** It drops the first time each map is drawn, then holds. For the last 17 minutes
   it stayed between 66.3 and 66.6 KB, through two boss fights and two wild ones. That is the
   picture caches filling, not a leak. The biggest cache is the tile cache (`art._tile_cache`):
-  - It keeps every 32×32 tile it has drawn, 1 KB each, and empties only after a MemoryError.
-  - The 5 maps use 17 tile types, so it settles at about 17 KB.
+  - It keeps every 32×32 tile it has drawn, 1 KB each. In v1.1.0 it emptied only after a
+    MemoryError, and the 5 maps use 17 tile types, so it settled at about 17 KB.
+  - Since the commit after v1.1.2 that made a warp drop the tiles the new map never draws, it holds
+    one map's tiles and peaks at the busiest map: at most 10 tile types, about 10 KB (a test pins
+    the 10). Drop A adds two tile types (19 in all) and no more than that to the peak.
   - The walking-sprite cache is capped at 24 sprites (about 7 KB), and portraits are dropped after
     every battle.
 - **Largest block.** It is smallest at the end of a battle, down to 22.7 KB, and back to 45–50 KB
   on the map. The largest single requests leave a wide margin:
   - In battle, the 1.6 KB shade grid used while a portrait is built.
   - On the map, where saving happens, the save text: 1.6 KB now, about 5 KB with a full box.
-- **Decision (roadmap 0.3): v1.x doesn't need precompiled `.mpy`.** When content grows, the first
-  lever is a tile cache that holds only the current map's tiles. That caps it at the busiest
-  map's tile count however many maps there are: 10 KB today, for Dry Wells.
+- **Decision (roadmap 0.3): v1.x doesn't need precompiled `.mpy`.** When content grew, the first
+  lever was a tile cache that holds only the current map's tiles, and a warp now does that. It caps
+  the cache at the busiest map's tile count however many maps there are: 10 KB, for Dry Wells.
+
+### Drop A device check (to do)
+
+Drop A is built and tested on the desktop only. To check it on the PicoCalc, play a new game or a
+save that has beaten Vex: walk Route 2, fight Scout Wren, heal at the medic in Tinroof and fight
+Mayor Volta, then read the `log.txt` heap table and compare it with the v1.1.0 table above. The
+build label is still v1.1.2, so tell this log from a playtest 3 log by its `map Route 2` and
+`battle volta` lines.
+
+Pass line, in absolute numbers from the v1.1.0 table (playtest 3's log can tighten it later):
+- no MemoryError at start (one means `data.py` no longer compiles in the largest free block);
+- title: largest block at least 45,000 bytes (v1.1.0: 56,232);
+- battle end, portraits still loaded: largest block at least 18,000 bytes (22,764) and free at
+  least 50,800 bytes (within 12,000 of 62,816);
+- no error line anywhere in the log.
+
+If the title check fails, the levers in order are `.mpy` for `data.py` (roadmap 0.3; the `.py` must
+not stay beside it), shorter dex texts, one Route 2 trainer less. Write the numbers into this
+section.
 
 ## Sound
 
