@@ -13,8 +13,16 @@ def test_starter_and_boss_targets():
     assert not bad, "1.3 balance targets missed:\n  " + "\n  ".join(bad)
 
 
+def test_volta_targets():
+    """Drop A: Mayor Volta (party, solo, carry, the type check, catching pays, the Route 2 guardrails).
+    Seed 4 is the one where a lone Lv15 Burrowl came closest to the limit before the cell ran n trials."""
+    for seed in (1, 4):
+        bad = bs.misses2(bs.targets2(n=2400, seed=seed))
+        assert not bad, "Drop A balance targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
 def test_economy_targets():
-    bad = bs.econ_misses()
+    bad = bs.econ_misses() + bs.econ2_misses()
     assert not bad, "1.4 economy targets missed:\n  " + "\n  ".join(bad)
 
 
@@ -63,6 +71,31 @@ def test_the_reports_return_their_misses_and_main_turns_them_into_an_exit_code()
         assert "MISSED:" in out.getvalue() and "a made-up miss" in out.getvalue()
     finally:
         bs.econ_misses = real
+
+
+def test_the_drop_a_reports_print_their_verdicts_and_main_exits_with_them():
+    import io
+    from contextlib import redirect_stdout
+
+    def shown(f, *a):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            r = f(*a)
+        return r, out.getvalue()
+    bad, text = shown(bs.report_targets2, 165, 1)           # one battle per mix: quick, noisy, still printed
+    assert "Drop A targets" in text and "Route 2 guardrail" in text and ("ALL DROP A TARGETS MET" in text) == (not bad)
+    assert all(ln.strip() in text for ln in bad)
+    _, text = shown(bs.report_economy)
+    assert "The road north" in text and "Same road with one blackout on Route 2" in text and "Volta's prize =" in text
+    _, text = shown(bs.report_pacing)
+    assert "Route 2: avg " in text and "three Lv9 on the bench reach Lv13 in ~" in text
+    real = bs.misses2
+    bs.misses2 = lambda t: ["a made-up Drop A miss"]
+    try:
+        code, text = shown(bs.main, ["--targets", "-n", "165"])
+        assert code == 1 and "MISSED:" in text and "a made-up Drop A miss" in text
+    finally:
+        bs.misses2 = real
 
 
 if __name__ == "__main__":
