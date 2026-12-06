@@ -13,6 +13,7 @@ class Fight:
         w.count("trainer" if trainer else "wild")
         self.dmon = [None, None]        # critter currently shown on each side
         self.disp = [0, 0]              # HP shown on each side's bar (animates)
+        self.dmax = [0, 0]              # and the maximum beside it (a level-up raises it on cue)
         self.hide = [True, True]
         self.sink = [0, 0]
         self.bsel = 0
@@ -52,13 +53,13 @@ class Fight:
             elif k == "sfx":
                 items.append(("sfx", e[1]))
             elif k == "hp":
-                items.append(("anim", self.a_hp(e[1], e[2])))
+                items.append(("anim", self.a_hp(e[1], e[2], e[3])))
             elif k == "faint":
                 items.append(("anim", self.a_faint(e[1])))
                 if e[1] == ENEMY:
                     last_enemy_faint = len(items)
             elif k == "send":
-                items.append(("do", self.b_send, e[1]))
+                items.append(("do", self.b_send, e[1], e[2], e[3]))
         if bt.result == "win" and last_enemy_faint >= 0:
             items.insert(last_enemy_faint, ("jingle", "victory", ""))   # then silence
         items.append(("do", self.after_turn))
@@ -76,11 +77,12 @@ class Fight:
         self.snared = on
         self.hide[ENEMY] = on
 
-    def b_send(self, side):
+    def b_send(self, side, hp, mx):
         sd = self.bt.p if side == PLAYER else self.bt.e
         m = sd.mon
         self.dmon[side] = m
-        self.disp[side] = m.hp
+        self.disp[side] = hp            # (not m.hp: that is already the end of the turn)
+        self.dmax[side] = mx
         self.hide[side] = False
         self.sink[side] = 0
         if side == ENEMY:
@@ -147,7 +149,8 @@ class Fight:
         self.front(items)
 
     # ---- animations
-    def a_hp(self, side, hp):
+    def a_hp(self, side, hp, mx):
+        self.dmax[side] = mx
         cur = self.disp[side]
         if self.dmon[side] is None or cur == hp:
             self.disp[side] = hp

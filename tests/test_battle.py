@@ -192,7 +192,7 @@ def test_trainer_sends_next_and_pays():
     sent = 0
     for _ in range(40):
         ev = b.fight(0)
-        sent += sum(1 for e in ev if e == ("send", ENEMY))
+        sent += sum(1 for e in ev if e[:2] == ("send", ENEMY))
         if b.result:
             break
     assert b.result == "win" and sent == 1 and b.caps_won == 20 * 4
@@ -382,7 +382,7 @@ def test_double_ko_is_still_a_win_with_another_critter_standing():
     p.hp = e.hp = 1
     b = Battle([p, p2], [e, e2], Seq([0, 255, 255]), trainer={"name": "T", "reward": 25})
     ev = b.fight(0)
-    assert b.result is None and b.need_switch and b.e.mon is e2 and ("send", ENEMY) in ev
+    assert b.result is None and b.need_switch and b.e.mon is e2 and ("send", ENEMY, e2.hp, e2.maxhp) in ev
 
 
 # ---- status moves and the type chart (engine:R6)
@@ -525,7 +525,7 @@ def test_no_poison_tick_on_a_catch_an_escape_a_cure_or_a_forced_switch():
     b.use_item("Stim", 1)                     # (the venom downs the Gilla: see the next test)
     assert b.need_switch and q.hp == 21
     ev = b.switch(1)                          # the replacement comes in for free: no foe turn, no tick
-    assert ev == [("send", PLAYER), ("text", "You're up, Hornback!")] and q.hp == 21
+    assert ev == [("send", PLAYER, 21, q.maxhp), ("text", "You're up, Hornback!")] and q.hp == 21
 
 
 def test_poison_faint_on_such_a_turn_forces_a_switch_or_loses():
@@ -534,7 +534,7 @@ def test_poison_faint_on_such_a_turn_forces_a_switch_or_loses():
     assert p.fainted and b.need_switch and b.result is None
     assert ev[-5:] == [("hp", PLAYER, 0, p.maxhp), ("text", "Venom eats at Gilla!"), ("sfx", "faint"),
                        ("faint", PLAYER), ("text", "Gilla went down!")]
-    assert b.switch(1)[0] == ("send", PLAYER) and b.p.mon is q and not b.need_switch
+    assert b.switch(1)[0] == ("send", PLAYER, q.hp, q.maxhp) and b.p.mon is q and not b.need_switch
 
     p, q, e, b = poison_setup([255], hp=1)
     ev = b.switch(1)                          # the Hornback comes in at 1 HP and the venom takes it
