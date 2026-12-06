@@ -11,7 +11,8 @@
 #   exp      = base_exp * enemy level / 7, x1.5 vs trainers, split between participants;
 #              every other critter still standing gets half a share (the bench)
 # Every action returns a list of events for the UI to play back:
-#   ("text", s)  ("hp", side, hp, maxhp)  ("faint", side)  ("send", side)  ("sfx", name)  ("status", side)
+#   ("text", s)  ("hp", side, hp, maxhp)  ("faint", side)  ("send", side, hp, maxhp)
+#   ("sfx", name)  ("status", side)
 from dbound import data
 from dbound.mon import Mon
 
@@ -72,16 +73,22 @@ class Battle:
     def side(self, s):
         return self.p if s == PLAYER else self.e
 
+    def sent(self, s):
+        """The "send" event. It holds the HP of this moment: the screen plays a turn back after the
+        engine has finished it, when the critter may have been hit already."""
+        m = self.side(s).mon
+        return ("send", s, m.hp, m.maxhp)
+
     def start(self):
         ev = []
         if self.trainer:
             ev.append(("text", "%s squares up!" % self.trainer["name"]))
-            ev.append(("send", ENEMY))
+            ev.append(self.sent(ENEMY))
             ev.append(("text", "%s lets %s loose!" % (self.trainer["name"], self.e.mon.species)))
         else:
-            ev.append(("send", ENEMY))
+            ev.append(self.sent(ENEMY))
             ev.append(("text", "A %s bursts out of the scrub!" % self.e.mon.species))
-        ev.append(("send", PLAYER))
+        ev.append(self.sent(PLAYER))
         ev.append(("text", "You're up, %s!" % self.p.mon.species))
         return ev
 
@@ -289,7 +296,7 @@ class Battle:
         self.p.reset()
         self.participants.add(idx)
         self.need_switch = False
-        ev.append(("send", PLAYER))
+        ev.append(self.sent(PLAYER))
         ev.append(("text", "You're up, %s!" % self.p.mon.species))
         return ev if forced else self.enemy_only(ev)
 
@@ -551,7 +558,7 @@ class Battle:
                 self.e.active = nxt
                 self.e.reset()
                 self.participants = {self.p.active} if not self.p.mon.fainted else set()
-                ev.append(("send", ENEMY))
+                ev.append(self.sent(ENEMY))
                 ev.append(("text", "%s lets %s loose!" % (self.trainer["name"], self.e.mon.species)))
             elif self.p.next_alive() >= 0:      # a win needs a critter still standing: a double
                 self.result = "win"             # KO that leaves none is a loss (below), no prize

@@ -536,6 +536,66 @@ def test_a_blackout_after_the_tinroof_medic_wakes_you_in_tinroof():
     assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
 
 
+# ---- the battle screen shows the HP of the moment, not of the end of the turn
+def hp_shown(app, vm):
+    """Read through a battle's queued pages; -> [(page, the player's "hp/max" on screen with it)]."""
+    out = []
+    while app.page is not None:
+        app.redraw()
+        out.append((" / ".join(app.page), [s for s in vm.draw.shown if "/" in s][-1]))
+        press(app, "a")
+    return out
+
+
+def healed_battle():
+    from dbound.mon import Mon
+    app, vm = new_game()
+    w = app.w
+    w.party = [Mon("Glowrat", 3), Mon("Flyblow", 4)]
+    for m in w.party:
+        m.hp = 1
+    w.heal_all()
+    w.load_map("Route 1", 6, 20, "up")
+    app.enter_world()
+    app.start_battle([Mon("Glowrat", 3)], None)
+    app.run_q()
+    settle(app)
+    read_on(app)
+    app.bt.rnd = lambda n: 230 if n == 256 else 0   # every move hits, none crits
+    return app, vm
+
+
+def test_a_healed_critter_switched_in_shows_full_hp_until_it_is_hit():
+    app, vm = healed_battle()
+    m = app.w.party[1]
+    app.act(app.bt.switch(1))
+    settle(app)
+    shown = hp_shown(app, vm)
+    full = "%d/%3d" % (m.maxhp, m.maxhp)
+    assert m.hp < m.maxhp and dict(shown)["You're up, Flyblow!"] == full, shown
+    assert [s for p, s in shown if " used " in p] == [full], shown      # announced, not landed yet
+    assert app.disp[0] == m.hp                  # and the bar has drained by the end
+
+
+def test_a_level_up_raises_the_max_hp_on_screen_only_when_it_is_announced():
+    from dbound.mon import exp_for
+    app, vm = healed_battle()
+    m = app.w.party[0]
+    m.exp = exp_for(4) - 1
+    m.agi = 200                                 # it moves first, so it is never hit
+    app.bt.e.mon.hp = 1
+    old = m.maxhp
+    app.act(app.bt.fight(0))
+    settle(app)
+    shown = hp_shown(app, vm)
+    assert m.level == 4 and m.hp == m.maxhp > old
+    for page, hp in shown:
+        if "grew to" in page:
+            break
+        assert hp == "%d/%3d" % (old, old), shown
+    assert "grew to" in page and hp == "%d/%3d" % (m.maxhp, m.maxhp), shown
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
