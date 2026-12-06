@@ -15,7 +15,7 @@ mkdir -p "$GAMES"
 # A compiled copy (.mpy, from Picoware's own apps folder or its App Store) beside the .py would be
 # listed a second time, and the .py wins the import anyway: the games folder keeps the .py only.
 rm -f "$GAMES/Dustbound.mpy"
-[ ! -d "$GAMES/dbound" ] || find "$GAMES/dbound" -name '*.mpy' -delete
+[ ! -d "$GAMES/dbound" ] || find "$GAMES/dbound" -iname '*.mpy' -delete
 rsync -rt --exclude='__pycache__' --exclude='.DS_Store' apps/Dustbound.py apps/dbound "$GAMES/"
 # The save folder, made here so that it is a properly zeroed one (the game makes it itself if it is
 # missing, and a folder the device makes is only safe for a few files). Existing saves are untouched.
@@ -35,7 +35,7 @@ rm -rf "$APPS/Dustbound.py" "$APPS/Dustbound.mpy" "$APPS/dbound" \
 # nothing else will touch the card (the v1.0.1 install left two behind), and say if any remain.
 sync
 find "$GAMES/dbound" -name '._*' -delete
-rm -f "$GAMES/._Dustbound.py" "$GAMES/._dbound"
+rm -f "$GAMES/._Dustbound.py" "$GAMES/._Dustbound.mpy" "$GAMES/._dbound"
 sync
 left=$(find "$GAMES/dbound" "$GAMES/._Dustbound.py" "$GAMES/._dbound" \
        -name '._*' 2>/dev/null || true)

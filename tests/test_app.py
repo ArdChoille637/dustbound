@@ -23,6 +23,22 @@ def test_the_game_looks_for_its_files_where_the_tools_put_them():
     assert app.snd.ok and vm.audio.played == ["town"]
 
 
+def test_the_simulators_test_entry_says_whether_it_found_the_sound_pack():
+    # tools/sim_smoke.py fails a scenario without "[DbScene] sound on": that line is what catches a
+    # game that looks for its sound pack in the wrong folder in the simulator
+    import contextlib, io
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "sim"))
+    import DbScene
+    for sound, word in ((True, "on"), (False, "off")):
+        vm = FakeVM(sound=sound)
+        vm.storage.files["picoware/dustbound/scenario.txt"] = "party"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert DbScene.start(vm) is True
+        DbScene.stop(vm)
+        assert "[DbScene] sound %s\n" % word in out.getvalue(), out.getvalue()
+
+
 # ---- battery (hardware:HW-1, HW-6, runtime:R4)
 def test_battery_is_read_on_its_own_timer_while_keys_are_pressed():
     app, vm = new_game()

@@ -53,7 +53,9 @@ What Dustbound does about it:
   App Store deletes files, never folders), so the entry imports the `dbound` that lies beside it.
 - **`tools/push.py` never creates folders.** It refuses until `dbound/` and `dbound/wav/` exist.
 - **`tools/fix_picoware_dirs.py` repairs a card that already has broken folders.** It keeps the
-  first sector of `dbound/` and `dbound/wav/` and zeroes everything after it. That includes any
+  first sector of `dbound/` and `dbound/wav/` and zeroes everything after it, in `picoware/apps/games/`
+  and in `picoware/apps/`, where installs from before the move to the games folder put them (the
+  Mac install deletes those, which is only safe once they are repaired). That includes any
   extra cluster the device chained on while retrying, where the failed uploads left 0-byte entries.
   It backs up the original bytes first and refuses if anything past the first sector holds data
   under a name that isn't Dustbound's (a size, a folder, or a start cluster all count as data). It

@@ -81,10 +81,12 @@ the Mac, run:
 sudo python3 tools/fix_picoware_dirs.py --apply && tools/install-to-sd.sh
 ```
 
-The repair zeroes only the parts of those two folders that Picoware left uninitialised, including
-any extra space the PicoCalc added to them while it retried. It saves the original bytes to
-`sd-backups/` first, and `--restore sd-backups/<file>.json` puts them back (only onto the card
-they came from, and it keeps a copy of what it overwrites). If a folder holds
+The repair zeroes only the parts of the game's two folders that Picoware left uninitialised,
+including any extra space the PicoCalc added to them while it retried. It looks in
+`picoware/apps/games/` and in `picoware/apps/`, where installs from before the move put them; the
+install then deletes those. It saves the original bytes to `sd-backups/` first, and
+`--restore sd-backups/<file>.json` puts them back (only onto the card they came from, and it keeps
+a copy of what it overwrites). If a folder holds
 anything it doesn't recognise, it changes nothing and the install doesn't run. Afterwards a disk
 check may report a few orphaned clusters. That is the space the failed uploads used, and it is
 harmless.

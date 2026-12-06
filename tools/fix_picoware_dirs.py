@@ -39,7 +39,10 @@ SECTOR = 512
 EOC = 0x0FFFFFF8
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BACKUPS = os.path.join(ROOT, "sd-backups")
-TARGETS = ("picoware/apps/games/dbound", "picoware/apps/games/dbound/wav")
+# The game's folders, and where an install from before the move to games/ put them: the Mac install
+# deletes those, which is only safe once they are repaired.
+TARGETS = ("picoware/apps/games/dbound", "picoware/apps/games/dbound/wav",
+           "picoware/apps/dbound", "picoware/apps/dbound/wav")
 SFN_OK = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !#$%&'()-@^_`{}~")
 
 

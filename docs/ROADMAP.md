@@ -177,7 +177,7 @@ guide, and the decision of whether to share it publicly (D4).
 - **Drop A** (2026-12-04, built, not yet on the device): the road north, aimed shots and the bench EXP
   share. Vex now carries a Stim (re-centred after the crit-aware AI). The game installs into
   Picoware's games folder (`picoware/apps/games/`) and is opened from the Games menu; the install
-  removes the copy older versions left in `picoware/apps/`. 228 test functions, 22 simulator
+  removes the copy older versions left in `picoware/apps/`. 235 test functions, 22 simulator
   scenarios.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in

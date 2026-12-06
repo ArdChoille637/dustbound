@@ -220,14 +220,42 @@ def test_start_loads_the_package_beside_the_entry_not_one_found_earlier():
             assert dbound.__file__.startswith(older)        # the search order is the device's
             fresh()
             entry, vm, order = load_entry(), VM(), list(sys.path)
-            assert start(entry, vm) == (True, "")
-            assert sys.modules["dbound"].__file__.startswith(APPS + os.sep)
-            assert sys.modules["dbound.world"].__file__.startswith(APPS + os.sep)
-            assert sys.path == order                        # and it is Picoware's again afterwards
-            entry.stop(vm)
+            for launch in (1, 2):                           # stop() unloads the package: every start
+                assert start(entry, vm) == (True, ""), launch      # imports it again
+                assert sys.modules["dbound"].__file__.startswith(APPS + os.sep), launch
+                assert sys.modules["dbound.world"].__file__.startswith(APPS + os.sep), launch
+                assert sys.path == order, launch            # and it is Picoware's again afterwards
+                entry.stop(vm)
         finally:
             sys.path.remove(older)
             fresh()
+
+
+class FailOnce:
+    """An import of dbound that fails the first time, as one can on the device (MemoryError)."""
+    def find_spec(self, name, path=None, target=None):
+        if name == "dbound":
+            sys.meta_path.remove(self)
+            raise MemoryError("no room to import the package")
+        return None
+
+
+def test_a_failed_import_of_the_package_beside_the_entry_leaves_the_search_path_as_it_was():
+    # The import beside the entry is only a first try: when it fails, start() goes on as before
+    # (and logs what its own imports run into), and Picoware's search path is left as it was.
+    fresh()
+    entry, vm, order = load_entry(), VM(), list(sys.path)
+    hook = FailOnce()
+    sys.meta_path.insert(0, hook)
+    try:
+        assert start(entry, vm) == (True, "")
+        assert hook not in sys.meta_path                  # the failure did happen
+        assert sys.path == order
+        entry.stop(vm)
+    finally:
+        if hook in sys.meta_path:
+            sys.meta_path.remove(hook)
+        fresh()
 
 
 def test_stop_is_safe_when_nothing_started():
