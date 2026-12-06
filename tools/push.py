@@ -148,6 +148,7 @@ def send_one(ftp, remote, data, verify):
 
 def push(host, port, dest, dry, send_all, verify):
     files = collect()
+    dest = dest.rstrip("/")             # --dest /sd/picoware/apps/games/ is the same folder
     if dry:
         for src, rel in files:
             print("would send %-26s %7d bytes -> %s/%s" % (rel, os.path.getsize(src), dest, rel))

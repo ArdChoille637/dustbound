@@ -140,15 +140,17 @@ def run(name, tmp, show=False, keys=None):
            "--game", "Dustbound" if real else "DbScene", "--audio", "silent", "--network", "offline",
            "--script", spath, "--frames", str(polls + 20), "--screenshot", bmp]
     left = os.path.join(card, APPS, "dbound")
-    if real:
+    made = real and not os.path.lexists(left)   # (one already there is reported below)
+    if made:
         os.makedirs(left)
     try:
         p = subprocess.run(cmd, cwd=PICOWARE, capture_output=True, text=True, timeout=900)
         out = p.stdout + p.stderr
     except subprocess.TimeoutExpired as e:
-        out = (e.stdout or "") + "\n(timed out)"
+        got = e.stdout or ""            # bytes, even with text=True
+        out = (got.decode("utf-8", "replace") if isinstance(got, bytes) else got) + "\n(timed out)"
     finally:
-        if real:                        # the scenarios of a run share its card
+        if made:                        # the scenarios of a run share its card
             shutil.rmtree(left, ignore_errors=True)
     if show:
         print("\n".join(ln for ln in out.splitlines() if ln.startswith(("[page]", "[mode]", "[DbScene]"))))
