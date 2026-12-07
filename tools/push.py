@@ -10,7 +10,7 @@ On the PicoCalc: Library > Applications > ftp-server (WiFi must be connected). I
 BACK stops it. Then on the Mac:
 
     python3 tools/push.py                  # auto-find the device (saved host, then a LAN scan)
-    python3 tools/push.py --host 192.168.0.50
+    python3 tools/push.py --host <device-ip>
     python3 tools/push.py --all            # re-send everything, even files already on the card
     python3 tools/push.py --verify         # also read code files back and compare byte-for-byte
     python3 tools/push.py --dry-run        # list what would be sent
