@@ -1,0 +1,67 @@
+# Dustbound's ending: epilogue slides chosen by what the player did. PLACEHOLDER WRITING.
+# Same format as talk.txt (docs/WRITING.md, "The ending"). Each slide sets a title with
+# ! title.Some_Text and then picks its lines with [conditions]. It must end with "legacy", which
+# marks the run finished so NEW GAME+ can start from the save.
+# Check: python3 tools/talk_check.py    Preview for a given run: python3 tools/talk_check.py --ending
+
+@ending
+=start
+! title.Cactus_Flats
+With Boss Vex beaten, the raiders scatter. Cactus Flats is safe again.
+-> vex
+=vex
+! title.Boss_Vex
+[vex_redeemed] -> vex_redeemed
+[vex_robbed] -> vex_robbed
+[vex_tried] -> vex_tried
+[vex_exiled] -> vex_exiled
+Vex vanished into the dust. Nobody knows where he went.
+-> town
+=vex_redeemed
+Vex swept Doc's clinic every morning for a year. Then he started stitching wounds himself.
+[karma>=8] Folks say he cried over the first critter he saved. He never said so.
+-> town
+=vex_robbed
+With his stash gone, Vex ran with worse crews. Your name came up at every campfire, and not kindly.
+-> town
+=vex_tried
+Dry Wells heard Vex out under the water tower. They sentenced him to dig a new well. He finished it.
+-> town
+=vex_exiled
+Vex walked west and kept walking. Some say he reached the coast.
+-> town
+=town
+! title.Dry_Wells
+[rep.town>=6] Dry Wells grew. New families came for the water and stayed for the courier who kept the road open.
+[rep.town>=2 rep.town<6] Dry Wells held on. The road stayed open, and that was enough.
+[rep.town<2] Dry Wells shrank. The road was safe, but nobody said thanks.
+[rep.raiders>=3] The raiders never forgot who paid their tolls. They came back to collect.
+[wren_helped] Wren's Yipper pup grew into the fastest runner in the county. Wren became a courier too.
+[wren_refused] Wren never forgot the courier who walked past. She learned to patch critters herself.
+-> notes
+=notes
+! title.Field_Notes
+[notes>=8] Every page of the Field Notes was filled. Doc copied them out for the school.
+[notes>=4 notes<8] The Field Notes stayed half written, but what was there kept people alive.
+[notes<4] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
+-> critters
+=critters
+! title.Critters
+[dex>=10] Every critter of the flats called the courier a friend.
+[dex>=6 dex<10] The courier's critter log filled up, page after page.
+[dex<6] The courier traveled light, with a few loyal critters.
+[n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
+[n.blackouts>=3] The courier fell many times on the road, and got up every time.
+-> courier
+=courier
+! title.The_Courier
+[karma>=10] They called the courier Wellkeeper. Every town on the road kept a cot ready.
+[karma>=4 karma<10] People remembered the courier as a good hand on a hard road.
+[karma>-4 karma<4] The courier came and went like the wind. Most folks never learned the name.
+[karma<=-4] Folks remembered the courier the way they remember a dust storm.
+[ng>=1] And somehow, the road felt like it had been walked before.
+-> fin
+=fin
+! title.THE_END legacy
+The end of the road, for now. Keep catching!
+Your choices stay in your save. NEW GAME+ on the title screen walks the road again, and the desert remembers.

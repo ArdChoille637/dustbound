@@ -24,6 +24,8 @@ from dbound.snd import Sound
 from dbound.menus import Menus
 from dbound.fight import Fight
 from dbound.box import Box
+from dbound.converse import Converse
+from dbound.book import Book
 
 KEYS = {
     BUTTON_UP: "up", BUTTON_W: "up", BUTTON_DOWN: "down", BUTTON_S: "down",
@@ -37,6 +39,7 @@ OPTS = SAVE_DIR + "/options.json"
 FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
 VERSION = data.VERSION
+PORTRAITS = Book("portraits.txt")
 # What Doc says before and after handing over each Field Note (track S.1)
 DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
             "bleeding": ["Doc: One more thing", "every courier needs."],
@@ -44,7 +47,7 @@ DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
 DOC_AFTER = {"snakebite": ["Antidote's for critters.", "A bitten person needs a", "doctor, fast."]}
 
 
-class App(Menus, Fight, Box):
+class App(Menus, Fight, Box, Converse):
     def __init__(self, vm):
         self.vm = vm
         self.g = Gfx(vm.draw)
@@ -69,10 +72,11 @@ class App(Menus, Fight, Box):
         self.t_idle = ticks_ms()
         self.t_tick = self.t_idle   # play time: counted per frame while a game is loaded
         self.title_i = 0
-        try:
-            self.has_save = savefile.exists(vm.storage)
-        except Exception:
-            self.has_save = False
+        self.no_pix = set()         # portraits.txt keys it doesn't have (built-in art is used)
+        art.PIXELS = self.pixel_rows
+        self.tk = None              # the conversation on screen (converse.py)
+        self.tk_title = None
+        self.check_save()
         self.bright = 100
         self.sys_bright = None
         self.load_opts()
@@ -199,6 +203,15 @@ class App(Menus, Fight, Box):
                 self.free_memory()
                 blackbox.error("draw " + self.mode + " (recovered)", e)
 
+    def pixel_rows(self, key):
+        """art.PIXELS: hand-drawn rows for key from portraits.txt, or None (built-in art)."""
+        if key in self.no_pix:
+            return None
+        rows = PORTRAITS.block(self.vm.storage, key)
+        if rows is None and PORTRAITS.at is not None:   # (an unreadable card is tried again)
+            self.no_pix.add(key)
+        return rows
+
     def free_memory(self):
         art.drop_caches()
         self.ow.crops.clear()
@@ -277,6 +290,7 @@ class App(Menus, Fight, Box):
             ok = False
         if ok:
             self.has_save = True
+            self.can_ngp = "end" in w.flags
         else:
             w.count("saves", -1)
         blackbox.line("saved" if ok else "save FAILED")
@@ -312,8 +326,17 @@ class App(Menus, Fight, Box):
             pass
 
     # ================================================================ title
+    def check_save(self):
+        try:
+            self.has_save = savefile.exists(self.vm.storage)
+            self.can_ngp = self.has_save and savefile.ended(self.vm.storage)
+        except Exception:
+            self.has_save = self.can_ngp = False
+
     def title_items(self):
-        return ("CONTINUE", "NEW GAME") if self.has_save else ("NEW GAME",)
+        if not self.has_save:
+            return ("NEW GAME",)
+        return ("CONTINUE", "NEW GAME+", "NEW GAME") if self.can_ngp else ("CONTINUE", "NEW GAME")
 
     def d_title(self):
         g = self.g
@@ -340,12 +363,21 @@ class App(Menus, Fight, Box):
             self.redraw()
         elif k == "a":
             self.snd.sfx("blip")
-            if items[sel] == "CONTINUE":
+            if items[sel] in ("CONTINUE", "NEW GAME+"):
                 w, bak = self.load()
                 if w is None:
                     self.has_save = False
                     self.sel["title"] = 0
                     self.say(["The save file could", "not be read."])
+                    self.run_q()
+                    return
+                if items[sel] == "NEW GAME+":
+                    self.w = w.new_game_plus(seed=ticks_ms() & 0xFFFFFF or 1)
+                    w = None
+                    blackbox.line("new game+ %d" % self.w.ng)
+                    self.enter_world()
+                    self.say(["The Mojave, again. The", "road looks the same, but", "it remembers you."])
+                    self.say(["Critters out there are", "tougher now. Doc is", "expecting you."])
                     self.run_q()
                     return
                 self.w = w
@@ -422,6 +454,8 @@ class App(Menus, Fight, Box):
                 self.q.append(("do", self.open_shop))
             elif k == "note":
                 self.q.append(("do", self.got_note, e[1]))
+            elif k == "tree":
+                self.q.append(("do", self.open_talk, e[1], e[2]))
         self.run_q()
 
     def on_warp(self):
@@ -431,8 +465,11 @@ class App(Menus, Fight, Box):
         blackbox.mark("map " + self.w.map)
 
     def trainer_talk(self, n):
-        self.front(self.pg(n.get("before", ["Let's battle!"]))
-                   + [("do", self.start_battle, self.w.trainer_team(n), n)])
+        b = n.get("before", ["Let's battle!"])
+        if isinstance(b, str):                  # a dialogue tree: it can end in a fight or not
+            self.front([("do", self.open_talk, b, n)])
+            return
+        self.front(self.pg(b) + [("do", self.start_battle, self.w.trainer_team(n), n)])
 
     def doc_heal(self):
         w = self.w

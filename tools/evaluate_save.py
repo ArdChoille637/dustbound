@@ -26,13 +26,15 @@ sys.path.insert(0, os.path.join(ROOT, "apps"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from dbound import data                                   # noqa: E402
 from dbound.mon import Mon, exp_for                       # noqa: E402
-from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V  # noqa: E402
+from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V, alias  # noqa: E402
 
 CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
+V3_KEYS = ("k", "rep", "ng", "pa")         # v3 (v1.2.0+): karma, reputation, New Game+ cycle and legacy
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
-            "wildcaps", "sold", "notes", "gifts")  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
+            "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
+            "talks", "blackouts")                  # v1.2.0: conversations, blackouts (and lost:<trainer>)
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1
 STATUSES = (None, "poison", "stun", "sleep")
@@ -100,17 +102,25 @@ def check_save(d):
     missing = [k for k in REQUIRED if k not in d]
     if missing:
         return [(ERR, "missing keys: " + ", ".join(missing))], None
+    try:
+        d = alias(d)                       # names renamed since the save was written
+    except Exception:
+        pass
     v = d["v"]
     v2_gone = [k for k in V2_KEYS if k not in d]
     if v == 1:
         out.append((OK, "format v1 (written by v1.0.x): no play time or counters yet; "
                         "the next save upgrades it to v%d" % SAVE_V))
+    elif v == 2 and not v2_gone:
+        out.append((OK, "format v2 (written by v1.1.x): no karma, reputation or New Game+ legacy yet; "
+                        "the next save upgrades it to v%d" % SAVE_V))
     elif v == SAVE_V:
-        if v2_gone:
-            out.append((ERR, "a v%d save without %s" % (v, ", ".join(v2_gone))))
+        gone = v2_gone + [k for k in V3_KEYS if k not in d]
+        if gone:
+            out.append((ERR, "a v%d save without %s" % (v, ", ".join(gone))))
     else:
         out.append((WARN, "save format v%r; this game writes v%d" % (v, SAVE_V)))
-    extra = sorted(set(d) - set(REQUIRED) - set(V2_KEYS))
+    extra = sorted(set(d) - set(REQUIRED) - set(V2_KEYS) - set(V3_KEYS))
     if extra:
         out.append((WARN, "keys this game doesn't know (ignored on load, dropped on the next save): " + ", ".join(extra)))
     try:
@@ -125,8 +135,10 @@ def check_save(d):
     out.append((OK, "saving it again keeps every value") if not drift else
                (WARN, "loading then saving changes: " + ", ".join(drift) + " (the loader repairs or drops these)"))
 
-    if v == SAVE_V and not v2_gone:
+    if v >= 2 and not v2_gone:
         check_counters(d, out)
+    if v == SAVE_V:
+        check_rpg(d, out)
     if len(d["party"]) > PARTY_MAX:
         out.append((ERR, "party holds %d critters (max %d)" % (len(d["party"]), PARTY_MAX)))
     if len(d["box"]) > BOX_MAX:
@@ -153,8 +165,11 @@ def check_save(d):
 
     trainer_ids = {n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
     boss_ids = {n["id"] for m in data.MAPS.values() for n in m["npcs"] if n.get("boss")}
+    story = story_flags()
     for f in sorted(w.flags):
         kind, _, rest = f.partition(":")
+        if f in story or kind in ("echo", "past"):     # set by dialogue, or New Game+ legacy
+            continue
         if kind in ("seen", "own"):
             if rest not in data.SPECIES:
                 out.append((ERR, "flag %s: unknown species" % f))
@@ -171,7 +186,7 @@ def check_save(d):
                     out.append((ERR, "flag %s: nothing lies there" % f))
             except (ValueError, KeyError):
                 out.append((ERR, "flag %s: malformed" % f))
-        elif f not in ("starter", "boss"):
+        elif f not in ("starter", "boss", "end"):
             out.append((WARN, "flag %s: unknown" % f))
     if ("boss" in w.flags) != any(("beat:" + b) in w.flags for b in boss_ids):
         out.append((ERR, "the 'boss' flag and the boss's 'beat:' flag disagree"))
@@ -202,6 +217,39 @@ def check_save(d):
     return out, w
 
 
+def trainer_ids():
+    return {n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
+
+
+def story_flags():
+    """Every flag the dialogue and the ending can set (talk.txt, ending.txt)."""
+    from talk_check import effects_set
+    return effects_set()[0]
+
+
+def story_counters():
+    from talk_check import effects_set
+    return effects_set()[1]
+
+
+def check_rpg(d, out):
+    """v3: karma, reputation and the New Game+ legacy."""
+    if not isinstance(d["k"], int):
+        out.append((ERR, "karma %r" % d["k"]))
+    factions = {k for k, _ in data.FACTIONS}
+    for k, v in d["rep"].items() if isinstance(d["rep"], dict) else ():
+        if k not in factions:
+            out.append((WARN, "reputation with an unknown faction %r" % k))
+        if not isinstance(v, int):
+            out.append((ERR, "reputation %s = %r" % (k, v)))
+    if not isinstance(d["ng"], int) or d["ng"] < 0:
+        out.append((ERR, "New Game+ cycle %r" % d["ng"]))
+    elif d["ng"] == 0 and (d["pa"] or any(f.startswith("past:") for f in d["flags"])):
+        out.append((ERR, "a first run (ng 0) carrying a past run's legacy"))
+    elif d["ng"] > 0 and not d["pa"]:
+        out.append((WARN, "New Game+ %d without the last run's numbers" % d["ng"]))
+
+
 def check_counters(d, out):
     """v2: play seconds and the counters dict ("n")."""
     t, n = d["t"], d["n"]
@@ -215,7 +263,8 @@ def check_counters(d, out):
     for k, c in n.items():
         if not isinstance(c, int) or c < 0:
             out.append((ERR, "counter %s = %r" % (k, c)))
-        elif k not in COUNTERS and not (k.startswith("use:") and k[4:] in data.ITEMS):
+        elif k not in COUNTERS and not (k.startswith("use:") and k[4:] in data.ITEMS) \
+                and not (k.startswith("lost:") and k[5:] in trainer_ids()) and k not in story_counters():
             out.append((WARN, "counter %s: unknown" % k))
     started = n.get("wild", 0) + n.get("trainer", 0)
     ended = sum(n.get(k, 0) for k in ENDS)
@@ -313,6 +362,18 @@ def describe(d, w):
                                    "after Boss Vex (Doc's gifts, a loose Clawmaw)", ", ".join(later)))
     if never:
         L.append("      impossible to get: %s" % ", ".join(never))
+    if d.get("v", 0) >= 3:
+        L.append("COURIER: karma %+d (%s), %s%s" % (w.karma, w.karma_title(), ", ".join(
+            "%s %+d (%s)" % (name, w.rep.get(k, 0), w.rep_word(w.rep.get(k, 0))) for k, name in data.FACTIONS),
+            "  |  NEW GAME+ %d" % w.ng if w.ng else ""))
+        echo = sorted(f[5:] for f in w.flags if f.startswith("echo:"))
+        past = sorted(f[5:] for f in w.flags if f.startswith("past:"))
+        story = sorted(f for f in w.flags if f in story_flags() and f.split(":")[0] not in ("echo", "beat"))
+        L.append("CHOICES: %s" % (", ".join(story) or "none yet"))
+        L.append("LEGACY: remembered for New Game+: %s%s" % (", ".join(echo) or "nothing yet",
+                 "  |  this run remembers: " + ", ".join(past) if past else ""))
+        if "end" in w.flags:
+            L.append("        the ending was reached: NEW GAME+ can start from this save")
     found = [n[1] for n in data.NOTES if ("note:" + n[0]) in w.flags]
     L.append("NOTES: %d/%d field notes found%s" % (len(found), len(data.NOTES), (": " + ", ".join(found)) if found else ""))
     L.append("PARTY (saved order):")

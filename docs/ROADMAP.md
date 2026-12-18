@@ -106,6 +106,23 @@ are in [SURVIVAL.md](SURVIVAL.md).
 | 3.3 | **Trainer AI tiers**, from random to type-aware to boss-smart | M |
 | 3.4 | **Time of day** from the real-time clock when it is set, with night-only critters. Falls back to day when the clock was never set | S-M |
 
+## Track R: role-playing systems and authoring (alongside Phases 2 and 3)
+
+Choices with consequences in the open-world RPG tradition, and the tools that let people replace
+every placeholder name, line and picture. Design and formats: [WRITING.md](WRITING.md) and
+[AUTHORING.md](AUTHORING.md).
+
+| # | Work | Size | State |
+|---|---|---|---|
+| R.1 | **Dialogue trees** read from the card (`talk.txt`), with choices, visible checks, conditions and effects | M | **Done in v1.2.0** |
+| R.2 | **Karma and faction standing**, moved by choices and by trainer wins and losses; the COURIER screen | S-M | **Done in v1.2.0** |
+| R.3 | **Consequence endings**: epilogue slides chosen by the run (`ending.txt`) | M | **Done in v1.2.0**, 6 slides |
+| R.4 | **New Game+**: echoes recorded during the run, kept as `past:` flags and numbers, NG+-only people, tougher critters | M | **Done in v1.2.0** |
+| R.5 | **Authoring tools**: sprite editor, art import/export, rename everywhere with save aliases, dialogue checker and player | M | **Done in v1.2.0** |
+| R.6 | Real writing and art replace the placeholders (WRITING.md section 8) | L | Next, by people |
+| R.7 | More arcs per drop: each of Drops A to C brings 2-3 choices that reach the ending, and NG+ echoes for them | M each | With A to C |
+| R.8 | Doc, the shop and the intro move from code into `talk.txt`, so writers never edit Python | S | Open |
+
 ## Phase 4: more hardware
 
 | # | Work | Size |
@@ -154,4 +171,12 @@ guide, and the decision of whether to share it publicly (D4).
   (PLAYTEST-2, finding 5). A 20-agent review checked the changes, a skeptic tried to refute each
   finding, and the 14 confirmed ones were fixed. The worst was a crash on the NOTES screen if the
   card misread. New simulator scenarios: notes, sell, doc.
+- **v1.2.0** (2026-12-18): track R.1 to R.5. Save format v3 (karma, standing, NG+ legacy); v1
+  and v2 saves still load. Host tests now drive the real screens (`tests/test_app.py`) through
+  conversations, the boss, the ending and NEW GAME+. The new simulator scenarios (talk, ngplus, and
+  the changed trainer, bossend and notes keys) were written without a simulator to run them on, so
+  the next `tools/check.sh` with the simulator built is their first run. Needs a device session for
+  memory: compiled with mpy-cross, the new code is about 10 KB of bytecode (talk, converse and
+  book 6.7 KB, the rest in app, menus and world) against the 62.8 KB lowest free heap of playtest 2,
+  while the text and pixel art stay on the card.
 - **Next:** 1.3 (rebalance) finishes v1.1, then the next device playtest.

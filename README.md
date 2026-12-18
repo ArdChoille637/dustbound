@@ -22,6 +22,11 @@ snare wild critters, beat the raiders on Route 1 and take back Cactus Flats from
   count, escape odds that grow with each try, shared EXP, and prize money of base × last critter's level.
 - **Setting from New Vegas.** The fnv_decomp project set the tone: the Mojave, bottle caps, raiders,
   a courier on the road, Action Points (AP) as each move's uses.
+- **Choices that stick, in the open-world RPG tradition.** Conversations branch, with visible checks
+  (`[Lv7]`, `[Notes]`, `[Town]`). What you do moves your karma and your standing with Dry Wells and
+  the raiders, trainers remember winning and losing, and the ending is a set of slides that reflect
+  the run: what you did with Boss Vex, who you helped, what you learned, how often you fell. Finish
+  it and NEW GAME+ walks the road again: tougher critters, and a world that remembers your last run.
 - **Everything is original.** All the art, music, maps, creatures, moves and text are new.
   No graphics, audio, code or text from either game is included.
 
@@ -44,7 +49,7 @@ tools/install-to-sd.sh
 ```
 
 It copies the game, checks every file against `apps/`, and ejects the card. Or copy by hand:
-`apps/Dustbound.py` and the whole `apps/dbound/` folder (including `wav/` and `notes.txt`) go into
+`apps/Dustbound.py` and the whole `apps/dbound/` folder (including `wav/` and the `.txt` files) go into
 `picoware/apps/`.
 
 The first install has to come from the Mac. Picoware's SD driver doesn't fully set up folders it
@@ -78,7 +83,8 @@ anything it doesn't recognise, it changes nothing and the install doesn't run. A
 check may report a few orphaned clusters. That is the space the failed uploads used, and it is
 harmless.
 
-Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. The game also autosaves
+Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. v1.2's saves (format v3)
+add karma, standing and the New Game+ legacy; older saves load and upgrade on the next save. The game also autosaves
 once when the battery drops to 6 %. Each save keeps the one before it as `save.bak`. If `save.json`
 is ever damaged, for example because the battery died mid-save, CONTINUE loads `save.bak` and
 tells you so. The same folder holds `log.txt`, a small diagnostic log (see
@@ -100,6 +106,13 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 - After the ending, Doc finds homes for the starters you didn't pick (one per visit), and Vex's
   Clawmaw roams the scrub of Cactus Flats, so every critter can be caught.
 - If your whole team goes down, you lose half your caps and wake up in the clinic.
+- **Talking.** Some people answer with choices: Up/Down and A. Some choices only appear for a
+  courier with enough caps, karma or standing; checks in brackets can fail. Raiders may let you pay
+  your way past, or back down from a strong enough critter.
+- **COURIER** (Start menu) shows your karma, your standing with each faction and the road so far.
+- **The ending** looks back on your run. Save it when asked, and the title screen offers
+  **NEW GAME+**: a fresh start with critters 2 levels tougher per run, your Field Notes and critter
+  sightings kept, and people (some new) who remember what you did.
 
 Type matchups (attacker → defender):
 
@@ -124,6 +137,8 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.0.1 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
+- [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
+- [docs/AUTHORING.md](docs/AUTHORING.md): the tools for drawing characters, renaming things and checking dialogue.
 
 Run every test, the playtest save, a compile and the simulator scenarios before each commit:
 
@@ -146,9 +161,14 @@ tools/check.sh
   `--keys` takes other key presses for a screenshot (saved in `tests/sim/shots/`).
 - `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
+- `tools/talk_check.py` checks every dialogue tree and the ending (run by `check.sh`), and plays one
+  in the terminal with `--play NAME`.
+- `tools/art_tool.py` and `tools/sprite_editor.html` make hand-drawn portraits and character looks;
+  `tools/rename.py` renames anything everywhere and keeps old saves loading. See
+  [docs/AUTHORING.md](docs/AUTHORING.md).
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, bossend, lose, shop, party, oom, box, catch7, notes, sell, doc,
-  continue). It reads the
+  talk, ngplus, continue). It reads the
   scenario name from `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every
   text page to the console.
 
@@ -169,6 +189,10 @@ package holds the rest:
 | `snd.py` | Audio |
 | `blackbox.py` | The diagnostic log on the SD card |
 | `notes.py`, `notes.txt` | Field Notes: the lesson text stays on the card and is read a note at a time |
+| `talk.py`, `converse.py` | Dialogue trees, conditions and effects (`talk.py`, host-testable) and the dialogue screen |
+| `book.py` | Reads `talk.txt`, `ending.txt` and `portraits.txt` from the card one block at a time |
+| `talk.txt`, `ending.txt` | The dialogue trees and the ending slides ([docs/WRITING.md](docs/WRITING.md)) |
+| `portraits.txt` | Hand-drawn critter portraits and character looks ([docs/AUTHORING.md](docs/AUTHORING.md)) |
 
 The package is named `dbound` because a folder named `dustbound/` would clash with `Dustbound.py`
 on the case-insensitive FAT card.

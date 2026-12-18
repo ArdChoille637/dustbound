@@ -1,0 +1,254 @@
+# dbound/talk.py - dialogue trees, conditions and effects (pure Python, host-testable).
+#
+# Trees live in talk.txt and the ending in ending.txt (see book.py), and the full writer's guide
+# is docs/WRITING.md. A block is a set of nodes; the first node is where a conversation starts.
+#
+#   =node                     a node
+#   Doc: Some text.           a line of text (wrapped to the text box; two lines a page)
+#   [cond] text               any line can start with a condition: skipped when it's false
+#   ! effect effect           effects (karma+1, +flag, give.Stim, fight, ...)
+#   -> node                   go to another node (with [cond]: only when it holds)
+#   > Label -> node           a choice; the choices end a node and are shown together
+#   > [cond] Label -> node    a choice shown only when cond holds
+#   > {check} Label -> a | b  a check: always shown, goes to a when the check holds, else to b
+#
+# A node that runs out of lines without a goto or a choice ends the conversation.
+#
+# Conditions are words that must all hold; "a|b" holds when either does and "!a" when a doesn't:
+#   flag                      a flag is set (any name without a ".": met_wren, beat:sal, ...)
+#   has.Stim                  a number word with no comparison: "more than 0"
+#   name>=3 (or > < <= = !=)  a number: karma, caps, ng, lead (lead critter's level), party, dex
+#                             (critters caught), notes (notes found), rep.<faction>, has.<item>,
+#                             n.<counter> (battles, wins, lose, lost:<trainer>, ...), past.<key>
+#                             (the last run's karma, lose, win, caught, dex, notes, t)
+# Effects change the world, or ask the screen to do something:
+#   +flag -flag  karma+2  rep.town-1  caps+50  give.Stim  take.Stim  count.<counter>
+#                             (an item name's spaces are written as _: give.Super_Stim, has.Super_Stim)
+#   echo.<name>               shorthand for +echo:<name>: remembered into New Game+ as past:<name>
+#   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
+OPS = (">=", "<=", "!=", "=", ">", "<")
+UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end")
+UI_PRE = ("note.", "title.", "sfx.", "jingle.")
+MAX_JUMPS = 64                  # a goto loop ends the conversation instead of hanging the game
+
+
+def parse(lines):
+    """Block lines -> (nodes {name: [op]}, first node name). Ops:
+    ("t", cond, text) ("x", cond, [effects]) ("g", cond, node) ("c", cond, label, node, check, fail)
+    Raises ValueError on a malformed line (tools/talk_check.py reports where)."""
+    nodes, first, cur = {}, None, None
+    for ln in lines:
+        cond = ""
+        if ln[:1] == "[":
+            j = ln.find("]")
+            if j < 0:
+                raise ValueError("unclosed [ in: " + ln)
+            cond, ln = ln[1:j].strip(), ln[j + 1:].strip()
+        if ln[:1] == "=":
+            cur = ln[1:].strip()
+            if not cur or cur in nodes:
+                raise ValueError("empty or repeated node name: =" + cur)
+            nodes[cur] = []
+            if first is None:
+                first = cur
+            continue
+        if cur is None:
+            cur = first = "start"
+            nodes[cur] = []
+        ops = nodes[cur]
+        if ln[:1] == "!":
+            ops.append(("x", cond, ln[1:].split()))
+        elif ln[:2] == "->":
+            ops.append(("g", cond, ln[2:].strip()))
+        elif ln[:1] == ">":
+            body = ln[1:].strip()
+            if body[:1] == "[":                     # "> [cond] Label": the choice's own condition
+                j = body.find("]")
+                if j < 0:
+                    raise ValueError("unclosed [ in: " + ln)
+                cond, body = (cond + " " + body[1:j]).strip(), body[j + 1:].strip()
+            check = ""
+            if body[:1] == "{":
+                j = body.find("}")
+                if j < 0:
+                    raise ValueError("unclosed { in: " + ln)
+                check, body = body[1:j].strip(), body[j + 1:].strip()
+            if "->" not in body:
+                raise ValueError("choice without -> target: " + ln)
+            label, tgt = body.rsplit("->", 1)
+            fail = ""
+            if "|" in tgt:
+                tgt, fail = tgt.split("|", 1)
+            if check and not fail.strip():
+                raise ValueError("a {check} choice needs '-> pass | fail': " + ln)
+            ops.append(("c", cond, label.strip(), tgt.strip(), check, fail.strip()))
+        else:
+            ops.append(("t", cond, ln))
+    return nodes, first
+
+
+# ---------------------------------------------------------------- conditions
+def value(w, name):
+    """A number the conditions can compare. Unknown names are 0 (talk_check.py flags them)."""
+    if name == "karma":
+        return w.karma
+    if name == "caps":
+        return w.caps
+    if name == "ng":
+        return w.ng
+    if name == "lead":
+        return w.party[0].level if w.party else 0
+    if name == "party":
+        return len(w.party)
+    if name == "dex":
+        return sum(1 for f in w.flags if f[:4] == "own:")
+    if name == "notes":
+        return sum(1 for f in w.flags if f[:5] == "note:")
+    kind, _, key = name.partition(".")
+    if kind == "rep":
+        return w.rep.get(key, 0)
+    if kind == "has":
+        return w.bag.get(key.replace("_", " "), 0)
+    if kind == "n":
+        return w.stats.get(key, 0)
+    if kind == "past":
+        return w.past.get(key, 0)
+    return 0
+
+
+def _word(w, t):
+    if t[:1] == "!":
+        return not _word(w, t[1:])
+    if "|" in t:
+        return any(_word(w, a) for a in t.split("|"))
+    for op in OPS:
+        i = t.find(op)
+        if i > 0:
+            a, b = value(w, t[:i]), int(t[i + len(op):])
+            return (a >= b if op == ">=" else a <= b if op == "<=" else a != b if op == "!="
+                    else a == b if op == "=" else a > b if op == ">" else a < b)
+    if "." in t:                    # has.Antidote, n.lost:vex: "more than zero"
+        return value(w, t) > 0
+    return t in w.flags
+
+
+def test(w, cond):
+    """Does every word of cond hold? An empty condition always does."""
+    for t in cond.split():
+        if not _word(w, t):
+            return False
+    return True
+
+
+# ---------------------------------------------------------------- effects
+def _num(t, at):
+    return int(t[at:])          # "+3" / "-2"
+
+
+def apply(w, fx):
+    """Apply the world effects in fx (a list of words) and return the screen's ones, in order."""
+    ui = []
+    for t in fx:
+        if t == "legacy":                       # the run is finished: NEW GAME+ unlocks
+            w.seal_legacy()
+        if t in UI_FX or t.startswith(UI_PRE):
+            ui.append(t)
+        elif t[:1] == "+":
+            w.flags.add(t[1:])
+        elif t[:1] == "-":
+            w.flags.discard(t[1:])
+        elif t[:6] == "karma+" or t[:6] == "karma-":
+            w.karma += _num(t, 5)
+        elif t[:4] == "rep.":
+            i = max(t.rfind("+"), t.rfind("-"))
+            f = t[4:i]
+            w.rep[f] = w.rep.get(f, 0) + _num(t, i)
+        elif t[:5] == "caps+" or t[:5] == "caps-":
+            w.caps = max(0, w.caps + _num(t, 4))
+        elif t[:5] == "give.":
+            it = t[5:].replace("_", " ")            # give.Super_Stim
+            w.bag[it] = w.bag.get(it, 0) + 1
+        elif t[:5] == "take.":
+            it = t[5:].replace("_", " ")
+            if w.bag.get(it, 0) > 0:
+                w.bag[it] -= 1
+        elif t[:6] == "count.":
+            w.count(t[6:])
+        elif t[:5] == "echo.":
+            w.flags.add("echo:" + t[5:])
+    return ui
+
+
+# ---------------------------------------------------------------- a conversation
+class Talk:
+    """Steps through one tree. step() -> ("say", [lines]) | ("fx", word) | ("choose", [labels])
+    | ("end",). After "choose", call pick(i) with the index of a shown label, then step again."""
+    def __init__(self, nodes, start, w):
+        self.nodes, self.w = nodes, w
+        self.node, self.i = start, 0
+        self.fx = []                # screen effects waiting to be handed out
+        self.shown = []             # choices on screen: ("c", ...) ops
+        self.jumps = 0
+        self.fought = False
+
+    def go(self, node):
+        self.jumps += 1
+        if node not in self.nodes or self.jumps > MAX_JUMPS:
+            self.node, self.i = None, 0
+        else:
+            self.node, self.i = node, 0
+
+    def step(self):
+        if self.fx:
+            return ("fx", self.fx.pop(0))
+        w = self.w
+        while self.node is not None:
+            ops = self.nodes[self.node]
+            if self.i >= len(ops):
+                break
+            op = ops[self.i]
+            if not test(w, op[1]):
+                self.i += 1
+                continue
+            k = op[0]
+            if k == "t":
+                out = []
+                while self.i < len(ops) and ops[self.i][0] == "t":
+                    if test(w, ops[self.i][1]):
+                        out.append(ops[self.i][2])
+                    self.i += 1
+                return ("say", out)
+            if k == "x":
+                self.i += 1
+                self.fx = apply(w, op[2])
+                if self.fx:
+                    if "fight" in self.fx:
+                        self.fought = True
+                    return ("fx", self.fx.pop(0))
+                continue
+            if k == "g":
+                self.go(op[2])
+                continue
+            self.shown = [c for c in ops[self.i:] if c[0] == "c" and test(w, c[1])]
+            if not self.shown:
+                break
+            return ("choose", [c[2] for c in self.shown])
+        self.node = None
+        return ("end",)
+
+    def pick(self, i):
+        c = self.shown[i]
+        self.shown = []
+        self.go(c[3] if not c[4] or test(self.w, c[4]) else c[5])
+
+
+def load(book, storage, tid, w):
+    """A Talk for tree tid, or None if it can't be read (the card misread, or no such tree)."""
+    ls = book.block(storage, tid)
+    if not ls:
+        return None
+    try:
+        nodes, first = parse(ls)
+    except ValueError:
+        return None
+    return Talk(nodes, first, w)

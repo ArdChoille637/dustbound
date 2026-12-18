@@ -1,0 +1,236 @@
+# Writing for Dustbound: a guided outline
+
+Every line of writing in the game today is a placeholder. This guide is how the real writing goes
+in: what to decide first, how each kind of text works, the limits the PicoCalc screen sets, and how
+to check your work before it reaches the device. Work through it in order the first time.
+
+The tools it mentions are described in [AUTHORING.md](AUTHORING.md).
+
+## 1. The limits (read these first)
+
+| What | Limit | Checked by |
+|---|---|---|
+| A line in the text box | 24 characters. Longer lines wrap at a space by themselves | `talk_check.py` warns about a single word over 24 |
+| A page | 2 lines. The player presses A for the next page | |
+| A dialogue line | Any length, but each line starts a new page. Aim for 1 or 2 pages (up to about 48 characters) | |
+| A choice label | 36 characters, 4 choices at most | `talk_check.py` (error) |
+| Fixed lines in `data.py` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
+| Critter log entry | About 96 characters (2 lines of 48 on the summary screen) | |
+| Field Note | 1 to 6 lines of 24, and a real public source | `tests/test_notes.py` |
+| Names | Critters up to 10 characters, items up to 12, people up to 14 fit every screen | |
+| Characters | Plain ASCII only: straight quotes `'` and `"`, three dots `...` not an ellipsis, no dashes longer than `-` | `talk_check.py` (error) |
+| Audience | About age 10 and up: no gore, and first aid only as far as the public is taught (ROADMAP D8) | review |
+
+## 2. Decide the world before the words
+
+Fill in this worksheet before writing a single line. Keep it in this file, under section 2, so
+every writer works from the same page.
+
+**Setting (placeholder today: the Mojave, years after a war, critters and couriers).**
+- Where and when is it? What happened to the world?
+- What does an ordinary day look like in a town? What is scarce?
+- What are critters to people: pets, tools, wildlife, danger?
+
+**Tone.** Pick three words and one sentence of example dialogue that sounds right. The placeholder
+tone is dry, sun-baked and kind under the surface: "Keep your canteen full."
+
+**Factions.** The game tracks standing with each faction in `data.FACTIONS`. Today: `town`
+(Dry Wells) and `raiders`. For each faction, write who they are, what they want from the courier,
+what pleases them and what angers them. A new faction is one line in `data.FACTIONS`.
+
+**Places.** One paragraph each for Dry Wells, Route 1 and Cactus Flats, plus every place in the
+roadmap's drops (A: a second town, B: the underground, C: the raider fort).
+
+**Glossary.** Words the world uses (caps, Snare, Stim, courier, scrub...). Rename anything with
+`tools/rename.py` (see AUTHORING.md) so the change reaches every file and old saves keep loading.
+
+## 3. A sheet for every character
+
+Copy this for each person. The cast today is in the table below it.
+
+```
+NAME:            (14 characters or fewer)          ID: (lowercase, never shown, never renamed)
+WHERE:           map, and where they stand          LOOK: art.LOOKS name (AUTHORING.md for new ones)
+ROLE:            what they do in the story
+VOICE:           three words, and one sample line
+WANTS / FEARS:
+KNOWS:           what they can tell the courier
+KARMA:           how they treat a good courier (karma >= 4) and a bad one (karma <= -4)
+STANDING:        which faction they belong to, and how that colours what they say
+CONSEQUENCES:    the flags their choices set, and where those flags pay off later
+NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
+```
+
+| Person | Where | Dialogue | Choices it records |
+|---|---|---|---|
+| Old-timer | Dry Wells | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
+| Wren (a kid) | Dry Wells | `@wren` | `wren_helped` or `wren_refused` (and their echoes) |
+| Stranger | Dry Wells, New Game+ only | `@stranger` | reads the last run's echoes |
+| Doc | Clinic | code: `app.py` (starter, heal, notes, gifts) | |
+| Clerk | Trading Post | code: `app.py`, `menus.py` | |
+| Drifter Sal | Route 1, trainer | `@sal`, `@sal_after` | `echo:paid_sal` or `echo:scared_sal`, or a fight |
+| Prospector Moe | Route 1, trainer | fixed `before` lines, `@moe_after` | `moe_helped` |
+| Boss Vex | Cactus Flats, boss | `@vex`, `@vex_after` | `vex_exiled`, `vex_robbed`, `vex_redeemed` or `vex_tried` |
+
+## 4. Writing a conversation
+
+### The workflow
+
+1. **Outline the beats** in plain words: why the courier talks to them, what they want, the 2-4
+   ways the courier can answer, and what each answer changes.
+2. **Write the tree** in `apps/dbound/talk.txt` (format below). Start each line with the speaker,
+   `Wren: ...`, so pages stay clear when the speaker changes.
+3. **Check it**: `python3 tools/talk_check.py`. Fix every error; read every warning.
+4. **Play it in the terminal** with the state you want to test:
+   `python3 tools/talk_check.py --play wren --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
+5. **See its shape**: `python3 tools/talk_check.py --outline wren` lists every node, condition and link.
+6. **Hook it up**: in `data.py`, give the person `"talk": "<tree id>"` (or `"before"` / `"after"`
+   for a trainer). A person who should only appear later gets `"if": "<condition>"`.
+7. **Run `tools/check.sh`**, then play it on the PicoCalc.
+
+### The format
+
+```
+@wren                                  a tree; its id is what data.py names
+=start                                 a node (the first node is where it starts)
+[wren_helped] -> thanks                a goto, taken only when the condition holds
+Wren: My Yipper pup got stung.         a line of text
+[past:helped_wren] Wren: Have we met?  a line shown only when the condition holds
+-> ask
+=ask
+> [has.Antidote] Take my Antidote. -> give         a choice shown only when it holds
+> {notes>=3} [Notes] Keep it still. -> calm | nocalm   a check: always shown; pass | fail
+> Sorry, kid. Not my problem. -> refuse              a plain choice
+=give
+! take.Antidote karma+2 rep.town+1 +wren_helped echo.helped_wren   effects
+Wren: Thank you!
+```
+
+A node with no goto and no choices at its end finishes the conversation. Choices always end their
+node. Lines starting with `#` are comments.
+
+**Conditions** (all words must hold; `a|b` is either; `!a` is not):
+
+| Write | Holds when |
+|---|---|
+| `met_wren` | the flag is set. Flag names never contain a `.` |
+| `karma>=3`, `caps<50`, `lead>=8`, `party>=2`, `dex>=6`, `notes>=4`, `ng>=1` | the number compares (`> < >= <= = !=`) |
+| `rep.town>=2` | standing with a faction from `data.FACTIONS` |
+| `has.Antidote`, `has.Super_Stim>=2` | items in the bag (a space in a name is written `_`) |
+| `n.lost:vex>=1`, `n.blackouts>=3`, `n.win>=10` | a counter from the save (`evaluate_save.py` lists them) |
+| `past.karma>=4`, `past.lose>=3` | New Game+: the last run's karma, win, lose, caught, dex, notes, t (seconds) |
+| `past:helped_wren` | New Game+: the last run set `echo.helped_wren` |
+| `beat:sal`, `own:Gilla`, `seen:Rattler`, `note:heat`, `boss`, `end` | flags the game sets itself |
+
+**Effects:**
+
+| Write | Does |
+|---|---|
+| `+flag`, `-flag` | set or clear a flag |
+| `karma+2`, `karma-1` | move karma |
+| `rep.town+1`, `rep.raiders-2` | move standing with a faction |
+| `caps+50`, `caps-30` | caps (never below 0) |
+| `give.Stim`, `take.Antidote` | an item in or out of the bag |
+| `count.<name>` | add 1 to a counter in the save |
+| `echo.<name>` | remember something for New Game+ (becomes `past:<name>`) |
+| `note.heat` | hand over a Field Note (shows its lesson, adds it the first time) |
+| `fight` | the trainer who's talking starts the battle (trainer trees only) |
+| `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
+| `ending` | start the ending (ending.txt) |
+| `title.Dry_Wells`, `title.` | ending slides: a title card (`_` is a space), or back to the map |
+| `sfx.item`, `jingle.heal` | a sound from `apps/dbound/wav/` |
+| `legacy` | the run is finished: NEW GAME+ unlocks (the ending's last slide) |
+
+A trainer whose `before` tree ends without `fight`, and without setting `+beat:<id>` (paying them
+off, scaring them away), fights anyway, so a trainer can never be walked past by accident.
+
+### Patterns that work (in the spirit of classic open-world RPG conversations)
+
+- **Hub and spokes.** Put the choices in their own node (`=ask`). Questions that only give
+  information go back to it (`-> ask`); choices that decide something leave it.
+- **Three kinds of answer.** Usually one generous, one neutral, one selfish or hostile. Give the
+  hostile one a cost the player can see coming, and the generous one a cost too (caps, an item).
+- **Checks, shown openly.** Put the requirement in the label, `[Lv7]`, `[Notes]`, `[Town]`, and
+  give the failure its own scene. A failure should teach or cost something, not just say "no".
+  Checks the game supports today: the lead critter's level, Field Notes found, karma, standing,
+  caps and items.
+- **Never a dead end.** Every conversation can be left, and nothing the player needs to finish
+  the game is locked behind a single choice.
+- **How big is a choice?** Karma: +-1 for a small kindness or meanness, +-2 for one that costs
+  something, +-3 for a defining act (what to do with Vex). Standing moves the same way; a boss win
+  is +3 for the town.
+- **Remember, then pay off.** Set a flag now (`+moe_helped`) and change a later line, a later
+  conversation or an ending slide because of it. The best consequences show up where the player
+  doesn't expect them.
+
+## 5. Consequences and the ending
+
+The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
+starts with `! title.Name` and picks its lines with conditions. After Boss Vex, `@vex_after` asks
+what to do with him and runs `ending`. The last slide runs `legacy`. Preview any outcome with
+`python3 tools/talk_check.py --ending --flags vex_redeemed,wren_helped --karma 8 --rep town=6`.
+
+What feeds the ending today:
+
+| Arc | Decided by | Ending slide |
+|---|---|---|
+| Vex's fate | the `@vex_after` choice: exile, rob, redeem (karma 3+), trial (town standing 3+) | Boss Vex |
+| Dry Wells | town standing (wins over raiders, kindness), raider standing (paid tolls) | Dry Wells |
+| Wren | helped or walked past | Dry Wells |
+| Field Notes | how many were found | Field Notes |
+| Critters | critters caught; losing to Vex at least once; 3+ blackouts | Critters |
+| The courier | karma | The Courier |
+| A road walked before | New Game+ | The Courier |
+
+**Adding an arc:** name the flag(s), decide where the player sets them, decide where they pay off
+before the ending (a line, a conversation), then add the lines to the right slide (or a new slide
+before `=fin`). Wins and losses count too: every trainer can have `"won"` and `"lost"` effects in
+`data.py`, and the save counts `lost:<trainer>` and `blackouts`.
+
+## 6. New Game+: what waits for the next run
+
+When the ending is saved, the title screen offers NEW GAME+. The new run starts fresh (no
+critters, items or caps) with wild and trainer critters 2 levels higher per run (up to 6), and keeps:
+
+- every `echo:<x>` flag of the last run as `past:<x>` (and every older `past:` flag);
+- the last run's numbers as `past.karma`, `past.win`, `past.lose`, `past.caught`, `past.dex`,
+  `past.notes` and `past.t`;
+- Field Notes found and the critter log's "seen" marks.
+
+The game also echoes on its own: `echo:starter:<species>` (the first partner) and
+`echo:released:<species>` (critters let go at the terminal).
+
+**Writing for it.** Record more than you use. An `echo.` costs a few bytes and nothing on screen,
+so add one wherever a choice says something about the player, even when nothing reads it yet. Then
+pay it off in small ways: a line of deja vu (`@oldtimer`), a character who treats you differently
+(`@vex`), someone who only exists for returning players (`@stranger`, `"if": "ng>=1"`), a gift
+(`give.`). Ideas waiting for writers: critters you released turning up "oddly tame"; Sal
+remembering the toll you paid; Doc recognising a courier who was there for every Field Note.
+
+## 7. The other written pieces
+
+| Piece | Where | Notes |
+|---|---|---|
+| Signs | `data.py`, each map's `"signs"` | 3 lines of 24. A sign can hand out a Field Note (`"notes"`) |
+| Plain NPC lines | `data.py`, `"talk"` as a list | Fine for one-line townsfolk; anything with a choice is a tree |
+| Trainer lines | `"before"` / `"after"`: a list, or a tree id | `before` plays as they walk up |
+| Critter log | `data.py`, `SPECIES`, last field | One or two short sentences; what a field guide would say |
+| Items | `data.py`, `ITEMS`, last field | What it does, in plain words |
+| Field Notes | `apps/dbound/notes.txt` and `data.NOTES` | Real lessons only, each from a checked public source in `tools/note_sources.py`; see [SURVIVAL.md](SURVIVAL.md) |
+| Story intro, Doc, the shop, battle messages | `app.py`, `menus.py`, `fight.py`, `battle.py` | In code today. A writer edits the quoted strings only |
+| Ending | `apps/dbound/ending.txt` | Section 5 |
+
+`python3 tools/talk_check.py --script > SCRIPT.md` writes every piece above into one file for
+reading, review or a table read. Edit the sources, not that file.
+
+## 8. Replacing the placeholders: a checklist
+
+- [ ] Section 2 filled in and agreed.
+- [ ] Names: run `tools/rename.py --list`, decide each real name, rename with `--apply`, run `tools/check.sh`.
+- [ ] A character sheet (section 3) for every person.
+- [ ] Every tree in `talk.txt` rewritten, checked and played in the terminal.
+- [ ] The ending's slides rewritten, and every arc previewed with `--ending`.
+- [ ] Signs, critter log, items and the code strings rewritten.
+- [ ] Field Notes checked against their sources again if their words changed.
+- [ ] `tools/check.sh` passes, and a play session on the PicoCalc passes `evaluate_save.py`.
+- [ ] The placeholder notice removed from README.md and the top of `talk.txt` and `ending.txt`.

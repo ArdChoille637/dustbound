@@ -2,7 +2,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.1.1"
+VERSION = "v1.2.0"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -137,8 +137,12 @@ MAPS = {
                   (7, 0): ("Route 1", 6, 22, "up"), (8, 0): ("Route 1", 7, 22, "up")},
         "npcs": [
             {"id": "oldtimer", "name": "Old-timer", "x": 3, "y": 9, "face": "right", "look": "elder",
-             "talk": ["Dry Wells ain't much,", "but the Doc's clinic", "patches critters free.",
-                      "Heat's what kills folks", "out here. Listen close."], "note": "heat"},
+             "talk": "oldtimer"},
+            {"id": "wren", "name": "Wren", "x": 13, "y": 6, "face": "left", "look": "kid",
+             "talk": "wren"},
+            # New Game+ only: someone who remembers your last run (talk.txt @stranger)
+            {"id": "stranger", "name": "Stranger", "x": 12, "y": 12, "face": "left", "look": "stranger",
+             "talk": "stranger", "if": "ng>=1"},
         ],
         "signs": {(6, 7): ["DRY WELLS", "Clinic west, Post east.", "Route 1 to the north."]},
         "items": {},
@@ -209,13 +213,11 @@ MAPS = {
                   (5, 0): ("Cactus Flats", 5, 8, "up"), (6, 0): ("Cactus Flats", 6, 8, "up")},
         "npcs": [
             {"id": "sal", "name": "Drifter Sal", "x": 8, "y": 13, "face": "left", "look": "drifter",
-             "sight": 3, "team": [("Yipper", 5)], "reward": 30,
-             "before": ["Hey! You look like", "you got a critter."], "after": ["Road's all yours."]},
+             "sight": 3, "team": [("Yipper", 5)], "reward": 30, "won": "rep.raiders-1 rep.town+1",
+             "lost": "rep.raiders+1", "before": "sal", "after": "sal_after"},
             {"id": "moe", "name": "Prospector Moe", "x": 10, "y": 3, "face": "left", "look": "prospector",
              "sight": 4, "team": [("Hornback", 6), ("Glowrat", 5)], "reward": 35,
-             "before": ["My claim! My rocks!", "Get offa my claim!"],
-             "after": ["Fine, fine. Pass.", "My shack's full of rat", "mess. Here's what I do."],
-             "note": "droppings"},
+             "before": ["My claim! My rocks!", "Get offa my claim!"], "after": "moe_after"},
         ],
         "signs": {(8, 21): ["ROUTE 1", "Dry Wells <> Cactus Flats", "Read before you go:"],
                   (8, 16): ["A scrap of paper is", "caught on the spines."]},
@@ -248,9 +250,8 @@ MAPS = {
                                   ("Hornback", 10, ["Rockfall", "Sandkick", "Dust Cloud"]),
                                   ("Clawmaw", 11)],
              "heals": ("Super Stim", 1), "reward": 25, "boss": True,
-             "before": ["So you're the courier", "beating my crew.", "Meet my pet."],
-             "after": ["...Take the road.", "Flats are yours.", "My Clawmaw slipped its",
-                       "chain, too. It's loose", "out in the scrub now."]},
+             "won": "rep.raiders-2 rep.town+3", "lost": "rep.raiders+1",
+             "before": "vex", "after": "vex_after"},
         ],
         "signs": {},
         "items": {(10, 2): "Super Stim", (1, 3): "note:boil"},
@@ -273,6 +274,19 @@ NOTES = (
 )
 DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit, in this order
 # (and "snakebite" first, once you've met a Rattler)
+
+# ---------------------------------------------------------------- karma and reputation
+# Dialogue choices (talk.txt) and trainer wins and losses ("won" / "lost" effects above) move them;
+# the ending (ending.txt) and later conversations read them. See docs/WRITING.md.
+FACTIONS = (("town", "Dry Wells"), ("raiders", "Raiders"))
+KARMA_TITLES = ((10, "Wellkeeper"), (4, "Good Hand"), (-3, "Drifter"), (-9, "Rattlesnake"),
+                (-999, "Dust Devil"))
+REP_WORDS = ((6, "Beloved"), (2, "Liked"), (-1, "Known"), (-5, "Disliked"), (-999, "Hated"))
+
+# Renamed names: old -> new. tools/rename.py adds a line here for every species, move, item or
+# map it renames, so saves written before the rename still load (world.alias).
+ALIASES = {
+}
 
 START = ("Dry Wells", 7, 9, "up")
 START_CAPS = 500

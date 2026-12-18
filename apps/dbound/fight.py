@@ -113,16 +113,21 @@ class Fight:
         elif r == "win" and bt.trainer:
             n = bt.trainer
             w.beat_trainer(n, bt.caps_won)
-            items += self.pg(n.get("after", ["..."]))
-            if "note" in n:
-                items.append(("do", self.got_note, n["note"]))
+            after = n.get("after", ["..."])
+            if not isinstance(after, str):      # (a dialogue tree plays after the fade instead)
+                items += self.pg(after)
+                if "note" in n:
+                    items.append(("do", self.got_note, n["note"]))
+        elif r == "lose" and bt.trainer:
+            w.lost_to(bt.trainer)
         elif r == "win":
             w.caps += bt.caps_won
             w.count("wildcaps", bt.caps_won)    # (trainer prizes are known from the beat: flags)
-        items.append(("do", self.leave_battle, r, bool(bt.trainer and bt.trainer.get("boss"))))
+        items.append(("do", self.leave_battle, r, bool(bt.trainer and bt.trainer.get("boss")),
+                      bt.trainer if r == "win" else None))
         self.front(items)
 
-    def leave_battle(self, r, boss):
+    def leave_battle(self, r, boss, n=None):
         blackbox.mark("battle end " + r)    # before the portraits are dropped: battle-time heap
         self.bt = None
         self.dmon = [None, None]
@@ -138,9 +143,11 @@ class Fight:
             items += self.pg(["Don't push so hard out", "there, courier."])
         elif boss:
             items += [("jingle", "victory"), ("wait", 2400)]
-            items += self.pg(["With Boss Vex beaten,", "the raiders scatter."])
-            items += self.pg(["Cactus Flats is safe", "again. Thanks, courier!"])
-            items += self.pg(["THE END ...of the road", "for now. Keep catching!"])
+        after = n.get("after") if n else None
+        if isinstance(after, str):
+            items.append(("do", self.open_talk, after, n))      # its tree ends in "ending"
+        elif boss:
+            items.append(("do", self.play_ending))
         self.snd.music(w.m.get("music", "town"))
         self.front(items)
 

@@ -19,6 +19,21 @@ def c565(r, g, b):
 P332 = tuple(c332(*s) for s in SHADES)
 P565 = tuple(c565(*s) for s in SHADES)
 
+# Hand-drawn pixel art from portraits.txt on the card (tools/art_tool.py, tools/sprite_editor.html)
+# replaces the built-in shapes for any critter ("@critter:<species>", 40 rows of 40) or overworld
+# look ("@look:<name>", 48 rows of 16: facing down, up, left) it holds. The app sets PIXELS to a
+# reader: key -> the block's rows, or None.
+PIXELS = None
+
+
+def pixels(key):
+    if PIXELS is None:
+        return None
+    try:
+        return PIXELS(key)
+    except Exception:
+        return None
+
 # ------------------------------------------------------------------ tiles (16x16, '0'..'3')
 TILE_ART = {
     ".": None,    # sand: generated
@@ -186,6 +201,7 @@ SPR = {
 LOOKS = {   # (hat shade, body shade)
     "player": (1, 2), "doc": (3, 0), "clerk": (2, 1), "elder": (0, 1),
     "drifter": (2, 2), "prospector": (1, 1), "boss": (3, 2),
+    "kid": (1, 0), "stranger": (2, 2),          # hand-drawn in portraits.txt
 }
 # walking frames: step 1 = left foot forward, step 2 = right foot forward
 FEET = {("v", 1): "....333.........", ("v", 2): ".........333....",
@@ -235,9 +251,13 @@ def sprite_runs(look, face, step=0):
         return s
     hat, body = LOOKS.get(look, LOOKS["player"])
     rows = SPR["left" if face in ("left", "right") else face]
+    px = pixels("look:" + look)
+    if px and len(px) >= 48:                    # a hand-drawn character (portraits.txt)
+        f = 2 if face in ("left", "right") else 1 if face == "up" else 0
+        rows = px[f * 16:f * 16 + 16]
     g = bytearray(256)
     for y in range(16):
-        row = rows[y]
+        row = (rows[y] + "." * 16)[:16]
         if step and y == 14:
             row = FEET[("h" if face in ("left", "right") else "v", step)]
         for x in range(16):
@@ -327,7 +347,12 @@ def _tri_in(px, py, a, b, c):
 def creature_grid(species):
     """40x40 shade grid (bytearray, T = transparent) with a dark outline round the silhouette."""
     g = bytearray(b"\xff" * (CW * CW))
-    for op in CREATURES.get(species, CREATURES["Glowrat"]):
+    px = pixels("critter:" + species)
+    if px and px[0] == "outline off":           # the artist drew the outline themselves
+        return pixel_grid(px[1:])
+    if px:
+        g = pixel_grid(px)
+    for op in (() if px else CREATURES.get(species, CREATURES["Glowrat"])):
         k = op[0]
         if k == "e":
             _, cx, cy, rx, ry, v = op
@@ -362,6 +387,16 @@ def creature_grid(species):
                         out[y * CW + x] = 3
                         break
     return out
+
+
+def pixel_grid(rows):
+    """40 rows of 40 characters, "." transparent and "0".."3" the shades -> a shade grid."""
+    g = bytearray(b"\xff" * (CW * CW))
+    for y, row in enumerate(rows[:CW]):
+        for x, ch in enumerate(row[:CW]):
+            if "0" <= ch <= "3":
+                g[y * CW + x] = ord(ch) - 48
+    return g
 
 
 _mon_cache = {}
