@@ -29,6 +29,18 @@ def write(st, d):
     return bool(st.write(SAVE, s)) and st.size(SAVE) == len(s)
 
 
+def ended(st):
+    """Did the save on the card reach the ending (so NEW GAME+ can start from it)? A cheap look
+    at the text for the "end" flag; the full load happens when NEW GAME+ is picked."""
+    for path in (SAVE, BAK):
+        try:
+            if st.exists(path):
+                return '"end"' in st.read(path)
+        except Exception:
+            pass
+    return False
+
+
 def exists(st):
     return bool(st.exists(SAVE) or st.exists(BAK))
 

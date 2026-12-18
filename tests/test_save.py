@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 from dbound import data, savefile
 from dbound.mon import Mon
-from dbound.world import World, SAVE_V
+from dbound.world import World, SAVE_V, alias
 import evaluate_save as ev
 import balance_sim as bs
 
@@ -12,7 +12,7 @@ FIXTURE = os.path.join(HERE, "fixtures", "save-playtest1.json")
 
 
 def load():
-    return json.load(open(FIXTURE))
+    return alias(json.load(open(FIXTURE)))     # (alias: as if written with today's names)
 
 
 def levels(findings, kind):
@@ -156,7 +156,7 @@ PT2 = os.path.join(HERE, "fixtures", "playtest2")
 
 
 def load2():
-    return json.load(open(os.path.join(PT2, "save.json")))
+    return alias(json.load(open(os.path.join(PT2, "save.json"))))
 
 
 def test_device_v2_save_loads_and_keeps_every_value():

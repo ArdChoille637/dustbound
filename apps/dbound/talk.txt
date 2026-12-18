@@ -1,0 +1,185 @@
+# Dustbound dialogue trees. PLACEHOLDER WRITING: every line here is a stand-in to be replaced.
+# Format and rules: docs/WRITING.md. Check with: python3 tools/talk_check.py
+# Play one in the terminal: python3 tools/talk_check.py --play wren
+# Plain ASCII only. A text line is wrapped to 24 characters, two lines a page.
+
+@oldtimer
+=start
+[past:redeemed_vex] -> deja
+Old-timer: Dry Wells ain't much, but the Doc's clinic patches critters free.
+-> heat
+=deja
+Old-timer: Funny. I'd swear I told you all this before. In a dream, maybe.
+-> heat
+=heat
+Old-timer: Heat's what kills folks out here. Listen close.
+! note.heat +met_oldtimer
+-> ask
+=ask
+> What else should I know? -> more
+> [caps>=20 !oldtimer_water] Here's 20 caps for water. -> gift
+> Thanks. I'll be careful. -> bye
+=more
+Old-timer: Raiders sit on Route 1. Some want a fight. Some just want your caps.
+Old-timer: Folks here remember who paid up and who stood up.
+-> ask
+=gift
+! caps-20 karma+1 rep.town+1 +oldtimer_water echo.kind_to_elder
+Old-timer: Well, I'll be. Bless you, courier.
+-> bye
+=bye
+Old-timer: Keep your canteen full.
+
+@wren
+=start
+[wren_helped] -> thanks
+[wren_refused] -> cold
+[past:helped_wren] Wren: Have we met? You have a kind face.
+[past:refused_wren] Wren: Something about you makes me nervous.
+Wren: My Yipper pup got stung by a Scorpling. Doc's busy, and Antidotes cost caps I don't have.
+-> ask
+=ask
+> [has.Antidote] Take my Antidote. -> give
+> [caps>=80] Here's 80 caps. Buy one. -> pay
+> {notes>=3} [Notes] Keep it still. I'll help. -> calm | nocalm
+> Sorry, kid. Not my problem. -> refuse
+=give
+! take.Antidote karma+2 rep.town+1 +wren_helped echo.helped_wren
+Wren: Thank you! You're nothing like the couriers Dad warned me about.
+=pay
+! caps-80 karma+2 rep.town+1 +wren_helped echo.helped_wren
+Wren: I'll run to the Post right now! Thank you!
+=calm
+! karma+2 +wren_helped echo.helped_wren
+Wren: Still and calm... and get Doc to look at it. Okay. Okay! I can do that.
+=nocalm
+Wren: That's not helping! You don't know what you're doing!
+-> ask
+=refuse
+! karma-1 +wren_refused echo.refused_wren
+Wren: ...Fine. Go on, then.
+=thanks
+Wren: Pup's chasing lizards again! Thanks, courier.
+=cold
+Wren: Go away.
+
+@stranger
+=start
+Stranger: Easy, courier. You don't know me. But I watched the last time you walked this road.
+[past:redeemed_vex] Stranger: You handed Vex a broom instead of a grave. He's still sweeping, somewhere.
+[past:robbed_vex] Stranger: You took Vex's stash. Spent it all, I bet. Did it feel good?
+[past:exiled_vex] Stranger: You ran Vex off. He's out there still, walking west.
+[past:tried_vex] Stranger: You let the town judge Vex. Brave, trusting folks like that.
+[past:helped_wren] Stranger: The kid with the Yipper pup still talks about you.
+[past:refused_wren] Stranger: That kid with the hurt pup? You walked right past her.
+[past:paid_sal] Stranger: You paid a raider's toll. Wonder if you'll pay it again.
+[past.lose>=3] Stranger: You went down a lot out there. You always got back up.
+[past.karma>=4] Stranger: Folks still light a lamp for you.
+[past.karma<=-4] Stranger: Folks still lock their doors when they hear your boots.
+-> ask
+=ask
+> Who are you? -> who
+> [!stranger_gift] What do you want? -> want
+> Leave me alone. -> bye
+=who
+Stranger: Someone who remembers. The desert doesn't forget, courier. Neither do I.
+-> ask
+=want
+Stranger: Nothing. Take this. Everything's tougher this time around.
+! give.Super_Stim +stranger_gift sfx.item
+-> ask
+=bye
+Stranger: Suit yourself.
+
+@sal
+=start
+[past:paid_sal] Drifter Sal: You look like a courier who pays. Don't ask me how I know.
+Drifter Sal: Hey! You look like you got a critter. Road toll's 30 caps.
+> [caps>=30] Here's your toll. -> pay
+> {lead>=7} [Lv7] Look at my critter. Move. -> scare | noscare
+> Toll this! -> fight
+=pay
+! caps-30 rep.raiders+1 +beat:sal echo.paid_sal
+Drifter Sal: Pleasure doing business. Road's all yours.
+=scare
+! rep.raiders-1 +beat:sal echo.scared_sal
+Drifter Sal: Whoa, whoa. Easy. I didn't see nothin'.
+=noscare
+Drifter Sal: Ha! That runt? Let's go!
+-> fight
+=fight
+! fight
+
+@sal_after
+[echo:paid_sal] Drifter Sal: Thanks for the caps, friend.
+[!echo:paid_sal] Drifter Sal: Road's all yours.
+
+@moe_after
+=start
+[moe_helped] -> later
+Prospector Moe: Fine, fine. Pass. My shack's full of rat mess. Here's what I do.
+! note.droppings
+> Want a hand cleaning it? -> help
+> Good luck with that. -> bye
+=help
+! karma+1 rep.town+1 +moe_helped
+Prospector Moe: Gloves on, bleach water first. You learn quick, courier.
+=bye
+Prospector Moe: Hmph.
+=later
+Prospector Moe: Shack's clean. Claim's still mine, though!
+
+@vex
+=start
+[past:redeemed_vex] -> dream
+Boss Vex: So you're the courier beating my crew.
+[rep.raiders>=2] Boss Vex: My boys say you pay your tolls like a good little mark.
+[karma>=4] Boss Vex: And the town loves you. Makes me sick.
+> Let the Flats go, Vex. -> plea
+> Let's get this over with. -> go
+=plea
+Boss Vex: Ha! Make me.
+-> go
+=dream
+Boss Vex: ...Do I know you? I keep dreaming of a clinic. Clean sheets. Stupid.
+-> go
+=go
+Boss Vex: Meet my pet.
+! fight
+
+@vex_after
+=start
+[vex_exiled|vex_robbed|vex_redeemed|vex_tried] -> later
+Boss Vex: ...Fine. Take the road. The Flats are yours.
+Boss Vex: My Clawmaw slipped its chain, too. It's loose out in the scrub now.
+Boss Vex: So what now, courier?
+-> ask
+=ask
+> Walk away, Vex. Don't come back. -> exile
+> I'll take your stash. -> rob
+> [karma>=3] Doc could use a hand. Go help. -> redeem
+> {rep.town>=3} [Town] Let Dry Wells decide. -> trial | notrial
+=exile
+! +vex_exiled echo.exiled_vex rep.town+1
+Boss Vex: Fine. The Mojave's big. You won't see me again.
+-> done
+=rob
+! +vex_robbed echo.robbed_vex caps+200 karma-3 rep.raiders-1
+Boss Vex: Take it. Caps won't fix what you are, either.
+-> done
+=redeem
+! +vex_redeemed echo.redeemed_vex karma+3
+Boss Vex: ...Me? Sweeping a clinic? ...Maybe. Maybe I'll try.
+-> done
+=trial
+! +vex_tried echo.tried_vex rep.town+2
+Boss Vex: A trial? Fine. Let them look me in the eye.
+-> done
+=notrial
+Boss Vex: The town? They don't trust you that much. Pick again.
+-> ask
+=done
+! ending
+=later
+[vex_redeemed] Boss Vex: Doc's waiting on me. Don't make it weird.
+[!vex_redeemed] Boss Vex: We're done, courier. Go.

@@ -39,9 +39,12 @@ LAUNCH = 180
 # Text pages print as "line 1 / line 2", wrapped at 24 characters the way the game shows them.
 SCENARIOS = {
     "wild": ("w60 enter*10", ["A Glowrat bursts out of / the scrub!"], ["battle wild Glowrat Lv3 |"]),
-    "trainer": ("w40 down right enter*30", ["Drifter Sal squares up!"], ["battle sal "]),
+    "trainer": ("w40 down right enter*2 down*2 enter enter*30", ["Drifter Sal: Hey! You / look like you got a",
+                "[mode] talk", "Drifter Sal squares up!"], ["battle sal "]),
     "boss": ("w60 enter*40", ["Boss Vex squares up!"], ["battle vex "]),
-    "bossend": ("w60 enter*80", ["THE END ...of the road"], ["battle end win |"]),
+    "bossend": ("w60 enter*160", ["Boss Vex: So what now,", "Boss Vex: Fine. The / Mojave's big.",
+                "The end of the road, for / now. Keep catching!", "[mode] yesno", "Your progress was saved"],
+                ["battle end win |", "ending |", "ending reached", "saved"]),
     "lose": ("w60 enter*40", ["You wake up on a cot"], ["battle end lose |", "map Clinic |"]),
     "shop": ("w40 enter*2", ["Clerk: Welcome!"], []),
     "party": ("w40 enter", ["[mode] party"], []),
@@ -54,11 +57,16 @@ SCENARIOS = {
     "catch7": ("w60 enter*2 down enter*2 enter*8", ["Snared! Glowrat is / yours!",
                "Your party is full, so / Glowrat went to the box.",
                "Use the terminal in / Doc's clinic to see it."], ["battle end caught |"]),
-    "notes": ("w40 enter*7 tab down*3 enter enter", ["Hot skin and confused? / That's heatstroke.",
+    "notes": ("w40 enter*8 down*2 enter enter tab down*3 enter enter", ["Hot skin and confused? / That's heatstroke.",
               "Added to your Field / Notes: Heatstroke.", "[mode] notes"], []),
     "sell": ("w40 enter*2 down enter enter enter", ["[mode] shopmenu", "Sold Snare x1 / for 50 caps.", "[mode] sell"], []),
     "doc": ("w40 enter*14", ["Snakebite? Keep still, / stay calm, get help.", "Added to your Field / Notes: Snakebite.",
             "Antidote's for critters. / A bitten person needs a", "You received Gilla!"], []),
+    "talk": ("w40 enter*4 down*2 enter enter", ["Wren: My Yipper pup got / stung by a Scorpling.", "[mode] talk",
+             "Wren: ...Fine. Go on, / then."], []),
+    "ngplus": ("w40 down enter enter*4 down*3 right*5 enter enter*8",
+               ["The Mojave, again. The / road looks the same, but", "[mode] talk",
+                "Stranger: You handed Vex / a broom instead of a"], ["new game+ 1"]),
     "continue": ("w40 enter*4", ["Your last save was / damaged, so the one",
                  "Welcome back. You're in / Route 1."],
                  ["ERROR in load picoware/dustbound/save.json: ValueError: not a save file", "loaded save.bak"]),
@@ -85,11 +93,33 @@ def script(spec):
 
 
 def link_game():
+    """Point the simulator's SD card at this checkout's game. A link left by another checkout (a
+    worktree, another clone) is repointed, so the run never tests someone else's code; the old
+    targets are returned for unlink_game to put back. A real file or folder in the way is never
+    touched: that's an error."""
     apps = os.path.join(SD, "apps")
+    old = {}
     for name, rel in LINKS.items():
-        p = os.path.join(apps, name)
-        if not os.path.lexists(p):
-            os.symlink(os.path.join(ROOT, rel), p)
+        p, want = os.path.join(apps, name), os.path.join(ROOT, rel)
+        if os.path.islink(p):
+            if os.path.realpath(p) == os.path.realpath(want):
+                continue
+            old[p] = os.readlink(p)
+            os.remove(p)
+            print("simulator link %s: was %s, now this checkout (put back after the run)" % (name, old[p]))
+        elif os.path.lexists(p):
+            unlink_game(old)
+            raise SystemExit("%s is a real file or folder, not a link: move it away first" % p)
+        os.symlink(want, p)
+    return old
+
+
+def unlink_game(old):
+    """Put back the links link_game repointed."""
+    for p, target in old.items():
+        if os.path.islink(p):
+            os.remove(p)
+        os.symlink(target, p)
 
 
 def run(name, show=False, keys=None):
@@ -153,16 +183,19 @@ def main():
     if unknown:
         print("unknown scenario(s):", ", ".join(unknown), "- known:", ", ".join(SCENARIOS))
         return 2
-    link_game()
+    old = link_game()
     failed = 0
-    for name in names:                  # one at a time: they share the simulated SD card
-        problems, logtext = run(name, a.show, a.keys)
-        if a.show and logtext:
-            print(logtext.rstrip())
-        print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
-        for s in problems:
-            print("          " + s)
-        failed += bool(problems)
+    try:
+        for name in names:              # one at a time: they share the simulated SD card
+            problems, logtext = run(name, a.show, a.keys)
+            if a.show and logtext:
+                print(logtext.rstrip())
+            print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
+            for s in problems:
+                print("          " + s)
+            failed += bool(problems)
+    finally:
+        unlink_game(old)
     print("simulator smoke: %d of %d scenarios passed" % (len(names) - failed, len(names)))
     return 1 if failed else 0
 

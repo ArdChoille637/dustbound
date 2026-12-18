@@ -1,14 +1,18 @@
 # dbound/world.py - overworld state and rules (pure Python, host-testable).
 # Gen-1 feel: tap a new direction to turn, tap again to walk; scrub tiles roll a wild
 # encounter each step (rate/256); trainers spot you along their line of sight.
-from dbound import data
+from dbound import data, talk
 from dbound.mon import Mon, team
 
 DIRS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 HEAL_SPOT = ("Clinic", 4, 3, "up")
 PARTY_MAX = 6
 BOX_MAX = 20                    # storage terminal capacity (one Gen-1 box)
-SAVE_V = 2                      # save format: v1 = v1.0.x, v2 adds play time and counters
+SAVE_V = 3                      # save format: v1 = v1.0.x, v2 adds play time and counters,
+                                # v3 adds karma, reputation and the New Game+ legacy
+NG_LEVELS = 2                   # New Game+: wild and trainer critters gain 2 levels per cycle...
+NG_LEVELS_MAX = 6               # ...up to 6
+PAST_KEYS = ("win", "lose", "caught", "trainer", "wild")    # counters a run leaves to the next
 
 
 class Rng:
@@ -31,6 +35,10 @@ class World:
         self.steps = 0
         self.play_ms = 0
         self.stats = {}             # counters: battles, wins, catches, items used, ... (save "n")
+        self.karma = 0              # good and bad deeds (save "k")
+        self.rep = {}               # faction -> standing (save "rep"), data.FACTIONS
+        self.ng = 0                 # New Game+ cycle: 0 on the first run (save "ng")
+        self.past = {}              # the last run's numbers, for New Game+ (save "pa")
         self.load_map(*data.START)
 
     def count(self, key, n=1):
@@ -45,8 +53,8 @@ class World:
         self.px, self.py, self.face = x, y, face
         self.npcs = []
         for n in self.m["npcs"]:
-            d = dict(n)
-            self.npcs.append(d)
+            if talk.test(self, n.get("if", "")):    # some people only show up later, or in NG+
+                self.npcs.append(dict(n))
 
     def tile(self, x, y):
         if x < 0 or y < 0 or x >= self.w or y >= self.h:
@@ -105,7 +113,8 @@ class World:
             ev.append(spot)
             return ev
         if self.tile(nx, ny) == "," and self.party and self.m["rate"] and self.rnd(256) < self.m["rate"]:
-            ev.append(("wild",) + self.pick_wild())
+            sp, lv = self.pick_wild()
+            ev.append(("wild", sp, lv + self.ng_levels()))
         return ev
 
     def poison_steps(self):
@@ -162,14 +171,63 @@ class World:
                     break
         return None
 
+    def ng_levels(self):
+        return min(NG_LEVELS_MAX, NG_LEVELS * self.ng)
+
     def trainer_team(self, n):
-        return team(n["team"], self.rnd)
+        b = self.ng_levels()
+        return team([(t[0], min(100, t[1] + b)) + tuple(t[2:]) for t in n["team"]] if b else n["team"],
+                    self.rnd)
 
     def beat_trainer(self, n, caps):
         self.flags.add("beat:" + n["id"])
         self.caps += caps
         if n.get("boss"):
             self.flags.add("boss")
+        talk.apply(self, n.get("won", "").split())      # reputation for the win (data.MAPS)
+
+    def lost_to(self, n):
+        """A trainer beat you: counted per trainer ("lost:<id>"), for the ending and New Game+."""
+        self.count("lost:" + n["id"])
+        talk.apply(self, n.get("lost", "").split())
+
+    # ------------------------------------------------------------ karma, reputation, New Game+
+    def karma_title(self):
+        for k, title in data.KARMA_TITLES:
+            if self.karma >= k:
+                return title
+        return data.KARMA_TITLES[-1][1]
+
+    @staticmethod
+    def rep_word(v):
+        for k, word in data.REP_WORDS:
+            if v >= k:
+                return word
+        return data.REP_WORDS[-1][1]
+
+    def seal_legacy(self):
+        """The ending was reached: mark the run finished (a NEW GAME+ can start from this save)."""
+        self.flags.add("end")
+
+    def new_game_plus(self, seed=1):
+        """A fresh run that remembers this one: cycle + 1, this run's echo:<x> flags (and every
+        past:<x> before them) become past:<x>, the numbers in PAST_KEYS plus karma, dex and notes
+        go to .past, and Field Notes and the dex's "seen" marks carry over. Critters, items and
+        caps don't."""
+        w = World(seed)
+        w.ng = self.ng + 1
+        for f in self.flags:
+            if f[:5] == "echo:":
+                w.flags.add("past:" + f[5:])
+            elif f[:5] in ("past:", "note:", "seen:"):
+                w.flags.add(f)
+        w.past = {k: self.stats.get(k, 0) for k in PAST_KEYS}
+        w.past["karma"] = self.karma
+        w.past["dex"] = talk.value(self, "dex")
+        w.past["notes"] = talk.value(self, "notes")
+        w.past["t"] = self.play_ms // 1000
+        w.load_map(*data.START)         # again, now that NG+-only people can show up
+        return w
 
     # ------------------------------------------------------------ interaction (A button)
     def interact(self):
@@ -188,7 +246,10 @@ class World:
                 return [("shop",)]
             if "team" in n and not self.beaten(n):
                 return [("trainer", n)]
-            ev = [("text", n["after"] if "team" in n else n["talk"])]
+            said = n.get("after", ["..."]) if "team" in n else n.get("talk", ["..."])
+            if isinstance(said, str):                   # a dialogue tree in talk.txt
+                return [("tree", said, n)]
+            ev = [("text", said)]
             if "note" in n:
                 ev.append(("note", n["note"]))
             return ev
@@ -217,6 +278,7 @@ class World:
         self.bag["Snare"] = self.bag.get("Snare", 0) + 5
         self.bag["Stim"] = self.bag.get("Stim", 0) + 2
         self.flags.add("starter")
+        self.flags.add("echo:starter:" + species)     # New Game+ remembers who you chose first
         self.own(species)
         return m
 
@@ -302,7 +364,9 @@ class World:
 
     def release(self, i):
         self.count("released")
-        return self.storage.pop(i)
+        m = self.storage.pop(i)
+        self.flags.add("echo:released:" + m.species)  # New Game+ remembers who you let go
+        return m
 
     def buy(self, item, qty=1):
         price = data.ITEMS[item][0] * qty
@@ -327,6 +391,7 @@ class World:
 
     def blackout(self):
         """All critters fainted: lose half your caps, wake up at the clinic healed (Gen-1)."""
+        self.count("blackouts")
         self.caps //= 2
         self.heal_all()
         self.load_map(*HEAL_SPOT)
@@ -340,13 +405,17 @@ class World:
                 "f": self.face, "party": [m.to_dict() for m in self.party],
                 "box": [m.to_dict() for m in self.storage], "bag": self.bag, "caps": self.caps,
                 "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s,
-                "t": self.play_ms // 1000, "n": self.stats}
+                "t": self.play_ms // 1000, "n": self.stats,
+                "k": self.karma, "rep": self.rep, "ng": self.ng, "pa": self.past}
 
     @classmethod
     def from_dict(cls, d):
         """Loads every save format so far. Unknown keys are ignored. Older formats are upgraded
-        here: a v1 save (v1.0.x) has no play time ("t") or counters ("n"), so both start at 0.
-        gv is the game version that wrote the save; it is rewritten on every save."""
+        here: a v1 save (v1.0.x) has no play time ("t") or counters ("n"), so both start at 0, and
+        a v1 or v2 save has no karma ("k"), reputation ("rep") or New Game+ legacy ("ng", "pa"),
+        so those start empty. gv is the game version that wrote the save; it is rewritten on every
+        save. Names renamed since the save was written are mapped through data.ALIASES."""
+        d = alias(d)
         w = cls(d.get("seed", 1))
         w.play_ms = int(d.get("t", 0)) * 1000         # int(): a damaged value fails the load here
         w.stats = {k: int(c) for k, c in d.get("n", {}).items()}   # (and save.bak is tried)
@@ -356,7 +425,43 @@ class World:
         w.caps = d["caps"]
         w.flags = set(d["flags"])
         w.steps = d.get("steps", 0)
+        w.karma = int(d.get("k", 0))
+        w.rep = {k: int(v) for k, v in d.get("rep", {}).items()}
+        w.ng = int(d.get("ng", 0))
+        w.past = {k: int(v) for k, v in d.get("pa", {}).items()}
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
         w.load_map(d["map"], d["x"], d["y"], d["f"])
         return w
+
+
+def _rn(s):
+    """A name, or a flag made of names joined by ":", through data.ALIASES (renamed names)."""
+    a = data.ALIASES
+    if s in a:
+        return a[s]
+    if ":" in s:
+        return ":".join(a.get(p, p) for p in s.split(":"))
+    return s
+
+
+def alias(d):
+    """A save dict with every renamed species, move, item and map name changed to its new name
+    (tools/rename.py records each rename in data.ALIASES, so old saves keep loading)."""
+    if not data.ALIASES:
+        return d
+    d = dict(d)
+
+    def mon(m):
+        m = dict(m)
+        m["s"] = _rn(m["s"])
+        m["m"] = [_rn(x) for x in m["m"]]
+        return m
+    d["party"] = [mon(m) for m in d["party"]]
+    d["box"] = [mon(m) for m in d.get("box", [])]
+    d["bag"] = {_rn(k): v for k, v in d["bag"].items()}
+    d["flags"] = sorted(_rn(f) for f in d["flags"])
+    d["map"] = _rn(d["map"])
+    if "n" in d:
+        d["n"] = {_rn(k): v for k, v in d["n"].items()}     # use:<item> counters
+    return d

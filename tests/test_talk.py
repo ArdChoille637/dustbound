@@ -1,0 +1,261 @@
+# Dialogue trees, conditions, effects, karma and reputation, the ending, New Game+ and save v3.
+import json, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "apps"))
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+from dbound import data, talk                           # noqa: E402
+from dbound.book import Book, FileCard                  # noqa: E402
+from dbound.world import World, SAVE_V, alias           # noqa: E402
+from dbound.mon import Mon                              # noqa: E402
+import talk_check                                       # noqa: E402
+
+CARD = FileCard(os.path.join(HERE, "..", "apps"))
+
+
+class Text:
+    """Storage.read over a string, in the chunks Book asks for."""
+    def __init__(self, s):
+        self.s, self.reads = s, 0
+
+    def read(self, p, mode="r", index=0, count=0):
+        self.reads += 1
+        return self.s[index:] if count == 0 else self.s[index:index + count]
+
+
+def run(tree_lines, w, picks=()):
+    nodes, first = talk.parse(tree_lines)
+    tk = talk.Talk(nodes, first, w)
+    said, fx, picks = [], [], list(picks)
+    while True:
+        ev = tk.step()
+        if ev[0] == "say":
+            said += ev[1]
+        elif ev[0] == "fx":
+            fx.append(ev[1])
+        elif ev[0] == "choose":
+            tk.pick(picks.pop(0))
+        else:
+            return said, fx
+
+
+def world():
+    w = World(seed=2)
+    w.give_starter("Gilla")
+    return w
+
+
+def test_book_reads_one_block_at_a_time():
+    src = "# header\n@a\n=start\nHello.\n\n# note\n@b\nBye.\n@last\nEnd."
+    b, st = Book("x.txt"), Text(src)
+    assert b.block(st, "a") == ["=start", "Hello."]
+    assert b.block(st, "b") == ["Bye."] and b.block(st, "last") == ["End."]
+    assert b.block(st, "nope") is None
+    assert sorted(b.ids(st)) == ["a", "b", "last"]
+    n = st.reads
+    b.block(st, "b")
+    assert st.reads == n + 1                              # indexed once, then one read per block
+
+
+def test_book_recovers_from_a_misread():
+    b = Book("x.txt")
+
+    class Bad:
+        def read(self, *a):
+            return ""
+    assert b.block(Bad(), "a") is None and b.at is None
+    assert b.block(Text("@a\nHi."), "a") == ["Hi."]       # scanned again once the card reads
+
+
+def test_conditions():
+    w = world()
+    w.karma, w.caps, w.rep = 3, 40, {"town": 2}
+    w.flags.add("met")
+    w.bag["Super Stim"] = 1
+    w.stats["lost:vex"] = 1
+    for cond, want in (("", True), ("met", True), ("!met", False), ("karma>=3", True), ("karma>3", False),
+                       ("caps<50 met", True), ("caps<50 !met", False), ("rep.town=2", True),
+                       ("rep.raiders<0", False), ("has.Super_Stim", True), ("has.Stim>=3", False),
+                       ("n.lost:vex", True), ("nope|met", True), ("nope|karma<0", False), ("lead>=5", True),
+                       ("dex=1", True), ("ng=0", True), ("past.karma", False)):
+        assert talk.test(w, cond) == want, cond
+
+
+def test_effects():
+    w = world()
+    ui = talk.apply(w, "+a -starter karma+2 karma-5 rep.town+3 rep.raiders-1 caps-600 give.Super_Stim "
+                       "take.Stim count.x echo.y note.heat fight title.Hi_there".split())
+    assert ui == ["note.heat", "fight", "title.Hi_there"]
+    assert "a" in w.flags and "starter" not in w.flags and "echo:y" in w.flags
+    assert (w.karma, w.rep, w.caps) == (-3, {"town": 3, "raiders": -1}, 0)  # caps never below 0
+    assert w.bag["Super Stim"] == 1 and w.bag["Stim"] == 1 and w.stats["x"] == 1
+
+
+def test_choices_checks_and_gotos():
+    tree = ["=start", "Hi.", "[met] We've met.", "-> ask", "=ask", "> One -> one", "> [karma>=5] Hidden -> one",
+            "> {karma>=1} [K1] Check -> pass | fail", "=one", "! karma+1", "One.", "=pass", "Passed.",
+            "=fail", "Failed.", "-> ask"]
+    w = world()
+    said, _ = run(tree, w, [1, 0])                     # the check fails and comes back to the choices
+    assert said == ["Hi.", "Failed.", "One."] and w.karma == 1
+    w.flags.add("met")
+    said, _ = run(tree, w, [1])                        # now it passes
+    assert said == ["Hi.", "We've met.", "Passed."]
+    w.karma = 0
+    nodes, first = talk.parse(tree)
+    tk = talk.Talk(nodes, first, w)
+    tk.step()
+    assert tk.step() == ("choose", ["One", "[K1] Check"])  # the hidden one isn't offered
+
+
+def test_parse_errors():
+    for bad in (["> no target"], ["> {karma>1} Check -> a"], ["[oops Hi"], ["=a", "=a"]):
+        try:
+            talk.parse(bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+
+
+def test_a_goto_loop_ends_instead_of_hanging():
+    w = world()
+    said, _ = run(["=a", "-> b", "=b", "-> a"], w)
+    assert said == []
+
+
+def test_every_tree_passes_the_checker():
+    found = talk_check.lint()
+    assert not found, found
+
+
+def test_every_tree_the_maps_name_is_in_talk_txt():
+    b = Book("talk.txt")
+    for tid in talk_check.trees_used():
+        assert b.block(CARD, tid), tid
+
+
+def test_vex_choices_shape_the_ending():
+    def ending(**k):
+        w = world()
+        w.flags.update(k.get("flags", ()))
+        w.karma = k.get("karma", 0)
+        w.rep.update(k.get("rep", {}))
+        w.stats.update(k.get("n", {}))
+        tk = talk.load(Book("ending.txt"), CARD, "ending", w)
+        said = []
+        while True:
+            ev = tk.step()
+            if ev[0] == "end":
+                return " ".join(said), w
+            if ev[0] == "say":
+                said += ev[1]
+    good, w = ending(flags=("vex_redeemed", "wren_helped"), karma=9, rep={"town": 6})
+    assert "Vex swept Doc's clinic" in good and "cried over" in good and "Dry Wells grew" in good
+    assert "Wren became a courier" in good and "good hand" in good and "end" in w.flags
+    bad, _ = ending(flags=("vex_robbed", "wren_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
+    assert "ran with worse crews" in bad and "shrank" in bad and "came back to collect" in bad
+    assert "dust storm" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
+
+
+def test_trainer_wins_and_losses_move_reputation():
+    w = world()
+    sal = next(n for n in data.MAPS["Route 1"]["npcs"] if n["id"] == "sal")
+    w.lost_to(sal)
+    w.beat_trainer(sal, 30)
+    assert w.rep == {"raiders": 0, "town": 1} and w.stats["lost:sal"] == 1
+
+
+def test_karma_titles_and_reputation_words():
+    w = world()
+    for k, t in ((12, "Wellkeeper"), (4, "Good Hand"), (0, "Drifter"), (-5, "Rattlesnake"), (-20, "Dust Devil")):
+        w.karma = k
+        assert w.karma_title() == t
+    assert [World.rep_word(v) for v in (7, 2, 0, -3, -9)] == ["Beloved", "Liked", "Known", "Disliked", "Hated"]
+
+
+def test_new_game_plus_keeps_the_legacy_and_nothing_else():
+    w = world()
+    w.add_caught(Mon("Glowrat", 4, w.rnd))
+    w.storage.append(Mon("Yipper", 5, w.rnd))
+    w.release(0)
+    w.flags.update(("boss", "beat:vex", "vex_robbed", "echo:robbed_vex", "note:heat", "seen:Rattler", "end"))
+    w.karma, w.rep, w.caps = -4, {"town": 2}, 900
+    w.stats.update({"win": 9, "lose": 3, "caught": 2})
+    w.play_ms = 3600000
+    v = w.new_game_plus(seed=3)
+    assert v.ng == 1 and not v.party and not v.storage and v.caps == data.START_CAPS and v.karma == 0
+    assert v.rep == {} and v.map == data.START[0]
+    assert {"past:robbed_vex", "past:starter:Gilla", "past:released:Yipper", "note:heat", "seen:Rattler"} <= v.flags
+    assert not {"boss", "beat:vex", "vex_robbed", "end", "echo:robbed_vex", "own:Gilla"} & v.flags
+    assert v.past == {"win": 9, "lose": 3, "caught": 2, "trainer": 0, "wild": 0, "karma": -4, "dex": 2,
+                      "notes": 1, "t": 3600}
+    assert any(n["id"] == "stranger" for n in v.npcs)
+    v.flags.add("echo:robbed_vex")                      # a second run's echoes join the first's
+    v2 = v.new_game_plus()
+    assert v2.ng == 2 and "past:robbed_vex" in v2.flags and v2.ng_levels() == 4
+    v2.ng = 9
+    assert v2.ng_levels() == 6                          # capped
+
+
+def test_new_game_plus_toughens_wild_and_trainer_critters():
+    w = world()
+    w.ng = 1
+    vex = next(n for n in data.MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
+    lv = [m.level for m in w.trainer_team(vex)]
+    assert lv == [11, 12, 13]
+    assert [m.moves for m in w.trainer_team(vex)][0] == ["Venom Fang", "Spit", "Neurotoxin"]
+    w.load_map("Route 1", 2, 2, "down")
+    for _ in range(400):
+        ev = w.press("down") + w.press("up")
+        wild = [e for e in ev if e[0] == "wild"]
+        if wild:
+            assert wild[0][2] >= 5                       # Route 1 is Lv3-5, +2
+            break
+    else:
+        raise AssertionError("no wild encounter in 800 scrub steps")
+
+
+def test_npcs_can_wait_for_new_game_plus():
+    w = world()
+    assert not any(n["id"] == "stranger" for n in w.npcs)
+
+
+def test_save_v3_round_trip_and_older_saves():
+    w = world()
+    w.karma, w.rep, w.ng, w.past = 5, {"town": 3}, 2, {"karma": -1}
+    w.flags.update(("past:robbed_vex", "echo:helped_wren"))
+    d = json.loads(json.dumps(w.to_dict()))
+    assert d["v"] == SAVE_V == 3 and (d["k"], d["rep"], d["ng"], d["pa"]) == (5, {"town": 3}, 2, {"karma": -1})
+    v = World.from_dict(d)
+    assert v.to_dict() == d
+    for k in ("k", "rep", "ng", "pa"):                  # a v2 save has none of these
+        d.pop(k)
+    v = World.from_dict(d)
+    assert (v.karma, v.rep, v.ng, v.past) == (0, {}, 0, {})
+
+
+def test_renamed_names_still_load():
+    w = world()
+    w.add_caught(Mon("Glowrat", 4, w.rnd))
+    w.bag["Super Stim"] = 2
+    w.count("use:Super Stim")
+    w.flags.add("item:Route 1:1:10")
+    d = json.loads(json.dumps(w.to_dict()))
+    keep = dict(data.ALIASES)
+    data.ALIASES.update({"Glowrat": "Glowmouse", "Super Stim": "Mega Stim", "Route 1": "Old Road", "Claw": "Talon"})
+    try:
+        a = alias(d)
+        assert a["party"][1]["s"] == "Glowmouse" and "Talon" in a["party"][1]["m"]
+        assert a["bag"] == {"Snare": 5, "Stim": 2, "Mega Stim": 2} and "use:Mega Stim" in a["n"]
+        assert "own:Glowmouse" in a["flags"] and "item:Old Road:1:10" in a["flags"]
+        assert a["flags"] == sorted(a["flags"]) and d["party"][1]["s"] == "Glowrat"    # (a copy)
+    finally:
+        data.ALIASES.clear()
+        data.ALIASES.update(keep)
+
+
+if __name__ == "__main__":
+    n = 0
+    for k, f in list(globals().items()):
+        if k.startswith("test_"):
+            f(); n += 1
+    print("%d talk tests passed" % n)
