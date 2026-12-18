@@ -93,11 +93,33 @@ def script(spec):
 
 
 def link_game():
+    """Point the simulator's SD card at this checkout's game. A link left by another checkout (a
+    worktree, another clone) is repointed, so the run never tests someone else's code; the old
+    targets are returned for unlink_game to put back. A real file or folder in the way is never
+    touched: that's an error."""
     apps = os.path.join(SD, "apps")
+    old = {}
     for name, rel in LINKS.items():
-        p = os.path.join(apps, name)
-        if not os.path.lexists(p):
-            os.symlink(os.path.join(ROOT, rel), p)
+        p, want = os.path.join(apps, name), os.path.join(ROOT, rel)
+        if os.path.islink(p):
+            if os.path.realpath(p) == os.path.realpath(want):
+                continue
+            old[p] = os.readlink(p)
+            os.remove(p)
+            print("simulator link %s: was %s, now this checkout (put back after the run)" % (name, old[p]))
+        elif os.path.lexists(p):
+            unlink_game(old)
+            raise SystemExit("%s is a real file or folder, not a link: move it away first" % p)
+        os.symlink(want, p)
+    return old
+
+
+def unlink_game(old):
+    """Put back the links link_game repointed."""
+    for p, target in old.items():
+        if os.path.islink(p):
+            os.remove(p)
+        os.symlink(target, p)
 
 
 def run(name, show=False, keys=None):
@@ -161,16 +183,19 @@ def main():
     if unknown:
         print("unknown scenario(s):", ", ".join(unknown), "- known:", ", ".join(SCENARIOS))
         return 2
-    link_game()
+    old = link_game()
     failed = 0
-    for name in names:                  # one at a time: they share the simulated SD card
-        problems, logtext = run(name, a.show, a.keys)
-        if a.show and logtext:
-            print(logtext.rstrip())
-        print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
-        for s in problems:
-            print("          " + s)
-        failed += bool(problems)
+    try:
+        for name in names:              # one at a time: they share the simulated SD card
+            problems, logtext = run(name, a.show, a.keys)
+            if a.show and logtext:
+                print(logtext.rstrip())
+            print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
+            for s in problems:
+                print("          " + s)
+            failed += bool(problems)
+    finally:
+        unlink_game(old)
     print("simulator smoke: %d of %d scenarios passed" % (len(names) - failed, len(names)))
     return 1 if failed else 0
 
