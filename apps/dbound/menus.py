@@ -5,7 +5,7 @@ from dbound.mon import exp_for
 from dbound.ui import pages, wrap, S0, S1, S2, S3, F_S, F_M, F_B, TEXT_Y
 from dbound.scene import STATUS
 
-START_ITEMS = ("CRITTERS", "BAG", "DEX", "NOTES", "SAVE", "OPTIONS", "QUIT")
+START_ITEMS = ("CRITTERS", "BAG", "DEX", "NOTES", "COURIER", "SAVE", "OPTIONS", "QUIT")
 SHOP_MENU = ("BUY", "SELL", "CANCEL")
 BRIGHT = (100, 80, 60, 40)
 PARTY_MSG = {"view": "Choose a critter.", "battle": "Bring out which one?",
@@ -84,6 +84,8 @@ class Menus:
             elif it == "NOTES":
                 self.sel["notespg"] = 0
                 self.mode = "notes"
+            elif it == "COURIER":
+                self.mode = "courier"
             elif it == "SAVE":
                 return self.ask(["Save your progress?"], self.do_save)
             elif it == "OPTIONS":
@@ -626,6 +628,41 @@ class Menus:
             self._note = None
             self.mode = "start"
         self.redraw()
+
+    # ================================================================ courier (karma, reputation)
+    def d_courier(self):
+        """Who you've become: karma and its title, standing with each faction, the road so far."""
+        g, w = self.g, self.w
+        g.clear(S0)
+        g.box(0, 0, 320, 320)
+        g.text(16, 14, "COURIER", S3, F_B)
+        if w.ng:
+            g.right(304, 17, "NEW GAME+ %d" % w.ng, S2, F_M)
+        g.text(24, 46, "KARMA", S3, F_M)
+        g.right(296, 46, "%s (%+d)" % (w.karma_title(), w.karma), S3, F_M)
+        y = 74
+        g.text(24, y, "STANDING", S2, F_S)
+        for key, name in data.FACTIONS:
+            y += 18
+            v = w.rep.get(key, 0)
+            g.text(24, y, name, S3, F_M)
+            g.right(296, y, "%s (%+d)" % (w.rep_word(v), v), S3, F_M)
+        y += 30
+        g.text(24, y, "THE ROAD SO FAR", S2, F_S)
+        n = w.stats
+        t = w.play_ms // 1000
+        for a, b in (("Play time", "%d:%02d" % (t // 3600, t // 60 % 60)),
+                     ("Battles won", str(n.get("win", 0))), ("Battles lost", str(n.get("lose", 0))),
+                     ("Critters caught", str(n.get("caught", 0))), ("Talks", str(n.get("talks", 0)))):
+            y += 18
+            g.text(24, y, a, S3, F_M)
+            g.right(296, y, b, S3, F_M)
+        g.text(16, 300, "B back", S2, F_S)
+
+    def k_courier(self, k):
+        if k in ("a", "b"):
+            self.mode = "start"
+            self.redraw()
 
     # ================================================================ starter
     def open_starter(self):

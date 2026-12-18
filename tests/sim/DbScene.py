@@ -14,6 +14,8 @@
 #   notes   - facing the old-timer: his Field Note, then START -> NOTES
 #   sell    - facing the Trading Post clerk: SELL a Snare
 #   doc     - after the boss, having met a Rattler: Doc's heal, snakebite note and a starter gift
+#   talk    - facing Wren in Dry Wells: her dialogue tree, walking past her (a choice)
+#   ngplus  - title screen with a finished save: NEW GAME+, then talk to the Stranger who remembers
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -40,11 +42,20 @@ def start(vm):
         w.stats = {"wild": 3, "win": 3}
         vm.storage.write(savefile.BAK, dumps(w.to_dict()))
         vm.storage.write(savefile.SAVE, '{"v": 2, "map": "Rou')     # cut off mid-write
+    if sc == "ngplus":                  # a save that reached the ending, with things to remember
+        from json import dumps
+        from dbound import savefile
+        w = World(seed=9)
+        w.give_starter("Gilla")
+        w.flags.update(("boss", "beat:vex", "end", "vex_redeemed", "echo:redeemed_vex", "wren_helped",
+                        "echo:helped_wren"))
+        w.karma = 6
+        vm.storage.write(savefile.SAVE, dumps(w.to_dict()))
     from dbound.app import App
     a = App(vm)
     a.fast = True                   # script waits count input polls, not ms: no anim timing
     _app = a
-    if sc == "continue":
+    if sc in ("continue", "ngplus"):
         a.redraw()
         return True
     w = a.w = World(seed=7)
@@ -56,6 +67,10 @@ def start(vm):
         a.redraw()
     elif sc in ("shop", "sell"):
         w.load_map("Trading Post", 4, 3, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "talk":
+        w.load_map("Dry Wells", 12, 6, "right")
         a.enter_world()
         a.redraw()
     elif sc == "notes":

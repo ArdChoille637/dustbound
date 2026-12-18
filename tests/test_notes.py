@@ -79,6 +79,9 @@ def test_every_note_can_be_found_in_the_world():
         placed |= set(m.get("notes", {}).values())
         placed |= {it[5:] for it in m["items"].values() if it.startswith("note:")}
         placed |= {n["note"] for n in m["npcs"] if "note" in n}
+    for path in ("talk.txt", "ending.txt"):                # people who hand one out in a tree
+        for ln in open(os.path.join(HERE, "..", "apps", "dbound", path)):
+            placed |= {t[5:] for t in ln.split() if t.startswith("note.")}
     assert placed == {n[0] for n in data.NOTES}, placed ^ {n[0] for n in data.NOTES}
 
 
@@ -88,7 +91,12 @@ def test_old_timer_sign_and_hidden_note():
     w.load_map("Dry Wells", 4, 9, "left")                # the old-timer is at (3, 9)
     assert data.TILES[w.tile(4, 9)][1]                     # standing on something walkable
     ev = w.interact()
-    assert ("note", "heat") in ev
+    assert ev[0][:2] == ("tree", "oldtimer")               # his tree hands out the heat note
+    from dbound import talk
+    from dbound.book import Book, FileCard
+    tk = talk.load(Book("talk.txt"), FileCard(os.path.join(HERE, "..", "apps")), "oldtimer", w)
+    out = [tk.step() for _ in range(4)]
+    assert ("fx", "note.heat") in out, out
     w.load_map("Route 1", 8, 22, "up")                    # the sign at (8, 21)
     assert data.TILES[w.tile(8, 22)][1]
     ev = w.interact()
