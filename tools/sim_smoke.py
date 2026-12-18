@@ -64,7 +64,7 @@ SCENARIOS = {
             "Antidote's for critters. / A bitten person needs a", "You received Gilla!"], []),
     "talk": ("w40 enter*4 down*2 enter enter", ["Wren: My Yipper pup got / stung by a Scorpling.", "[mode] talk",
              "Wren: ...Fine. Go on, / then."], []),
-    "ngplus": ("w40 down enter enter*4 down*3 right*5 enter enter*7",
+    "ngplus": ("w40 down enter enter*4 down*3 right*5 enter enter*8",
                ["The Mojave, again. The / road looks the same, but", "[mode] talk",
                 "Stranger: You handed Vex / a broom instead of a"], ["new game+ 1"]),
     "continue": ("w40 enter*4", ["Your last save was / damaged, so the one",
