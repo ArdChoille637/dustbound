@@ -119,6 +119,9 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
   only FERAL, SCALE and GRIT attacks use). An aimed shot costs 2 AP and misses a little more often.
 - Mayor Volta in Tinroof is built for a Lv15 lead with three Lv13 critters. Her Sparkjaw shrugs off
   FERAL, SCALE, TECH and VENOM hits and fears RAD and GRIT, so catch some of Route 2's critters first.
+- **Rest spots.** The lean-to beside Route 2 is a rest spot: face it and press A, and the critters
+  with you are healed, as often as you like. It doesn't see to the box, and a blackout still wakes
+  you at the last clinic.
 - Doc's clinic heals your team for free, and so does the medic in Tinroof. The Trading Post sells
   Snares, Stims, Super Stims and Antidotes, and buys items back at half price. Tinroof's trader also
   sells Pick-Me-Ups (revive a downed critter) and Trail Mix (10 AP back for every move).
@@ -207,9 +210,10 @@ tools/check.sh
   [docs/AUTHORING.md](docs/AUTHORING.md).
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, aim, medic, trader, lose, shop,
-  party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue). It reads the scenario name from
-  `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page to the
-  console.
+  party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, and rest, ledge,
+  lock, dark and flood on a small map of its own). It reads the scenario name from
+  `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
+  every cell stood on, to the console.
 
 Code layout: `apps/Dustbound.py` is the Picoware entry point (`start`/`run`/`stop`). The `apps/dbound/`
 package holds the rest:
@@ -218,7 +222,7 @@ package holds the rest:
 |---|---|
 | `battle.py` | Gen-1 battle engine |
 | `mon.py` | Critters, stats, EXP |
-| `world.py` | Maps, movement, trainers, the box, save format |
+| `world.py` | Maps, movement (ledges, locks, dark floors, floods), trainers, the box, save format |
 | `savefile.py` | Saving and loading, with the backup |
 | `data.py` | Species, moves, items, version |
 | `maps.txt` | The maps, their people and trainer teams, read from the card one map at a time ([docs/AUTHORING.md](docs/AUTHORING.md)) |

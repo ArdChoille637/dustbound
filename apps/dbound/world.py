@@ -15,6 +15,7 @@ NG_LEVELS = 2                   # New Game+: wild and trainer critters gain 2 le
 NG_LEVELS_MAX = 6               # ...up to 6
 PAST_KEYS = ("win", "lose", "caught", "trainer", "wild")    # counters a run leaves to the next
 NO_MAP = ["The road ahead can't be", "read from the card."]
+DARK = ["It's too dark to go on", "without a lamp."]
 
 # ---------------------------------------------------------------- maps (maps.txt on the card)
 # The maps are not part of the program: each is a block of maps.txt (book.py), read and parsed
@@ -60,8 +61,9 @@ def parse_map(ls):
     """A map's block (book.py lines) -> the dict the game walks on: rows, rate, wild [(weight %,
     species, level)], warps {(x, y): (map, x, y, face(, needs, lines))}, npcs [dict], signs
     {(x, y): [lines]}, items {(x, y): item} and, when the block has them, music, border, indoor,
-    terminal, wild_post with its condition wild_if, and notes {(x, y): note id}. Raises on a line
-    it doesn't know (tools/map_check.py says which)."""
+    terminal, flood, wild_post with its condition wild_if, notes {(x, y): note id} and locks
+    {(x, y): [0, 0, 0, 0, needs, lines, open tile]} (laid out like a gated warp). Raises on a
+    line it doesn't know (tools/map_check.py says which)."""
     m = {"rows": [], "rate": 0, "wild": [], "warps": {}, "npcs": [], "signs": {}, "items": {}}
     wild = m["wild"]
     cur = None                  # what the next indented lines add to: an npc (dict), a warp
@@ -79,6 +81,8 @@ def parse_map(ls):
         elif k == "warp":
             cur = [_nm(a[2]), int(a[3]), int(a[4]), a[5]]
             m["warps"][(int(a[0]), int(a[1]))] = cur
+        elif k == "lock":                   # an "L" tile: shut until its needs holds
+            cur = m.setdefault("locks", {})[(int(a[0]), int(a[1]))] = [0, 0, 0, 0, "", ["It's locked."], "D"]
         elif k == "sign":
             cur = (int(a[0]), int(a[1]))
             m["signs"][cur] = _lines(v.split(" ", 2)[2])
@@ -89,18 +93,20 @@ def parse_map(ls):
         elif k == "wildif":                 # the wild lines after it replace the table when it holds
             m["wild_if"] = v
             wild = m["wild_post"] = []
-        elif k in ("music", "border", "terminal"):  # terminal: the list in talk.txt its P tiles open
-            m[k] = v
+        elif k in ("music", "border", "terminal", "flood"):     # terminal: the list in talk.txt its
+            m[k] = v                                # P tiles open. flood: a condition (load_map)
         elif k == "rate":
             m[k] = int(v)
         elif k == "indoor":
             m[k] = True
         elif k == "note" and type(cur) is tuple:    # the Field Note a sign hands out
             m.setdefault("notes", {})[cur] = v
-        elif k in ("needs", "says") and type(cur) is list:      # a gated warp
+        elif k in ("needs", "says") and type(cur) is list:      # a gated warp, or a lock
             if len(cur) < 6:
                 cur += ["", ["..."]]
             cur[4 if k == "needs" else 5] = v if k == "needs" else _lines(v)
+        elif k == "open" and type(cur) is list and len(cur) > 6:    # the tile an open lock becomes
+            cur[6] = v
         elif type(cur) is not dict:
             raise ValueError("not a map line: " + ln)
         elif k in ("sight", "reward"):
@@ -180,9 +186,15 @@ class World:
             raise ValueError("map %s can't be read" % name)
         self.map = name
         self.m = m
-        self.rows = self.m["rows"]
+        self.rows = list(m["rows"])     # this visit's own: a lock you opened shows as open
         self.w, self.h = len(self.rows[0]), len(self.rows)
         self.px, self.py, self.face = x, y, face
+        for (lx, ly), lk in m.get("locks", {}).items():
+            if ("open:%s:%d:%d" % (name, lx, ly)) in self.flags:
+                self.set_tile(lx, ly, lk[6])
+        if "flood" in m and self.tile(x, y) != "w" and talk.test(self, m["flood"]):
+            self.rows = [r.replace("w", "~") for r in self.rows]    # the low ground is under water
+            # (not when you come to stand on it, in a save made down there: nobody loads into water)
         self.npcs = []
         for n in self.m["npcs"]:
             if talk.test(self, n.get("if", "")):    # some people only show up later, or in NG+
@@ -192,6 +204,23 @@ class World:
         if x < 0 or y < 0 or x >= self.w or y >= self.h:
             return "#"
         return self.rows[y][x]
+
+    def set_tile(self, x, y, ch):
+        r = self.rows[y]
+        self.rows[y] = r[:x] + ch + r[x + 1:]
+
+    def try_lock(self, x, y):
+        """Push at the lock at (x, y): None when nothing is locked there, its lines while it
+        stays shut, or [] when it gives way. Then it is open for good (the flag
+        open:<map>:<x>:<y>), whatever becomes of what it needed."""
+        lk = self.tile(x, y) == "L" and self.m.get("locks", {}).get((x, y))
+        if not lk:
+            return None
+        if not self.allows(lk[4]):
+            return lk[5]
+        self.flags.add("open:%s:%d:%d" % (self.map, x, y))
+        self.set_tile(x, y, lk[6])
+        return []
 
     def npc_at(self, x, y):
         for n in self.npcs:
@@ -227,16 +256,25 @@ class World:
 
     def walk(self):
         nx, ny = self.facing_xy()
+        hop = self.tile(nx, ny) == " v<>"["udlr".find(self.face[0])]
+        if hop:                 # a ledge, taken the way it drops: you land on the cell beyond it
+            nx, ny = 2 * nx - self.px, 2 * ny - self.py
         warp = self.m["warps"].get((nx, ny))
         if warp and len(warp) > 4 and not self.allows(warp[4]):
             return [("text", warp[5])]
+        lock = self.try_lock(nx, ny)
+        if lock:
+            return [("text", lock)]
+        if self.tile(nx, ny) == ":" and "lamp" not in self.flags:
+            return [("text", DARK)]
         if self.blocked(nx, ny):
             return [("bump",)]
         if warp and get_map(warp[0]) is None:       # the card can't give us the next map
             return [("text", NO_MAP)]
         self.px, self.py = nx, ny
         self.steps += 1
-        ev = [("moved",)]
+        ev = [("sfx", "door")] if lock is not None else []      # (a lock that just gave way)
+        ev.append(("hop", self.face) if hop else ("moved",))
         if warp:
             self.load_map(*warp[:4])
             ev.append(("warp", warp[0]))
@@ -404,6 +442,11 @@ class World:
             return ev
         if self.tile(x, y) == "P":
             return [("box",)]
+        if self.tile(x, y) == "z":
+            return [("rest",)]
+        lock = self.try_lock(x, y)
+        if lock is not None:
+            return [("text", lock)] if lock else [("sfx", "door")]
         sign = self.m["signs"].get((x, y))
         if sign:
             ev = [("text", sign)]
@@ -491,6 +534,13 @@ class World:
     def rest_here(self):
         """A clinic healed you: a blackout wakes you up here from now on."""
         self.heal = (self.map, self.px, self.py, self.face)
+
+    def camp(self):
+        """A rest spot on the road: the critters with you are healed. The box is the clinic's
+        business, and a blackout still wakes you at the last clinic."""
+        self.count("rest")
+        for m in self.party:
+            m.heal_full()
 
     def add_caught(self, m):
         self.own(m.species)
@@ -646,4 +696,4 @@ def standable(name, x, y, f):
     m = get_map(name) if isinstance(name, str) else None
     rows = m["rows"] if m else ()
     return f in DIRS and isinstance(x, int) and isinstance(y, int) and 0 <= y < len(rows) \
-        and 0 <= x < len(rows[0]) and data.TILES[rows[y][x]][1]
+        and 0 <= x < len(rows[0]) and (data.TILES[rows[y][x]][1] or rows[y][x] == "L")  # (a lock: open then)

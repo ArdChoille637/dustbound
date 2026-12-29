@@ -204,6 +204,132 @@ def test_everything_on_a_map_can_be_reached():
     assert not said(found, "error", "Boss Vex"), found                                  # in, the sides don't
 
 
+# ---- new ground (v1.3): rest spots, ledges, locks, dark floors, low ground that floods
+def changed(*pairs):
+    """The findings for the game's maps with each (old, new) pair applied (old must be there
+    once), and a function that gives the line a piece of the changed text is on."""
+    text = SRC
+    for old, new in pairs:
+        assert text.count(old) == 1, (old, text.count(old))
+        text = text.replace(old, new)
+    return lint_text(text), lambda piece: text[:text.index(piece)].count("\n") + 1
+
+
+ROCKS = "|T.oo...==...,,,T"                 # Dry Wells, row 8: two rocks beside the road
+DW_SIGN = "sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.\n"
+POND = "|o~~~..=....o\n|o~~~..=.T..o\n|o,,,,,=,,,,o\n"    # Route 1, rows 15 to 17
+R1_RATE = "rate 26\nwild 40 Glowrat 3"
+
+
+def test_new_ground_laid_out_right_is_clean():
+    found, at = changed(("|o.T..==..T.o", "|o.v..==..z.o"))        # Route 1: a ledge and a rest spot
+    assert found == [], found
+    found, at = changed((ROCKS, "|T.L....==...,,,T"),               # Dry Wells: a gate and its line
+                        (DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  says Shut.\n  open =\n"))
+    assert found == [], found
+    found, at = changed((ROCKS, "|T.ww...==...,,,T"), (DW_SIGN, DW_SIGN + "flood starter\n"))
+    assert found == [], found
+    found, at = changed((POND, "|ov~~..=....o\n|o.~~..=.T..o\n|o,,,,,=,,,,o\n"))    # a hop down to the scrub
+    assert found == [], found
+
+
+def test_a_rest_spot_must_be_reachable():
+    found, at = changed(("|ooooo==ooooo\n|o,,,,==,,,,o", "|zoooo==ooooo\n|o,,,,==,,,,o"))
+    assert said(found, "error", "the rest spot at (0, 0) can't be reached", at("|zoooo")), found
+
+
+def test_a_ledge_needs_a_place_to_start_and_a_place_to_land():
+    found, at = changed(("|o.....==...o\n|oooooo==oooo", "|o.v...==...o\n|oooooo==oooo"))
+    assert said(found, "warn", "the ledge at (2, 22) is never hopped: nobody can land at (2, 23)", at("|o.v...")), found
+    found, at = changed(("|ooooo==ooooo\n|o,,,,==,,,,o", "|ooooo==ooooo\n|ov,,,==,,,,o"))
+    assert said(found, "warn", "the ledge at (1, 1) is never hopped: nobody can stand at (1, 0)", at("|ov,,,")), found
+    found, at = changed(("|o.T..==..T.o", "|o.>..==..T.o"))             # sideways: from (1, 4) to (3, 4)
+    assert found == [], found
+
+
+def test_a_ledge_must_not_drop_you_where_there_is_no_way_out():
+    found, at = changed((POND, "|ov~~..=....o\n|o.~~..=.T..o\n|oo,,,,=,,,,o\n"))    # a pit under the ledge
+    assert said(found, "error", "no way out from (1, 16)", at("|o.~~..=.T..o")), found
+    assert len(found) == 1, found
+
+
+def test_locks_and_their_lines():
+    gate = (ROCKS, "|T.L....==...,,,T")
+
+    def lock(lines):
+        return changed(gate, (DW_SIGN, DW_SIGN + lines))
+    found, at = changed((DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n"))
+    assert said(found, "error", "the lock at (2, 8) is not on a lock tile (L): 'o' is there", at("lock 2 8")), found
+    found, at = changed(gate)
+    assert said(found, "warn", "a lock tile (L) at (2, 8) with no lock line: it never opens", at("|T.L....")), found
+    found, at = lock("lock 2 8\n  open o\n")
+    assert said(found, "error", "an open lock can't be 'o' (rock): nobody could walk through", at("  open o")), found
+    found, at = lock("lock 2 8\n  open Q\n")
+    assert said(found, "error", "tile 'Q' isn't in data.TILES", at("  open Q")), found
+    found, at = lock("lock 2 8\n  open m\n")
+    assert said(found, "error", "11 kinds of tile with what its locks open to"), found
+    found, at = lock("lock 2 8\n  needs nokey\n")
+    assert said(found, "warn", "flag 'nokey' is read but nothing ever sets it", at("  needs nokey")), found
+    found, at = lock("lock 2 8\n  says This gate has been shut for years.\n")
+    assert said(found, "warn", "over 24 characters", at("  says This gate")), found
+    found, at = lock("lock 2 8\nlock 2 8\n")
+    assert said(found, "error", "two locks at (2, 8)", at("lock 2 8\nlock 2 8") + 1), found
+    found, at = lock("lock 2 80\n")
+    assert said(found, "error", "the lock at (2, 80) is off the map", at("lock 2 80")), found
+    found, at = changed((DW_SIGN, DW_SIGN + "  open =\n"))
+    assert said(found, "error", "open belongs under a lock", at("  open =")), found
+    found, at = lock("lock 2 8\nsign 2 8 Hello.\n")
+    assert said(found, "error", "two things at (2, 8)"), found
+
+
+def test_a_lock_is_a_way_through_and_a_lock_tile_without_a_line_is_a_wall():
+    cut = ("|#B______P#\n|#__CCCC__#\n|#________#\n|#________#", "|#B______P#\n|#__CCCC__#\n|#________#\n|####L#####")
+    found, at = changed(cut, ("  role doc\n\n@Trading Post", "  role doc\nlock 4 4\n\n@Trading Post"))
+    assert found == [], found                   # Doc and the terminal are behind it, and reached
+    found, at = changed(cut)
+    assert said(found, "error", "Doc (4, 1) can't be reached"), found
+
+
+def test_nobody_arrives_standing_in_a_lock():
+    found, at = changed(("|T...=..==..=...T", "|T...L..==..=...T"), (DW_SIGN, DW_SIGN + "lock 4 5\n  open =\n"))
+    assert said(found, "error", "the warp lands on a lock: Dry Wells (4, 5)"), found   # (the clinic's door mat)
+
+
+def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
+    found, at = changed((ROCKS, "|T.::...==...,,,T"))
+    assert said(found, "warn", "dark floor (:) but nothing in the game gives the lamp (+lamp)", at("|T.::")), found
+    assert len(found) == 1, found
+
+
+def test_floods():
+    found, at = changed((DW_SIGN, DW_SIGN + "flood starter\n"))
+    assert said(found, "warn", "a flood line but no low ground (w) on this map", at("flood starter")), found
+    found, at = changed((ROCKS, "|T.ww...==...,,,T"), (DW_SIGN, DW_SIGN + "flood wet\n"))
+    assert said(found, "warn", "flag 'wet' is read but nothing ever sets it", at("flood wet")), found
+    found, at = changed(("|T...=..==..=...T", "|T...w..==..=...T"), (DW_SIGN, DW_SIGN + "flood starter\n"))
+    assert said(found, "error", "a way in lands on low ground at (4, 5)", at("|T...w..")), found
+    found, at = changed((ROCKS, "|T.ww...==...,,,T"), (DW_SIGN, DW_SIGN + "flood starter\nflood starter\n"))
+    assert said(found, "error", "two flood lines"), found
+    found, at = changed((POND, "|ow~~..=....o\n|o.~~..=.T..o\n|oo,,,,=,,,,o\n"), (R1_RATE, "flood starter\n" + R1_RATE))
+    assert said(found, "error", "in a flood (1, 16) is cut off: low ground is the only way there", at("|o.~~..=.T..o")), found
+    found, at = changed(("|o....==....o\n|o.T..==..T.o", "|o....==..wwo\n|o.T..==..T.o"), (R1_RATE, "flood starter\n" + R1_RATE))
+    assert said(found, "warn", "Prospector Moe stands on low ground", at("npc moe")), found     # (he is at 10, 3)
+
+
+def test_a_drawn_map_names_its_locks_and_its_flood():
+    d = tempfile.mkdtemp()
+    try:
+        p = os.path.join(d, "maps.txt")
+        with open(p, "w") as f:
+            f.write(SRC.replace(ROCKS, "|T.Lw...==...,,,T").replace(
+                DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  open =\nflood starter !end\n"))
+        text = mc.show("Dry Wells", p)
+    finally:
+        shutil.rmtree(d)
+    assert "lock at (2, 8), needs starter: opens to =" in text and "low ground (w) floods when: starter !end" in text, text
+    assert "  8 T.Lw...==...,,,T" in text
+
+
 def test_names_and_the_file_itself():
     found, at = broken("@Clinic\n", "@Dry Wells\n")
     assert said(found, "error", "@Dry Wells is there twice", at), found

@@ -26,9 +26,34 @@
 #   msgs    - Vex beaten and left waiting: START -> DEX opens on MESSAGES, and he is answered there
 #   term    - in the clinic facing the terminal: its list, and the Courier Office's entry on it
 #   jobs    - the same terminal: take Doc's census, then read it under START -> DEX -> JOBS
+# New ground, on the Proving Ground below (a map of this entry's own, not one of the game's):
+#   rest    - facing the rest spot with a hurt critter: A heals it
+#   ledge   - a hop east, round and a hop west, then one down and on across the dry wash to the
+#             sign at its end
+#   lock    - with the lamp, facing the rusted lock: it stays shut; the one beside it opens, and
+#             the dark floor behind it is walked to the sign there
+#   dark    - no lamp, beside the dark floor: turned back, then on down the lit side
+#   flood   - the storm flag set, above the wash: it is water now and can't be crossed
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
+GROUND = ("music route", "border o",
+          "|oooooooooo",
+          "|o..z.>.<.o",
+          "|o........o",
+          "|ovvvooLoLo",
+          "|o........o",
+          "|o...o.::.o",
+          "|owwwo.::.o",
+          "|o.....S..o",
+          "|ooSooooooo",
+          "lock 6 3", "needs party>=1", "open .",
+          "lock 8 3", "needs padlock", "says It's rusted shut.", "open .",
+          "flood storm",
+          "sign 2 8 The wash is dry today.",
+          "sign 6 7 Good thing you|brought a lamp.")
+GROUND_AT = {"rest": (3, 2, "up"), "ledge": (4, 1, "right"), "lock": (8, 2, "down"), "dark": (5, 5, "right"),
+             "flood": (2, 5, "down")}
 
 
 def start(vm):
@@ -126,6 +151,16 @@ def _start(vm):
         w.load_map("Clinic", 8, 2, "up")
         a.enter_world()
         a.redraw()
+    elif sc in GROUND_AT:
+        if sc == "lock":
+            w.flags.add("lamp")
+        elif sc == "flood":
+            w.flags.add("storm")
+        w.party[0].hp = 1
+        world._held = ("Proving Ground", world.parse_map(GROUND))   # the one map the game holds
+        w.load_map("Proving Ground", *GROUND_AT[sc])
+        a.enter_world()
+        a.redraw()
     elif sc in ("boss", "bossend", "vexend", "lose"):
         if sc == "boss":
             w.party += [Mon("Hornback", 10, w.rnd), Mon("Rattler", 9, w.rnd)]
@@ -210,10 +245,11 @@ def _start(vm):
 
 
 _shown = None
+_at = None
 
 
 def run(vm):
-    global _shown
+    global _shown, _at
     if _app is not None:
         _app.tick()
         pg = (_app.mode, _app.page)     # transcript of every text page, for checking flows
@@ -224,6 +260,12 @@ def run(vm):
                 print("[page]", _app.mode, "|", " / ".join(_app.page), "| heap", mem_alloc())
             else:
                 print("[mode]", _app.mode)
+        w = _app.w                      # ...and of every cell stood on, for checking where a walk led
+        at = w and (w.map, w.px, w.py)
+        if at != _at:
+            _at = at
+            if at:
+                print("[at] %s %d,%d" % at)
 
 
 def stop(vm):

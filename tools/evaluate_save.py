@@ -39,7 +39,8 @@ OPTIONAL = ("heal",)                        # v1.2+: the clinic a blackout wakes
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
             "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
             "aim",                                  # Drop A: aimed shots
-            "talks", "blackouts")                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
+            "talks", "blackouts",                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
+            "rest")                                 # v1.3.0: rests at a rest spot
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1
 STATUSES = (None, "poison", "stun", "sleep")
@@ -211,13 +212,22 @@ def check_save(d):
                     out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, mapname)))
             except (ValueError, KeyError):
                 out.append((ERR, "flag %s: malformed" % f))
+        elif kind == "open":                        # a lock that was opened: open:<map>:<x>:<y>
+            try:
+                mapname, x, y = rest.rsplit(":", 2)
+                if (int(x), int(y)) not in MAPS[mapname].get("locks", {}):
+                    out.append((ERR, "flag %s: nothing is locked there" % f))
+                elif mapname not in ways:
+                    out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, mapname)))
+            except (ValueError, KeyError):
+                out.append((ERR, "flag %s: malformed" % f))
         elif kind == "r":                           # a message or terminal entry that was read
             if rest not in listed_trees():
                 out.append((WARN, "flag %s: no list opens the tree %s" % (f, rest)))
         elif kind in ("job", "done", "fail"):       # a job no tree can give out or end this way
             out.append((WARN, "flag %s: no such job" % f if rest not in job_names() else
                         "flag %s: no tree sets it" % f))
-        elif f not in ("starter", "end") and f not in win_flags:
+        elif f not in ("starter", "end", "lamp") and f not in win_flags:    # (lamp: for dark floors)
             out.append((WARN, "flag %s: unknown" % f))
     for f in sorted(w.flags):                   # a job that ended was taken first
         kind, _, rest = f.partition(":")
@@ -243,9 +253,10 @@ def check_save(d):
     if not (0 <= w.py < len(rows) and 0 <= w.px < len(rows[0])):
         out.append((ERR, "position (%d,%d) is outside %s" % (w.px, w.py, w.map)))
     else:
-        if not data.TILES[rows[w.py][w.px]][1]:
+        here = w.tile(w.px, w.py)               # (as the game loads it: a lock that was opened is open)
+        if not data.TILES[here][1]:
             out.append((ERR, "standing inside a solid %s tile at (%d,%d) of %s" % (
-                data.TILES[rows[w.py][w.px]][0], w.px, w.py, w.map)))
+                data.TILES[here][0], w.px, w.py, w.map)))
         if w.npc_at(w.px, w.py):
             out.append((ERR, "standing on top of %s" % w.npc_at(w.px, w.py)["name"]))
     if not any(lv == ERR for lv, _ in out):
@@ -442,8 +453,9 @@ def describe(d, w):
         L.append("BATTLES: %d wild, %d trainer -> %d won, %d lost, %d ran away, %d caught" % tuple(
             n.get(k, 0) for k in ("wild", "trainer", "win", "lose", "run", "caught")))
         used = sorted((k[4:], c) for k, c in n.items() if k.startswith("use:"))
-        L.append("USED: %s  |  Doc visits %d, saves %d, released %d" % (
-            ", ".join("%s x%d" % u for u in used) or "no items", n.get("doc", 0), n.get("saves", 0), n.get("released", 0)))
+        L.append("USED: %s  |  Doc visits %d, rests %d, saves %d, released %d" % (
+            ", ".join("%s x%d" % u for u in used) or "no items", n.get("doc", 0), n.get("rest", 0), n.get("saves", 0),
+            n.get("released", 0)))
     L.append("WHERE: %s (%d,%d) facing %s  |  %d steps  |  %d caps" % (w.map, w.px, w.py, w.face, w.steps, w.caps))
     beaten = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n)]
     left = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]

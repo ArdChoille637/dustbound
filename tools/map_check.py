@@ -9,8 +9,9 @@
 The check reads each block the way the game does and then looks at what the game can't notice
 until someone walks there: rows of different lengths, tiles that don't exist, more than 10 kinds
 of tile, ways out that land in a wall or lead nowhere, people, critters, moves, items, looks and
-notes that don't exist, wild tables that don't add up, conditions that can never hold, and places
-nobody can reach. Every finding names its line. The format is in docs/AUTHORING.md ("Maps").
+notes that don't exist, wild tables that don't add up, conditions that can never hold, places
+nobody can reach, locks without a line, ledges that drop you where there is no way back, and
+ground a flood cuts off. Every finding names its line. The format is in docs/AUTHORING.md ("Maps").
 """
 import os, sys
 
@@ -30,10 +31,12 @@ NAME_MAX = LINE - 1             # "You're in <map>." is one line of the text box
 FACES = ("up", "down", "left", "right")
 ROLES = ("doc", "shop")
 DIRV = ((0, -1), (0, 1), (-1, 0), (1, 0))
+LEDGES = {"v": (0, 1), "<": (-1, 0), ">": (1, 0)}       # a ledge tile and the one way it is hopped
 # What follows each word that can open a line, and where its whole numbers are.
 USAGE = {
     "music": ("track", 1, 1, ()), "border": ("tile", 1, 1, ()), "indoor": ("", 0, 0, ()),
-    "terminal": ("the list's name in talk.txt", 1, 1, ()),
+    "terminal": ("the list's name in talk.txt", 1, 1, ()), "flood": ("condition", 1, 99, ()),
+    "lock": ("x y", 2, 2, (0, 1)), "open": ("tile", 1, 1, ()),
     "rate": ("0 to 255", 1, 1, (0,)), "wild": ("weight Species level", 3, 3, (0, 2)),
     "wildif": ("condition", 1, 99, ()), "warp": ("x y Map x y facing", 6, 6, (0, 1, 3, 4)),
     "sign": ("x y line|line", 3, 99, (0, 1)), "item": ("x y Item_Name", 3, 3, (0, 1)),
@@ -47,8 +50,10 @@ USAGE = {
     "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
 }
-TOP = ("music", "border", "indoor", "terminal", "rate", "wild", "wildif", "warp", "sign", "item", "npc")
-UNDER = {"needs": "warp", "says": "warp", "note": "sign or an npc"}       # the rest: under an npc
+TOP = ("music", "border", "indoor", "terminal", "flood", "rate", "wild", "wildif", "warp", "lock", "sign",
+       "item", "npc")
+UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
+# (the rest: under an npc)
 TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after")
 
 
@@ -85,7 +90,7 @@ def scan(name, lines, E):
     """Check each line's shape and note where everything is. -> {what: line number}, or None when
     a line is one the game would not read. E(line number, message) records an error."""
     at, ok = {}, True
-    under = None                # what indented lines belong to: ("warp" | "sign", cell), ("npc", i)
+    under = None                # what indented lines belong to: ("warp" | "lock" | "sign", cell), ("npc", i)
     inpc, nrow, nteam, post, nwild, who = -1, 0, 0, False, 0, ""
     for n, ln in lines:
         if ln[:1] == "|":
@@ -117,7 +122,7 @@ def scan(name, lines, E):
             under = ("npc", inpc)
             at[under] = n
             who = " ".join(a[5:])
-        elif k in ("warp", "sign", "item"):
+        elif k in ("warp", "sign", "item", "lock"):
             p = (int(a[0]), int(a[1]))
             if (k, p) in at:
                 E(n, "two %ss at %s (the other: line %d)" % (k, p, at[k, p]))
@@ -132,12 +137,16 @@ def scan(name, lines, E):
         elif k in TOP:
             if k == "terminal" and k in at:
                 E(n, "two terminal lines (the other: line %d); a map has one list for its terminals" % at[k])
+            if k == "flood" and k in at:
+                E(n, "two flood lines (the other: line %d); a map floods on one condition" % at[k])
             at[k] = n
         elif under and under[0] == "warp" and k in ("needs", "says"):
             at[k, under[1]] = n
+        elif under and under[0] == "lock" and k in ("needs", "says", "open"):
+            at["lock", under[1], k] = n
         elif under and under[0] == "sign" and k == "note":
             at["signnote", under[1]] = n
-        elif under and under[0] == "npc" and k not in ("needs", "says"):
+        elif under and under[0] == "npc" and k not in ("needs", "says", "open"):
             if k == "team":
                 at["team", inpc, nteam] = n
                 nteam += 1
@@ -152,12 +161,24 @@ def scan(name, lines, E):
 
 
 def walkable(m, x, y):
+    """Can someone stand there, sooner or later? A lock with a line counts: it can be opened."""
     r = m["rows"]
-    return 0 <= y < len(r) and 0 <= x < len(r[0]) and data.TILES.get(r[y][x], ("", False))[1]
+    return 0 <= y < len(r) and 0 <= x < len(r[0]) and (
+        data.TILES.get(r[y][x], ("", False))[1] or (r[y][x] == "L" and (x, y) in m.get("locks", ())))
 
 
 def on_map(m, x, y):
     return 0 <= y < len(m["rows"]) and 0 <= x < len(m["rows"][0])
+
+
+def steps(m, x, y):
+    """The cells a step from (x, y) can end on: the four beside it, or the one beyond a ledge
+    that drops that way."""
+    for dx, dy in DIRV:
+        p = (x + dx, y + dy)
+        if on_map(m, *p) and LEDGES.get(m["rows"][p[1]][p[0]]) == (dx, dy):
+            p = (p[0] + dx, p[1] + dy)
+        yield p
 
 
 def reach(m, starts):
@@ -170,8 +191,7 @@ def reach(m, starts):
         todo = list(seen)
         while todo:
             x, y = todo.pop()
-            for dx, dy in DIRV:
-                p = (x + dx, y + dy)
+            for p in steps(m, x, y):
                 if p not in seen and walkable(m, *p) and p not in solid and p not in items:
                     seen.add(p)
                     todo.append(p)
@@ -180,6 +200,20 @@ def reach(m, starts):
             return seen
         items -= got
         seen |= {p for p in got if walkable(m, *p)}
+
+
+def stuck(m, seen):
+    """The cells of seen from which no way out can be walked to: where a one-way ledge drops you
+    with no road back. (A map with no way out at all is found elsewhere: nothing leads there.)"""
+    out = {p for p in seen if p in m["warps"]}
+    grew = bool(out)
+    while grew:
+        grew = False
+        for p in seen - out:
+            if any(q in out for q in steps(m, *p)):
+                out.add(p)
+                grew = True
+    return seen - out if out else set()
 
 
 def near(seen, p, m=None):
@@ -304,9 +338,12 @@ def lint(path=MAPS_TXT):
         if "border" in m and m["border"] not in data.TILES:
             E(at["border"], "tile %r isn't in data.TILES" % m["border"])
         kinds = set("".join(rows)) | ({m["border"]} if "border" in m else set())
-        if len(kinds) > TILE_KINDS:
+        locks = m.get("locks", {})
+        opened = {lk[6] for lk in locks.values()} - kinds
+        if len(kinds | opened) > TILE_KINDS:
             E(at0, "%d kinds of tile%s; the game draws at most %d on one map"
-              % (len(kinds), " with the border" if "border" in m else "", TILE_KINDS))
+              % (len(kinds | opened), " with what its locks open to" if opened else
+                 " with the border" if "border" in m else "", TILE_KINDS))
         if "music" in m and m["music"] not in LOOPING:
             E(at["music"], "no music %r (%s)" % (m["music"], ", ".join(LOOPING)))
         if "terminal" in m:
@@ -314,8 +351,27 @@ def lint(path=MAPS_TXT):
                 Wn(at["terminal"], "a list for a terminal, but no terminal tile (P) on this map")
             if tc and m["terminal"] not in lists:
                 E(at["terminal"], "talk.txt has no list @%s" % m["terminal"])
+        if "flood" in m:
+            cond(m["flood"], W(at["flood"]))
+            if "w" not in kinds:
+                Wn(at["flood"], "a flood line but no low ground (w) on this map")
         if not flat:
             continue                            # positions can't be trusted on a ragged map
+        # ---- the ground itself: ledges, locks, dark floors
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch in LEDGES:
+                    dx, dy = LEDGES[ch]
+                    if not walkable(m, x - dx, y - dy):
+                        Wn(at["row", y], "the ledge at %s is never hopped: nobody can stand at %s"
+                           % ((x, y), (x - dx, y - dy)))
+                    elif not walkable(m, x + dx, y + dy):
+                        Wn(at["row", y], "the ledge at %s is never hopped: nobody can land at %s"
+                           % ((x, y), (x + dx, y + dy)))
+                elif ch == "L" and (x, y) not in locks:
+                    Wn(at["row", y], "a lock tile (L) at %s with no lock line: it never opens" % ((x, y),))
+            if ":" in r and ":" not in "".join(rows[:y]) and "lamp" not in set_flags:
+                Wn(at["row", y], "dark floor (:) but nothing in the game gives the lamp (+lamp): nobody can walk here")
         # ---- wild critters
         for key, table in (("wild", m["wild"]), ("post", m.get("wild_post", []))):
             for i, (wt, sp, lv) in enumerate(table):
@@ -378,6 +434,8 @@ def lint(path=MAPS_TXT):
                 E(n, "%s is off %s (%d x %d)" % (q, wp[0], len(d["rows"][0]), len(d["rows"])))
             elif not walkable(d, *q):
                 E(n, "the warp lands on a tile nobody can stand on: %s %s (%s)" % (wp[0], q, d["rows"][q[1]][q[0]]))
+            elif d["rows"][q[1]][q[0]] == "L":
+                E(n, "the warp lands on a lock: %s %s" % (wp[0], q))
             elif q in d["warps"]:
                 E(n, "the warp lands on another warp: %s %s" % (wp[0], q))
             elif any((x["x"], x["y"]) == q and "if" not in x for x in d["npcs"]) or q in d["items"]:
@@ -457,6 +515,26 @@ def lint(path=MAPS_TXT):
                         E(at["npc", i, k], "%r can't follow a battle: only a conversation can do that" % t)
                     elif tc:
                         tc.check_fx(t, W(at["npc", i, k]), out, None)
+        for p, lk in locks.items():
+            n = at["lock", p]
+            if not on_map(m, *p):
+                E(n, "the lock at %s is off the map (%d x %d)" % (p, w, h))
+                continue
+            if rows[p[1]][p[0]] != "L":
+                E(n, "the lock at %s is not on a lock tile (L): %r is there" % (p, rows[p[1]][p[0]]))
+            if p in taken and p not in m["warps"]:      # (a door can be both: locked, then a way out)
+                E(n, "two things at %s (the other: line %d)" % (p, taken[p]))
+            taken.setdefault(p, n)
+            on = at.get(("lock", p, "open"), n)
+            if lk[6] not in data.TILES:
+                E(on, "tile %r isn't in data.TILES" % lk[6])
+            elif not data.TILES[lk[6]][1]:
+                E(on, "an open lock can't be %r (%s): nobody could walk through" % (lk[6], data.TILES[lk[6]][0]))
+            if ("lock", p, "needs") in at:
+                cond(lk[4], W(at["lock", p, "needs"]))
+            for ln in lk[5]:
+                if len(ln) > LINE:
+                    Wn(at.get(("lock", p, "says"), n), "line over %d characters (%d): %r" % (LINE, len(ln), ln))
         for p, lines_ in m["signs"].items():
             n = at["sign", p]
             if place(p, "the sign", n) and walkable(m, *p):
@@ -512,10 +590,37 @@ def lint(path=MAPS_TXT):
                    if not near(seen, (n["x"], n["y"]), m)]
         things += [("the sign at", p, at["sign", p]) for p in m["signs"] if on_map(m, *p) and not near(seen, p, m)]
         things += [("the " + it, p, at["item", p]) for p, it in m["items"].items() if not near(seen, p, m)]
-        things += [("the terminal at", (x, y), at["row", y]) for y, r in enumerate(m["rows"])
-                   for x, ch in enumerate(r) if ch == "P" and not near(seen, (x, y), m)]
+        things += [("the terminal at" if ch == "P" else "the rest spot at", (x, y), at["row", y])
+                   for y, r in enumerate(m["rows"]) for x, ch in enumerate(r) if ch in "Pz" and not near(seen, (x, y), m)]
         for what, p, n in things:
             out.append(("error", W(n), "%s %s can't be reached from any way in" % (what, p)))
+        pit = stuck(m, seen)
+        if pit:                                 # (one finding a map: the first cell names the place)
+            p = min(pit, key=lambda q: (q[1], q[0]))
+            out.append(("error", W(at["row", p[1]]), "no way out from %s: a ledge drops you there and nothing "
+                        "leads back to a way out" % (p,)))
+        if "flood" not in m:
+            continue
+        # ---- the same map under water: low ground may be the short way, never the only way
+        wet = dict(m, rows=[r.replace("w", "~") for r in m["rows"]])
+        for p in sorted(ways[name], key=lambda q: (q[1], q[0])):
+            if m["rows"][p[1]][p[0]] == "w":
+                out.append(("error", W(at["row", p[1]]), "a way in lands on low ground at %s: the flood never "
+                            "comes for whoever walks in there (the game won't put you in the water)" % (p,)))
+        for i, n in enumerate(m["npcs"]):
+            if on_map(m, n["x"], n["y"]) and m["rows"][n["y"]][n["x"]] == "w":
+                out.append(("warn", W(at["npc", i]), "%s stands on low ground: in the water when it floods"
+                            % n["name"]))
+        dry = reach(wet, {p for p in ways[name] if walkable(wet, *p)})
+        cut = {p for p in seen if walkable(wet, *p)} - dry
+        if cut:
+            p = min(cut, key=lambda q: (q[1], q[0]))
+            out.append(("error", W(at["row", p[1]]), "in a flood %s is cut off: low ground is the only way there, "
+                        "and a save made there would load onto an island" % (p,)))
+        pit = stuck(wet, dry)
+        if pit:
+            p = min(pit, key=lambda q: (q[1], q[0]))
+            out.append(("error", W(at["row", p[1]]), "in a flood there is no way out from %s" % (p,)))
     out.sort(key=lambda f: int(f[1].split(":")[1].split(" ")[0]) if ":" in f[1] else 0)
     return out
 
@@ -571,6 +676,10 @@ def show(name, path=MAPS_TXT):
     for p, it in m["items"].items():
         put(p, "*")
         key.append("*  %s at %s" % (it, p))
+    for p, lk in m.get("locks", {}).items():
+        key.append("lock at %s%s: opens to %s" % (p, ", needs " + lk[4] if lk[4] else "", lk[6]))
+    if "flood" in m:
+        key.append("low ground (w) floods when: " + m["flood"])
     for p, lines in m["signs"].items():
         key.append("sign at %s: %s" % (p, " / ".join(lines)))
     w = len(g[0])

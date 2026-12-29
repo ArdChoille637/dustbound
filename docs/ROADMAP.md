@@ -250,6 +250,19 @@ guide, and the decision of whether to share it publicly (D4).
   `tools/evaluate_save.py` puts the launches of one power-on side by side and says whether they
   stay within 5 KB ([HARDWARE.md](HARDWARE.md#launch-memory-check-v13-to-do)). Nothing was changed
   to fix the drop yet: the numbers from the PicoCalc decide what to fix.
+- **v1.3.0-alpha.6** (2026-12-29): new ground, seven tiles with rules of their own
+  ([AUTHORING.md](AUTHORING.md#maps), "Ground with rules of its own"). A rest spot (`z`) heals
+  the critters with you; one-way ledges (`v`, `<`, `>`) are hopped the way they point; a lock
+  (`L`) stays shut until what its `lock` line needs holds and is open for good after (the flag
+  `open:<map>:<x>:<y>`); a dark floor (`:`) needs the flag `lamp`; low ground (`w`) is water
+  while the map's `flood` condition holds, worked out when you walk in so nobody loads into
+  water. All seven are drawn by code, not stored as pictures. `map_check.py` knows them: it
+  refuses a ledge that drops you where nothing leads back out and a place that a flood cuts
+  off. `evaluate_save.py` counts rests and checks opened locks. Route 2 has the first rest spot,
+  beside the road between Scout Wren and Mechanic Bo (playtest 3: 36 visits to Doc in 60
+  battles). The other kinds wait for their maps; the simulator plays all five on a small map of
+  its own (new scenarios: rest, ledge, lock, dark, flood), and its transcript now says where a
+  walk led. Wild critters are still met in scrub only: caves will need their own rule.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).
