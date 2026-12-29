@@ -235,7 +235,7 @@ def test_boss_ending_save_and_new_game_plus():
     w.flags.update(("boss", "beat:vex", "vex_redeemed", "echo:redeemed_vex", "pip_helped", "echo:helped_pip"))
     w.karma = 6
     tick(a, "a")                                            # talk to Mayor Volta, the last boss
-    drive(a, ["Keep your chair"])
+    drive(a, ["isn't yours to sell", "Keep your chair"])
     t = text(a)
     for s in ("Only glow and rock", "what does a mayor do", "Open taps", "Vex swept", "Pip's Yipper",
               "Tinroof's water flows", "kept her chair", "The end of the road"):

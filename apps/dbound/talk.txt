@@ -185,11 +185,41 @@ The gate north of the Flats swings open.
 [vex_redeemed] Boss Vex: Doc's waiting on me. Don't make it weird.
 [!vex_redeemed] Boss Vex: We're done, courier. Go.
 
+@volta
+=start
+[n.lost:volta>=1] -> again
+[past:kept_volta|past:stepped_volta|past:shook_volta] Mayor Volta: You. Have we... No. I'd remember a courier like you.
+Mayor Volta: So this is the courier who broke Vex's gate. A long walk, just to be thirsty.
+[rep.tinroof>=2] Mayor Volta: My own scouts speak well of you. I'll be having a word with them.
+-> ask
+=ask
+> The water isn't yours to sell. -> sell
+> [pump_talk] Folks say the pumps are paid for. -> paid
+> [!volta_why] Why two caps a cup? -> why
+=sell
+Mayor Volta: It is while I hold the pump house. Come and take it.
+-> go
+=paid
+! +volta_pressed echo.pressed_volta
+Mayor Volta: Folks say. Folks don't keep the books. I do.
+-> go
+=why
+! +volta_why
+Mayor Volta: Pumps break. Parts cost. Somebody has to send the bill, and nobody thanks the one who does.
+-> ask
+=again
+Mayor Volta: Back for another cup? Same price as last time.
+-> go
+=go
+Mayor Volta: My Sparkjaw shrugs off claws and venom. Only glow and rock scare it!
+! fight
+
 @volta_after
 =start
 [volta_kept|volta_stepped|volta_shaken] -> later
 Mayor Volta: Fine. Tinroof's water is yours again.
 Mayor Volta: You beat my Sparkjaw. So tell me, courier: what does a mayor do now?
+[volta_pressed] Mayor Volta: And before you ask again: the books stay shut.
 -> ask
 =ask
 > Keep your chair. Keep the taps open. -> keep
@@ -212,6 +242,190 @@ Mayor Volta: So the courier is just a raider with a mailbag. Take it.
 =later
 [volta_stepped] Mayor Volta: Not mayor today. Ask me after the count.
 [!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.
+
+# ---------------------------------------------------------------- the road to Tinroof
+@wren
+=start
+[n.lost:wren>=1] -> again
+Scout Wren: Hold it. This is Tinroof's road, and I watch it.
+[tier.vex=1] Scout Wren: Word came up the road. Vex went down in one go. Show me how.
+[tier.vex>=2] Scout Wren: Word came up the road. Vex put you down, and you came back. Good.
+> I'm only carrying mail. -> mail
+> What's Tinroof like? -> town
+=mail
+Scout Wren: They all say that. Then a tap runs dry. Guard up.
+-> go
+=town
+Scout Wren: Tin roofs, deep water, and a mayor who bills you for both.
+-> go
+=again
+Scout Wren: Back again? The road isn't going anywhere. Guard up.
+-> go
+=go
+Scout Wren: Shells like mine shrug off claws. Watch!
+! fight
+
+@wren_after
+=start
+Scout Wren: Not bad! Press LEFT or RIGHT on a move to aim it. An aimed hit costs 2 AP.
+Scout Wren: HEAD crits more. LEGS slow them down. ARMS weaken FERAL, SCALE and GRIT hits.
+-> ask
+=ask
+> Where can I rest up? -> rest
+> Who else is on this road? -> road
+> Thanks, Wren. -> bye
+=rest
+Scout Wren: There's shade by the road, halfway up. Face it and sit a while. Your critters need it too.
+-> ask
+=road
+Scout Wren: Bo tests his bots up ahead. Past him a hermit keeps pets that glow. Bring rock for those.
+-> ask
+=bye
+Scout Wren: Tell the mayor I let you through. She'll hate that.
+
+@bo
+=start
+[n.lost:bo>=1] -> again
+Mechanic Bo: Hey, courier! Hold still. My bots need something to chew on.
+> What do they run on? -> run
+> {notes>=4} [Notes] Glow eats wire, Bo. -> wise | fool
+> Chew on this. -> go
+=run
+Mechanic Bo: Scrap, sun and spite.
+-> go
+=wise
+! +beat:bo rep.tinroof+1 echo.outread_bo
+Mechanic Bo: ...Who told you that? Fine. It fries their wiring. No test today, then.
+=fool
+Mechanic Bo: Big words! Let's see if your critters can read, too.
+-> go
+=again
+Mechanic Bo: Round two? My bots don't get tired. Do yours?
+-> go
+=go
+Mechanic Bo: Venom? Ha! My bots don't even notice it.
+! fight
+
+@bo_after
+=start
+[bo_told] -> later
+[echo:outread_bo] Mechanic Bo: Still sore about the wire thing. Don't tell Wren.
+[!echo:outread_bo] Mechanic Bo: Glow eats wire, they say. Should've listened.
+Mechanic Bo: When I'm not out here breaking bots, I keep Tinroof's pumps turning.
+-> ask
+=ask
+> Are the pumps paid for? -> pumps
+> Good luck with the bots. -> bye
+=pumps
+! +pump_talk +bo_told
+Mechanic Bo: The parts? Paid off two summers back. I fitted them myself. Ask the mayor what the rest buys.
+=bye
+Mechanic Bo: Luck's for people with no spare parts.
+=later
+[echo:outread_bo] Mechanic Bo: Go on. And keep quiet about the wire.
+[!echo:outread_bo] Mechanic Bo: Glow eats wire. I know, I know. Go on.
+
+@ines
+=start
+[n.lost:ines>=1] -> again
+Hermit Ines: Shh. You'll wake them.
+> Sorry. I'll keep my voice down. -> soft
+> Wake who? -> who
+> Out of my way, hermit. -> rude
+=soft
+! karma+1
+Hermit Ines: Manners, on this road. Well. They still want to sing for you.
+-> go
+=who
+Hermit Ines: My pets. They glow, they hum, and whoever listens nods right off.
+-> go
+=rude
+! karma-1
+Hermit Ines: Then they'll sing loud.
+-> go
+=again
+Hermit Ines: You again. They liked the sound of you snoring.
+-> go
+=go
+Hermit Ines: Shh. My glowing pets will sing you to sleep.
+! fight
+
+@ines_after
+=start
+Hermit Ines: Rock beats glow. Every hermit knows that.
+Hermit Ines: Tinroof's mayor keeps a Lv14 ace. Train up before you knock.
+-> ask
+=ask
+> Why live out here? -> why
+> [has.Trail_Mix !ines_fed] Share my Trail Mix? -> mix
+> Sleep well, Ines. -> bye
+=why
+! +pump_talk +ines_told
+Hermit Ines: I kept Tinroof's water ledger for thirty years. Then the new mayor wanted the sums done her way.
+-> ask
+=mix
+! take.Trail_Mix karma+1 +ines_fed echo.fed_ines
+Hermit Ines: Raisins! Thirty years since I had a raisin. Sit. The pets will hum for you.
+-> ask
+=bye
+Hermit Ines: Shh.
+
+# ---------------------------------------------------------------- the people of the two towns
+@cole
+=start
+[pip_helped] -> thanks
+[pip_refused] -> cold
+Digger Cole: A courier, in my house. The last one sold me a trained Rattler. It wasn't.
+[job:pup] Digger Cole: My girl Pip's out past the Post, begging strangers to help her pup. Strangers like you.
+[!job:pup] Digger Cole: Want to be useful? My girl Pip is out past the Post. Her pup's hurt.
+-> ask
+=ask
+> What do you dig? -> dig
+> I'll look in on her. -> bye
+=dig
+Digger Cole: Wells. Every one deeper than the last. The water's down there. It just keeps moving off.
+-> ask
+=bye
+Digger Cole: Hm. We'll see.
+=thanks
+[cole_thanked] -> later
+Digger Cole: Pip told me about the pup. I've said hard things about couriers. I take one back.
+! +cole_thanked echo.cole_thanks give.Stim sfx.item
+Digger Cole: Here. A Stim. It isn't much.
+=later
+Digger Cole: Door's open to you, courier.
+=cold
+Digger Cole: You walked right past my girl. You can walk past my door, too.
+
+@rusk
+=start
+[volta_stepped] -> voted
+[volta_shaken] -> billed
+[volta_kept] -> kept
+[!beat:volta] Pumphand Rusk: Two caps a cup. Don't look at me. I only work the handle.
+[beat:volta] Pumphand Rusk: You beat the mayor. So who signs for my pay now?
+[rep.tinroof>=2 !beat:volta] Pumphand Rusk: Wren says you fight clean. That counts here.
+! +met_rusk
+-> ask
+=ask
+> Is two caps fair? -> fair
+> Where does the water go? -> wash
+> Keep pumping. -> bye
+=fair
+! +pump_talk
+Pumphand Rusk: Before Volta these pumps seized up every summer. She got them fixed. Then she sent all of us the bill.
+-> ask
+=wash
+Pumphand Rusk: What we don't drink runs east, down the old wash. Dry as bone, till a storm comes through.
+-> ask
+=bye
+Pumphand Rusk: Never stops.
+=voted
+Pumphand Rusk: A vote. I never voted on anything bigger than supper.
+=billed
+Pumphand Rusk: Same cup, same two caps. New hand held out for them. Yours.
+=kept
+Pumphand Rusk: Open taps and the same boss. I can live with that.
 
 # ---------------------------------------------------------------- lists (docs/WRITING.md, "Lists")
 # Who wants a word on the dex (START > DEX > MESSAGES), the jobs a courier can take on (JOBS) and
@@ -236,6 +450,10 @@ clinic_log | Clinic | Day 212
 
 @term_tinroof
 tinroof_notice | Town Hall | Water notice
+pump_log | Pump House | This week's count
+
+@term_tinclinic
+tinclinic_log | Clinic | The pump line
 
 @office_hello
 =start
@@ -306,3 +524,13 @@ I told them all the same thing. Shade, rest, and water before you are thirsty.
 @tinroof_notice
 Town Hall: By order of Mayor Volta, water is two caps a cup until the pumps are paid for.
 [beat:volta] Somebody has crossed out the price and written FREE under it.
+
+@pump_log
+Pump house count. Cups drawn this week: 4,112, at two caps a cup.
+[!beat:volta] Paid into the pump fund: 8,224 caps. The fund's balance is not shown on this terminal.
+[beat:volta] No price was keyed in this week. The cups were counted anyway.
+
+@tinclinic_log
+Clinic log. Two more fainted in the pump line today. Shade, rest, and water in sips.
+[!beat:volta] The mayor's office billed the clinic for every cup.
+[beat:volta] No bill came this week. I poured the water all the same.

@@ -37,7 +37,7 @@ def test_the_games_own_maps_are_clean():
 
 
 def test_a_line_the_game_would_not_read_is_named_with_its_line():
-    found, at = broken("  role doc\n\n@Trading Post", "  role doc\n  hat red\n\n@Trading Post")
+    found, at = broken("  role doc\nnpc hale", "  role doc\n  hat red\nnpc hale")
     assert said(found, "error", "not a map line: 'hat red'", at + 1), found
     found, at = broken("warp 4 4 Clinic 4 5 up", "warp 4 4 Clinic 4 up")
     assert said(found, "error", "warp needs: x y Map x y facing", at), found
@@ -45,7 +45,7 @@ def test_a_line_the_game_would_not_read_is_named_with_its_line():
     assert said(found, "error", "'lots' is not a whole number", at), found
     found, at = broken("npc doc 4 1 down doc Doc", "npc doc 4 1 north doc Doc")
     assert said(found, "error", "'north' is not a facing", at), found
-    found, at = broken("  role doc\n\n@Trading Post", "  role smith\n\n@Trading Post")
+    found, at = broken("  role doc\nnpc hale", "  role smith\nnpc hale")
     assert said(found, "error", "no role 'smith'", at), found
     found, at = broken("@Clinic\nmusic town", "@Clinic\nmusic jazz")
     assert said(found, "error", "no music 'jazz'", at + 1), found
@@ -60,7 +60,7 @@ def test_rows_tiles_and_the_tile_limit():
     assert said(found, "error", "9 tiles wide, the first row is 10", at), found
     found, at = broken("|#B______P#", "|#B___Z__P#")
     assert said(found, "error", "tile 'Z' isn't in data.TILES", at), found
-    found, at = broken("|T.oo...==...,,,T", "|T.oo^H_==C#B,,,T")       # Dry Wells: 10 kinds, now 16
+    found, at = broken("|T.oo...==..RRR.T", "|T.oo^H_==C#BRR.T")       # Dry Wells: 10 kinds, now 16
     assert said(found, "error", "16 kinds of tile", None), found
     found, at = broken("@Clinic\nmusic town\nindoor\n", "@Clinic\nmusic town\nindoor\nwarp 4 6 Dry_Wells 4 5 down\n")
     assert said(found, "error", "two warps at (4, 6)"), found
@@ -154,7 +154,7 @@ def test_barks_and_marks():
     assert said(found, "warn", "line over 24 characters (39)", at), found
     found, at = broken("  bark Pip: Hey, courier!\n", "  bark One.|Two.|Three.\n")
     assert said(found, "warn", "a bark is one page (two lines); this one has 3", at), found
-    found, at = broken("  role doc\n\n@Trading Post", "  role doc\n  bark Doc: Hm?\n\n@Trading Post")
+    found, at = broken("  role doc\nnpc hale", "  role doc\n  bark Doc: Hm?\nnpc hale")
     assert said(found, "warn", "a bark without a tree: it is never said", at + 1), found
     found, at = broken("  mark !pip_helped !pip_refused\n", "  mark !pip_helped karma>=lots\n")
     assert said(found, "error", "'lots' is not a whole number", at), found
@@ -215,7 +215,7 @@ def changed(*pairs):
     return lint_text(text), lambda piece: text[:text.index(piece)].count("\n") + 1
 
 
-ROCKS = "|T.oo...==...,,,T"                 # Dry Wells, row 8: two rocks beside the road
+ROCKS = "|T.oo...==..RRR.T"                 # Dry Wells, row 8: two rocks beside the road
 DW_SIGN = "sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.\n"
 POND = "|o~~~..=....o\n|o~~~..=.T..o\n|o,,,,,=,,,,o\n"    # Route 1, rows 15 to 17
 R1_RATE = "rate 26\nwild 40 Glowrat 3"
@@ -224,10 +224,10 @@ R1_RATE = "rate 26\nwild 40 Glowrat 3"
 def test_new_ground_laid_out_right_is_clean():
     found, at = changed(("|o.T..==..T.o", "|o.v..==..z.o"))        # Route 1: a ledge and a rest spot
     assert found == [], found
-    found, at = changed((ROCKS, "|T.L....==...,,,T"),               # Dry Wells: a gate and its line
+    found, at = changed((ROCKS, "|T.L....==..RRR.T"),               # Dry Wells: a gate and its line
                         (DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  says Shut.\n  open =\n"))
     assert found == [], found
-    found, at = changed((ROCKS, "|T.ww...==...,,,T"), (DW_SIGN, DW_SIGN + "flood starter\n"))
+    found, at = changed((ROCKS, "|T.ww...==..RRR.T"), (DW_SIGN, DW_SIGN + "flood starter\n"))
     assert found == [], found
     found, at = changed((POND, "|ov~~..=....o\n|o.~~..=.T..o\n|o,,,,,=,,,,o\n"))    # a hop down to the scrub
     assert found == [], found
@@ -254,7 +254,7 @@ def test_a_ledge_must_not_drop_you_where_there_is_no_way_out():
 
 
 def test_locks_and_their_lines():
-    gate = (ROCKS, "|T.L....==...,,,T")
+    gate = (ROCKS, "|T.L....==..RRR.T")
 
     def lock(lines):
         return changed(gate, (DW_SIGN, DW_SIGN + lines))
@@ -284,7 +284,7 @@ def test_locks_and_their_lines():
 
 def test_a_lock_is_a_way_through_and_a_lock_tile_without_a_line_is_a_wall():
     cut = ("|#B______P#\n|#__CCCC__#\n|#________#\n|#________#", "|#B______P#\n|#__CCCC__#\n|#________#\n|####L#####")
-    found, at = changed(cut, ("  role doc\n\n@Trading Post", "  role doc\nlock 4 4\n\n@Trading Post"))
+    found, at = changed(cut, ("  role doc\nnpc hale", "  role doc\nlock 4 4\nnpc hale"))
     assert found == [], found                   # Doc and the terminal are behind it, and reached
     found, at = changed(cut)
     assert said(found, "error", "Doc (4, 1) can't be reached"), found
@@ -296,7 +296,7 @@ def test_nobody_arrives_standing_in_a_lock():
 
 
 def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
-    found, at = changed((ROCKS, "|T.::...==...,,,T"))
+    found, at = changed((ROCKS, "|T.::...==..RRR.T"))
     assert said(found, "warn", "dark floor (:) but nothing in the game gives the lamp (+lamp)", at("|T.::")), found
     assert len(found) == 1, found
 
@@ -304,11 +304,11 @@ def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
 def test_floods():
     found, at = changed((DW_SIGN, DW_SIGN + "flood starter\n"))
     assert said(found, "warn", "a flood line but no low ground (w) on this map", at("flood starter")), found
-    found, at = changed((ROCKS, "|T.ww...==...,,,T"), (DW_SIGN, DW_SIGN + "flood wet\n"))
+    found, at = changed((ROCKS, "|T.ww...==..RRR.T"), (DW_SIGN, DW_SIGN + "flood wet\n"))
     assert said(found, "warn", "flag 'wet' is read but nothing ever sets it", at("flood wet")), found
     found, at = changed(("|T...=..==..=...T", "|T...w..==..=...T"), (DW_SIGN, DW_SIGN + "flood starter\n"))
     assert said(found, "error", "a way in lands on low ground at (4, 5)", at("|T...w..")), found
-    found, at = changed((ROCKS, "|T.ww...==...,,,T"), (DW_SIGN, DW_SIGN + "flood starter\nflood starter\n"))
+    found, at = changed((ROCKS, "|T.ww...==..RRR.T"), (DW_SIGN, DW_SIGN + "flood starter\nflood starter\n"))
     assert said(found, "error", "two flood lines"), found
     found, at = changed((POND, "|ow~~..=....o\n|o.~~..=.T..o\n|oo,,,,=,,,,o\n"), (R1_RATE, "flood starter\n" + R1_RATE))
     assert said(found, "error", "in a flood (1, 16) is cut off: low ground is the only way there", at("|o.~~..=.T..o")), found
@@ -321,13 +321,13 @@ def test_a_drawn_map_names_its_locks_and_its_flood():
     try:
         p = os.path.join(d, "maps.txt")
         with open(p, "w") as f:
-            f.write(SRC.replace(ROCKS, "|T.Lw...==...,,,T").replace(
+            f.write(SRC.replace(ROCKS, "|T.Lw...==..RRR.T").replace(
                 DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  open =\nflood starter !end\n"))
         text = mc.show("Dry Wells", p)
     finally:
         shutil.rmtree(d)
     assert "lock at (2, 8), needs starter: opens to =" in text and "low ground (w) floods when: starter !end" in text, text
-    assert "  8 T.Lw...==...,,,T" in text
+    assert "  8 T.Lw...==..RRR.T" in text
 
 
 # ---- fixed encounters and rematches (v1.3): a wild critter on a tile, and the "back" line
@@ -465,7 +465,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 7 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 10 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Dry Wells" in out and "16x14" in out and "Tinroof" in out, out
     rc, out = run("--show", "Cactus Flats")

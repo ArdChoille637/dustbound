@@ -283,6 +283,24 @@ guide, and the decision of whether to share it publicly (D4).
   counts tile kinds and block size by the check's rules, and saves one block or the whole file,
   an untouched map exactly as it was written. `map_check.py --painter` keeps its copy of the
   tiles in step with the game. Its tests drive the page in a real browser where one can be had.
+- **v1.3.0-alpha.8** (2026-12-29): towns and conversations, the last part of the foundation
+  (playtest 3: Dry Wells had one person outdoors, and Tinroof's medic and trader stood in the
+  street). Three buildings have insides: Tinroof's clinic (with a terminal of its own) and store,
+  where the medic and the trader now work behind counters, and Pip's house in Dry Wells
+  ([AUTHORING.md](AUTHORING.md#maps), "A room behind a door"). Seven people and a pup moved in: Digger Cole
+  and the hurt pup in Pip's house, Hauler Hale in Doc's clinic, Trapper Nell in the Trading Post,
+  Pumphand Rusk and Dot in Tinroof, Gran Tully in its clinic and Carter Brandt in its store. Some
+  change with the story: the pup runs with Pip once it is helped, Hale is back on the street after
+  Vex, and Dot's line follows what became of Volta. Scout Wren, Mechanic Bo, Hermit Ines and Mayor
+  Volta have conversations before their fights, on the dex like every other, and the three
+  trainers have one after. Wren and Bo raise Tinroof's standing; Bo can be talked out of his
+  fight with four Field Notes; Ines minds manners and likes Trail Mix. Bo, Ines and Rusk each
+  know a piece of how Volta prices water, which opens one more thing to say to her; the proof
+  waits for a job in the next release ([WRITING.md](WRITING.md), "A thread left open on
+  purpose"). Old saves: one that last healed at the medic in the street wakes inside the clinic
+  after a blackout, and one made on a cell where somebody stands now loads with that person left
+  out for a visit (`evaluate_save.py` reports both). Ten maps now; no new area, tile or picture.
+  New simulator scenarios: door, cole, wren.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

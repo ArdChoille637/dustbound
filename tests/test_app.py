@@ -332,14 +332,14 @@ def test_only_a_trainer_with_ending_pages_plays_an_ending():
 
 def test_a_blackout_wakes_you_where_you_last_healed():
     app, vm = new_game()
-    app.w.load_map("Tinroof", 2, 6, "up")       # the second town's clinic: its Medic is at (2, 5)
+    app.w.load_map("Tinroof Clinic", 5, 3, "up")    # the second town's clinic: at its Medic's counter
     app.w.rest_here()
     app.w.load_map("Route 1", 6, 20, "up")
     app.redraw()
     assert "," in art._tile_cache               # the route's scrub
     app.w.party[0].hp = 0
     pages = after_battle(app, "lose", None)
-    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof", 2, 6)
+    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof Clinic", 5, 3)
     assert "," not in art._tile_cache           # waking up in town drops the route's tiles too
     assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
     assert "...You wake up on a cot / back in town." in pages
@@ -415,17 +415,18 @@ def test_the_new_simulator_scenarios_start_where_they_say():
     import contextlib, io
     from dbound import data
     where = {"gate": ("Cactus Flats", None), "north": ("Cactus Flats", None), "volta": ("Tinroof", None),
-             "medic": ("Tinroof", "medic"), "trader": ("Tinroof", "trader"),
-             "vexend": ("Cactus Flats", "vex"), "bossend": ("Tinroof", "volta"), "aim": ("Route 2", "Plodshell")}
+             "medic": ("Tinroof Clinic", "medic"), "trader": ("Tinroof Store", "trader"),
+             "vexend": ("Cactus Flats", "vex"), "bossend": ("Tinroof", "volta"), "aim": ("Route 2", "Plodshell"),
+             "door": ("Tinroof", None), "cole": ("Pip's House", "cole"), "wren": ("Route 2", None)}
     for name, (mapname, who) in where.items():
         sc, vm = scene(), FakeVM()
         vm.storage.files["picoware/dustbound/scenario.txt"] = name
         with contextlib.redirect_stdout(io.StringIO()):
             assert sc.start(vm) is True, name
         w = sc._app.w
-        assert w.map == mapname and ("beat:vex" in w.flags) == (name not in ("gate", "vexend")), name
-        if name in ("medic", "trader"):             # facing the one the keys talk to
-            assert w.npc_at(*w.facing_xy())["id"] == who, name
+        assert w.map == mapname and ("beat:vex" in w.flags) == (name not in ("gate", "vexend", "cole")), name
+        if name in ("medic", "trader", "cole"):     # at the counter of the one the keys talk to
+            assert w.interact()[0][-1]["id"] == who, name
         if name == "trader":
             assert w.caps >= data.ITEMS["Pick-Me-Up"][0] + 500, name
         if name in ("vexend", "bossend"):
@@ -537,14 +538,14 @@ def test_backing_out_drops_the_aim_and_a_high_crit_move_has_no_head_shot():
 def test_a_blackout_after_the_tinroof_medic_wakes_you_in_tinroof():
     app, vm = new_game()
     app.w.flags.add("beat:vex")
-    app.w.load_map("Tinroof", 2, 6, "up")
+    app.w.load_map("Tinroof Clinic", 5, 3, "up")
     ev = app.w.interact()                       # the Medic is a doc: she heals and becomes home
     assert ev[0][0] == "heal" and ev[0][1]["id"] == "medic"
     app.w.rest_here()
     app.w.load_map("Route 2", 6, 20, "up")
     app.w.party[0].hp = 0
     pages = after_battle(app, "lose", None)
-    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof", 2, 6)
+    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof Clinic", 5, 3)
     assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
 
 

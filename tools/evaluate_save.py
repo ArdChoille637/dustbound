@@ -133,6 +133,7 @@ def check_save(d):
     extra = sorted(set(d) - set(REQUIRED) - set(V2_KEYS) - set(V3_KEYS) - set(OPTIONAL))
     if extra:
         out.append((WARN, "keys this game doesn't know (ignored on load, dropped on the next save): " + ", ".join(extra)))
+    heal = d.get("heal")                    # (as the save has it: the loader may move it)
     try:
         w = World.from_dict(d)
     except Exception as e:
@@ -141,11 +142,17 @@ def check_save(d):
     out.append((OK, "the game's own loader accepts it"))
     if w.moved:
         out.append((ERR, "saved position %s is not a place to stand: the game loads it at the clinic" % w.moved))
-    if "heal" in d and list(w.heal) != d["heal"]:
+    street = v < 3 and type(heal) is list and heal[:1] == ["Tinroof"] and w.heal[0] == "Tinroof Clinic"
+    if street:                              # world.migrate: the medic of v1.1.2 stood outdoors
+        out.append((OK, "this save last healed at Tinroof's medic in the street (before v1.3): "
+                        "it wakes in Tinroof's clinic now"))
+    elif "heal" in d and list(w.heal) != d["heal"]:
         out.append((WARN, "the clinic to wake up in, %r, is not a place to stand: the game uses Dry Wells'" % (d["heal"],)))
 
     again = w.to_dict()                    # v and gv change on purpose: they name the new writer
     drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
+    if street and "heal" in drift:
+        drift.remove("heal")
     if v < 3 and "flags" in drift and sorted(set(d["flags"]) | {"end"}) == again["flags"]:
         drift.remove("flags")               # a v2 save that beat the last boss gains "end" (world.migrate)
         out.append((OK, "this save beat the last boss before v1.3: it counts as finished (NEW GAME+ is offered)"))
@@ -262,6 +269,11 @@ def check_save(d):
                 data.TILES[here][0], w.px, w.py, w.map)))
         if w.npc_at(w.px, w.py):
             out.append((ERR, "standing on top of %s" % w.npc_at(w.px, w.py)["name"]))
+        for n in MAPS[w.map]["npcs"]:           # someone the loader left out (World.from_dict)
+            if (n["x"], n["y"]) == (w.px, w.py) and "team" not in n and "role" not in n \
+                    and talk.test(w, n.get("if", "")):
+                out.append((WARN, "saved where %s stands now (they moved in later, or the position is "
+                                  "damaged): they are left out until you next walk in" % n["name"]))
     if not any(lv == ERR for lv, _ in out):
         out.append((OK, "position, bag, caps and flags are all consistent with the maps and trainers"))
     return out, w

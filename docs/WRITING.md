@@ -38,11 +38,12 @@ every writer works from the same page.
 tone is dry, sun-baked and kind under the surface: "Keep your canteen full."
 
 **Factions.** The game tracks standing with each faction in `data.FACTIONS`. Today: `town`
-(Dry Wells) and `raiders`. For each faction, write who they are, what they want from the courier,
+(Dry Wells), `tinroof` and `raiders`. For each faction, write who they are, what they want from the courier,
 what pleases them and what angers them. A new faction is one line in `data.FACTIONS`.
 
-**Places.** One paragraph each for Dry Wells, Route 1 and Cactus Flats, plus every place in the
-roadmap's drops (A: a second town, B: the underground, C: the raider fort).
+**Places.** One paragraph each for Dry Wells, Route 1, Cactus Flats, Route 2 and Tinroof (with the
+rooms behind their doors: the two clinics, the Trading Post, Tinroof's store and Pip's house), plus
+every place in the roadmap's drops (B: the underground, C: the raider fort).
 
 **Glossary.** Words the world uses (caps, Snare, Stim, courier, scrub...). Rename anything with
 `tools/rename.py` (see AUTHORING.md) so the change reaches every file and old saves keep loading.
@@ -68,13 +69,31 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 |---|---|---|---|
 | Old-timer | Dry Wells | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
 | Pip (a kid) | Dry Wells | `@pip` | `pip_helped` or `pip_refused` (and their echoes); the job `pup` |
-| Mayor Volta | Tinroof | `@volta_after` | `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
+| Pip's pup | Pip's House, then beside Pip | a fixed line in each place | nothing: it is hurt until `pip_helped` |
+| Digger Cole (Pip's father) | Pip's House | `@cole` | `cole_thanked`, `echo:cole_thanks`; he reads `pip_helped` and `pip_refused` |
+| Hauler Hale | Clinic, then Dry Wells | a fixed line in each place | nothing: he is back on his feet once Vex is beaten |
+| Trapper Nell | Trading Post | a fixed line (how to snare) | |
+| Mayor Volta | Tinroof, boss | `@volta`, `@volta_after` | before the fight `volta_why` and `volta_pressed` (`echo:pressed_volta`); after it `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
+| Pumphand Rusk | Tinroof | `@rusk` | `met_rusk`, `pump_talk`; he reads how Volta's story ended |
+| Dot (a kid) | Tinroof | a fixed line that changes with Volta's story | |
+| Medic, Gran Tully | Tinroof Clinic | code as for Doc; a fixed line; `@tinclinic_log` on the terminal | |
+| Trader, Carter Brandt | Tinroof Store | code as for the Clerk; a fixed line | |
 | Stranger | Dry Wells, New Game+ only | `@stranger` | reads the last run's echoes |
 | Doc | Clinic | code: `app.py` (starter, heal, notes, gifts); `@census_desk` on the Clinic's terminal | the job `census` |
 | Clerk | Trading Post | code: `app.py`, `menus.py` | |
 | Drifter Sal | Route 1, trainer | `@sal`, `@sal_after` | `echo:paid_sal` or `echo:scared_sal`, or a fight |
 | Prospector Moe | Route 1, trainer | fixed `before` lines, `@moe_after` | `moe_helped` |
 | Boss Vex | Cactus Flats, boss | `@vex`, `@vex_after` | `vex_exiled`, `vex_robbed`, `vex_redeemed` or `vex_tried` |
+| Scout Wren | Route 2, trainer | `@wren`, `@wren_after` (the aimed-shot lesson) | nothing; beating her sets `aim` and raises Tinroof's standing |
+| Mechanic Bo | Route 2, trainer | `@bo`, `@bo_after` | `echo:outread_bo` (four Field Notes talk him out of the fight), `bo_told`, `pump_talk` |
+| Hermit Ines | Route 2, trainer | `@ines`, `@ines_after` | karma for manners, `ines_told`, `pump_talk`, `ines_fed` (`echo:fed_ines`) |
+
+**A thread left open on purpose: the pump bill.** Bo, Ines and Rusk each know a piece of how Volta
+prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
+before her fight ("Folks say the pumps are paid for."), which sets `volta_pressed` and changes one
+line of hers afterwards. Nothing more pays it off yet: the proof is meant for a job in the next
+release (the town hall's ledger), which can read `pump_talk`, `volta_pressed`, `bo_told` and
+`ines_told`. The terminals in Tinroof (`@pump_log`, `@tinclinic_log`) count the same cups.
 
 ## 4. Writing a conversation
 
