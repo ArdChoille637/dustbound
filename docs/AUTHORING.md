@@ -176,10 +176,11 @@ python3 tools/talk_check.py --script > SCRIPT.md    # all the game's writing in 
 The check finds: broken links and unreachable nodes, choice labels that don't fit, too many
 choices, unknown items, factions, notes, sounds and effects, flags that are read but never set,
 New Game+ memories nothing records, non-ASCII text, trees nobody uses, people who name a tree that
-doesn't exist, and an ending that never unlocks New Game+. In a list (the dex's `@inbox`, a
-terminal's) it finds entries that name no tree or another list, a who or an about-what too long
-for its row, and a look that doesn't exist. It also reads each block back the way the game does,
-so what you check is what the PicoCalc reads.
+doesn't exist, and an ending that never unlocks New Game+. In a list (the dex's `@inbox` and
+`@jobs`, a terminal's) it finds entries that name no tree or another list, a who or an about-what
+too long for its row, and a look that doesn't exist. For jobs it finds an effect or a flag that
+names a job `@jobs` doesn't have, a job nobody gives out and a job that can never be finished. It
+also reads each block back the way the game does, so what you check is what the PicoCalc reads.
 
 State for `--play` and `--ending`: `--flags a,b --karma N --caps N --ng N --lead LV
 --rep town=3,raiders=-2 --items Stim=2 --counters lose=3,lost:vex=1 --past karma=5`.
@@ -187,5 +188,6 @@ State for `--play` and `--ending`: `--flags a,b --karma N --caps N --ng N --lead
 ## Saves
 
 `python3 tools/evaluate_save.py <save.json>` now also reports the courier's karma and standing,
-the story choices made, what New Game+ will remember, and whether the ending was reached. Saves
+the story choices made, the jobs taken and how each stands, what New Game+ will remember, and
+whether the ending was reached. Saves
 from v1.0 and v1.1 still load; the next save upgrades them to format v3.

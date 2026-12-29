@@ -16,6 +16,7 @@ The tools it mentions are described in [AUTHORING.md](AUTHORING.md).
 | A choice label | 36 characters, 4 choices at most | `talk_check.py` (error) |
 | A bark (the one thing a person says on the map before the dex opens) | 1 page: 2 lines of 24 | `map_check.py` warns |
 | An entry of a list (MESSAGES on the dex, a terminal) | Who: 18 characters. About what: 27. Both together: 32 | `talk_check.py` (error) |
+| A job's name | 24 characters | `talk_check.py` (error) |
 | Fixed lines in `maps.txt` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
 | Critter log entry | About 96 characters (2 lines of 48 on the summary screen) | |
 | Field Note | 1 to 6 lines of 24, and a real public source | `tests/test_notes.py` |
@@ -66,10 +67,10 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 | Person | Where | Dialogue | Choices it records |
 |---|---|---|---|
 | Old-timer | Dry Wells | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
-| Pip (a kid) | Dry Wells | `@pip` | `pip_helped` or `pip_refused` (and their echoes) |
+| Pip (a kid) | Dry Wells | `@pip` | `pip_helped` or `pip_refused` (and their echoes); the job `pup` |
 | Mayor Volta | Tinroof | `@volta_after` | `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
 | Stranger | Dry Wells, New Game+ only | `@stranger` | reads the last run's echoes |
-| Doc | Clinic | code: `app.py` (starter, heal, notes, gifts) | |
+| Doc | Clinic | code: `app.py` (starter, heal, notes, gifts); `@census_desk` on the Clinic's terminal | the job `census` |
 | Clerk | Trading Post | code: `app.py`, `menus.py` | |
 | Drifter Sal | Route 1, trainer | `@sal`, `@sal_after` | `echo:paid_sal` or `echo:scared_sal`, or a fight |
 | Prospector Moe | Route 1, trainer | fixed `before` lines, `@moe_after` | `moe_helped` |
@@ -147,6 +148,7 @@ node. Lines starting with `#` are comments.
 | `past.karma>=4`, `past.lose>=3` | New Game+: the last run's karma, win, lose, caught, dex, notes, t (seconds) |
 | `past:helped_pip` | New Game+: the last run set `echo.helped_pip` |
 | `beat:sal`, `own:Gilla`, `seen:Rattler`, `note:heat`, `boss`, `end` | flags the game sets itself |
+| `job:census`, `done:census`, `fail:census` | the job was taken, is finished, has failed ("Jobs", below) |
 
 **Effects:**
 
@@ -159,6 +161,7 @@ node. Lines starting with `#` are comments.
 | `give.Stim`, `take.Antidote` | an item in or out of the bag |
 | `count.<name>` | add 1 to a counter in the save |
 | `echo.<name>` | remember something for New Game+ (becomes `past:<name>`) |
+| `job.census`, `done.census`, `fail.census` | take, finish or fail a job of the `@jobs` list. The dex says so, once: "New job:", "Job done:", "Job failed:" and its name |
 | `note.heat` | hand over a Field Note (shows its lesson, adds it the first time) |
 | `fight` | the trainer who's talking starts the battle (trainer trees only) |
 | `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
@@ -193,6 +196,47 @@ clinic_log | Clinic | Day 212
 - A map gets its terminal's list with one line, `terminal <list>`, and needs a terminal tile (`P`).
   A terminal with nothing to read opens the critter storage directly.
 - See what a list shows for a given state: `python3 tools/talk_check.py --play inbox --flags beat:vex`.
+
+### Jobs
+
+A job is one line of the `@jobs` list and three effects. Everything else about it is ordinary
+dialogue, so a job is offered, moved along, finished and failed from `talk.txt` alone.
+
+```
+@jobs                                 the dex's JOBS page (this name is fixed)
+census | Doc | Doc's Census | doc     id | who gave it | its name | look
+
+@census                               the job's own tree: what JOBS reads out when it is opened
+[done:census] -> done
+[dex>=8] -> report
+Doc wants eight kinds of critter caught.
+=report
+Eight kinds caught. Report it at the terminal in Doc's clinic.
+=done
+Doc has your count on file.
+```
+
+- **Offer** it wherever a tree runs, with `! job.census`: a person on the road, a message, a
+  terminal entry. The dex says "New job:" and its name, and JOBS lists it as OPEN.
+- **Move it along** with what the game already keeps: flags, counters, items, the dex. The job's
+  own tree says where it stands (`[dex>=8] -> report`), and anyone's lines can read the same
+  conditions.
+- **Finish** it with `! done.census` beside its reward (`give.Super_Stim`, `caps+100`,
+  `karma+1`), or **fail** it with `! fail.census`. A job that has ended stays ended: a later
+  `done.` or `fail.` does nothing. The other effects on that line still run, so put a reward in a
+  node that a finished job can't reach again (`[done:census] -> done` at the top of the tree).
+- **Conditions:** `job:census` (taken), `done:census`, `fail:census`. `[!job:census]` hides an
+  offer once it is taken.
+- JOBS lists the jobs taken, what is still open first. A job nobody has given out isn't shown.
+- Give every job at least two ways to end, and leave a memory for New Game+ where it ends
+  (`echo.census_done`).
+- The checker stops on a job effect or flag whose id isn't in `@jobs`, and warns about a job that
+  no tree gives out or that can never be finished.
+- See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
+  `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
+
+Two small jobs are in the game today, to prove the system on the PicoCalc: Doc's Census (taken
+and reported at the Clinic's terminal) and Pup's Sting (Pip in Dry Wells; refusing her fails it).
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 

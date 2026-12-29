@@ -235,6 +235,15 @@ guide, and the decision of whether to share it publicly (D4).
   (`tests/test_sim_scripts.py`), with two new ones: msgs and term. JOBS is an empty page until the
   job files land. The dialogue code is still loaded with the game rather than only while the dex
   is open: the PicoCalc's memory log decides whether that needs to change.
+- **v1.3.0-alpha.4** (2026-12-29): jobs. A job is one line of the `@jobs` list in `talk.txt` and
+  three effects, `job.<id>`, `done.<id>` and `fail.<id>`; everything else about it is ordinary
+  dialogue ([WRITING.md](WRITING.md), "Jobs"). The dex says "New job:", "Job done:" or "Job
+  failed:" once, and its JOBS page lists the jobs taken, what is open first; A reads a job's own
+  tree. `talk_check.py` checks the ids and warns about a job nobody gives out or that can't be
+  finished, and `evaluate_save.py` lists a save's jobs. Two small jobs prove it on the device
+  before the real ones arrive with their maps: Doc's Census (taken and reported at the Clinic's
+  terminal; Doc writes when the count reaches eight kinds) and Pup's Sting (Pip; refusing her
+  fails it). New simulator scenario: jobs.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

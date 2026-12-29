@@ -283,6 +283,23 @@ def test_the_evaluator_knows_the_messages_that_were_read():
     assert any("flag r:nothing: no list opens the tree nothing" in t for t in levels(check("r:nothing"), ev.WARN))
 
 
+def test_the_evaluator_knows_jobs():
+    def check(*flags):
+        d = v2_save()
+        d["flags"] = sorted(d["flags"] + list(flags))
+        f, w = ev.check_save(d)
+        return f, "\n".join(ev.describe(d, w))
+    f, text = check("job:census", "job:pup", "done:pup")
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert "JOBS: Doc's Census (open), Pup's Sting (done)" in text
+    assert "job:census" not in text.split("CHOICES:")[1].split("\n")[0]       # jobs have their own line
+    f, text = check("job:pup", "fail:pup")
+    assert "JOBS: Pup's Sting (failed)" in text and not levels(f, ev.WARN)
+    assert "JOBS: none taken" in check()[1]
+    assert any("flag job:nothing: no such job" in t for t in levels(check("job:nothing")[0], ev.WARN))
+    assert any("flag done:census without job:census" in t for t in levels(check("done:census")[0], ev.WARN))
+
+
 def test_evaluator_knows_the_clinic_to_wake_up_in():
     d = v2_save()
     d["heal"] = ["Clinic", 4, 3, "up"]

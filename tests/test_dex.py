@@ -271,6 +271,173 @@ def test_notes_are_a_page_of_the_dex():
     assert app.mode == "world"
 
 
+# ---- jobs
+JOBS = """
+@jobs
+# the work a courier can take on
+census | Doc | Doc's Census | doc
+pup | Pip | Pup's Sting
+[never] ghost | Nobody | Never listed
+
+@census
+[done:census] Doc has your count on file.
+[fail:census] You gave the census up.
+[!done:census !fail:census] -> open
+=open
+Doc wants eight kinds caught.
+> Got it. -> ok
+> Drop this job. -> drop
+=ok
+Doc: Good hunting.
+=drop
+! fail.census
+Doc: A pity.
+
+@pup
+Pip's pup was stung.
+
+@inbox
+[starter] offer | Doc | A job for you | doc
+
+@offer
+Doc: I need a count of the critters.
+! job.census
+Doc: Eight will do.
+> Done already! -> done
+> On my way. -> go
+=done
+! done.census karma+1
+Doc: That was quick.
+=go
+Doc: Good.
+"""
+
+
+def jobs_page(app):
+    """START -> DEX, then to the JOBS page."""
+    open_dex(app)
+    while app.mode != "jobs":
+        press(app, "right")
+
+
+def test_jobs_lists_the_jobs_taken_and_how_each_stands():
+    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    jobs_page(app)
+    assert "No jobs yet." in vm.draw.shown and "Doc's Census" not in vm.draw.shown
+    press(app, "a", "down")                                     # nothing to open or move to
+    assert app.mode == "jobs"
+    press(app, "b", "b")
+    app.w.flags.update(("job:census", "job:pup", "done:census"))
+    jobs_page(app)
+    shown, at = vm.draw.shown, vm.draw.at
+    assert {"Doc's Census", "Pup's Sting", "OPEN", "DONE"} <= set(shown), shown
+    assert "Never listed" not in shown and "No jobs yet." not in shown
+    assert at["Pup's Sting"][1] < at["Doc's Census"][1]         # what is still open stands first
+    assert at["OPEN"][1] == at["Pup's Sting"][1] and at["DONE"][1] == at["Doc's Census"][1]
+    assert at["OPEN"][0] > at["Pup's Sting"][0]
+    press(app, "b", "b")
+    app.w.flags.add("fail:pup")
+    jobs_page(app)
+    assert {"FAILED", "DONE"} <= set(vm.draw.shown) and "OPEN" not in vm.draw.shown
+
+
+def test_a_reads_a_job_on_its_own_page_of_the_dex():
+    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    app.w.flags.update(("job:census", "job:pup"))
+    jobs_page(app)
+    press(app, "down", "a")                                     # Pup's Sting, the second of two
+    assert app.mode == "talk" and {"JOBS", "Pip", "Pup's Sting"} <= set(vm.draw.shown)
+    assert read_on(app) == ["Pip's pup was stung."]
+    assert app.mode == "jobs" and "r:pup" not in app.w.flags    # (a job has its state; no unread mark)
+    press(app, "up", "a")
+    assert to_choice(app) == ["Got it.", "Drop this job."] and "Doc" in vm.draw.shown
+
+
+def test_a_job_says_so_when_it_is_taken_finished_or_failed():
+    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    open_dex(app)
+    assert app.mode == "msgs"
+    press(app, "a")                                             # Doc's offer
+    said = []
+    while not (app.page is None and app.tk is not None and app.tk.shown):
+        said.append(" / ".join(app.page))
+        press(app, "a")
+    assert said == ["Doc: I need a count of / the critters.", "New job: / Doc's Census", "Doc: Eight will do."]
+    assert "job:census" in app.w.flags
+    press(app, "a")                                             # "Done already!"
+    assert read_on(app) == ["Job done: / Doc's Census", "Doc: That was quick."]
+    assert app.w.karma == 1 and "done:census" in app.w.flags and app.mode == "msgs"
+    # a job can be given up from its own page: it fails
+    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    app.w.flags.add("job:census")
+    jobs_page(app)
+    press(app, "a")
+    to_choice(app)
+    press(app, "down", "a")                                     # "Drop this job."
+    assert read_on(app) == ["Job failed: / Doc's Census", "Doc: A pity."]
+    assert app.mode == "jobs" and "FAILED" in vm.draw.shown and "fail:census" in app.w.flags
+
+
+def test_a_job_the_list_does_not_have_goes_by_its_id():
+    app, vm = game("Dry Wells", 12, 6, "right", talk="@pip\nPip: Find my hat.\n! job.hat\nPip: Please.\n")
+    press(app, "a", "a")
+    assert read_on(app) == ["Pip: Find my hat.", "New job: / hat", "Pip: Please."]
+    jobs_page(app)
+    assert "No jobs yet." in vm.draw.shown                      # nothing to show it with
+
+
+def test_the_last_line_spoken_stays_in_the_box_after_a_job_is_announced():
+    hat = "@pip\nPip: Find my hat.\n! job.hat\n> I will. -> a\n> No. -> b\n=a\nPip: Thanks!\n=b\nPip: Oh.\n"
+    app, vm = game("Dry Wells", 12, 6, "right", talk=hat)
+    press(app, "a", "a")
+    assert app.page == ["Pip: Find my hat."]
+    press(app, "a")
+    assert app.page == ["New job:", "hat"]
+    assert to_choice(app) == ["I will.", "No."]
+    assert app.last_page == ["Pip: Find my hat."] and "Pip: Find my hat." in vm.draw.shown
+    assert "New job:" not in vm.draw.shown
+
+
+# ---- the two jobs the game has (its own talk.txt)
+def test_docs_census_from_the_offer_to_the_reward():
+    app, vm = game("Clinic", 8, 2, "up")                        # facing the clinic's terminal
+    press(app, "a", "a", "down", "down", "a")                   # its entry "A count of critters"
+    assert {"TERMINAL", "Doc", "A count of critters"} <= set(vm.draw.shown)
+    assert to_choice(app) == ["I'll do it.", "Not now, Doc."]
+    press(app, "a")
+    assert read_on(app)[0] == "New job: / Doc's Census" and app.mode == "term"
+    press(app, "a")                                             # asked again too early
+    assert read_on(app)[0].startswith("Doc: Not eight kinds") and "done:census" not in app.w.flags
+    for sp in data.DEX[:8]:
+        app.w.own(sp)
+    app.check_mail()
+    assert app.mail == 1                                        # Doc writes: the count is in
+    bag = dict(app.w.bag)
+    press(app, "a")
+    said = read_on(app)
+    assert said[0] == "Job done: / Doc's Census" and said[1].startswith("Doc: Eight kinds!")
+    assert app.w.bag["Super Stim"] == bag.get("Super Stim", 0) + 1 and app.w.bag["Snare"] == bag.get("Snare", 0) + 1
+    assert app.mail == 0 and app.mode == "term"
+    bag = dict(app.w.bag)
+    press(app, "a")                                             # the reward comes once
+    assert read_on(app)[0].startswith("Doc: Your count is on") and app.w.bag == bag
+    press(app, "b")
+    jobs_page(app)
+    assert {"Doc's Census", "DONE"} <= set(vm.draw.shown)
+
+
+def test_helping_pip_finishes_her_job_and_refusing_fails_it():
+    for pick, flag, word in ((0, "done:pup", "Job done: / Pup's Sting"), (-1, "fail:pup", "Job failed: / Pup's Sting")):
+        app, vm = game("Dry Wells", 12, 6, "right")
+        app.w.bag["Antidote"] = 1
+        press(app, "a")
+        labels = to_choice(app)
+        assert "job:pup" in app.w.flags and labels[0] == "Take my Antidote." and labels[-1].startswith("Sorry, kid.")
+        assert app.last_page == ["don't have."]                 # her words stay up, not the notice
+        press(app, *(["down"] * (pick % len(labels)) + ["a"]))
+        assert read_on(app)[0] == word and flag in app.w.flags and app.mode == "world"
+
+
 # ---- terminals
 TERM = """
 @term_clinic

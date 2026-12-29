@@ -120,7 +120,7 @@ def test_talk_check_plays_and_exports():
 def test_talk_check_knows_the_lists():
     tc = os.path.join("tools", "talk_check.py")
     rc, out = py(ROOT, tc)
-    assert rc == 0 and " trees, 3 lists, 0 errors, 0 warnings" in out.splitlines()[-1], out
+    assert rc == 0 and " trees, 4 lists, 0 errors, 0 warnings" in out.splitlines()[-1], out
     rc, out = py(ROOT, tc, "--play", "inbox", "--flags", "beat:vex")     # what the dex would list
     lines = [" ".join(ln.split()) for ln in out.splitlines()]
     assert rc == 0 and "shows vex_after Boss Vex: What now, courier?" in lines, out
@@ -129,6 +129,14 @@ def test_talk_check_knows_the_lists():
     assert rc == 0 and "### @inbox  - a list: MESSAGES on the dex" in out, out
     assert "### @term_clinic  - a list: the terminal in Clinic" in out
     assert "### @clinic_log  - the list @term_clinic" in out
+    assert "### @jobs  - a list: JOBS on the dex" in out and "### @census  - the list @jobs" in out
+    rc, out = py(ROOT, tc, "--play", "jobs", "--flags", "job:census,done:census,job:pup")
+    lines = [" ".join(ln.split()) for ln in out.splitlines()]           # how each job stands
+    assert rc == 0 and "done census Doc: Doc's Census" in lines and "open pup Pip: Pup's Sting" in lines, out
+    rc, out = py(ROOT, tc, "--play", "jobs")
+    assert rc == 0 and "not taken census Doc: Doc's Census" in [" ".join(ln.split()) for ln in out.splitlines()], out
+    rc, out = py(ROOT, tc, "--play", "census_desk", "--choose", "1")    # taking a job shows as its effect
+    assert rc == 0 and "* job.census" in out and "job:census" in out.splitlines()[-1], out
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@
 #   ngplus  - title screen with a finished save: NEW GAME+, then talk to the Stranger who remembers
 #   msgs    - Vex beaten and left waiting: START -> DEX opens on MESSAGES, and he is answered there
 #   term    - in the clinic facing the terminal: its list, and the Courier Office's entry on it
+#   jobs    - the same terminal: take Doc's census, then read it under START -> DEX -> JOBS
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -121,7 +122,7 @@ def _start(vm):
         w.load_map("Cactus Flats", 5, 6, "up")
         a.enter_world()
         a.redraw()
-    elif sc == "term":
+    elif sc in ("term", "jobs"):
         w.load_map("Clinic", 8, 2, "up")
         a.enter_world()
         a.redraw()
