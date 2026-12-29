@@ -151,7 +151,7 @@ class Match:
     """Two seats, 0 and 1. It starts when the second one is taken."""
 
     def __init__(self):
-        self.names, self.teams, self.keys, self.seen = [], [], [], []
+        self.names, self.teams, self.keys, self.marks, self.seen = [], [], [], [], []
         self.left = [False, False]
         self.solo = False               # seat 1 is the server's own trainer
         self.duel = None
@@ -159,10 +159,11 @@ class Match:
         self.turn = 0
         self.log, self.base = [], 0     # the newest events, and how many came before them
 
-    def sit(self, name, team, key, now):
+    def sit(self, name, team, key, now, mark=None):
         self.names.append(name if name not in self.names else name + " 2")
         self.teams.append(team)
         self.keys.append(key)
+        self.marks.append(mark)
         self.seen.append(now)
 
     def tell(self, ev):
@@ -176,7 +177,8 @@ class Match:
 class Hub:
     """Every match on this server. answer() takes one request, a dict, and gives one back:
       {"op": "hi"}                                            what this server is
-      {"op": "join", "name": n, "team": [critter, ...]}       sit down (+ "solo": 1 to practice)
+      {"op": "join", "name": n, "team": [critter, ...]}       sit down (+ "solo": 1 to practice,
+                         "mark": any number, the same one when the answer was lost and it asks again)
       {"op": "poll", "id": i, "n": k}                         what happened after event k
       {"op": "act", "id": i, "n": k, "t": turn, "a": choice}  choose, then as poll
       {"op": "leave", "id": i}
@@ -240,6 +242,11 @@ class Hub:
         return "%04x%04x" % (self.rnd(65536), self.rnd(65536))
 
     def join(self, q):
+        mark = q.get("mark")
+        for m in self.matches:
+            for s, k in enumerate(m.marks):
+                if mark and k == mark and not m.left[s]:
+                    return self.seat(m, s)
         team = [c for c in [self.critter(d) for d in q["team"][:6]] if c][:3]
         if not team:
             return {"err": "team"}
@@ -254,16 +261,21 @@ class Hub:
             m = Match()
             self.matches.append(m)
         key = self.key()
-        m.sit(name, team, key, self.now())
+        m.sit(name, team, key, self.now(), mark)
         if solo:
             m.solo = True
             m.sit(DRILL, self.drill_team(team), "", self.now())
         if len(m.keys) == 2:
             m.duel = Duel(m.teams[0], m.teams[1], m.names, self.rnd)
             m.tell(m.duel.opening())
-        r = self.state(m, m.keys.index(key), 0)
-        r["id"] = key
-        r["team"] = [[c.species, c.level, c.maxhp, c.moves] for c in team]
+        return self.seat(m, m.keys.index(key))
+
+    def seat(self, m, s):
+        """The answer to a join: the state, with what the device needs to know of its seat."""
+        m.seen[s] = self.now()
+        r = self.state(m, s, 0)
+        r["id"] = m.keys[s]
+        r["team"] = [[c.species, c.level, c.maxhp, c.moves] for c in m.teams[s]]
         return r
 
     def drill_team(self, team):

@@ -71,6 +71,12 @@ def test_a_server_that_is_gone_or_has_forgotten_is_said_plainly():
         assert saw["end"] == "This match is gone: you were away too long.", saw
 
 
+def test_a_join_whose_answer_is_lost_does_not_meet_itself():
+    saw = visit("twice")
+    if saw:
+        assert saw["heard"] >= 1 and saw["said"] == "Waiting for another player.", saw
+
+
 if __name__ == "__main__":
     n = 0
     try:

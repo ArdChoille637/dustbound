@@ -356,6 +356,23 @@ def test_a_ghost_in_the_queue_is_never_paired():
     assert b["ask"] == "join" and "err" in poll(h, a["id"])
 
 
+def test_a_join_that_is_sent_twice_takes_one_seat():
+    # the answer got lost, so the device asks again: it must not end up fighting itself
+    h = hub()
+    a = join(h, "COYOTE", mon("Gilla", 9), mark=71)
+    again = join(h, "COYOTE", mon("Gilla", 9), mark=71)
+    assert again["id"] == a["id"] and again["ask"] == "join" and again["team"] == a["team"]
+    assert h.answer({"op": "hi"})["wait"] == 1 and len(h.matches) == 1
+    b = join(h, "FLINT", mon("Yipper", 9), mark=72)
+    assert b["foe"] == "COYOTE" and b["id"] != a["id"]
+    late = join(h, "COYOTE", mon("Gilla", 9), mark=71)          # ... also when the match is on by now
+    assert late["id"] == a["id"] and late["foe"] == "FLINT" and len(h.matches) == 1
+    h.answer({"op": "leave", "id": a["id"]})                    # a seat given up is not found again
+    assert join(h, "COYOTE", mon("Gilla", 9), mark=71)["id"] != a["id"]
+    old = [join(h, "SAGE", mon("Gilla", 9))["id"] for _ in range(2)]    # and without a mark
+    assert old[0] != old[1]
+
+
 def test_a_full_server_says_so():
     h = hub()
     for _ in range(dustlink.MATCHES):

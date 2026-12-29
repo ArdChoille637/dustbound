@@ -198,8 +198,9 @@ async function join(solo) {
   document.body.className = "";
   tell("Looking for the server...");
   deck();
+  const mark = 1 + Math.floor(Math.random() * 1e9);                 // the same seat, should an answer get lost
   for (let r; ;) {
-    try { r = await ask({op: "join", name: store("name"), solo, team: picks.map((s) => ({s, l: level(), m: knows(s)}))}); } catch (e) { r = null; }
+    try { r = await ask({op: "join", mark, name: store("name"), solo, team: picks.map((s) => ({s, l: level(), m: knows(s)}))}); } catch (e) { r = null; }
     if (r && r.id) {
       match = {id: r.id, team: r.team, solo};
       store("match", match);

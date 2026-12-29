@@ -54,7 +54,7 @@ const SCENES = {
           const k = p.locator('.bench:not(:disabled)').first();
           if (await k.count()) { await k.tap(); swaps++; }
         } else if (await says('Orders for')(p)) {
-          if (p === a && turns % 3 === 1) await key(p, 'Aim: Legs').tap();
+          if (p === a && turns % 3 === 1 && await ready('Aim: Legs')(p)) await key(p, 'Aim: Legs').tap();
           const k = p.locator('.row').nth(1).locator('button:not(:disabled)');
           const n = await k.count();
           if (n) { await k.nth(turns % n).tap(); turns++; }
@@ -115,6 +115,18 @@ const SCENES = {
     await a.route('**/*', (r) => r.fulfill({ json: { err: 'gone' } }));
     await until(a, says('gone'), 'the end of it');
     return { end: await said(a) };
+  },
+  // the server heard the join, but its answer is lost: the second try must not meet the first
+  async twice(b, url) {
+    const a = await phone(b, url);
+    await pick(a, ['Glazard']);
+    let heard = 0;
+    await a.route('**/*', async (r) => { await r.fetch(); heard++; await r.abort(); });
+    await key(a, 'Fight someone').tap();
+    await until(a, says("doesn't answer"), 'the page to notice');
+    await a.unroute('**/*');
+    await until(a, async (p) => (await says('Waiting for another player')(p)) || (await says('Orders for')(p)), 'an answer');
+    return { heard, said: await said(a) };
   },
 };
 
