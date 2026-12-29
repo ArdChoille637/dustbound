@@ -170,6 +170,34 @@ If the title check fails, the levers in order are `.mpy` for `data.py` (roadmap 
 not stay beside it), shorter dex texts, one Route 2 trainer less. Write the numbers into this
 section.
 
+### Launch memory check (v1.3, to do)
+
+Playtest 3 found the free heap at the title falling from launch to launch in one power-on (178.6,
+169.5, 144.7 KB) without saying where it went. Since v1.3.0-alpha.5 the log can tell: open the
+game three times without switching the PicoCalc off (leave it with QUIT or BACK each time, and
+play a few minutes in between), then run `tools/evaluate_save.py` on the card. Its report has a
+table of the launches:
+
+```
+  launches in one power-on (free bytes)   before loading   at the title   once unloaded
+    launch 1                                  230000         178000          229000
+    launch 2                                  228000         169000          204000
+    27.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)
+    the game left 1.0 KB behind in launch 1, 24.0 KB in launch 2
+```
+
+How to read it:
+- **"the game left N KB behind"** is `before loading` minus `once unloaded` of the same launch.
+  More than a kilobyte or two means something of the game survives its unload: look for what
+  Picoware still holds (a view, a callback, a sound buffer).
+- **`once unloaded` of one launch against `before loading` of the next** is what Picoware itself
+  did in between (its Games menu, its app loader). The game can't fix that; report it upstream.
+- **`before loading` steady but `at the title` falling** means the game loads more each time (a
+  bigger save, a cache that isn't dropped), not a leak between launches.
+
+The target is three launches within 5 KB of each other before loading. Write the table into this
+section.
+
 ## Sound
 
 Two things on the board shape `tools/make_audio.py`:
@@ -197,7 +225,10 @@ so 6 % leaves real time to write a save. The HOME key leaves the game without sa
 Picoware writes its own `picoware/log.txt` only in debug mode, so in normal use a crash left no
 trace. Since v1.1.0 the game keeps `picoware/dustbound/log.txt` (`dbound/blackbox.py`):
 - a `== start` line per session, with the seconds since power-on (a long time means other apps
-  ran first and may have left the heap fragmented);
+  ran first and may have left the heap fragmented) and, since v1.3.0-alpha.5, the heap at that
+  moment: only the log module is loaded then, so this is what Picoware hands the game;
+- `unloaded` as the last line of a session that was left cleanly, with the heap once every game
+  module is gone again. The next `== start` in the same power-on should find as much;
 - heap numbers at the title, every map entry, and the start and end of every battle: `free` and
   `used` bytes after a collection, and `big`, the largest block the heap can still hand out. An
   allocation bigger than `big` fails even when `free` is large. The battle-end numbers are taken

@@ -49,7 +49,7 @@ LAUNCH = 180
 # keys: wN = wait N polls; a key name (enter, down, right, back, ...) presses it; key*N repeats.
 # Text pages print as "line 1 / line 2", wrapped at 24 characters the way the game shows them.
 SCENARIOS = {
-    "launch": ("w40", [], ["title |"]),
+    "launch": ("w40", [], ["title |", "after power-on | free "]),
     "wild": ("w60 enter*10", ["A Glowrat bursts out of / the scrub!"], ["battle wild Glowrat Lv3 |"]),
     "trainer": ("w40 down right enter*2 down*2 enter enter*30", ["Drifter Sal: Hey! You / look like you got a",
                 "[mode] talk", "Drifter Sal squares up!"], ["battle sal "]),
