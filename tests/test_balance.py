@@ -33,8 +33,7 @@ def test_economy_targets():
 
 def test_the_road_north_targets_notice_a_route_that_levels_or_pays_wrongly():
     """Each bound is tried at the last value inside it and the first one past it."""
-    from dbound import data
-    m, real = data.MAPS["Route 2"], data.MAPS["Route 2"]["wild"]
+    m, real = bs.MAPS["Route 2"], bs.MAPS["Route 2"]["wild"]
     for shift, miss in ((-1, True), (0, False), (4, False), (5, True)):     # 15.5, 14.2, 10.5 and 9.9
         m["wild"] = [(w, sp, lv + shift) for w, sp, lv in real]            # fights: the plan counts 15,
         try:                                                                # and 10 is two thirds of it

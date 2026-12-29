@@ -1,7 +1,11 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps"))
-from dbound import data
+from dbound import data, world
+from dbound.book import FileCard
 from dbound.mon import Mon, exp_for
+
+world.mount(FileCard())         # the maps come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 from dbound.battle import Battle, PLAYER, ENEMY, STRUGGLE, mult
 
 
@@ -28,7 +32,7 @@ def mon(sp, lv, dv=8):
 def test_every_item_is_listed_once_and_ids_are_unique():
     assert sorted(data.BAG) == sorted(data.ITEMS) and len(set(data.BAG)) == len(data.BAG)
     assert all(it in data.ITEMS for it in data.SHOP)
-    ids = [n["id"] for m in data.MAPS.values() for n in m["npcs"]]
+    ids = [n["id"] for m in MAPS.values() for n in m["npcs"]]
     assert len(ids) == len(set(ids)), ids
 
 
@@ -61,22 +65,23 @@ def test_revive_and_ap_items():
 
 def test_data_integrity():
     from dbound.ui import pages
-    sets = {"beat:" + n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
-    sets |= {n["flag"] for m in data.MAPS.values() for n in m["npcs"] if n.get("flag")}   # flags a win sets
-    for name, m in data.MAPS.items():
+    sets = {"beat:" + n["id"] for m in MAPS.values() for n in m["npcs"] if "team" in n}
+    sets |= {n["flag"] for m in MAPS.values() for n in m["npcs"] if n.get("flag")}   # flags a win sets
+    for name, m in MAPS.items():
         assert len({len(r) for r in m["rows"]}) == 1, name
         for r in m["rows"]:
             for ch in r:
                 assert ch in data.TILES, (name, ch)
         for (x, y), wp in m["warps"].items():
             dst, dx, dy, f = wp[:4]
-            assert dst in data.MAPS and f in ("up", "down", "left", "right"), (name, wp)
+            assert dst in MAPS and f in ("up", "down", "left", "right"), (name, wp)
             assert data.TILES[m["rows"][y][x]][1], (name, x, y)                 # you can stand on the warp
-            assert data.TILES[data.MAPS[dst]["rows"][dy][dx]][1], (name, dst, dx, dy)
-            assert (dx, dy) not in data.MAPS[dst]["warps"], (name, wp)         # ... and arrive beside it
-            assert all((n["x"], n["y"]) != (dx, dy) for n in data.MAPS[dst]["npcs"]), (name, wp)
+            assert data.TILES[MAPS[dst]["rows"][dy][dx]][1], (name, dst, dx, dy)
+            assert (dx, dy) not in MAPS[dst]["warps"], (name, wp)         # ... and arrive beside it
+            assert all((n["x"], n["y"]) != (dx, dy) for n in MAPS[dst]["npcs"]), (name, wp)
             assert len(wp) == 4 or (len(wp) == 6 and isinstance(wp[4], str) and wp[5]), (name, wp)
-            assert len(wp) == 4 or wp[4] == "party" or wp[4] in sets, (name, wp)  # a gate nobody can open
+            for t in (wp[4].split() if len(wp) > 4 else ()):                    # a gate nobody can open:
+                assert any(c in t for c in "<>=.|!") or t in sets, (name, wp)   # a flag no win sets
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
         assert bool(m["wild"]) == (m["rate"] > 0), name        # a table needs a rate to be met at all,
         assert not m["wild"] or any("," in r for r in m["rows"]), name     # and scrub to be met in

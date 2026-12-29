@@ -1,0 +1,269 @@
+# Dustbound maps: one block per map, read from the card when you walk in (world.py).
+# PLACEHOLDER WRITING, like talk.txt. Format: docs/AUTHORING.md ("Maps"). Check: tools/check.sh
+# Plain ASCII only. Names inside a line write a space as _ (Route_1, Super_Stim).
+
+@Dry Wells
+music town
+border T
+|TTTTTTT==TTTTTTT
+|T......==......T
+|T.RRRR.==.RRRR.T
+|T.RRRR.==.RRRR.T
+|T.WWDW.==.WDWW.T
+|T...=..==..=...T
+|T...========...T
+|T.....S==......T
+|T.oo...==...,,,T
+|T......==...,,,T
+|T~~~...==......T
+|T~~~...==..T...T
+|T......==......T
+|TTTTTTTTTTTTTTTT
+warp 7 0 Route_1 6 22 up
+  needs party>=1
+  says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
+warp 8 0 Route_1 7 22 up
+  needs party>=1
+  says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
+warp 4 4 Clinic 4 5 up
+warp 11 4 Trading_Post 4 5 up
+npc oldtimer 3 9 right elder Old-timer
+  talk @oldtimer
+npc pip 13 6 left kid Pip
+  talk @pip
+npc stranger 12 12 left stranger Stranger
+  if ng>=1
+  talk @stranger
+sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.
+
+@Clinic
+music town
+indoor
+|##########
+|#B______P#
+|#__CCCC__#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Dry_Wells 4 5 down
+warp 5 6 Dry_Wells 4 5 down
+npc doc 4 1 down doc Doc
+  role doc
+
+@Trading Post
+music town
+indoor
+|##########
+|#B______B#
+|#__CCCC__#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Dry_Wells 11 5 down
+warp 5 6 Dry_Wells 11 5 down
+npc clerk 4 1 down clerk Clerk
+  role shop
+
+@Route 1
+music route
+border o
+|ooooo==ooooo
+|o,,,,==,,,,o
+|o,,,,==,,,,o
+|o....==....o
+|o.T..==..T.o
+|o....=====.o
+|o,,,.....=.o
+|o,,,..T..=.o
+|o,,,.....=.o
+|o..======..o
+|o..=..,,,,,o
+|o..=..,,,,,o
+|oT.=..,,,,,o
+|o..=.......o
+|o..====....o
+|o~~~..=....o
+|o~~~..=.T..o
+|o,,,,,=,,,,o
+|o,,,,,=,,,,o
+|o.....==...o
+|o.T...==...o
+|o.....==S..o
+|o.....==...o
+|oooooo==oooo
+rate 26
+wild 40 Glowrat 3
+wild 25 Yipper 3
+wild 20 Scorpling 4
+wild 10 Flyblow 4
+wild 5 Rattler 5
+warp 5 0 Cactus_Flats 5 8 up
+warp 6 0 Cactus_Flats 6 8 up
+warp 6 23 Dry_Wells 7 1 down
+warp 7 23 Dry_Wells 8 1 down
+npc sal 8 13 left drifter Drifter Sal
+  sight 3
+  team Yipper 5
+  reward 30
+  won rep.raiders-1 rep.town+1
+  lost rep.raiders+1
+  before @sal
+  after @sal_after
+npc moe 10 3 left prospector Prospector Moe
+  sight 4
+  team Hornback 6
+  team Glowrat 5
+  reward 35
+  before My claim! My rocks!|Get offa my claim!
+  after @moe_after
+sign 8 16 A scrap of paper is|caught on the spines.
+  note lost
+sign 8 21 ROUTE 1|Dry Wells <> the Flats|Read before you go:
+  note water
+item 10 7 Antidote
+item 1 10 Snare
+item 10 20 Stim
+
+@Cactus Flats
+music route
+border T
+|TTTTTT=TTTTT
+|T..FF==FF..T
+|T..F.==.F..T
+|T..F.==.F..T
+|T..FF==FF..T
+|T....==....T
+|T.T..==..T.T
+|T....==....T
+|T,,,,==,,,,T
+|TTTTT==TTTTT
+rate 30
+wild 30 Yipper 6
+wild 25 Rattler 7
+wild 20 Hornback 7
+wild 15 Flyblow 6
+wild 10 Glowrat 7
+wildif boss
+wild 27 Yipper 8
+wild 23 Rattler 9
+wild 18 Hornback 9
+wild 14 Flyblow 8
+wild 8 Glowrat 9
+wild 10 Clawmaw 12
+warp 6 0 Route_2 6 20 up
+  needs beat:vex
+  says Vex: Nobody goes north!
+warp 5 9 Route_1 5 1 down
+warp 6 9 Route_1 6 1 down
+npc vex 5 2 down boss Boss Vex
+  sight 3
+  team Rattler 8 Venom_Fang Spit Neurotoxin Dust_Cloud
+  team Hornback 9 Rockfall Sandkick Dust_Cloud
+  team Clawmaw 9 Rend Jawlock Gamma_Burst Lunge
+  heals Stim 1
+  reward 25
+  boss
+  flag boss
+  won rep.raiders-2 rep.town+3
+  lost rep.raiders+1
+  before @vex
+  after @vex_after
+item 10 2 Super_Stim
+item 1 3 note:boil
+
+@Route 2
+music route
+border ^
+|^^^^^^=^^^^^
+|^,,,,==,,,,^
+|^,,,,==,,,,^
+|^.o..==..o.^
+|^^^..==..^^^
+|^^^^.==.^^^^
+|^....==....^
+|^.T..==...T^
+|^,,,,==....^
+|^,,,,==.,,,^
+|^,,,,==.,,,^
+|^...o==.,,,^
+|^....==....^
+|^~~..==..o.^
+|^~~..==....^
+|^,,,.==.,,,^
+|^,,,.==.,,,^
+|^^^^.==.^^^^
+|^....==....^
+|^.T..==....^
+|^....==....^
+|^^^^^^=^^^^^
+rate 28
+wild 20 Ramshack 11
+wild 20 Plodshell 11
+wild 15 Tincrab 12
+wild 15 Glazard 12
+wild 15 Sootwing 12
+wild 8 Hornback 12
+wild 4 Rattler 13
+wild 3 Sparkjaw 13
+warp 6 0 Tinroof 6 10 up
+warp 6 21 Cactus_Flats 6 1 down
+npc wren 7 17 left drifter Scout Wren
+  team Ramshack 10
+  team Plodshell 10
+  reward 20
+  flag aim
+  before Shells like mine shrug|off claws. Watch!
+  after Not bad! Try LEFT/RIGHT|on a move to aim (2 AP).|HEAD: crits more. LEGS:|slows. ARMS: weakens|FERAL/SCALE/GRIT hits.
+npc bo 9 12 left prospector Mechanic Bo
+  team Tinker 9
+  team Tincrab 11
+  reward 20
+  before Venom? Ha! My bots|don't even notice it.
+  after Glow eats wire, they|say. Should've listened.
+npc ines 7 5 left elder Hermit Ines
+  team Glowrat 11
+  team Sootwing 11
+  team Glazard 12
+  reward 20
+  before Shh. My glowing pets|will sing you to sleep.
+  after Rock beats glow. Every|hermit knows that.|Tinroof's mayor has a|Lv14 ace. Train up!
+item 10 8 Trail_Mix
+item 1 11 Pick-Me-Up
+
+@Tinroof
+music town
+border T
+|TTTTTTTTTTTTTT
+|T.....HH.....T
+|T.RRR.==.RRR.T
+|T.RRR.==.RRR.T
+|T.WPW.==.WWW.T
+|T.....==.....T
+|T..========..T
+|T.....==.....T
+|T.o...==...o.T
+|T.....==.....T
+|T.....==.....T
+|TTTTTT=TTTTTTT
+warp 6 11 Route_2 6 1 down
+npc medic 2 5 down doc Medic
+  role doc
+npc trader 10 5 down clerk Trader
+  role shop
+  stock Snare Stim Super_Stim Antidote Pick-Me-Up Trail_Mix
+npc volta 6 2 down mayor Mayor Volta
+  team Ramshack 13
+  team Scorpling 13 Neurotoxin Spit Claw Barb
+  team Glazard 12 Sandkick Irradiate Ion_Beam Dust_Cloud
+  team Sparkjaw 14
+  heals Super_Stim 1
+  reward 30
+  boss
+  won rep.tinroof+2
+  lost rep.tinroof-1
+  before My Sparkjaw shrugs off|claws and venom. Only|glow and rock scare it!
+  after @volta_after

@@ -209,7 +209,8 @@ package holds the rest:
 | `mon.py` | Critters, stats, EXP |
 | `world.py` | Maps, movement, trainers, the box, save format |
 | `savefile.py` | Saving and loading, with the backup |
-| `data.py` | Species, moves, items, maps, version |
+| `data.py` | Species, moves, items, version |
+| `maps.txt` | The maps, their people and trainer teams, read from the card one map at a time ([docs/AUTHORING.md](docs/AUTHORING.md)) |
 | `art.py` | Pixel art |
 | `scene.py` | Overworld and battle drawing |
 | `ui.py` | Boxes and text |
@@ -218,7 +219,7 @@ package holds the rest:
 | `blackbox.py` | The diagnostic log on the SD card |
 | `notes.py`, `notes.txt` | Field Notes: the lesson text stays on the card and is read a note at a time |
 | `talk.py`, `converse.py` | Dialogue trees, conditions and effects (`talk.py`, host-testable) and the dialogue screen |
-| `book.py` | Reads `talk.txt`, `ending.txt` and `portraits.txt` from the card one block at a time |
+| `book.py` | Reads `talk.txt`, `ending.txt`, `portraits.txt` and `maps.txt` from the card one block at a time |
 | `talk.txt`, `ending.txt` | The dialogue trees and the ending slides ([docs/WRITING.md](docs/WRITING.md)) |
 | `portraits.txt` | Hand-drawn critter portraits and character looks ([docs/AUTHORING.md](docs/AUTHORING.md)) |
 

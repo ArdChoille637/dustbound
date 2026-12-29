@@ -24,10 +24,13 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from dbound import data                                   # noqa: E402
+from dbound import data, world                            # noqa: E402
+from dbound.book import FileCard                          # noqa: E402
 from dbound.mon import Mon, exp_for                       # noqa: E402
 from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V, alias  # noqa: E402
 
+world.mount(FileCard())         # the maps the save is checked against: apps/dbound/maps.txt
+MAPS = world.all_maps()
 CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
@@ -176,13 +179,13 @@ def check_save(d):
     if not isinstance(d["steps"], int) or d["steps"] < 0:
         out.append((ERR, "steps %r" % d["steps"]))
 
-    trainer_ids = {n["id"]: name for name, m in data.MAPS.items() for n in m["npcs"] if "team" in n}
-    ways = reachable_maps(w.flags, bool(w.party))       # a gate is passed with its flag, or not at all
+    trainer_ids = {n["id"]: name for name, m in MAPS.items() for n in m["npcs"] if "team" in n}
+    ways = reachable_maps(w)                            # a gate is passed with what it needs, or not at all
     for what, name in (("saved position", w.map), ("clinic to wake up in", w.heal[0])):
         if name not in ways:
             out.append((ERR, "the %s is on %s, which these flags cannot reach" % (what, name)))
-    win_flags = {n["flag"]: n["id"] for m in data.MAPS.values() for n in m["npcs"] if n.get("flag")}
-    boss_ids = {n["id"] for m in data.MAPS.values() for n in m["npcs"] if n.get("boss")}
+    win_flags = {n["flag"]: n["id"] for m in MAPS.values() for n in m["npcs"] if n.get("flag")}
+    boss_ids = {n["id"] for m in MAPS.values() for n in m["npcs"] if n.get("boss")}
     story = story_flags()
     for f in sorted(w.flags):
         kind, _, rest = f.partition(":")
@@ -202,7 +205,7 @@ def check_save(d):
         elif kind == "item":
             try:
                 mapname, x, y = rest.rsplit(":", 2)
-                if (int(x), int(y)) not in data.MAPS[mapname]["items"]:
+                if (int(x), int(y)) not in MAPS[mapname]["items"]:
                     out.append((ERR, "flag %s: nothing lies there" % f))
                 elif mapname not in ways:
                     out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, mapname)))
@@ -226,7 +229,7 @@ def check_save(d):
 
     if d["f"] not in FACES:
         out.append((ERR, "facing %r" % d["f"]))
-    rows = data.MAPS[w.map]["rows"]
+    rows = MAPS[w.map]["rows"]
     if not (0 <= w.py < len(rows) and 0 <= w.px < len(rows[0])):
         out.append((ERR, "position (%d,%d) is outside %s" % (w.px, w.py, w.map)))
     else:
@@ -241,7 +244,7 @@ def check_save(d):
 
 
 def trainer_ids():
-    return {n["id"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n}
+    return {n["id"] for m in MAPS.values() for n in m["npcs"] if "team" in n}
 
 
 def story_flags():
@@ -352,13 +355,13 @@ def ending_reached(w):
     return "end" in w.flags
 
 
-def reachable_maps(flags, party=True):
-    """The maps a save can walk to: through every warp whose gate it passes ("party" needs a
-    critter, any other gate needs that flag)."""
-    seen, todo = {"Dry Wells"}, ["Dry Wells"]
+def reachable_maps(w):
+    """The maps this world can walk to: through every warp whose gate it passes (world.allows:
+    "party>=1" needs a critter, "beat:vex" that flag, and so on)."""
+    seen, todo = {data.START[0]}, [data.START[0]]
     while todo:
-        for wp in data.MAPS[todo.pop()]["warps"].values():
-            if wp[0] not in seen and (len(wp) < 6 or (party if wp[4] == "party" else wp[4] in flags)):
+        for wp in MAPS[todo.pop()]["warps"].values():
+            if wp[0] not in seen and (len(wp) < 6 or w.allows(wp[4])):
                 seen.add(wp[0])
                 todo.append(wp[0])
     return seen
@@ -367,7 +370,7 @@ def reachable_maps(flags, party=True):
 def wild_species(post=False, maps=None):
     """Species in the wild (on `maps`, default every map); post=True adds the ones that only
     appear after the boss."""
-    ms = [m for k, m in data.MAPS.items() if maps is None or k in maps]
+    ms = [m for k, m in MAPS.items() if maps is None or k in maps]
     out = {sp for m in ms for _, sp, _ in m["wild"]}
     if post:
         out |= {sp for m in ms for _, sp, _ in m.get("wild_post", ())}
@@ -389,15 +392,15 @@ def describe(d, w):
         L.append("USED: %s  |  Doc visits %d, saves %d, released %d" % (
             ", ".join("%s x%d" % u for u in used) or "no items", n.get("doc", 0), n.get("saves", 0), n.get("released", 0)))
     L.append("WHERE: %s (%d,%d) facing %s  |  %d steps  |  %d caps" % (w.map, w.px, w.py, w.face, w.steps, w.caps))
-    beaten = [n["name"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n)]
-    left = [n["name"] for m in data.MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]
+    beaten = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n)]
+    left = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]
     L.append("STORY: trainers beaten: %s%s%s" % (", ".join(beaten) or "none", "; still to fight: " + ", ".join(left) if left else "",
                                                     "  -> ENDING REACHED" if ending_reached(w) else ""))
     owned = [sp for sp in data.DEX if "own:" + sp in w.flags]
     seen = [sp for sp in data.DEX if "seen:" + sp in w.flags]
     L.append("DEX: %d/%d caught, %d/%d seen" % (len(owned), len(data.DEX), len(seen), len(data.DEX)))
     boss = "boss" in w.flags
-    wild = wild_species(post=boss, maps=reachable_maps(w.flags, bool(w.party)))
+    wild = wild_species(post=boss, maps=reachable_maps(w))
     todo = [sp for sp in data.DEX if sp in wild and sp not in owned]
     later = [sp for sp in data.DEX if sp not in owned and sp not in wild]   # post-boss wild, Doc's gifts
     never = [sp for sp in later if sp not in wild_species(post=True) and sp not in data.STARTERS]
@@ -437,7 +440,7 @@ def describe(d, w):
     L.append("BAG: " + (", ".join("%s x%d" % (k, v) for k, v in sorted(w.bag.items())) or "empty"))
     old = d.get("v") == 1 or d.get("gv") == "v1.1.0"       # written before 1.4 retuned the prizes
     prizes = sum(OLD_PRIZES.get(n["id"], 0) if old else n["reward"] * n["team"][-1][1]
-                 for m in data.MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n))
+                 for m in MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n))
     wildcaps = w.stats.get("wildcaps") if not old and isinstance(w.stats.get("wildcaps"), int) else None
     L.append("MONEY: %d caps now; %d earned from trainer prizes%s, %d in the starting purse%s" % (
         w.caps, prizes, ", %d from wild fights" % wildcaps if wildcaps is not None else "", data.START_CAPS,

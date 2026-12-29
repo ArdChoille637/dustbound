@@ -39,7 +39,7 @@ at a time, like the dialogue, so a hand-drawn character costs no memory until it
 4. Press **Copy block** and paste it into `apps/dbound/portraits.txt` (replacing the old block
    of that name), or **Save PNG** and run `python3 tools/art_tool.py import look <name> <file>.png`.
 5. A **new look** also needs a line in `art.LOOKS` (its hat and body shades), and someone to wear
-   it: `"look": "<name>"` on a person in `data.py`. A **new critter** needs its `data.SPECIES`
+   it: the look named on a person's `npc` line in `maps.txt`. A **new critter** needs its `data.SPECIES`
    entry and a place in `data.DEX`.
 6. `python3 tools/art_tool.py check`, then `python3 tools/art_tool.py sheet` to see everything on
    one sheet, then `tools/check.sh`. Copy `portraits.txt` to the card with the rest of `dbound/`.
@@ -47,6 +47,62 @@ at a time, like the dialogue, so a hand-drawn character costs no memory until it
 Any paint program works as well: export a PNG with `art_tool.py export ... --png`, draw over it at
 any whole-number scale, and import it. Colours snap to the nearest shade; transparent or pure
 magenta pixels are see-through. `art_tool.py remove critter <name>` puts the built-in art back.
+
+## Maps
+
+Every map is one block of `apps/dbound/maps.txt`, opened by `@` and the map's name. The game reads
+a block from the SD card when you walk into that map and keeps only that one in memory, so a new
+map costs card space and no heap. The people on a map, their teams and their lines are part of its
+block.
+
+```
+@Cactus Flats                         the map's name, as the game shows it
+music route                           its track (town, route, ...)
+border T                              the tile drawn beyond the edges (none: black)
+|TTTTTT==TTTTTT                       a row of tiles, one character each, behind a "|"
+|T,,,,,==,,,,,T                       (the legend is data.TILES: "," scrub, "=" path, ...)
+rate 26                               chance of a wild critter per step in scrub, out of 256
+wild 40 Glowrat 3                     weight, species, level: one line per kind
+wildif boss                           the wild lines after this replace the table once this holds
+wild 30 Rattler 9
+warp 6 0 Route_2 6 22 up              stepping on (6, 0) leads to Route 2 at (6, 22), facing up
+  needs beat:vex                      ...only when this holds (any dialogue condition)
+  says Vex: Nobody goes north!        what you read when it doesn't (lines split by "|")
+sign 6 7 DRY WELLS|Clinic west.       a sign at (6, 7) and its lines
+  note water                          the Field Note it hands out
+item 3 4 Super_Stim                   something to pick up (item 3 4 note:boil is a note page)
+npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the name
+  if !vex_redeemed                    only there while this holds
+  talk @pip                           what they say: a tree in talk.txt, or line|line
+  role shop                           doc heals and hands out starters, shop trades
+  stock Stim Snare                    what this shop sells (without it: data.SHOP)
+  note heat                           the Field Note they hand out
+  sight 4                             a trainer: how far they see you (3 without it)
+  team Rattler 9                      one line per critter: species, level
+  team Clawmaw 12 Rend Dust_Cloud     ...and, when given, its moves
+  heals Stim 1                        the item they use on a hurt critter, and how many
+  reward 60                           caps per level of their last critter (20 without it)
+  boss                                victory jingle and a pause when they fall
+  flag boss                           the flag their defeat sets (beat:<id> is set anyway)
+  won rep.raiders-2 karma+1           effects when you beat them, as in dialogue
+  lost rep.raiders+1                  effects when they beat you
+  before Vex: This is MY flat.        said as they walk up (or a tree: before @vex)
+  after @vex_after                    said once beaten, and whenever you talk to them later
+```
+
+Rules of the format:
+
+- Positions count from 0 at the top left. Every row of a map has the same length.
+- Inside a line, a name writes its spaces as `_` (`Route_2`, `Super_Stim`, `Dust_Cloud`). The
+  map's own `@` line and a person's name at the end of an `npc` line are written as shown.
+- The indented lines belong to the `warp`, `sign` or `npc` above them.
+- A line starting with `#` is a comment. Text is plain ASCII, 24 characters a line.
+- A map uses at most 10 kinds of tile, its border included: the tile cache holds no more.
+- A line the game doesn't know stops the map from loading, and `tools/check.sh` says which.
+
+Conditions (`needs`, `if`, `wildif`) are the ones dialogue uses: a flag (`beat:vex`), `!` for not,
+`a|b` for either, and numbers such as `party>=1`, `karma>=3` or `n.lose<2`
+([WRITING.md](WRITING.md) lists them all).
 
 ## Renaming
 
@@ -61,8 +117,9 @@ tools/check.sh
 It changes whole words only, with the same capitals, in the game, its text files, the tests and
 the tools. Saves are never edited. Instead, a renamed critter, move, item or map is added to
 `data.ALIASES`, and the game maps old names as it loads a save, so saves from before the rename
-(and the playtest fixtures) keep loading. Lowercase ids (a person's `"id"`, tree names) are code
-and stay as they are. Rename one name at a time and run the checks after each.
+(and the playtest fixtures) keep loading. Lowercase ids (a person's id, tree names) are code
+and stay as they are. Rename one name at a time and run the checks after each. A name can't hold
+a `_`: `maps.txt` writes a space that way.
 
 ## Dialogue
 

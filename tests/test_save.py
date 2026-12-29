@@ -2,11 +2,15 @@ import copy, json, os, sys
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from dbound import data, savefile
+from dbound import data, savefile, world
+from dbound.book import FileCard
 from dbound.mon import Mon
 from dbound.world import World, SAVE_V, alias
 import evaluate_save as ev
 import balance_sim as bs
+
+world.mount(FileCard())         # the maps come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 
 FIXTURE = os.path.join(HERE, "fixtures", "save-playtest1.json")
 
@@ -347,7 +351,7 @@ def test_game_data_is_ascii():
         elif isinstance(x, (list, tuple, set)):
             for v in x:
                 walk(v)
-    for table in (data.MOVES, data.SPECIES, data.ITEMS, data.MAPS, data.TILES, data.DEX, data.STARTERS):
+    for table in (data.MOVES, data.SPECIES, data.ITEMS, MAPS, data.TILES, data.DEX, data.STARTERS):
         walk(table)
 
 
@@ -392,7 +396,7 @@ def test_a_position_off_the_map_wakes_up_at_the_clinic():
         d = v2_save()
         d.update(change)
         if "map" not in change:
-            rows = data.MAPS[d["map"]]["rows"]
+            rows = MAPS[d["map"]]["rows"]
             inside = 0 <= d["y"] < len(rows) and 0 <= d["x"] < len(rows[0])
             assert "f" in change or not inside or not data.TILES[rows[d["y"]][d["x"]]][1], change
         w = World.from_dict(d)
@@ -430,8 +434,12 @@ def test_migrate_upgrades_a_v1_save_step_by_step():
 
 def test_the_evaluator_only_lists_what_a_save_can_reach():
     """Drop A: Route 2 sits behind Vex's gate, so a pre-Vex save can't catch its species yet."""
-    assert ev.reachable_maps(set(), False) == {"Dry Wells", "Clinic", "Trading Post"}
-    assert "Route 2" not in ev.reachable_maps({"starter"}) and "Tinroof" in ev.reachable_maps({"beat:vex"})
+    def at(flags, party=True):
+        w = World()
+        w.flags, w.party = set(flags), [Mon("Gilla", 5)] if party else []
+        return w
+    assert ev.reachable_maps(at((), False)) == {"Dry Wells", "Clinic", "Trading Post"}
+    assert "Route 2" not in ev.reachable_maps(at({"starter"})) and "Tinroof" in ev.reachable_maps(at({"beat:vex"}))
     still = lambda d: next(ln for ln in ev.describe(d, ev.check_save(d)[1]) if "still catchable" in ln)
     assert "Plodshell" not in still(load2()) and "Plodshell" in still(load())   # playtest 2 / playtest 1
 

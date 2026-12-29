@@ -10,6 +10,9 @@ from dbound.mon import Mon                              # noqa: E402
 import talk_check                                       # noqa: E402
 
 CARD = FileCard(os.path.join(HERE, "..", "apps"))
+import dbound.world as wd                               # noqa: E402  (world() below makes a World)
+wd.mount(CARD)                  # the maps come from apps/dbound/maps.txt
+MAPS = wd.all_maps()
 
 
 class Text:
@@ -158,7 +161,7 @@ def test_vex_choices_shape_the_ending():
 
 def test_trainer_wins_and_losses_move_reputation():
     w = world()
-    sal = next(n for n in data.MAPS["Route 1"]["npcs"] if n["id"] == "sal")
+    sal = next(n for n in MAPS["Route 1"]["npcs"] if n["id"] == "sal")
     w.lost_to(sal)
     w.beat_trainer(sal, 30)
     assert w.rep == {"raiders": 0, "town": 1} and w.stats["lost:sal"] == 1
@@ -199,7 +202,7 @@ def test_new_game_plus_keeps_the_legacy_and_nothing_else():
 def test_new_game_plus_toughens_wild_and_trainer_critters():
     w = world()
     w.ng = 1
-    vex = next(n for n in data.MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
+    vex = next(n for n in MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
     lv = [m.level for m in w.trainer_team(vex)]
     assert lv == [10, 11, 11]                           # Lv8, 9, 9 and two more
     assert [m.moves for m in w.trainer_team(vex)][0] == ["Venom Fang", "Spit", "Neurotoxin", "Dust Cloud"]

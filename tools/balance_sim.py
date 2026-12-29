@@ -30,19 +30,22 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps"))
-from dbound import data                       # noqa: E402
+from dbound import data, world                # noqa: E402
 from dbound.battle import Battle, PLAYER      # noqa: E402
+from dbound.book import FileCard              # noqa: E402
 from dbound.mon import Mon, team as make_team  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "save-playtest1.json")
 MAX_TURNS = 400
+world.mount(FileCard())         # the maps, trainers and wild tables come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 
 
 def trainers():
     """[(map, npc)] for every trainer in the game, in the order you meet them."""
     out = []
     for name in ("Route 1", "Cactus Flats", "Route 2", "Tinroof"):
-        for n in data.MAPS[name]["npcs"]:
+        for n in MAPS[name]["npcs"]:
             if "team" in n:
                 out.append((name, n))
     return out
@@ -191,7 +194,7 @@ def avg_exp(table, species_exp=None):
 def route2_pacing():
     """Drop A: (mean EXP of a Route 2 wild fight, the EXP Wren, Bo and Ines give, the wild fights
     until a Lv11 lead is Lv15, the wild fights until three Lv9 on the bench are Lv13 on half shares)."""
-    e = avg_exp(data.MAPS["Route 2"]["wild"])
+    e = avg_exp(MAPS["Route 2"]["wild"])
     tx = sum(data.SPECIES[t[0]][3] * t[1] // 7 * data.TRAINER_BASE_EXP_BONUS // 10
              for nid in ("wren", "bo", "ines") for t in trainer(nid)["team"])
     return e, tx, max(0, 15 ** 3 - 11 ** 3 - tx) / e, max(0, 13 ** 3 - 9 ** 3 - tx / 2) / (e / 2)
@@ -209,7 +212,7 @@ def report_pacing():
     gap = 10 ** 3 - 5 ** 3                       # Lv5 starter -> Lv10, medium-fast curve (level^3)
     print("Wild-fight pacing (EXP per fight when you fight alone; a Lv5 starter needs %d EXP to reach Lv10):" % gap)
     for name in ("Route 1", "Cactus Flats"):
-        m = data.MAPS[name]
+        m = MAPS[name]
         e = avg_exp(m["wild"])
         per = 256.0 / m["rate"]
         scrub = sum(r.count(",") for r in m["rows"])
@@ -565,7 +568,7 @@ ECON = {"before_boss_min": data.ITEMS["Stim"][0], "end_min": data.ITEMS["Super S
 
 def wild_caps(mapname):
     """Mean caps from one won wild fight on a map (before the boss)."""
-    return sum(w * data.WILD_CAPS * lv for w, _, lv in data.MAPS[mapname]["wild"]) / 100.0
+    return sum(w * data.WILD_CAPS * lv for w, _, lv in MAPS[mapname]["wild"]) / 100.0
 
 
 def prize(npc_id):

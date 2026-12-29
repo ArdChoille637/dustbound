@@ -15,7 +15,7 @@ from picoware.system.buttons import (
     BUTTON_W, BUTTON_A, BUTTON_S, BUTTON_D, BUTTON_ENTER, BUTTON_SPACE, BUTTON_Z, BUTTON_J,
     BUTTON_BACKSPACE, BUTTON_ESCAPE, BUTTON_X, BUTTON_K, BUTTON_M, BUTTON_TAB,
 )
-from dbound import data, art, blackbox, savefile, notes
+from dbound import data, art, blackbox, savefile, notes, world
 from dbound.ui import Gfx, pages, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
 from dbound.scene import Overworld, BattleView
 from dbound.world import World, DIRS
@@ -78,6 +78,7 @@ class App(Menus, Fight, Box, Converse):
         self.title_i = 0
         self.no_pix = set()         # portraits.txt keys it doesn't have (built-in art is used)
         art.PIXELS = self.pixel_rows
+        world.mount(vm.storage)     # maps.txt: the maps are read from the card, one at a time
         self.tk = None              # the conversation on screen (converse.py)
         self.tk_title = None
         self.check_save()
@@ -413,6 +414,13 @@ class App(Menus, Fight, Box, Converse):
             self.redraw()
         elif k == "a":
             self.snd.sfx("blip")
+            t = ticks_ms()              # the first read finds every map in maps.txt: log its cost
+            if world.get_map(data.START[0]) is None:    # the card has no maps: the save is fine,
+                blackbox.line("maps.txt can't be read")  # so it is neither loaded nor written off
+                self.say(["The maps can't be read.", "Install the game again."])
+                self.run_q()
+                return
+            blackbox.line("maps read in %d ms" % ticks_diff(ticks_ms(), t))
             if items[sel] in ("CONTINUE", "NEW GAME+"):
                 w, bak = self.load()
                 if w is None:

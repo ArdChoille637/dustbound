@@ -2,6 +2,7 @@
 # Gen-1 feel: tap a new direction to turn, tap again to walk; scrub tiles roll a wild
 # encounter each step (rate/256); trainers spot you along their line of sight.
 from dbound import data, talk
+from dbound.book import Book
 from dbound.mon import Mon, team
 
 DIRS = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
@@ -13,6 +14,118 @@ SAVE_V = 3                      # save format: v1 = v1.0.x, v2 adds play time an
 NG_LEVELS = 2                   # New Game+: wild and trainer critters gain 2 levels per cycle...
 NG_LEVELS_MAX = 6               # ...up to 6
 PAST_KEYS = ("win", "lose", "caught", "trainer", "wild")    # counters a run leaves to the next
+NO_MAP = ["The road ahead can't be", "read from the card."]
+
+# ---------------------------------------------------------------- maps (maps.txt on the card)
+# The maps are not part of the program: each is a block of maps.txt (book.py), read and parsed
+# when you walk in, and only the newest one is kept. docs/AUTHORING.md lists the lines of a block.
+MAPBOOK = Book("maps.txt")
+_card = None                    # the storage the maps are read from (mount)
+_held = (None, None)            # the last map read: (name, its dict)
+
+
+def mount(card):
+    """Say where the maps come from: the app's SD card, or a book.FileCard on a desktop."""
+    global _card, _held
+    _card, _held = card, (None, None)
+    MAPBOOK.forget()
+
+
+def get_map(name):
+    """The map's dict (parse_map), or None when the card can't give us that map right now."""
+    global _held
+    if _held[0] != name:
+        try:
+            m = parse_map(MAPBOOK.block(_card, name))
+        except Exception:
+            return None
+        _held = (name, m)
+    return _held[1]
+
+
+def all_maps():
+    """Every map by name. Tools and tests only: the game itself holds one map at a time."""
+    return {k: parse_map(MAPBOOK.block(_card, k)) for k in MAPBOOK.ids(_card)}
+
+
+def _nm(s):
+    return s.replace("_", " ")          # names inside a line write a space as _
+
+
+def _lines(v):
+    return [t.strip() for t in v.split("|")]
+
+
+def parse_map(ls):
+    """A map's block (book.py lines) -> the dict the game walks on: rows, rate, wild [(weight %,
+    species, level)], warps {(x, y): (map, x, y, face(, needs, lines))}, npcs [dict], signs
+    {(x, y): [lines]}, items {(x, y): item} and, when the block has them, music, border, indoor,
+    wild_post with its condition wild_if, and notes {(x, y): note id}. Raises on a line it doesn't
+    know (tools/map_check.py says which)."""
+    m = {"rows": [], "rate": 0, "wild": [], "warps": {}, "npcs": [], "signs": {}, "items": {}}
+    wild = m["wild"]
+    cur = None                  # what the next indented lines add to: an npc (dict), a warp
+    for ln in ls:               # (list) or a sign (its cell)
+        if ln[:1] == "|":
+            m["rows"].append(ln[1:])
+            continue
+        k, _, v = ln.partition(" ")
+        v = v.strip()
+        a = v.split()
+        if k == "npc":
+            cur = {"id": a[0], "x": int(a[1]), "y": int(a[2]), "face": a[3], "look": a[4],
+                   "name": " ".join(a[5:])}
+            m["npcs"].append(cur)
+        elif k == "warp":
+            cur = [_nm(a[2]), int(a[3]), int(a[4]), a[5]]
+            m["warps"][(int(a[0]), int(a[1]))] = cur
+        elif k == "sign":
+            cur = (int(a[0]), int(a[1]))
+            m["signs"][cur] = _lines(v.split(" ", 2)[2])
+        elif k == "item":
+            m["items"][(int(a[0]), int(a[1]))] = _nm(a[2])
+        elif k == "wild":
+            wild.append((int(a[0]), _nm(a[1]), int(a[2])))
+        elif k == "wildif":                 # the wild lines after it replace the table when it holds
+            m["wild_if"] = v
+            wild = m["wild_post"] = []
+        elif k in ("music", "border"):
+            m[k] = v
+        elif k == "rate":
+            m[k] = int(v)
+        elif k == "indoor":
+            m[k] = True
+        elif k == "note" and type(cur) is tuple:    # the Field Note a sign hands out
+            m.setdefault("notes", {})[cur] = v
+        elif k in ("needs", "says") and type(cur) is list:      # a gated warp
+            if len(cur) < 6:
+                cur += ["", ["..."]]
+            cur[4 if k == "needs" else 5] = v if k == "needs" else _lines(v)
+        elif type(cur) is not dict:
+            raise ValueError("not a map line: " + ln)
+        elif k in ("sight", "reward"):
+            cur[k] = int(v)
+        elif k in ("role", "flag", "won", "lost", "if", "note"):
+            cur[k] = v
+        elif k in ("talk", "before", "after"):      # "@tree" in talk.txt, or plain lines
+            cur[k] = v[1:] if v[:1] == "@" else _lines(v)
+        elif k == "team":
+            cur.setdefault("team", []).append(
+                (_nm(a[0]), int(a[1])) + (([_nm(x) for x in a[2:]],) if a[2:] else ()))
+        elif k == "heals":
+            cur[k] = (_nm(a[0]), int(a[1]))
+        elif k == "stock":
+            cur[k] = tuple(_nm(x) for x in a)
+        elif k == "boss":
+            cur[k] = True
+        else:
+            raise ValueError("not a map line: " + ln)
+    if not m["rows"]:
+        raise ValueError("a map without rows")
+    w = m["warps"]
+    for k in w:
+        w[k] = tuple(w[k])
+    return m
 
 
 class Rng:
@@ -60,8 +173,11 @@ class World:
 
     # ------------------------------------------------------------ maps
     def load_map(self, name, x, y, face):
+        m = get_map(name)
+        if m is None:
+            raise ValueError("map %s can't be read" % name)
         self.map = name
-        self.m = data.MAPS[name]
+        self.m = m
         self.rows = self.m["rows"]
         self.w, self.h = len(self.rows[0]), len(self.rows)
         self.px, self.py, self.face = x, y, face
@@ -114,6 +230,8 @@ class World:
             return [("text", warp[5])]
         if self.blocked(nx, ny):
             return [("bump",)]
+        if warp and get_map(warp[0]) is None:       # the card can't give us the next map
+            return [("text", NO_MAP)]
         self.px, self.py = nx, ny
         self.steps += 1
         ev = [("moved",)]
@@ -132,8 +250,9 @@ class World:
         return ev
 
     def allows(self, needs):
-        """A gated warp's requirement: "party" (you have a critter) or a flag you must hold."""
-        return bool(self.party) if needs == "party" else needs in self.flags
+        """A gated warp's requirement: any condition the dialogue knows (talk.py), such as
+        "party>=1" (you have a critter), "beat:vex" (a flag) or "tier.vex>=2"."""
+        return talk.test(self, needs)
 
     def poison_steps(self):
         """Gen-1: poisoned critters lose 1 HP every 4 steps outside battle (survive at 1)."""
@@ -149,8 +268,8 @@ class World:
         return [("poison",)] if hurt else []
 
     def wild_table(self):
-        """Some maps change once the boss is beaten ("wild_post")."""
-        if "boss" in self.flags and "wild_post" in self.m:
+        """Some maps change once their condition holds ("wildif": Vex beaten, on the Flats)."""
+        if "wild_post" in self.m and talk.test(self, self.m.get("wild_if", "boss")):
             return self.m["wild_post"]
         return self.m["wild"]
 
@@ -202,7 +321,7 @@ class World:
         self.caps += caps
         if n.get("flag"):               # e.g. Vex's "boss": the Flats change and Doc's gifts start
             self.flags.add(n["flag"])
-        talk.apply(self, n.get("won", "").split())      # reputation for the win (data.MAPS)
+        talk.apply(self, n.get("won", "").split())      # reputation for the win (maps.txt)
 
     def lost_to(self, n):
         """A trainer beat you: counted per trainer ("lost:<id>"), for the ending and New Game+."""
@@ -423,7 +542,10 @@ class World:
         self.count("blackouts")
         self.caps //= 2
         self.heal_all()
-        self.load_map(*self.heal)
+        try:
+            self.load_map(*self.heal)
+        except ValueError:              # the clinic's map can't be read: healed where you fell
+            pass
 
     def lead_alive(self):
         return any(not m.fainted for m in self.party)
@@ -509,6 +631,7 @@ def alias(d):
     return d
 def standable(name, x, y, f):
     """Is (x, y) on map `name` a tile you can stand on, facing f? (Checks saved positions.)"""
-    rows = data.MAPS[name]["rows"] if name in data.MAPS else ()
+    m = get_map(name) if isinstance(name, str) else None
+    rows = m["rows"] if m else ()
     return f in DIRS and isinstance(x, int) and isinstance(y, int) and 0 <= y < len(rows) \
         and 0 <= x < len(rows[0]) and data.TILES[rows[y][x]][1]

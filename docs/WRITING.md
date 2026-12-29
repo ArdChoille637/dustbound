@@ -14,7 +14,7 @@ The tools it mentions are described in [AUTHORING.md](AUTHORING.md).
 | A page | 2 lines. The player presses A for the next page | |
 | A dialogue line | Any length, but each line starts a new page. Aim for 1 or 2 pages (up to about 48 characters) | |
 | A choice label | 36 characters, 4 choices at most | `talk_check.py` (error) |
-| Fixed lines in `data.py` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
+| Fixed lines in `maps.txt` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
 | Critter log entry | About 96 characters (2 lines of 48 on the summary screen) | |
 | Field Note | 1 to 6 lines of 24, and a real public source | `tests/test_notes.py` |
 | Names | Critters up to 10 characters, items up to 12, people up to 14 fit every screen | |
@@ -85,14 +85,15 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 4. **Play it in the terminal** with the state you want to test:
    `python3 tools/talk_check.py --play pip --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
 5. **See its shape**: `python3 tools/talk_check.py --outline pip` lists every node, condition and link.
-6. **Hook it up**: in `data.py`, give the person `"talk": "<tree id>"` (or `"before"` / `"after"`
-   for a trainer). A person who should only appear later gets `"if": "<condition>"`.
+6. **Hook it up**: in `maps.txt`, give the person `talk @<tree id>` (or `before` / `after` for a
+   trainer). A person who should only appear later gets `if <condition>`
+   ([AUTHORING.md](AUTHORING.md), "Maps").
 7. **Run `tools/check.sh`**, then play it on the PicoCalc.
 
 ### The format
 
 ```
-@pip                                  a tree; its id is what data.py names
+@pip                                  a tree; its id is what maps.txt names
 =start                                 a node (the first node is where it starts)
 [pip_helped] -> thanks                a goto, taken only when the condition holds
 Pip: My Yipper pup got stung.         a line of text
@@ -185,8 +186,8 @@ What feeds the ending today:
 
 **Adding an arc:** name the flag(s), decide where the player sets them, decide where they pay off
 before the ending (a line, a conversation), then add the lines to the right slide (or a new slide
-before `=fin`). Wins and losses count too: every trainer can have `"won"` and `"lost"` effects in
-`data.py`, and the save counts `lost:<trainer>` and `blackouts`.
+before `=fin`). Wins and losses count too: every trainer can have `won` and `lost` effects in
+`maps.txt`, and the save counts `lost:<trainer>` and `blackouts`.
 
 ## 6. New Game+: what waits for the next run
 
@@ -204,7 +205,7 @@ The game also echoes on its own: `echo:starter:<species>` (the first partner) an
 **Writing for it.** Record more than you use. An `echo.` costs a few bytes and nothing on screen,
 so add one wherever a choice says something about the player, even when nothing reads it yet. Then
 pay it off in small ways: a line of deja vu (`@oldtimer`), a character who treats you differently
-(`@vex`), someone who only exists for returning players (`@stranger`, `"if": "ng>=1"`), a gift
+(`@vex`), someone who only exists for returning players (`@stranger`, `if ng>=1`), a gift
 (`give.`). Ideas waiting for writers: critters you released turning up "oddly tame"; Sal
 remembering the toll you paid; Doc recognising a courier who was there for every Field Note.
 
@@ -212,9 +213,9 @@ remembering the toll you paid; Doc recognising a courier who was there for every
 
 | Piece | Where | Notes |
 |---|---|---|
-| Signs | `data.py`, each map's `"signs"` | 3 lines of 24. A sign can hand out a Field Note (`"notes"`) |
-| Plain NPC lines | `data.py`, `"talk"` as a list | Fine for one-line townsfolk; anything with a choice is a tree |
-| Trainer lines | `"before"` / `"after"`: a list, or a tree id | `before` plays as they walk up |
+| Signs | `maps.txt`, a map's `sign` lines | 3 lines of 24. A sign can hand out a Field Note (`note`) |
+| Plain NPC lines | `maps.txt`, `talk line\|line` | Fine for one-line townsfolk; anything with a choice is a tree |
+| Trainer lines | `maps.txt`, `before` / `after`: lines, or `@tree` | `before` plays as they walk up |
 | Critter log | `data.py`, `SPECIES`, last field | One or two short sentences; what a field guide would say |
 | Items | `data.py`, `ITEMS`, last field | What it does, in plain words |
 | Field Notes | `apps/dbound/notes.txt` and `data.NOTES` | Real lessons only, each from a checked public source in `tools/note_sources.py`; see [SURVIVAL.md](SURVIVAL.md) |

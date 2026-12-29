@@ -19,7 +19,7 @@ program, then bring it in here. Needs only Python 3 (PNGs are read and written w
 PNG colors are matched to the nearest of the four shades; transparent pixels (alpha < 128) and
 pure magenta (255, 0, 255) are see-through. A PNG may be any whole multiple of the size (a
 320x320 portrait is read at 8x). A new look name also needs an entry in art.LOOKS for its hat
-and body shades (only used by "h" and "b" cells), and a person in data.MAPS to wear it.
+and body shades (only used by "h" and "b" cells), and a person in maps.txt to wear it.
 """
 import os, struct, sys, zlib
 
