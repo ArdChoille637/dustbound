@@ -36,8 +36,16 @@ Vex walked west and kept walking. Some say he reached the coast.
 [rep.town>=2 rep.town<6] Dry Wells held on. The road stayed open, and that was enough.
 [rep.town<2] Dry Wells shrank. The road was safe, but nobody said thanks.
 [rep.raiders>=3] The raiders never forgot who paid their tolls. They came back to collect.
-[wren_helped] Wren's Yipper pup grew into the fastest runner in the county. Wren became a courier too.
-[wren_refused] Wren never forgot the courier who walked past. She learned to patch critters herself.
+[pip_helped] Pip's Yipper pup grew into the fastest runner in the county. Pip became a courier too.
+[pip_refused] Pip never forgot the courier who walked past. She learned to patch critters herself.
+-> tinroof
+=tinroof
+! title.Tinroof
+With Mayor Volta beaten, Tinroof's water flows.
+[volta_kept] Volta kept her chair and kept her word. The taps stayed open, and she never let anyone forget who made her.
+[volta_stepped] Tinroof held its first vote under the water tower. Volta lost by nine, and ran again the next year.
+[volta_shaken] Tinroof paid the courier's price that summer. In the fall they changed the locks.
+[n.lost:volta>=2] It took more than one try. Tinroof's kids still act out the last fight.
 -> notes
 =notes
 ! title.Field_Notes
@@ -47,9 +55,9 @@ Vex walked west and kept walking. Some say he reached the coast.
 -> critters
 =critters
 ! title.Critters
-[dex>=10] Every critter of the flats called the courier a friend.
-[dex>=6 dex<10] The courier's critter log filled up, page after page.
-[dex<6] The courier traveled light, with a few loyal critters.
+[dex>=16] Every critter of the flats called the courier a friend.
+[dex>=8 dex<16] The courier's critter log filled up, page after page.
+[dex<8] The courier traveled light, with a few loyal critters.
 [n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
 [n.blackouts>=3] The courier fell many times on the road, and got up every time.
 -> courier

@@ -64,7 +64,8 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 | Person | Where | Dialogue | Choices it records |
 |---|---|---|---|
 | Old-timer | Dry Wells | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
-| Wren (a kid) | Dry Wells | `@wren` | `wren_helped` or `wren_refused` (and their echoes) |
+| Pip (a kid) | Dry Wells | `@pip` | `pip_helped` or `pip_refused` (and their echoes) |
+| Mayor Volta | Tinroof | `@volta_after` | `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
 | Stranger | Dry Wells, New Game+ only | `@stranger` | reads the last run's echoes |
 | Doc | Clinic | code: `app.py` (starter, heal, notes, gifts) | |
 | Clerk | Trading Post | code: `app.py`, `menus.py` | |
@@ -79,11 +80,11 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 1. **Outline the beats** in plain words: why the courier talks to them, what they want, the 2-4
    ways the courier can answer, and what each answer changes.
 2. **Write the tree** in `apps/dbound/talk.txt` (format below). Start each line with the speaker,
-   `Wren: ...`, so pages stay clear when the speaker changes.
+   `Pip: ...`, so pages stay clear when the speaker changes.
 3. **Check it**: `python3 tools/talk_check.py`. Fix every error; read every warning.
 4. **Play it in the terminal** with the state you want to test:
-   `python3 tools/talk_check.py --play wren --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
-5. **See its shape**: `python3 tools/talk_check.py --outline wren` lists every node, condition and link.
+   `python3 tools/talk_check.py --play pip --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
+5. **See its shape**: `python3 tools/talk_check.py --outline pip` lists every node, condition and link.
 6. **Hook it up**: in `data.py`, give the person `"talk": "<tree id>"` (or `"before"` / `"after"`
    for a trainer). A person who should only appear later gets `"if": "<condition>"`.
 7. **Run `tools/check.sh`**, then play it on the PicoCalc.
@@ -91,19 +92,19 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 ### The format
 
 ```
-@wren                                  a tree; its id is what data.py names
+@pip                                  a tree; its id is what data.py names
 =start                                 a node (the first node is where it starts)
-[wren_helped] -> thanks                a goto, taken only when the condition holds
-Wren: My Yipper pup got stung.         a line of text
-[past:helped_wren] Wren: Have we met?  a line shown only when the condition holds
+[pip_helped] -> thanks                a goto, taken only when the condition holds
+Pip: My Yipper pup got stung.         a line of text
+[past:helped_pip] Pip: Have we met?  a line shown only when the condition holds
 -> ask
 =ask
 > [has.Antidote] Take my Antidote. -> give         a choice shown only when it holds
 > {notes>=3} [Notes] Keep it still. -> calm | nocalm   a check: always shown; pass | fail
 > Sorry, kid. Not my problem. -> refuse              a plain choice
 =give
-! take.Antidote karma+2 rep.town+1 +wren_helped echo.helped_wren   effects
-Wren: Thank you!
+! take.Antidote karma+2 rep.town+1 +pip_helped echo.helped_pip   effects
+Pip: Thank you!
 ```
 
 A node with no goto and no choices at its end finishes the conversation. Choices always end their
@@ -113,13 +114,13 @@ node. Lines starting with `#` are comments.
 
 | Write | Holds when |
 |---|---|
-| `met_wren` | the flag is set. Flag names never contain a `.` |
+| `met_pip` | the flag is set. Flag names never contain a `.` |
 | `karma>=3`, `caps<50`, `lead>=8`, `party>=2`, `dex>=6`, `notes>=4`, `ng>=1` | the number compares (`> < >= <= = !=`) |
 | `rep.town>=2` | standing with a faction from `data.FACTIONS` |
 | `has.Antidote`, `has.Super_Stim>=2` | items in the bag (a space in a name is written `_`) |
 | `n.lost:vex>=1`, `n.blackouts>=3`, `n.win>=10` | a counter from the save (`evaluate_save.py` lists them) |
 | `past.karma>=4`, `past.lose>=3` | New Game+: the last run's karma, win, lose, caught, dex, notes, t (seconds) |
-| `past:helped_wren` | New Game+: the last run set `echo.helped_wren` |
+| `past:helped_pip` | New Game+: the last run set `echo.helped_pip` |
 | `beat:sal`, `own:Gilla`, `seen:Rattler`, `note:heat`, `boss`, `end` | flags the game sets itself |
 
 **Effects:**
@@ -168,7 +169,7 @@ off, scaring them away), fights anyway, so a trainer can never be walked past by
 The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
 starts with `! title.Name` and picks its lines with conditions. After Boss Vex, `@vex_after` asks
 what to do with him and runs `ending`. The last slide runs `legacy`. Preview any outcome with
-`python3 tools/talk_check.py --ending --flags vex_redeemed,wren_helped --karma 8 --rep town=6`.
+`python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
 
 What feeds the ending today:
 
@@ -176,7 +177,7 @@ What feeds the ending today:
 |---|---|---|
 | Vex's fate | the `@vex_after` choice: exile, rob, redeem (karma 3+), trial (town standing 3+) | Boss Vex |
 | Dry Wells | town standing (wins over raiders, kindness), raider standing (paid tolls) | Dry Wells |
-| Wren | helped or walked past | Dry Wells |
+| Pip | helped or walked past | Dry Wells |
 | Field Notes | how many were found | Field Notes |
 | Critters | critters caught; losing to Vex at least once; 3+ blackouts | Critters |
 | The courier | karma | The Courier |

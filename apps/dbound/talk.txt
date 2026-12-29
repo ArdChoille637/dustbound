@@ -1,6 +1,6 @@
 # Dustbound dialogue trees. PLACEHOLDER WRITING: every line here is a stand-in to be replaced.
 # Format and rules: docs/WRITING.md. Check with: python3 tools/talk_check.py
-# Play one in the terminal: python3 tools/talk_check.py --play wren
+# Play one in the terminal: python3 tools/talk_check.py --play pip
 # Plain ASCII only. A text line is wrapped to 24 characters, two lines a page.
 
 @oldtimer
@@ -30,13 +30,13 @@ Old-timer: Well, I'll be. Bless you, courier.
 =bye
 Old-timer: Keep your canteen full.
 
-@wren
+@pip
 =start
-[wren_helped] -> thanks
-[wren_refused] -> cold
-[past:helped_wren] Wren: Have we met? You have a kind face.
-[past:refused_wren] Wren: Something about you makes me nervous.
-Wren: My Yipper pup got stung by a Scorpling. Doc's busy, and Antidotes cost caps I don't have.
+[pip_helped] -> thanks
+[pip_refused] -> cold
+[past:helped_pip] Pip: Have we met? You have a kind face.
+[past:refused_pip] Pip: Something about you makes me nervous.
+Pip: My Yipper pup got stung by a Scorpling. Doc's busy, and Antidotes cost caps I don't have.
 -> ask
 =ask
 > [has.Antidote] Take my Antidote. -> give
@@ -44,24 +44,24 @@ Wren: My Yipper pup got stung by a Scorpling. Doc's busy, and Antidotes cost cap
 > {notes>=3} [Notes] Keep it still. I'll help. -> calm | nocalm
 > Sorry, kid. Not my problem. -> refuse
 =give
-! take.Antidote karma+2 rep.town+1 +wren_helped echo.helped_wren
-Wren: Thank you! You're nothing like the couriers Dad warned me about.
+! take.Antidote karma+2 rep.town+1 +pip_helped echo.helped_pip
+Pip: Thank you! You're nothing like the couriers Dad warned me about.
 =pay
-! caps-80 karma+2 rep.town+1 +wren_helped echo.helped_wren
-Wren: I'll run to the Post right now! Thank you!
+! caps-80 karma+2 rep.town+1 +pip_helped echo.helped_pip
+Pip: I'll run to the Post right now! Thank you!
 =calm
-! karma+2 +wren_helped echo.helped_wren
-Wren: Still and calm... and get Doc to look at it. Okay. Okay! I can do that.
+! karma+2 +pip_helped echo.helped_pip
+Pip: Still and calm... and get Doc to look at it. Okay. Okay! I can do that.
 =nocalm
-Wren: That's not helping! You don't know what you're doing!
+Pip: That's not helping! You don't know what you're doing!
 -> ask
 =refuse
-! karma-1 +wren_refused echo.refused_wren
-Wren: ...Fine. Go on, then.
+! karma-1 +pip_refused echo.refused_pip
+Pip: ...Fine. Go on, then.
 =thanks
-Wren: Pup's chasing lizards again! Thanks, courier.
+Pip: Pup's chasing lizards again! Thanks, courier.
 =cold
-Wren: Go away.
+Pip: Go away.
 
 @stranger
 =start
@@ -70,8 +70,8 @@ Stranger: Easy, courier. You don't know me. But I watched the last time you walk
 [past:robbed_vex] Stranger: You took Vex's stash. Spent it all, I bet. Did it feel good?
 [past:exiled_vex] Stranger: You ran Vex off. He's out there still, walking west.
 [past:tried_vex] Stranger: You let the town judge Vex. Brave, trusting folks like that.
-[past:helped_wren] Stranger: The kid with the Yipper pup still talks about you.
-[past:refused_wren] Stranger: That kid with the hurt pup? You walked right past her.
+[past:helped_pip] Stranger: The kid with the Yipper pup still talks about you.
+[past:refused_pip] Stranger: That kid with the hurt pup? You walked right past her.
 [past:paid_sal] Stranger: You paid a raider's toll. Wonder if you'll pay it again.
 [past.lose>=3] Stranger: You went down a lot out there. You always got back up.
 [past.karma>=4] Stranger: Folks still light a lamp for you.
@@ -179,7 +179,35 @@ Boss Vex: A trial? Fine. Let them look me in the eye.
 Boss Vex: The town? They don't trust you that much. Pick again.
 -> ask
 =done
-! ending
+The gate north of the Flats swings open.
 =later
 [vex_redeemed] Boss Vex: Doc's waiting on me. Don't make it weird.
 [!vex_redeemed] Boss Vex: We're done, courier. Go.
+
+@volta_after
+=start
+[volta_kept|volta_stepped|volta_shaken] -> later
+Mayor Volta: Fine. Tinroof's water is yours again.
+Mayor Volta: You beat my Sparkjaw. So tell me, courier: what does a mayor do now?
+-> ask
+=ask
+> Keep your chair. Keep the taps open. -> keep
+> Step down. Let Tinroof choose. -> step
+> [karma<=-3] The water's mine now. Pay me. -> shake
+=keep
+! +volta_kept echo.kept_volta karma+1 rep.tinroof+1
+Mayor Volta: Open taps, fair price. ...I can live with that.
+-> done
+=step
+! +volta_stepped echo.stepped_volta rep.tinroof+3
+Mayor Volta: An election. In Tinroof. Ha! ...Fine. Count the votes yourself.
+-> done
+=shake
+! +volta_shaken echo.shook_volta caps+300 karma-3 rep.tinroof-3
+Mayor Volta: So the courier is just a raider with a mailbag. Take it.
+-> done
+=done
+! ending
+=later
+[volta_stepped] Mayor Volta: Not mayor today. Ask me after the count.
+[!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.

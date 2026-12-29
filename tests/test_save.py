@@ -199,7 +199,8 @@ def test_evaluator_catches_corruption():
         "unknown item": lambda d: d["bag"].__setitem__("Nuke", 1),
         "negative caps": lambda d: d.__setitem__("caps", -5),
         "inside a wall": lambda d: d.update(x=0, y=0),
-        "on the boss": lambda d: d.update(map="Cactus Flats", x=5, y=2),
+        "on the doc": lambda d: d.update(map="Clinic", x=4, y=1),
+        "on a trainer who has not lost": lambda d: d.update(map="Route 2", x=7, y=17),
         "bad status": lambda d: d["party"][1].__setitem__("st", "burning"),
         "seven critters": lambda d: d["party"].append(copy.deepcopy(d["party"][0])),
         "boss flag without the win": lambda d: d["flags"].remove("boss"),
@@ -209,6 +210,15 @@ def test_evaluator_catches_corruption():
     }
     for name, mutate in cases.items():
         assert levels(broken(mutate), ev.ERR), "not caught: " + name
+
+
+def test_a_save_on_the_cell_a_beaten_trainer_left_is_not_damage():
+    """Vex walks up to you, so after the fight the cell it stood on (on the way north) is free."""
+    d = copy.deepcopy(load())
+    d.update(map="Cactus Flats", x=5, y=2)
+    findings, w = ev.check_save(d)
+    assert not levels(findings, ev.ERR), findings
+    assert (w.px, w.py) == (5, 2) and w.npc_at(5, 2) is None and w.npc_at(5, 3)["id"] == "vex"
 
 
 def test_evaluator_warns_on_odd_but_loadable_saves():
@@ -240,6 +250,15 @@ def test_evaluator_reads_v2_saves():
     assert any("Yipper" in t for t in levels(gone, ev.WARN))
     released = v2(lambda d: (d["box"].clear(), d["n"].__setitem__("released", 1)))
     assert not levels(released, ev.WARN) and any("released" in t for t in levels(released, ev.OK))
+
+
+def test_evaluator_knows_the_clinic_to_wake_up_in():
+    d = v2_save()
+    d["heal"] = ["Clinic", 4, 3, "up"]
+    findings, w = ev.check_save(d)
+    assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+    d["heal"] = ["Clinic", 0, 0, "up"]                  # inside a wall
+    assert any("wake up in" in t for t in levels(ev.check_save(d)[0], ev.WARN))
 
 
 def test_log_summary():
@@ -279,7 +298,193 @@ def test_balance_sim_is_deterministic_and_terminates():
 
 
 def test_every_trainer_is_simulated():
-    assert [n["id"] for _, n in bs.trainers()] == ["sal", "moe", "vex"]
+    assert [n["id"] for _, n in bs.trainers()] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta"]
+
+
+# ---- v1.1.2 hardening: a failed backup, sizes in bytes, saves from before a data change
+def test_a_failed_backup_leaves_the_save_alone():
+    """If save.bak can't be written the card is failing: don't go on to rewrite save.json."""
+    card = FakeCard()
+    first = v2_save()
+    assert savefile.write(card, first)
+    real = card.write
+    card.write = lambda p, s, mode="w": False if p == savefile.BAK else real(p, s, mode)
+    later = v2_save()
+    later["steps"] = 99
+    assert not savefile.write(card, later)
+    assert json.loads(card.files[savefile.SAVE]) == first and savefile.BAK not in card.files
+    card.write = lambda p, s, mode="w": real(p, s[:20], mode) if p == savefile.BAK else real(p, s, mode)
+    assert not savefile.write(card, later)              # only part of the backup landed
+    assert json.loads(card.files[savefile.SAVE]) == first
+
+
+def test_save_size_is_checked_in_bytes():
+    """The card reports bytes. MicroPython's dumps leaves non-ASCII text as it is, so a save with
+    such a character is longer in bytes than in characters and must still count as written."""
+    class ByteCard(FakeCard):
+        def size(self, p):
+            return len(self.files.get(p, "").encode())
+    real = savefile.dumps
+    savefile.dumps = lambda d: json.dumps(d, ensure_ascii=False)
+    try:
+        d = v2_save()
+        d["flags"] = ["caf\u00e9"]
+        card = ByteCard()
+        assert savefile.write(card, d) and savefile.write(card, d)
+        assert json.loads(card.files[savefile.BAK]) == d
+    finally:
+        savefile.dumps = real
+
+
+def test_game_data_is_ascii():
+    """Names end up in saves, on the card and on a screen with an ASCII font."""
+    def walk(x):
+        if isinstance(x, str):
+            assert all(31 < ord(c) < 127 for c in x), x
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                walk(k); walk(v)
+        elif isinstance(x, (list, tuple, set)):
+            for v in x:
+                walk(v)
+    for table in (data.MOVES, data.SPECIES, data.ITEMS, data.MAPS, data.TILES, data.DEX, data.STARTERS):
+        walk(table)
+
+
+def test_saved_hp_never_exceeds_the_maximum():
+    d = v2_save()
+    d["party"][0]["h"] = 999                            # saved before a base stat was lowered
+    d["box"][0]["h"] = -3
+    w = World.from_dict(d)
+    assert w.party[0].hp == w.party[0].maxhp and w.storage[0].hp == 0
+    d["party"][0]["h"] = "full"                         # a damaged value still fails the load
+    try:
+        World.from_dict(d)
+        assert False, "a non-number hp loaded"
+    except TypeError:
+        pass
+
+
+def test_a_move_that_no_longer_exists_is_dropped():
+    d = v2_save()
+    m = d["party"][0]
+    m["m"], m["p"] = ["Zap", "Thunderfist", "Overclock"], [7, 5, 3]
+    w = World.from_dict(d)
+    assert w.party[0].moves == ["Zap", "Overclock"] and w.party[0].pp == [7, 3]
+    m["m"], m["p"] = ["Thunderfist"], [5]               # none left: the moves of its level, full AP
+    t = World.from_dict(d).party[0]
+    assert t.moves == Mon("Tinker", t.level).moves and t.pp == [data.MOVES[x][3] for x in t.moves]
+    card = FakeCard()                                   # and through the card, with no fallback
+    card.files[savefile.SAVE] = json.dumps(d)
+    w, bak = savefile.read(card)
+    assert w is not None and not bak
+
+
+def test_an_item_that_no_longer_exists_is_dropped():
+    d = v2_save()
+    d["bag"] = {"Snare": 2, "Moon Rock": 1}
+    assert World.from_dict(d).bag == {"Snare": 2}
+
+
+def test_a_position_off_the_map_wakes_up_at_the_clinic():
+    from dbound.world import HEAL_SPOT
+    for change in ({"map": "Old Mine"}, {"x": 0, "y": 0}, {"x": 99}, {"y": -1}, {"f": "north"}):
+        d = v2_save()
+        d.update(change)
+        if "map" not in change:
+            rows = data.MAPS[d["map"]]["rows"]
+            inside = 0 <= d["y"] < len(rows) and 0 <= d["x"] < len(rows[0])
+            assert "f" in change or not inside or not data.TILES[rows[d["y"]][d["x"]]][1], change
+        w = World.from_dict(d)
+        assert (w.map, w.px, w.py, w.face) == HEAL_SPOT and w.moved, change
+        assert w.party[0].species == "Tinker" and w.caps == d["caps"]      # nothing else is lost
+    card, seen = FakeCard(), []
+    d = v2_save()
+    d["map"] = "Old Mine"
+    card.files[savefile.SAVE] = json.dumps(d)
+    w, bak = savefile.read(card, lambda where, e: seen.append((where, str(e))))
+    assert w is not None and not bak and w.map == HEAL_SPOT[0]
+    assert seen == [("load " + savefile.SAVE, "position Old Mine %d,%d not on the map: moved to the clinic"
+                     % (d["x"], d["y"]))]
+
+
+def test_real_saves_load_where_they_were_saved():
+    for d in (load(), load2()):
+        w = World.from_dict(copy.deepcopy(d))
+        assert not w.moved and (w.map, w.px, w.py, w.face) == (d["map"], d["x"], d["y"], d["f"])
+        assert data.TILES[w.rows[w.py][w.px]][1]
+        for m, x in zip(w.party + w.storage, d["party"] + d.get("box", [])):
+            assert m.moves == x["m"] and m.pp == x["p"] and m.hp == min(x["h"], m.maxhp)
+
+
+def test_migrate_upgrades_a_v1_save_step_by_step():
+    from dbound.world import migrate
+    d = load()
+    assert "v" not in d or d["v"] == 1
+    assert "t" not in d and "n" not in d
+    m = migrate(copy.deepcopy(d))
+    assert m["t"] == 0 and m["n"] == {} and m["party"] == d["party"]
+    v2 = v2_save()
+    assert migrate(copy.deepcopy(v2)) == v2             # a current save passes through untouched
+
+
+def test_the_evaluator_only_lists_what_a_save_can_reach():
+    """Drop A: Route 2 sits behind Vex's gate, so a pre-Vex save can't catch its species yet."""
+    assert ev.reachable_maps(set(), False) == {"Dry Wells", "Clinic", "Trading Post"}
+    assert "Route 2" not in ev.reachable_maps({"starter"}) and "Tinroof" in ev.reachable_maps({"beat:vex"})
+    still = lambda d: next(ln for ln in ev.describe(d, ev.check_save(d)[1]) if "still catchable" in ln)
+    assert "Plodshell" not in still(load2()) and "Plodshell" in still(load())   # playtest 2 / playtest 1
+
+
+def test_the_evaluator_knows_what_lies_behind_the_gate():
+    """The game cannot write a save that is north of Cactus Flats, wakes up there, or has a win or
+    a picked-up item there without having beaten Vex, nor one that aimed before Wren's lesson."""
+    def north(mutate):
+        d = v2_save()                           # playtest 2: Sal and Moe beaten, Vex not
+        mutate(d)
+        return ev.check_save(d)[0]
+    f = north(lambda d: d.update(map="Tinroof", x=6, y=10, f="up"))
+    assert any("Tinroof" in t and "position" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d.update(heal=["Tinroof", 2, 6, "up"]))
+    assert any("Tinroof" in t and "wake" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d["flags"].append("beat:volta"))
+    assert any("beat:volta" in t and "Tinroof" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d["flags"].append("item:Route 2:10:8"))        # Route 2's Trail Mix
+    assert any("item:Route 2:10:8" in t and "Route 2" in t for t in levels(f, ev.ERR)), f
+    f = north(lambda d: d["n"].__setitem__("aim", 2))
+    assert any("aim" in t for t in levels(f, ev.WARN)) and not levels(f, ev.ERR), f
+    f = north(lambda d: d.update(flags=sorted(d["flags"] + ["beat:vex", "boss", "beat:volta", "item:Route 2:10:8"])))
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f      # ...and with Vex beaten, fine
+
+
+def test_a_v2_save_that_beat_volta_counts_as_finished():
+    """v1.1.2 had no "end" flag: beating Mayor Volta was the ending. Such a save gets the flag on
+    load, so the title offers NEW GAME+, and the evaluator doesn't call that a repair."""
+    d = v2_save()
+    d["v"] = 2
+    for k in ("k", "rep", "ng", "pa"):
+        d.pop(k, None)
+    d["flags"] = sorted(f for f in set(d["flags"]) | {"boss", "beat:vex", "beat:volta"} if f[:5] != "echo:")
+    findings, w = ev.check_save(json.loads(json.dumps(d)))
+    assert "end" in w.flags and ev.ending_reached(w) and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+    d["flags"].remove("beat:volta")
+    assert "end" not in World.from_dict(json.loads(json.dumps(d))).flags
+
+
+def test_a_save_from_the_road_north_loads_and_evaluates():
+    """Drop A adds no save key: its state is flags, the `aim` counter and a heal spot in Tinroof."""
+    d = v2_save()
+    d["map"], d["x"], d["y"], d["f"] = "Tinroof", 6, 10, "up"
+    d["heal"] = ["Tinroof", 2, 6, "up"]
+    d["flags"] = sorted(set(d["flags"]) | {"boss", "beat:vex", "aim", "beat:wren", "beat:bo", "beat:ines",
+                                           "beat:volta", "end", "seen:Plodshell", "seen:Sparkjaw"})
+    d["n"]["aim"] = 3
+    findings, w = ev.check_save(d)
+    assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+    assert (w.map, w.heal, w.stats["aim"]) == ("Tinroof", ("Tinroof", 2, 6, "up"), 3) and ev.ending_reached(w)
+    assert World.from_dict(d).to_dict() == d
+    d["n"]["aim"] = -1                                  # a counter can't go below zero
+    assert levels(ev.check_save(d)[0], ev.ERR)
 
 
 if __name__ == "__main__":

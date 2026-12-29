@@ -4,7 +4,7 @@
 # shown, so the notes cost almost no heap: the game keeps just where each line starts.
 # The table of notes (title, source, where to find it) is data.NOTES. A found note is the flag
 # "note:<id>", so saves need no new format.
-STORE = "picoware/apps/dbound/notes.txt"     # storage path (no leading slash), beside the code
+STORE = "picoware/apps/games/dbound/notes.txt"     # storage path (no leading slash), beside the code
 CHUNK = 256
 SMUDGED = ["This note is smudged", "and can't be read."]
 _at = None                                   # id -> (offset, length), built on first use

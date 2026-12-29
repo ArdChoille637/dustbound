@@ -24,6 +24,18 @@ class Rng:
         return (self.s >> 8) % n
 
 
+def migrate(d):
+    """Bring a save dict from any older format up to SAVE_V, one version at a time. A version that
+    renames a map, species, move, item or npc id rewrites the old names here ("map", the names
+    inside "party" and "box", the "bag" keys, and the "item:<map>:x:y" and "beat:<id>" flags)."""
+    if d.get("v", 1) < 2:           # v1 (v1.0.x): no play time and no counters yet
+        d.setdefault("t", 0)
+        d.setdefault("n", {})
+    if d.get("v", 1) < 3 and "beat:volta" in d.get("flags", ()) and "end" not in d["flags"]:
+        d["flags"] = list(d["flags"]) + ["end"]     # v2 (v1.1.2): beating Volta was the ending
+    return d
+
+
 class World:
     def __init__(self, seed=0x2F6E2B1):
         self.rnd = Rng(seed)
@@ -39,6 +51,8 @@ class World:
         self.rep = {}               # faction -> standing (save "rep"), data.FACTIONS
         self.ng = 0                 # New Game+ cycle: 0 on the first run (save "ng")
         self.past = {}              # the last run's numbers, for New Game+ (save "pa")
+        self.moved = ""             # set by from_dict when the saved position was no longer valid
+        self.heal = HEAL_SPOT       # where a blackout wakes you: the last clinic that healed you
         self.load_map(*data.START)
 
     def count(self, key, n=1):
@@ -96,15 +110,15 @@ class World:
     def walk(self):
         nx, ny = self.facing_xy()
         warp = self.m["warps"].get((nx, ny))
-        if warp and warp[0] == "Route 1" and self.map == "Dry Wells" and not self.party:
-            return [("text", ["Doc: Hold it! The road's", "no place without a critter.", "Come see me at the clinic!"])]
+        if warp and len(warp) > 4 and not self.allows(warp[4]):
+            return [("text", warp[5])]
         if self.blocked(nx, ny):
             return [("bump",)]
         self.px, self.py = nx, ny
         self.steps += 1
         ev = [("moved",)]
         if warp:
-            self.load_map(*warp)
+            self.load_map(*warp[:4])
             ev.append(("warp", warp[0]))
             return ev
         ev += self.poison_steps()
@@ -116,6 +130,10 @@ class World:
             sp, lv = self.pick_wild()
             ev.append(("wild", sp, lv + self.ng_levels()))
         return ev
+
+    def allows(self, needs):
+        """A gated warp's requirement: "party" (you have a critter) or a flag you must hold."""
+        return bool(self.party) if needs == "party" else needs in self.flags
 
     def poison_steps(self):
         """Gen-1: poisoned critters lose 1 HP every 4 steps outside battle (survive at 1)."""
@@ -182,8 +200,8 @@ class World:
     def beat_trainer(self, n, caps):
         self.flags.add("beat:" + n["id"])
         self.caps += caps
-        if n.get("boss"):
-            self.flags.add("boss")
+        if n.get("flag"):               # e.g. Vex's "boss": the Flats change and Doc's gifts start
+            self.flags.add(n["flag"])
         talk.apply(self, n.get("won", "").split())      # reputation for the win (data.MAPS)
 
     def lost_to(self, n):
@@ -241,9 +259,9 @@ class World:
             if role == "doc":
                 if not self.party:
                     return [("starter",)]
-                return [("heal",)]
+                return [("heal", n)]
             if role == "shop":
-                return [("shop",)]
+                return [("shop", n)]
             if "team" in n and not self.beaten(n):
                 return [("trainer", n)]
             said = n.get("after", ["..."]) if "team" in n else n.get("talk", ["..."])
@@ -329,8 +347,19 @@ class World:
         return None
 
     def heal_all(self):
+        """Doc (or a blackout) heals every critter you own: the party and the box. Returns how
+        many critters in the box needed it."""
+        n = 0
+        for m in self.storage:
+            n += m.hp < m.maxhp or m.status is not None or m.pp != [data.MOVES[x][3] for x in m.moves]
+            m.heal_full()
         for m in self.party:
             m.heal_full()
+        return n
+
+    def rest_here(self):
+        """A clinic healed you: a blackout wakes you up here from now on."""
+        self.heal = (self.map, self.px, self.py, self.face)
 
     def add_caught(self, m):
         self.own(m.species)
@@ -394,7 +423,7 @@ class World:
         self.count("blackouts")
         self.caps //= 2
         self.heal_all()
-        self.load_map(*HEAL_SPOT)
+        self.load_map(*self.heal)
 
     def lead_alive(self):
         return any(not m.fainted for m in self.party)
@@ -404,7 +433,7 @@ class World:
         return {"v": SAVE_V, "gv": data.VERSION, "map": self.map, "x": self.px, "y": self.py,
                 "f": self.face, "party": [m.to_dict() for m in self.party],
                 "box": [m.to_dict() for m in self.storage], "bag": self.bag, "caps": self.caps,
-                "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s,
+                "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s, "heal": list(self.heal),
                 "t": self.play_ms // 1000, "n": self.stats,
                 "k": self.karma, "rep": self.rep, "ng": self.ng, "pa": self.past}
 
@@ -415,13 +444,13 @@ class World:
         a v1 or v2 save has no karma ("k"), reputation ("rep") or New Game+ legacy ("ng", "pa"),
         so those start empty. gv is the game version that wrote the save; it is rewritten on every
         save. Names renamed since the save was written are mapped through data.ALIASES."""
-        d = alias(d)
+        d = alias(migrate(d))
         w = cls(d.get("seed", 1))
         w.play_ms = int(d.get("t", 0)) * 1000         # int(): a damaged value fails the load here
         w.stats = {k: int(c) for k, c in d.get("n", {}).items()}   # (and save.bak is tried)
         w.party = [Mon.from_dict(x) for x in d["party"]]
         w.storage = [Mon.from_dict(x) for x in d.get("box", [])]
-        w.bag = dict(d["bag"])
+        w.bag = {k: n for k, n in d["bag"].items() if k in data.ITEMS}
         w.caps = d["caps"]
         w.flags = set(d["flags"])
         w.steps = d.get("steps", 0)
@@ -431,7 +460,20 @@ class World:
         w.past = {k: int(v) for k, v in d.get("pa", {}).items()}
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
-        w.load_map(d["map"], d["x"], d["y"], d["f"])
+        h = d.get("heal")           # (saves before v1.2 have none: the Dry Wells clinic)
+        if h and len(h) == 4 and standable(*h):
+            w.heal = tuple(h)
+        name, x, y, f = d["map"], d["x"], d["y"], d["f"]
+        if standable(name, x, y, f):
+            w.load_map(name, x, y, f)
+            n = w.npc_at(x, y)      # saved on the cell a beaten trainer walked up from: it is put
+            if n and w.beaten(n):   # a step ahead, the way it went, not back on top of you
+                dx, dy = DIRS[n["face"]]
+                if not w.blocked(x + dx, y + dy):
+                    n["x"], n["y"] = x + dx, y + dy
+        else:                       # a map that changed under the save: wake up at the clinic
+            w.moved = "%s %s,%s" % (name, x, y)
+            w.load_map(*w.heal)
         return w
 
 
@@ -465,3 +507,8 @@ def alias(d):
     if "n" in d:
         d["n"] = {_rn(k): v for k, v in d["n"].items()}     # use:<item> counters
     return d
+def standable(name, x, y, f):
+    """Is (x, y) on map `name` a tile you can stand on, facing f? (Checks saved positions.)"""
+    rows = data.MAPS[name]["rows"] if name in data.MAPS else ()
+    return f in DIRS and isinstance(x, int) and isinstance(y, int) and 0 <= y < len(rows) \
+        and 0 <= x < len(rows[0]) and data.TILES[rows[y][x]][1]

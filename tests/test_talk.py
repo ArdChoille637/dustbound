@@ -148,10 +148,10 @@ def test_vex_choices_shape_the_ending():
                 return " ".join(said), w
             if ev[0] == "say":
                 said += ev[1]
-    good, w = ending(flags=("vex_redeemed", "wren_helped"), karma=9, rep={"town": 6})
+    good, w = ending(flags=("vex_redeemed", "pip_helped"), karma=9, rep={"town": 6})
     assert "Vex swept Doc's clinic" in good and "cried over" in good and "Dry Wells grew" in good
-    assert "Wren became a courier" in good and "good hand" in good and "end" in w.flags
-    bad, _ = ending(flags=("vex_robbed", "wren_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
+    assert "Pip became a courier" in good and "good hand" in good and "end" in w.flags
+    bad, _ = ending(flags=("vex_robbed", "pip_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
     assert "ran with worse crews" in bad and "shrank" in bad and "came back to collect" in bad
     assert "dust storm" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
 
@@ -201,8 +201,8 @@ def test_new_game_plus_toughens_wild_and_trainer_critters():
     w.ng = 1
     vex = next(n for n in data.MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
     lv = [m.level for m in w.trainer_team(vex)]
-    assert lv == [11, 12, 13]
-    assert [m.moves for m in w.trainer_team(vex)][0] == ["Venom Fang", "Spit", "Neurotoxin"]
+    assert lv == [10, 11, 11]                           # Lv8, 9, 9 and two more
+    assert [m.moves for m in w.trainer_team(vex)][0] == ["Venom Fang", "Spit", "Neurotoxin", "Dust Cloud"]
     w.load_map("Route 1", 2, 2, "down")
     for _ in range(400):
         ev = w.press("down") + w.press("up")
@@ -222,7 +222,7 @@ def test_npcs_can_wait_for_new_game_plus():
 def test_save_v3_round_trip_and_older_saves():
     w = world()
     w.karma, w.rep, w.ng, w.past = 5, {"town": 3}, 2, {"karma": -1}
-    w.flags.update(("past:robbed_vex", "echo:helped_wren"))
+    w.flags.update(("past:robbed_vex", "echo:helped_pip"))
     d = json.loads(json.dumps(w.to_dict()))
     assert d["v"] == SAVE_V == 3 and (d["k"], d["rep"], d["ng"], d["pa"]) == (5, {"town": 3}, 2, {"karma": -1})
     v = World.from_dict(d)
