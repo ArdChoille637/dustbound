@@ -113,6 +113,8 @@ def value(w, name):
         return w.stats.get(key, 0)
     if kind == "past":
         return w.past.get(key, 0)
+    if kind == "tier":              # tier.vex: the tries Vex took (1-3), 0 while he stands
+        return w.tier(key)
     return 0
 
 

@@ -90,6 +90,10 @@ def test_warps_lead_somewhere_you_can_stand():
 def test_gates_and_conditions():
     found, at = broken("  needs beat:vex", "  needs beat:vexx")
     assert said(found, "error", "nobody with a team has the id 'vexx'", at), found
+    found, at = broken("  needs beat:vex", "  needs tier.vex>=2")
+    assert found == [], found
+    found, at = broken("  needs beat:vex", "  needs tier.vexx>=2")
+    assert said(found, "error", "nobody with a team has the id 'vexx'", at), found
     found, at = broken("  needs beat:vex", "  needs sunshine>=2")
     assert said(found, "error", "unknown number 'sunshine'", at), found
     found, at = broken("  needs beat:vex", "  needs gate_open")

@@ -683,6 +683,58 @@ def test_a_gate_can_need_any_condition_the_dialogue_knows():
     assert w.press("up")[-1] == ("warp", "Route 1")
 
 
+# ---- route tiers: how many tries a boss took
+def test_a_boss_remembers_how_many_tries_it_took():
+    """The tier of a boss is the number of tries its first defeat took: 1, 2, or 3 for three or
+    more, and 0 while it stands. What happens in later fights doesn't change it."""
+    def beaten_after(losses):
+        w = World(seed=3)
+        w.give_starter("Gilla")
+        w.load_map("Cactus Flats", 5, 5, "up")
+        vex = next(n for n in w.npcs if n["id"] == "vex")
+        assert w.tier("vex") == 0
+        for _ in range(losses):
+            w.lost_to(vex)
+        assert w.tier("vex") == 0                       # still standing
+        w.beat_trainer(vex, 0)
+        return w, vex
+    for losses, tier in ((0, 1), (1, 2), (2, 3), (7, 3)):
+        w, vex = beaten_after(losses)
+        assert w.tier("vex") == tier, (losses, w.tier("vex"))
+    w, vex = beaten_after(0)
+    w.lost_to(vex)                                      # a rematch lost later
+    w.lost_to(vex)
+    w.beat_trainer(vex, 0)
+    assert w.tier("vex") == 1
+    v = World.from_dict(json.loads(json.dumps(w.to_dict())))
+    assert v.tier("vex") == 1 and v.tier("volta") == 0 and v.tier("nobody") == 0
+
+
+def test_a_save_from_before_tiers_reads_them_from_the_losses_it_counted():
+    w = World(seed=3)
+    w.give_starter("Gilla")
+    w.flags.update(("beat:vex", "beat:volta"))
+    w.stats["lost:vex"] = 1
+    assert "tier:vex" not in w.stats
+    assert w.tier("vex") == 2 and w.tier("volta") == 1  # (no loss counted: it reads as a first try)
+
+
+def test_a_road_can_open_by_tier():
+    w = World(seed=3)
+    w.give_starter("Gilla")
+    assert not w.allows("tier.vex") and not w.allows("tier.vex>=2")
+    w.flags.add("beat:vex")
+    assert w.allows("tier.vex") and w.allows("tier.vex=1") and not w.allows("tier.vex>=2")
+    w.stats["tier:vex"] = 3
+    assert w.allows("tier.vex>=2") and w.allows("tier.vex>=3") and not w.allows("tier.vex=1")
+    m = world.parse_map(["|...", "warp 0 0 Route_2 6 20 up", "needs tier.vex>=2", "says Office: Take the long|road, courier.",
+                         "warp 1 0 Route_2 6 20 up", "needs tier.vex>=3", "warp 2 0 Route_2 6 20 up"])
+    open_ = [p for p, wp in sorted(m["warps"].items()) if len(wp) < 5 or w.allows(wp[4])]
+    assert open_ == [(0, 0), (1, 0), (2, 0)]
+    w.stats["tier:vex"] = 2
+    assert [p for p, wp in sorted(m["warps"].items()) if len(wp) < 5 or w.allows(wp[4])] == [(0, 0), (2, 0)]
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

@@ -256,12 +256,15 @@ def lint(path=MAPS_TXT):
 
     def cond(c, where):
         for a in atoms(c):
-            if any(op in a for op in talk.OPS) or "." in a:
+            name = min((a[:a.find(op)] for op in talk.OPS if a.find(op) > 0), key=len, default=a)
+            if name[:5] in ("beat:", "tier."):          # this file's trainers, not the game's
+                if name[5:] not in trainers:
+                    out.append(("error", where, "%r: nobody with a team has the id %r" % (a, name[5:])))
+                elif name != a and not a[len(name):].lstrip("<>=!").lstrip("-").isdigit():
+                    out.append(("error", where, "%r: not a whole number after %s" % (a, name)))
+            elif name != a or "." in a:
                 if tc:
                     tc.check_word(a, where, out, (set_flags, ()))
-            elif a.startswith("beat:"):
-                if a[5:] not in trainers:
-                    out.append(("error", where, "%r: nobody with a team has the id %r" % (a, a[5:])))
             elif a in set_flags or (tc and (a in tc.BUILTIN_FLAGS or a.startswith(tc.BUILTIN_PRE))):
                 pass
             elif a.startswith("past:"):

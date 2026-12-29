@@ -256,6 +256,22 @@ def test_evaluator_reads_v2_saves():
     assert not levels(released, ev.WARN) and any("released" in t for t in levels(released, ev.OK))
 
 
+def test_the_evaluator_knows_the_tries_a_boss_took():
+    def v2(mutate):
+        d = v2_save()                           # playtest 2: Sal and Moe beaten, Vex not
+        d["flags"] = sorted(d["flags"] + ["beat:vex", "boss"])
+        mutate(d)
+        return d, ev.check_save(d)
+    d, (f, w) = v2(lambda d: d["n"].__setitem__("tier:vex", 2))
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert "Boss Vex on try 2" in "\n".join(ev.describe(d, w))
+    d, (f, w) = v2(lambda d: d["n"].__setitem__("lost:vex", 5))        # counted losses, no tier kept
+    assert "Boss Vex on try 3+" in "\n".join(ev.describe(d, w)) and not levels(f, ev.ERR)
+    assert levels(v2(lambda d: d["n"].__setitem__("tier:vex", 7))[1][0], ev.ERR)
+    assert levels(v2(lambda d: d["n"].__setitem__("tier:volta", 1))[1][0], ev.WARN)     # not beaten
+    assert levels(v2(lambda d: d["n"].__setitem__("tier:nobody", 1))[1][0], ev.WARN)
+
+
 def test_evaluator_knows_the_clinic_to_wake_up_in():
     d = v2_save()
     d["heal"] = ["Clinic", 4, 3, "up"]
