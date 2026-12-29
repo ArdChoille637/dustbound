@@ -9,5 +9,7 @@ pokered_ref/
 fnv_decomp/
 sd-backups/
 tests/sim/shots/
+# packed servers (tools/make_server.py)
+dist/
 # agent sessions (settings, worktrees)
 .claude/

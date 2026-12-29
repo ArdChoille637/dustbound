@@ -1,0 +1,277 @@
+"""The pocket server over real sockets (server/dustlink.py: Server).
+
+tools/check.sh runs this file under CPython and, when Picoware's desktop MicroPython is built,
+under MicroPython as well: a phone runs the one, a microcontroller the other. So it keeps to what
+both have. Client and server share one thread: the client speaks, step() lets the server answer."""
+import sys
+HERE = __file__.rsplit("/", 1)[0] if "/" in __file__ else "."
+sys.path[0:0] = [HERE + "/../apps", HERE + "/../server"]
+import json
+import socket
+import dustlink
+from dustlink import Hub, Server
+
+PAGE = HERE + "/../server/page.html"
+
+
+class Lcg:
+    def __init__(self, s=1): self.s = s
+    def __call__(self, n):
+        self.s = (self.s * 1103515245 + 12345) & 0x7FFFFFFF
+        return (self.s >> 8) % n
+
+
+class Clock:
+    def __init__(self): self.t = 1000
+    def __call__(self): return self.t
+
+
+PORT = [47481]
+
+
+def serve():
+    """A fresh server on a free port."""
+    while True:
+        PORT[0] += 1
+        try:
+            return Server(Hub(20, Lcg(7), Clock()), (PORT[0],), PAGE)
+        except OSError:
+            if PORT[0] > 47700:
+                raise
+
+
+def dial():
+    c = socket.socket()
+    c.connect(socket.getaddrinfo("127.0.0.1", PORT[0])[0][-1])
+    return c
+
+
+def hear(srv, c):
+    """Everything the server says on c until it hangs up."""
+    for _ in range(4):
+        srv.step(20)
+    c.settimeout(2)
+    out = b""
+    while True:
+        try:
+            b = c.recv(4096)
+        except OSError:                 # (a dropped connection may read as a reset)
+            break
+        if not b:
+            break
+        out += b
+    c.close()
+    return out
+
+
+def say(srv, *parts):
+    c = dial()
+    for p in parts:
+        c.send(p)
+        srv.step(20)
+    return hear(srv, c)
+
+
+def line(srv, q):
+    out = say(srv, json.dumps(q).encode() + b"\n")
+    assert out[-1:] == b"\n" and out.count(b"\n") == 1, out
+    return json.loads(out)
+
+
+def web(srv, q):
+    """The same request as a browser sends it."""
+    b = json.dumps(q).encode()
+    out = say(srv, b"POST / HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\ncontent-length: %d\r\n\r\n" % len(b), b)
+    head, body = out.split(b"\r\n\r\n", 1)
+    assert head.startswith(b"HTTP/1.0 200 OK\r\n") and b"application/json" in head, out
+    return json.loads(body)
+
+
+def test_a_line_gets_a_line_back_and_the_server_hangs_up():
+    srv = serve()
+    assert line(srv, {"op": "hi"})["game"] == "dustbound"
+    assert line(srv, {"op": "poll", "id": "nobody"}) == {"err": "gone"}
+    assert srv.open == []
+    srv.close()
+
+
+def test_a_request_may_arrive_in_pieces():
+    srv = serve()
+    out = say(srv, b'{"op"', b': "h', b'i"}', b"\n")
+    assert json.loads(out)["link"] == 1
+    srv.close()
+
+
+def test_a_connection_that_says_nothing_holds_nobody_up():
+    srv = serve()
+    quiet = dial()                      # browsers open such connections ahead of time
+    srv.step(20)
+    assert line(srv, {"op": "hi"})["link"] == 1 and len(srv.open) == 1
+    srv.hub.now.t += dustlink.IDLE + 1
+    srv.step(20)
+    assert srv.open == [] and hear(srv, quiet) == b""
+    many = []
+    for _ in range(dustlink.CONNS + 3):
+        many.append(dial())
+        srv.step(20)
+    assert len(srv.open) == dustlink.CONNS and line(srv, {"op": "hi"})["link"] == 1
+    for c in many:
+        c.close()
+    srv.close()
+
+
+def test_a_browser_gets_the_page_and_nothing_else():
+    srv = serve()
+    with open(PAGE, "rb") as f:
+        page = f.read()
+    out = say(srv, b"GET / HTTP/1.1\r\nHost: 192.168.4.1\r\nUser-Agent: " + b"x" * 700 + b"\r\n\r\n")
+    head, body = out.split(b"\r\n\r\n", 1)
+    assert head.startswith(b"HTTP/1.0 200 OK\r\n") and b"text/html" in head and body == page
+    assert b"Content-Length: %d" % len(page) in head
+    out = say(srv, b"GET /favicon.ico HTTP/1.1\r\n\r\n")
+    assert out.startswith(b"HTTP/1.0 404 ")
+    assert say(srv, b"GET /../dustlink.py HTTP/1.1\r\n\r\n").startswith(b"HTTP/1.0 404 ")
+    srv.close()
+
+
+def test_nonsense_costs_the_sender_only():
+    srv = serve()
+    assert json.loads(say(srv, b"hello there\n")) == {"err": "bad"}
+    assert json.loads(say(srv, b"\xff\xfe\x00\n")) == {"err": "bad"}
+    assert json.loads(say(srv, b"[" * 2000 + b"\n")) == {"err": "bad"}
+    assert say(srv, b"x" * (dustlink.LINE + 500)) == b""        # never ends its line: dropped
+    assert say(srv, b"POST / HTTP/1.1\r\nContent-Length: lots\r\n\r\n{}") == b""
+    assert say(srv, b"POST / HTTP/1.1\r\nContent-Length: 99999\r\n\r\n{}" + b" " * dustlink.LINE) == b""
+    c = dial()
+    c.send(b'{"op"')
+    c.close()                                                   # hangs up halfway
+    for _ in range(3):
+        srv.step(20)
+    assert srv.open == [] and line(srv, {"op": "hi"})["link"] == 1
+    srv.close()
+
+
+def test_a_request_the_server_trips_over_costs_that_request_only():
+    srv = serve()
+    good = srv.hub.answer
+
+    def boom(q):
+        raise MemoryError("a board that is full")
+    srv.hub.answer = boom
+    print("(the next line is part of the test)")
+    assert say(srv, b'{"op": "hi"}\n') == b"" and srv.open == []
+    srv.hub.answer = good
+    assert line(srv, {"op": "hi"})["link"] == 1
+    srv.close()
+
+
+def test_a_slow_reader_holds_nobody_up():
+    srv = serve()
+    srv.page = HERE + "/../apps/dbound/talk.txt"        # (a long one: it can't all be sent at once)
+    with open(srv.page, "rb") as f:
+        size = f.seek(0, 2)
+    slow = dial()
+    slow.send(b"GET / HTTP/1.1\r\n\r\n")
+    for _ in range(3):
+        srv.step(20)
+    assert len(srv.open) == 1 and line(srv, {"op": "hi"})["link"] == 1
+    got = -1                            # (what comes after the head)
+    slow.settimeout(2)
+    while True:                         # (the server goes on while the client reads)
+        for _ in range(4):
+            srv.step(1)
+        b = slow.recv(4096)
+        if not b:
+            break
+        got += len(b) if got >= 0 else len(b) - b.index(b"\r\n\r\n") - 3
+    slow.close()
+    assert got == size > 10000, (got, size)
+    srv.close()
+
+
+def test_a_picocalc_and_a_browser_play_a_whole_match():
+    srv = serve()
+    team = [{"s": "Burrowl", "l": 9, "m": ["Claw", "Rake"], "d": [0, 8, 8, 8, 8]}, {"s": "Gilla", "l": 9}]
+    a = line(srv, {"op": "join", "name": "COYOTE", "team": team})
+    b = web(srv, {"op": "join", "name": "FLINT", "team": team})
+    seats = [[line, a["id"], 0, None], [web, b["id"], 0, None]]
+    for _ in range(400):
+        for x in seats:
+            ask, i, n, _ = x
+            r = x[3] = ask(srv, {"op": "poll", "id": i, "n": n})
+            if r["ask"] in ("act", "swap"):
+                if r["ask"] == "act":
+                    pp = r["me"][2]
+                    c = ["m", pp.index(max(pp)), 0]
+                else:
+                    c = ["s", [h > 0 for h in r["me"][1]].index(True)]
+                r = ask(srv, {"op": "act", "id": i, "n": r["n"], "t": r["t"], "a": c})
+            x[2] = r["n"]
+        if seats[0][3]["ask"] == seats[1][3]["ask"] == "over":
+            break
+    assert sorted((seats[0][3]["win"], seats[1][3]["win"])) in ([0, 1], [2, 2])
+    srv.close()
+
+
+def test_a_taken_port_is_no_trouble_while_another_is_free():
+    srv = serve()
+    second = Server(Hub(20, Lcg(), Clock()), (PORT[0], PORT[0] + 300), PAGE)
+    assert second.ports == [PORT[0] + 300]
+    second.close()
+    try:
+        Server(Hub(20, Lcg(), Clock()), (PORT[0],), PAGE)
+        assert False, "two servers on one port"
+    except OSError:
+        pass
+    srv.close()
+
+
+class Board:
+    """The WiFi of a Pico W or an ESP32, as far as the server uses it."""
+    class WLAN:
+        IF_STA, IF_AP, SEC_WPA_WPA2 = 0, 1, 4
+        made = {}
+
+        def __new__(cls, itf):
+            if itf not in cls.made:
+                cls.made[itf] = object.__new__(cls)
+                cls.made[itf].on, cls.made[itf].kw = itf == cls.IF_STA, {}
+            return cls.made[itf]
+
+        def active(self, on=None):
+            if on is None:
+                return self.on
+            self.on = on
+
+        def config(self, **kw):
+            if not self.on:             # as the ESP32's WiFi library has it
+                raise OSError("Wifi Invalid Mode")
+            self.kw.update(kw)
+
+        def ifconfig(self):
+            return ("192.168.4.1", "255.255.255.0", "192.168.4.1", "192.168.4.1")
+
+
+def test_a_board_opens_a_network_of_its_own_with_a_password():
+    if sys.implementation.name == "micropython":
+        return                          # (the stand-in above needs CPython's __new__)
+    assert dustlink.own_network(Board, "DUSTBOUND", "cactus-20") == "192.168.4.1"
+    ap = Board.WLAN(Board.WLAN.IF_AP)
+    assert ap.on and ap.kw == {"ssid": "DUSTBOUND", "key": "cactus-20", "security": 4}
+    assert not Board.WLAN(Board.WLAN.IF_STA).on
+
+
+def test_a_phone_or_computer_knows_its_addresses():
+    if sys.implementation.name == "micropython":
+        return                          # (only asked for where there is no access point to open)
+    a = dustlink.addresses()
+    assert a and len(set(a)) == len(a) and all(len(x.split(".")) == 4 for x in a), a
+
+
+if __name__ == "__main__":
+    tests = [k for k in sorted(globals()) if k.startswith("test_")]
+    for k in tests:
+        if "-v" in sys.argv:
+            print(k)
+        globals()[k]()
+    print(len(tests), "link network tests passed under", sys.implementation.name)
