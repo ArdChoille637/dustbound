@@ -1,13 +1,15 @@
 # Authoring tools
 
-Tools for people making Dustbound's content: characters, names and writing. They need only
-Python 3 (no packages) and, for the sprite editor, a web browser. Run them from the repository
-folder. `tools/check.sh` runs the checks of all of them, so a broken file never reaches the card.
+Tools for people making Dustbound's content: characters, maps, names and writing. They need only
+Python 3 (no packages) and, for the sprite editor and the map painter, a web browser. Run them
+from the repository folder. `tools/check.sh` runs the checks of all of them, so a broken file
+never reaches the card.
 
 | Tool | For |
 |---|---|
 | `tools/sprite_editor.html` | Drawing critter portraits and character looks in the browser |
 | `tools/art_tool.py` | Bringing art in and out of the game (text blocks and PNGs), checking it, a contact sheet |
+| `tools/map_painter.html` | Painting a map in the browser with the game's own tiles, and writing its block |
 | `tools/map_check.py` | Checking, listing and drawing the maps |
 | `tools/rename.py` | Renaming any critter, move, item, map, person or term everywhere at once |
 | `tools/talk_check.py` | Checking, playing, mapping and exporting dialogue and the ending |
@@ -219,6 +221,43 @@ map with no low ground, and someone standing on low ground. For a wild critter i
 critter or a team beside it and a `back` line with nobody to come back, and it warns about a
 `reward` or `heals` line under one and a `caught` line under a person. A critter in the way does
 not shut off what lies behind it: it can be beaten.
+
+### Painting a map, start to finish
+
+`tools/map_painter.html` paints the rows of a map with the game's own tiles, so nobody has to
+count characters, and writes the block. It works offline and sends nothing anywhere. The map you
+are on is kept in the browser, so closing the page loses nothing.
+
+1. Open `tools/map_painter.html` in a browser (double-click it). Press **Open maps.txt or a saved
+   block** and choose `apps/dbound/maps.txt`: the **Map** list then holds every map of the game.
+   To work on one block only, paste it into the box under that and press **Open what is pasted**.
+2. For a new map, set **wide** and **high**, pick the tile it is made of and press **New map**,
+   then type its name. With a file open, the new map joins it at the end.
+3. Paint. Pick a tile, then **Pencil**, **Fill** or **Box**. **Pick tile**, or a right-click,
+   takes the tile under the pointer. **Undo** and **Redo** are Ctrl+Z and Ctrl+Y. **Resize** keeps
+   what is painted and gives new cells the chosen tile. The line under the map reads the cell
+   under the pointer, with its position as the lines want it: `(6, 0)`.
+4. The lines of the block that are not rows are typed in the two boxes on the right, as described
+   above. What stands on a cell is marked on the map: P a person, C a wild critter, W a way out,
+   I an item, S a sign, L a lock line. **Add at a cell** writes a first line for the cell you
+   click, to finish by hand (a lock and a sign get their tile with it), and **Find a cell's line**
+   selects the line of a mark.
+5. Under the map the painter counts the kinds of tile (10 at most, the border and what locks open
+   to included) and the size of the block (4096 bytes at most), by the check's own rules.
+6. **Copy the block** and paste it into `maps.txt` over the old block of that name, or at the end
+   with a blank line before it. With a file open, **Save all the maps** writes the whole file
+   with every change in it; a map that was not touched is written exactly as it was. A `*` in the
+   list marks a map with changes. **Bring back the map from before** undoes the last New map or
+   Open.
+7. `python3 tools/map_check.py` (for a saved file, `python3 tools/map_check.py path/to/maps.txt`
+   before it replaces the old one), then `tools/check.sh`. The painter draws; the check is what
+   finds a way out that leads nowhere or a person in a wall. A block saved by itself can be
+   opened again later, but it can't be checked alone: its ways out name maps it doesn't hold.
+
+The page carries its own copy of the tiles. After adding or redrawing a tile (`data.TILES`,
+`art.py`), run `python3 tools/map_check.py --painter` to bring it up to date; the tests say so
+when it is behind. `tests/test_painter.py` drives the page in a real browser where node and
+Playwright are installed, and skips those tests where they are not.
 
 ## Renaming
 
