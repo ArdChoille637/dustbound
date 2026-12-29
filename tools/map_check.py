@@ -609,6 +609,10 @@ def lint(path=MAPS_TXT):
             continue
         if name not in linked:
             out.append(("error", W(at0), "no road from %s reaches %s" % (start, name)))
+        for p in sorted(ways[name], key=lambda q: (q[1], q[0])):
+            if m["rows"][p[1]][p[0]] == ":":    # (the game lets someone in the dark walk on: no trap)
+                out.append(("error", W(at["row", p[1]]), "a way in lands on dark floor at %s: whoever walks in "
+                            "there is in the dark without the lamp" % (p,)))
         seen = reach(m, ways[name])
         things = [("the way out at", p, at["warp", p]) for p in m["warps"] if p not in seen]
         things += [(n["name"], (n["x"], n["y"]), at["npc", i]) for i, n in enumerate(m["npcs"])

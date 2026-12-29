@@ -179,14 +179,22 @@ play a few minutes in between), then run `tools/evaluate_save.py` on the card. I
 table of the launches:
 
 ```
-  launches in one power-on (free bytes)   before loading   at the title   once unloaded
-    launch 1                                  230000         178000          229000
-    launch 2                                  228000         169000          204000
+  launches in one power-on (free bytes)   before loading   at the title   once unloaded   started
+    launch 1                                  230000         178000          229000       40s
+    launch 2                                  228000         169000          204000      200s
+    (one power-on as far as the clock tells: ...)
     27.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)
     the game left 1.0 KB behind in launch 1, 24.0 KB in launch 2
 ```
 
 How to read it:
+- **`started`** is when the launch began, in seconds after power-on. The table only compares
+  launches of one power-on, and the clock is all it has to tell them apart: a launch counts as the
+  same power-on when it began after the one before it had ended. The first launch after a power-on
+  always has the cleanest heap, so if the PicoCalc was switched off between two rows (and left
+  off for longer than the first launch lasted, which the clock can't show), ignore the comparison.
+  "Lost" is how far a later launch fell below an earlier one; a launch with more free memory than
+  the one before is not a loss.
 - **"the game left N KB behind"** is `before loading` minus `once unloaded` of the same launch.
   More than a kilobyte or two means something of the game survives its unload: look for what
   Picoware still holds (a view, a callback, a sound buffer).

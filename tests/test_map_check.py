@@ -301,6 +301,14 @@ def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
     assert len(found) == 1, found
 
 
+def test_no_way_in_lands_on_a_dark_floor():
+    dark = (ROCKS, "|T.::...==..RRR.T")         # (dark floor where the rocks were: still 10 kinds of tile)
+    found, at = changed(dark, ("|T...=..==..=...T", "|T...:..==..=...T"))       # ...and below the clinic's door
+    assert said(found, "error", "a way in lands on dark floor at (4, 5)", at("|T...:..")), found
+    found, at = changed(dark)                                                   # away from every way in: fine
+    assert not [f for f in found if f[0] == "error"], found
+
+
 def test_floods():
     found, at = changed((DW_SIGN, DW_SIGN + "flood starter\n"))
     assert said(found, "warn", "a flood line but no low ground (w) on this map", at("flood starter")), found

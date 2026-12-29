@@ -132,7 +132,9 @@ Conditions (`needs`, `if`, `wildif`, `flood`) are the ones dialogue uses: a flag
 **Roads by tier.** Where the courier may go after a boss depends on how many tries the boss took.
 `tier.vex` is 1 for a first-try win, 2 for a second and 3 for three or more, and it never changes
 after that win. A first-try courier gets the long road and the jobs along it; more tries open
-shorter ones:
+shorter ones. (v1.1.2 kept no count per boss. A boss beaten in a save from then is treated as one
+try more than the fights that save lost to trainers, since any of them may have been that boss:
+the most it can have been, so no road is shut to an old save that earned it.)
 
 ```
 warp 0 5 Old_Wash 11 5 left           the long road: open to everyone who beat Vex
@@ -227,6 +229,9 @@ What to keep in mind when drawing them:
 - Low ground may be the short way but never the only way: the check floods the map and refuses a
   place that is cut off, and a way in that lands on low ground (the game never loads you into
   water, so the flood would not come for someone walking in there).
+- No way in may land on dark floor: whoever walked in there would be in the dark without the
+  lamp. The check refuses it. (Should the lamp ever be lost in the dark, the game lets the courier
+  walk on, so nobody is held there.)
 - A lock can stand on a way out: the door is locked first and leads somewhere once open. A gate
   on a `warp` (`needs` under the warp) does the same without a tile of its own; use a lock when
   the door should look shut, or when it shuts off part of the same map.
@@ -247,7 +252,7 @@ weights that don't add up to 100, a condition that names a number, faction or tr
 doesn't have, a line written twice under one person, a terminal's list that `talk.txt` doesn't
 have, anything on a map that can't be walked to from its ways in, a lock line with no lock tile
 under it or with an open tile nobody can walk on, a ledge that drops you where nothing leads back
-out, a way in that lands on a lock or on low ground, and a place that a flood cuts off. Warnings
+out, a way in that lands on a lock, on dark floor or on low ground, and a place that a flood cuts off. Warnings
 (the check still passes) are for lines over 24 characters, a road with no way back, a gate that
 says nothing, a flag that nothing sets, a bark longer than one page or without a tree, a list for
 a terminal on a map that has no terminal tile, a lock tile with no line, a ledge with no floor to
