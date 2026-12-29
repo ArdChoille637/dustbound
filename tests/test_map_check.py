@@ -222,7 +222,7 @@ R1_RATE = "rate 26\nwild 40 Glowrat 3"
 
 
 def test_new_ground_laid_out_right_is_clean():
-    found, at = changed(("|o.T..==..T.o", "|o.v..==..z.o"))        # Route 1: a ledge and a rest spot
+    found, at = changed(("|o.T..==..T.D", "|o.v..==..z.D"))        # Route 1: a ledge and a rest spot
     assert found == [], found
     found, at = changed((ROCKS, "|T.L....==..RRR.T"),               # Dry Wells: a gate and its line
                         (DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  says Shut.\n  open =\n"))
@@ -243,7 +243,7 @@ def test_a_ledge_needs_a_place_to_start_and_a_place_to_land():
     assert said(found, "warn", "the ledge at (2, 22) is never hopped: nobody can land at (2, 23)", at("|o.v...")), found
     found, at = changed(("|ooooo==ooooo\n|o,,,,==,,,,o", "|ooooo==ooooo\n|ov,,,==,,,,o"))
     assert said(found, "warn", "the ledge at (1, 1) is never hopped: nobody can stand at (1, 0)", at("|ov,,,")), found
-    found, at = changed(("|o.T..==..T.o", "|o.>..==..T.o"))             # sideways: from (1, 4) to (3, 4)
+    found, at = changed(("|o.T..==..T.D", "|o.>..==..T.D"))             # sideways: from (1, 4) to (3, 4)
     assert found == [], found
 
 
@@ -296,9 +296,15 @@ def test_nobody_arrives_standing_in_a_lock():
 
 
 def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
-    found, at = changed((ROCKS, "|T.::...==..RRR.T"))
+    import talk_check
+    real = talk_check.effects_set
+    talk_check.effects_set = lambda: (real()[0] - {"lamp"},) + tuple(real()[1:])      # (the Old-timer's, since v1.4)
+    try:
+        found, at = changed((ROCKS, "|T.::...==..RRR.T"))
+    finally:
+        talk_check.effects_set = real
     assert said(found, "warn", "dark floor (:) but nothing in the game gives the lamp (+lamp)", at("|T.::")), found
-    assert len(found) == 1, found
+    assert len(found) == 2, found               # (and Moe's Claim, the floor it is for)
 
 
 def test_no_way_in_lands_on_a_dark_floor():
@@ -320,7 +326,7 @@ def test_floods():
     assert said(found, "error", "two flood lines"), found
     found, at = changed((POND, "|ow~~..=....o\n|o.~~..=.T..o\n|oo,,,,=,,,,o\n"), (R1_RATE, "flood starter\n" + R1_RATE))
     assert said(found, "error", "in a flood (1, 16) is cut off: low ground is the only way there", at("|o.~~..=.T..o")), found
-    found, at = changed(("|o....==....o\n|o.T..==..T.o", "|o....==..wwo\n|o.T..==..T.o"), (R1_RATE, "flood starter\n" + R1_RATE))
+    found, at = changed(("|o....==....o\n|o.T..==..T.D", "|o....==..wwo\n|o.T..==..T.D"), (R1_RATE, "flood starter\n" + R1_RATE))
     assert said(found, "warn", "Prospector Moe stands on low ground", at("npc moe")), found     # (he is at 10, 3)
 
 
@@ -473,7 +479,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 10 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 31 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Dry Wells" in out and "16x14" in out and "Tinroof" in out, out
     rc, out = run("--show", "Cactus Flats")

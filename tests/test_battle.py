@@ -67,6 +67,7 @@ def test_data_integrity():
     from dbound.ui import pages
     sets = {"beat:" + n["id"] for m in MAPS.values() for n in m["npcs"] if "team" in n}
     sets |= {n["flag"] for m in MAPS.values() for n in m["npcs"] if n.get("flag")}   # flags a win sets
+    trees = {w[1:] for ln in open(os.path.join(os.path.dirname(__file__), "..", "apps", "dbound", "talk.txt")) if ln[:1] == "!" for w in ln.split() if w[:1] == "+"}
     for name, m in MAPS.items():
         assert len({len(r) for r in m["rows"]}) == 1, name
         for r in m["rows"]:
@@ -81,10 +82,10 @@ def test_data_integrity():
             assert all((n["x"], n["y"]) != (dx, dy) for n in MAPS[dst]["npcs"]), (name, wp)
             assert len(wp) == 4 or (len(wp) == 6 and isinstance(wp[4], str) and wp[5]), (name, wp)
             for t in (wp[4].split() if len(wp) > 4 else ()):                    # a gate nobody can open:
-                assert any(c in t for c in "<>=.|!") or t in sets, (name, wp)   # a flag no win sets
+                assert any(c in t for c in "<>=.|!") or t in sets or t in trees, (name, wp)   # a flag no win sets
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
         assert bool(m["wild"]) == (m["rate"] > 0), name        # a table needs a rate to be met at all,
-        assert not m["wild"] or any("," in r for r in m["rows"]), name     # and scrub to be met in
+        assert not m["wild"] or any(ch in r for r in m["rows"] for ch in m.get("den", ",")[0]), name     # and scrub to be met in
         assert not m.get("wild_post") or sum(w for w, _, _ in m["wild_post"]) == 100, name
         for _, sp, lv in list(m["wild"]) + list(m.get("wild_post", ())):
             assert sp in data.SPECIES and 1 <= lv <= 100, (name, sp, lv)

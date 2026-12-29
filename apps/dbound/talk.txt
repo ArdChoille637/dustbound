@@ -18,6 +18,7 @@ Old-timer: Heat's what kills folks out here. Listen close.
 =ask
 > What else should I know? -> more
 > [caps>=20 !oldtimer_water] Here's 20 caps for water. -> gift
+> What should a courier pack? -> pack
 > Thanks. I'll be careful. -> bye
 =more
 Old-timer: Raiders sit on Route 1. Some want a fight. Some just want your caps.
@@ -27,6 +28,32 @@ Old-timer: Folks here remember who paid up and who stood up.
 ! caps-20 karma+1 rep.town+1 +oldtimer_water echo.kind_to_elder
 Old-timer: Well, I'll be. Bless you, courier.
 -> bye
+=pack
+[done:gobag] -> packed
+[kit>=5] -> full
+[kit>=3 !has.Lamp] -> lamp
+[job:gobag] -> missing
+Old-timer: Storm season's coming. The night it does, you won't have time to look for a lamp.
+Old-timer: One bag, by the door. Canteen, whistle, radio, med tin. Bring me three and I'll add a lamp.
+! job.gobag
+-> ask
+=missing
+[!has.Canteen] Old-timer: No canteen yet. Doc wants water hauled to the Cistern. Haul it and she'll see you right.
+[!has.Whistle] Old-timer: No whistle. Baker Bea's boy has a drawer full of them.
+[!has.Med_Tin] Old-timer: No med tin. Tinroof's town hall hands them out, if you ask.
+[!has.Radio] Old-timer: No radio. The folks who mind the weather tower would have one.
+-> ask
+=lamp
+Old-timer: Three things in one bag. Most folks never get that far. Here's the lamp. Dark floors won't stop you now.
+! give.Lamp +lamp sfx.item
+-> ask
+=full
+Old-timer: Canteen, lamp, whistle, radio, med tin. That's a bag. Trouble will cost you half what it used to.
+! done.gobag karma+1 rep.town+1 give.Field_Kit echo.packed_bag
+-> ask
+=packed
+Old-timer: Still by the door? Good. Check it when the clocks change, if we ever get clocks.
+-> ask
 =bye
 Old-timer: Keep your canteen full.
 
@@ -117,18 +144,36 @@ Drifter Sal: Ha! That runt? Let's go!
 
 @moe_after
 =start
-[moe_helped] -> later
+[claim_open] -> later
+[moe_helped] -> old
 Prospector Moe: Fine, fine. Pass. My shack's full of rat mess. Here's what I do.
-! note.droppings
+! note.droppings job.ratmess
 > Want a hand cleaning it? -> help
 > Good luck with that. -> bye
 =help
-! karma+1 rep.town+1 +moe_helped
+Prospector Moe: Broom's there. Bucket's there. You pick what goes first.
+> Bleach water first. Gloves on. -> wet
+> Sweep it out, quick. -> dry
+=wet
+! karma+1 rep.town+1 +moe_helped +claim_open done.ratmess echo.moe_wet
 Prospector Moe: Gloves on, bleach water first. You learn quick, courier.
+-> claim
+=dry
+! +moe_helped +claim_open done.ratmess sick echo.moe_dry
+Prospector Moe: Not dry! Look at that dust! ...Now your lead critter's coughing. Soak it first. Always.
+-> claim
+=old
+! +claim_open
+Prospector Moe: Shack's still clean. I've been thinking I owe you one.
+-> claim
+=claim
+Prospector Moe: Door's behind me. My claim. Dark as a boot in there, so bring a lamp. What you find, you keep.
 =bye
 Prospector Moe: Hmph.
 =later
-Prospector Moe: Shack's clean. Claim's still mine, though!
+[echo:moe_dry] Prospector Moe: Wet it down first. Say it back to me. Good.
+[!has.Lamp] Prospector Moe: No lamp, no claim. Old-timer in town knows about lamps.
+[has.Lamp] Prospector Moe: Claim's still mine, though! You're just visiting.
 
 @vex
 =start
@@ -238,7 +283,8 @@ Mayor Volta: An election. In Tinroof. Ha! ...Fine. Count the votes yourself.
 Mayor Volta: So the courier is just a raider with a mailbag. Take it.
 -> done
 =done
-! ending
+Mayor Volta: One more thing. Since this morning the taps run brown. Something is sitting in the Waterworks.
+Mayor Volta: The east gate is open. My crew won't go down there. You might.
 =later
 [volta_stepped] Mayor Volta: Not mayor today. Ask me after the count.
 [!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.
@@ -322,8 +368,35 @@ Mechanic Bo: The parts? Paid off two summers back. I fitted them myself. Ask the
 =bye
 Mechanic Bo: Luck's for people with no spare parts.
 =later
-[echo:outread_bo] Mechanic Bo: Go on. And keep quiet about the wire.
-[!echo:outread_bo] Mechanic Bo: Glow eats wire. I know, I know. Go on.
+[done:boparts] -> built
+[job:boparts n.parts>=3] -> three
+[job:boparts] -> wait
+[echo:outread_bo] Mechanic Bo: Keep quiet about the wire and we're friends.
+[!echo:outread_bo] Mechanic Bo: Glow eats wire. I know, I know.
+Mechanic Bo: Say, wild machines drop good scrap. Bring me three parts and I'll make it worth your while.
+> Three parts. Deal. -> deal
+> Not today, Bo. -> bye
+=deal
+! job.boparts
+Mechanic Bo: Tincrabs, Volticks, anything that rattles. Beat it, don't snare it. I need the bits that fall off.
+=wait
+Mechanic Bo: Not three yet. Tincrabs on this road, Volticks out east of Tinroof.
+=three
+Mechanic Bo: One, two, three! Look at that bearing. Caps, or something off my bench?
+> Caps, please. -> caps
+> Something off your bench. -> bench
+> Keep them, Bo. Fix the pumps. -> gift
+=caps
+! done.boparts caps+350
+Mechanic Bo: Three-fifty. Don't tell the mayor I have it.
+=bench
+! done.boparts give.Field_Kit give.Wire_Snare give.Wire_Snare sfx.item
+Mechanic Bo: A Field Kit and two Wire Snares. I bent the wire myself. It holds.
+=gift
+! done.boparts karma+2 rep.tinroof+2 echo.gave_parts
+Mechanic Bo: ...For the pumps? Nobody's ever... I'll fit them tonight. Tinroof will hear who from.
+=built
+Mechanic Bo: Your three parts are turning right now. Go listen to pump two. It purrs.
 
 @ines
 =start
@@ -358,6 +431,7 @@ Hermit Ines: Tinroof's mayor keeps a Lv14 ace. Train up before you knock.
 =ask
 > Why live out here? -> why
 > [has.Trail_Mix !ines_fed] Share my Trail Mix? -> mix
+> [job:ledger ines_told !ledger_book] May I see that ledger? -> book
 > Sleep well, Ines. -> bye
 =why
 ! +pump_talk +ines_told
@@ -366,6 +440,12 @@ Hermit Ines: I kept Tinroof's water ledger for thirty years. Then the new mayor 
 =mix
 ! take.Trail_Mix karma+1 +ines_fed echo.fed_ines
 Hermit Ines: Raisins! Thirty years since I had a raisin. Sit. The pets will hum for you.
+-> ask
+=book
+! +ledger_book sfx.item
+Hermit Ines: Thirty years of sums, in my own hand. The pumps were paid off before she raised the price. Take it.
+[!bo_told] Hermit Ines: One book is one old woman's word. Ask Bo what he fitted, and when.
+[bo_told] Hermit Ines: With what Bo told you, that's two of us. They'll have to listen to two.
 -> ask
 =bye
 Hermit Ines: Shh.
@@ -399,11 +479,14 @@ Digger Cole: You walked right past my girl. You can walk past my door, too.
 
 @rusk
 =start
+[job:waterrun !done:waterrun !cans] -> run
+[beat:brine !rusk_clear] -> clear
 [volta_stepped] -> voted
 [volta_shaken] -> billed
 [volta_kept] -> kept
 [!beat:volta] Pumphand Rusk: Two caps a cup. Don't look at me. I only work the handle.
-[beat:volta] Pumphand Rusk: You beat the mayor. So who signs for my pay now?
+[beat:volta !beat:brine] Pumphand Rusk: You beat the mayor, and now the taps run brown. It's coming from the Waterworks, out the east gate.
+[beat:brine] Pumphand Rusk: Clear water! I drank a cup and then I drank yours.
 [rep.tinroof>=2 !beat:volta] Pumphand Rusk: Wren says you fight clean. That counts here.
 ! +met_rusk
 -> ask
@@ -420,6 +503,23 @@ Pumphand Rusk: What we don't drink runs east, down the old wash. Dry as bone, ti
 -> ask
 =bye
 Pumphand Rusk: Never stops.
+=clear
+! +rusk_clear
+Pumphand Rusk: Clear water! I drank a cup, and then I drank yours. Whatever you did down there, thanks.
+=run
+Pumphand Rusk: Water for Dry Wells? Four cans, filled from the deep pump. Hale's cart leaves in a minute.
+Pumphand Rusk: He can cut through the old wash, or go round by the road. That's thunder in the hills, mind.
+> Take the wash. It's quicker. -> wash2
+> Take the road. It's dry. -> road
+=wash2
+! hurt count.flood:swept
+Halfway over, the wash comes alive. The cart rolls. The cans go. Hale drags you out by your collar.
+Pumphand Rusk: ...All four cans? Thunder in the hills means water in the wash. Come back when you're dry.
+=road
+! +cans count.flood:back
+Pumphand Rusk: Slow and dry. Four cans aboard. Pour them in the Cistern, under Dry Wells.
+Hale's cart takes the long road round. Behind you, the wash roars.
+! go.Dry_Wells:7:9:up
 =voted
 Pumphand Rusk: A vote. I never voted on anything bigger than supper.
 =billed
@@ -436,21 +536,41 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
 [beat:volta !volta_kept !volta_stepped !volta_shaken] volta_after | Mayor Volta | What does a mayor do? | mayor
 [job:census !done:census dex>=8] census_ready | Doc | Eight kinds! | doc
+[job:census2 !done:census2 dex>=16] census_ready | Doc | Sixteen kinds! | doc
+[beat:vex vex_exiled|vex_robbed|vex_redeemed|vex_tried !done:chain] chain_ask | Boss Vex | My Clawmaw's loose | boss
+[beat:volta !beat:brine] brown_water | Town Hall | The taps run brown | clerk
+[beat:volta !done:waterrun] well_low | Doc | The well is low | doc
+[beat:brine] tank_news | Town Hall | Clear water | clerk
+[beat:brine !beat:quill] tower_quiet | Town Hall | The tower is quiet | clerk
+[beat:quill !quill_open !quill_left !quill_sold] quill_after | Operator Quill | About the tower | operator
+[quill_open|quill_left|quill_sold !done:relayline] relay_ask | Assistant Pell | Three dead boxes | clerk
 
 # A job: its tree is what the JOBS page reads out, its second field who gave it, its third its
 # name. A tree takes it with job.<id>, finishes it with done.<id> or fails it with fail.<id>.
 @jobs
 census | Doc | Doc's Census | doc
 pup | Pip | Pup's Sting | kid
+gobag | Old-timer | The Go-Bag | elder
+ratmess | Prospector Moe | Rat Mess | prospector
+stayput | Baker Bea | Stay Put | clerk
+chain | Boss Vex | Loose Chain | boss
+boparts | Mechanic Bo | Bo's Parts | prospector
+waterrun | Doc | Water Run | doc
+ledger | Clerk Nettie | The Well Ledger | clerk
+bounty | Town Hall | Bounty Board | clerk
+census2 | Doc | Sixteen Kinds | doc
+relayline | Assistant Pell | Relay Line | clerk
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
 census_desk | Doc | A count of critters | doc
+[done:relayline] post | Courier Post | Ride along
 clinic_log | Clinic | Day 212
 
 @term_tinroof
 tinroof_notice | Town Hall | Water notice
 pump_log | Pump House | This week's count
+[done:relayline] post | Courier Post | Ride along
 
 @term_tinclinic
 tinclinic_log | Clinic | The pump line
@@ -492,10 +612,27 @@ Doc: Not eight kinds yet. The road north has some you won't find around here.
 ! done.census give.Super_Stim give.Snare rep.town+1
 Doc: Eight kinds! The best record this clinic ever had. Take these, with my thanks.
 =done
-Doc: Your count is on file. There are more kinds out there, further than this road goes.
+[done:census2] -> done2
+[job:census2 dex>=16] -> report2
+[job:census2] -> wait2
+Doc: Your count is on file. There are more kinds out there, east of Tinroof.
+Doc: Sixteen kinds, courier. Nobody's ever logged sixteen.
+> Sixteen it is. -> take2
+> Not now, Doc. -> no
+=take2
+! job.census2
+Doc: I'll start a new page.
+=wait2
+Doc: Not sixteen yet. Try the Waterworks, and the wash past it.
+=report2
+! done.census2 give.Field_Kit give.Wire_Snare give.Wire_Snare give.Wire_Snare rep.town+1 echo.census_done
+Doc: Sixteen. I ran out of page. A Field Kit and three Wire Snares, and my name on your list of friends.
+=done2
+Doc: Sixteen kinds on file. The next page is ruled and waiting.
 
 @census_ready
-Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
+[!done:census] Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
+[done:census] Doc: Sixteen kinds! Come by the clinic. I want to see it with my own eyes.
 
 @census
 [done:census] -> done
@@ -534,3 +671,715 @@ Pump house count. Cups drawn this week: 4,112, at two caps a cup.
 Clinic log. Two more fainted in the pump line today. Shade, rest, and water in sips.
 [!beat:volta] The mayor's office billed the clinic for every cup.
 [beat:volta] No bill came this week. I poured the water all the same.
+
+# ================================================================ storm season (v1.4)
+@term_hall
+bounty_board | Town Hall | Bounty board
+hall_minutes | Town Hall | Last meeting
+
+@term_works
+works_log | Waterworks | Valve log
+
+@term_mesa
+camp_board | Mesa Camp | Storm rules
+[done:relayline] post | Courier Post | Ride along
+
+# ---------------------------------------------------------------- Dry Wells and Route 1
+@bea
+=start
+[done:stayput] -> thanks
+[fail:stayput] -> found
+[tam_found] -> home
+[tam_alone] -> lost
+[job:stayput] -> wait
+Baker Bea: My boy Tam went out on Route 1 for prickly pears. That was this morning.
+! job.stayput
+-> ask
+=ask
+> Where did you see him last? -> last
+> Does he know what to do? -> knows
+> I'll go and look. -> go
+=last
+! +tam_spot
+Baker Bea: By the lone cactus, south of the pond, on the west side. He was after a lizard.
+-> ask
+=knows
+Baker Bea: He knows what I taught him. Stop. Stay put. Blow your whistle, three blasts, and wait.
+-> ask
+=go
+Baker Bea: Please. And be quick.
+=wait
+[!tam_spot] Baker Bea: Anything? He was by the lone cactus, south of the pond. I should have said!
+[tam_spot] Baker Bea: The lone cactus, south of the pond. Please.
+! +tam_spot
+=home
+Baker Bea: Tam! You stayed put. You blew your whistle. Oh, you clever, clever boy.
+! done.stayput rep.town+2 karma+1 give.Whistle echo.found_tam sfx.item
+Baker Bea: Take this whistle, courier. Three blasts, if it's ever you out there.
+-> plan
+=lost
+! fail.stayput rep.town-1 echo.left_tam
+Baker Bea: You told him to walk home? By himself? Hauler Hale found him at sundown, in the wrong wash!
+=found
+Baker Bea: He's home. No thanks to you. Next time, bring the child.
+-> plan
+=thanks
+Baker Bea: Fresh loaf for the courier who found my boy. No, you can't pay.
+-> plan
+=plan
+Baker Bea: We have a plan now, Tam and me. Two places to meet, and we both know them.
+! note.plan
+
+@tam
+=start
+Tam: I got lost. So I stopped. Mom says stop, stay put, and blow three times. My lips hurt.
+[!tam_spot] Tam: I heard you go past twice! Didn't you ask Mom where I was?
+> You did it right. Walk with me. -> with
+> Home's that way. Off you go. -> alone
+=with
+! +tam_found
+Tam: Can I hold your critter's leash? Is there a leash? There should be a leash.
+Tam runs ahead to the gate. His mother is in Dry Wells.
+=alone
+! +tam_alone karma-1
+Tam: By myself? ...Okay. It's... that way? Okay.
+
+@stayput
+[done:stayput] -> done
+[fail:stayput] -> failed
+[tam_found] -> back
+Baker Bea's boy Tam is lost on Route 1.
+[tam_spot] She last saw him by the lone cactus, south of the pond.
+[!tam_spot] Bea knows where he was last seen. It would save a lot of walking.
+=back
+Tam is safe. Tell his mother in Dry Wells.
+=done
+Tam stopped, stayed put and blew three times. You found him where he was last seen.
+=failed
+You sent Tam home alone, and he got lost again.
+
+@gobag
+[done:gobag] -> done
+One bag, by the door: canteen, whistle, radio, med tin and a lamp. The old-timer keeps the list.
+[has.Canteen] Canteen: packed.
+[has.Whistle] Whistle: packed.
+[has.Radio] Radio: packed.
+[has.Med_Tin] Med tin: packed.
+[has.Lamp] Lamp: packed.
+[kit>=3 !has.Lamp] Three things. The old-timer has a lamp for you.
+[kit>=5] That's all of it. Show the old-timer.
+=done
+Your go-bag is packed. Trouble costs you half.
+
+@ratmess
+[done:ratmess] -> done
+Prospector Moe's shack is full of rat mess. He's on Route 1.
+=done
+[echo:moe_wet] Bleach water first, gloves on. Moe's shack is clean, and his claim is open to you.
+[echo:moe_dry] You swept it dry, and your lead critter paid for it. Moe's claim is open to you.
+
+@chain_ask
+=start
+[job:chain] -> where
+Boss Vex: You. My Clawmaw's still loose on the Flats. She was never mean. I was.
+Boss Vex: Do what you like about her. But do something, before she eats somebody's goat.
+! job.chain
+-> where
+=where
+Boss Vex: East side, past the fence. A snare holds her. So does a trail of raisins, right back to me.
+
+@chain_meet
+The Clawmaw stands over a bent fence post, chain trailing. It looks at your boots, then your bag.
+> Get ready to fight. -> fight
+> [has.Trail_Mix] Lay a trail of raisins. -> bait
+=fight
+! fight
+=bait
+! take.Trail_Mix pass.maw done.chain karma+1 rep.raiders+2 echo.returned_chain
+Raisin by raisin, she follows you west. Someone whistles. She goes to him like a pup.
+
+@chain
+[done:chain] -> done
+Boss Vex's Clawmaw is loose on Cactus Flats. Beat it, snare it, or lead it home with Trail Mix.
+=done
+[passed:maw] The Clawmaw is back with Vex. The raiders say you're all right.
+[echo:caught_chain] The Clawmaw walks with you now. No chain.
+[echo:drove_chain] The Clawmaw ran for the hills. The goats are safe.
+
+@well_low
+=start
+[job:waterrun] -> how
+Doc: The well's down to mud, and the Cistern under town is half empty. Tinroof has water to spare now.
+> I'll haul some. -> take
+> Not now, Doc. -> no
+=take
+! job.waterrun
+-> how
+=how
+[!cans] Doc: Ask Rusk at the Tinroof pumps. He'll fill the cans and find you a cart.
+[cans] Doc: You have the cans! Down to the Cistern with them. The door by the pond.
+=no
+Doc: It will keep. A little while.
+
+@waterrun
+[done:waterrun] -> done
+[cans] -> pour
+Doc wants water hauled from Tinroof to the Cistern under Dry Wells. Rusk works the Tinroof pumps.
+=pour
+Four full cans. Pour them into the Cistern. Its door is by the pond in Dry Wells.
+=done
+The Cistern is full. You took the long road, and nothing spilled.
+
+@sol
+=start
+[cans !done:waterrun] -> pour
+[fail:stayput !sol_whistle] -> whistle
+[done:waterrun] Keeper Sol: Full to the ring. Listen to it. That's what a good night's sleep sounds like.
+[!done:waterrun] Keeper Sol: This is what keeps Dry Wells wet when the wells aren't. It's lower than I like.
+Keeper Sol: Folks ask how much is enough. I left the sum on a page in the corner.
+=pour
+Keeper Sol: Four cans, not a drop lost. You came by the long road, then. Smart.
+! -cans done.waterrun give.Canteen rep.town+2 karma+1 echo.water_run sfx.item
+Keeper Sol: Doc said to give you this canteen. Fill it before you're thirsty.
+=whistle
+Keeper Sol: I heard about Bea's boy. You'd better have this whistle. Learn what it's for.
+! +sol_whistle give.Whistle sfx.item
+
+# ---------------------------------------------------------------- Tinroof's town hall
+@brown_water
+Town Hall: Courier, the taps run brown. Whatever is fouling them sits in the Waterworks, past the east gate.
+Town Hall: Ask Odell at the fork which road to take. Whoever clears that tank has Tinroof's thanks.
+
+@tank_news
+=start
+[!tank_paid] -> pay
+Town Hall: Clear water in every tap. Tinroof remembers.
+=pay
+! +tank_paid caps+300 rep.tinroof+2 sfx.item
+[passed:brine] Town Hall: The taps ran clear by supper, and the crew swears nobody threw a punch. 300 caps, with thanks.
+[!passed:brine drained] Town Hall: The tank's empty and the thing in it is gone. 300 caps, with thanks.
+[!passed:brine !drained] Town Hall: It's gone. The fight stirred up a lot of mud, so we'll boil for a month. 300 caps, with thanks.
+
+@tower_quiet
+Town Hall: One more thing. It's storm season, and Radio Mesa hasn't sent a warning in a month.
+Town Hall: Operator Quill used to call every storm. Go east from the spillway and find out why he stopped.
+
+@nettie
+=start
+[met_nettie] -> ask
+Clerk Nettie: Town hall. Complaints on the left, lost hats on the right. You're the courier, so you're neither.
+! +met_nettie
+-> ask
+=ask
+> What are the tins on the shelf? -> tin
+> [pump_talk !done:ledger] About the price of water... -> ledger
+> Who runs things now? -> runs
+> Just looking around. -> bye
+=tin
+[has.Med_Tin] -> tins
+Clerk Nettie: Med tins. Bandages and clean gloves, one a household. Take one. Then pack the rest of the bag.
+! give.Med_Tin note.kit
+-> ask
+=tins
+Clerk Nettie: One a household. A courier's a household. You have yours.
+-> ask
+=runs
+[volta_stepped] Clerk Nettie: Whoever wins the count. I've counted it twice. I like counting.
+[volta_shaken] Clerk Nettie: You do, the way I hear it. Sign here. And here.
+[volta_kept] Clerk Nettie: Volta does. She's fair now. She checks the books, and then she checks me.
+[!volta_stepped !volta_shaken !volta_kept] Clerk Nettie: Ask the mayor. Then tell me.
+-> ask
+=ledger
+[job:ledger ledger_book bo_told] -> proof
+[job:ledger] -> need
+Clerk Nettie: Keep your voice down. I've typed that price for two years and I never saw the sums behind it.
+Clerk Nettie: Bring me proof. The old ledger, and someone who knows what the pump parts cost.
+! job.ledger
+-> ask
+=need
+[!ledger_book] Clerk Nettie: I need the old water ledger. Its keeper went to live on Route 2, with her pets.
+[!bo_told] Clerk Nettie: I need someone who bought the pump parts. Try the mechanic on Route 2.
+-> ask
+=proof
+Clerk Nettie: Paid off two summers back. And two caps a cup ever since. ...What do we do with this?
+> Nail it to the door. All of it. -> out
+> The mayor would pay to lose this. -> sell
+> Burn it. It's over. Let it lie. -> burn
+=out
+! done.ledger +ledger_out karma+1 rep.tinroof+2 echo.ledger_out give.Super_Stim give.Super_Stim
+Clerk Nettie: Page one goes up tonight. Here, from the lost-and-found. Nobody's claimed them in a year.
+=sell
+! done.ledger +ledger_sold karma-2 rep.tinroof-1 caps+400 echo.ledger_sold
+Clerk Nettie: ...I'll carry the envelope. I won't carry it twice. Four hundred caps, from a drawer I never saw.
+=burn
+! done.ledger +ledger_burnt echo.ledger_burnt give.Field_Kit
+Clerk Nettie: It burns like any old book. Maybe that's kinder. Take this kit. I never saw you.
+=bye
+Clerk Nettie: Mind the buckets. That one's for the drip. That one's for the other drip.
+
+@ledger
+[done:ledger] -> done
+Find out how Mayor Volta priced Tinroof's water, and bring the proof to Clerk Nettie.
+[ledger_book] You have the old water ledger.
+[!ledger_book] Hermit Ines kept the ledger for thirty years. She lives on Route 2.
+[bo_told] Mechanic Bo says the pump parts were paid off two summers ago.
+[!bo_told] Someone who works on the pumps would know what the parts cost. Bo is on Route 2.
+=done
+[ledger_out] The ledger hangs on Tinroof's town hall door.
+[ledger_sold] You sold the ledger back to the mayor.
+[ledger_burnt] The ledger is ash.
+
+@hall_minutes
+Minutes: Farmer Teo moved that the water be less brown. All in favor.
+[beat:brine] Minutes: The water is less brown. Farmer Teo moved to thank somebody. All in favor.
+[ledger_out] Minutes: The old ledger was read aloud. It took four hours. Nobody left.
+
+@bounty_board
+=start
+[beat:grudge beat:greenback beat:undertow !done:bounty] -> all
+Bounty board. Beaten: 150 caps. Snared alive: 300. Posters come down once the job is done.
+! job.bounty
+-> ask
+=ask
+> [!hunt_a] Old Grudge, Route 2 -> a
+> [!hunt_b] Greenback, Old Flume -> b
+> [!hunt_c beat:brine] The Undertow, Wash Road -> c
+> Step away. -> bye
+=a
+! +hunt_a
+Old Grudge. A Ramshack that has knocked down the same fence nine times. West side of the south road.
+-> ask
+=b
+! +hunt_b
+Greenback. A Glazard as old as the glass on it. By the rest spot on the Old Flume.
+-> ask
+=c
+! +hunt_c
+The Undertow. A Siltfang that took a boot, then the other boot. South bank of the wash.
+-> ask
+=all
+! done.bounty give.Field_Kit give.Pick-Me-Up rep.tinroof+1 echo.bounties sfx.item
+All three posters, stamped PAID. A box with your name on it: a Field Kit and a Pick-Me-Up.
+-> ask
+=bye
+The posters flap in the draft.
+
+@bounty
+[done:bounty] -> done
+Wanted critters, posted at Tinroof's town hall. Beat one or snare it alive.
+[hunt_a] Old Grudge: Route 2, the west side near the south end.
+[hunt_b] Greenback: the Old Flume, near the rest spot.
+[hunt_c] The Undertow: Wash Road, on the south bank.
+[!hunt_a !hunt_b !hunt_c] No poster taken. The board is in the town hall.
+=done
+Every poster has come down once. The board keeps finding new ones, and it still pays.
+
+@boparts
+[done:boparts] -> done
+Mechanic Bo wants three scrap parts. Wild machine critters drop them when they are beaten.
+[n.parts>=3] That's three. Bo is on Route 2.
+[n.parts=2] Two so far.
+[n.parts=1] One so far.
+=done
+Bo has his three parts.
+
+@census2
+[done:census2] -> done
+[dex>=16] -> report
+Doc wants sixteen kinds of critter caught. East of Tinroof there are some she has never seen.
+=report
+Sixteen kinds caught. Report it at the terminal in Doc's clinic.
+=done
+Sixteen kinds, on file at Doc's clinic.
+
+# ---------------------------------------------------------------- the roads to the Waterworks
+@odell
+=start
+! +met_odell
+[beat:brine] -> clear
+Gatehand Odell: Three roads to the Waterworks, and I choose who walks which.
+[tier.volta=1] Gatehand Odell: You beat Volta first try. So it's the Old Flume for you. It's long, and folks up there could use you.
+[tier.volta=2] Gatehand Odell: Took you two tries at Volta. The Flume's long, the Pipe Road's quick. Your pick.
+[tier.volta>=3] Gatehand Odell: Volta put you down more than once, and you're still walking. All three roads are yours. The Culvert's the kindest.
+-> ask
+=ask
+> What's in the Waterworks? -> tank
+> Any advice? -> tips
+> I'm off. -> bye
+=tank
+Gatehand Odell: Something big, in the Deep Tank. It came in with the flood, years back, and it grew.
+-> ask
+=tips
+Gatehand Odell: The one down there hates venom. And talk to Ada before you touch a valve.
+-> ask
+=clear
+Gatehand Odell: You cleared the tank! Every gate here stands open to you. Go where you like.
+=bye
+Gatehand Odell: Walk soft.
+
+@flo_after
+Flumewright Flo: Good hands. My gran built this flume with a hammer and a level. No nails in the bends.
+Flumewright Flo: Shade's behind you, against the west wall. Sit down before you fall down.
+
+@hob
+=start
+[n.lost:hob>=1] -> again
+Lineman Hob: Rough go with the mayor, I heard. Sit. There's a cot at the far end.
+Lineman Hob: First, a lesson. A shell locks tighter the longer you wait. So don't wait.
+-> go
+=again
+Lineman Hob: Again? Good. Venom or wire, and quick.
+-> go
+=go
+! fight
+
+@hob_after
+=start
+[hob_gift] -> later
+Lineman Hob: See? Hit it hard, early, with something it hates. The thing in the tank is the same, only bigger.
+! +hob_gift give.Super_Stim give.Super_Stim sfx.item
+Lineman Hob: Two Super Stims. I was saving them for me.
+=later
+Lineman Hob: Early and hard. And use the cot, that's what it's for.
+
+@ada
+=start
+! +met_ada
+[beat:brine] -> gone
+[drained] -> dry
+Pumphand Ada: It's in the Deep Tank, and it's old. The more you hit it, the tighter it shuts.
+-> ask
+=ask
+> Can we get it out without a fight? -> how
+> Which valve does what? -> which
+> I'll go and see. -> bye
+=how
+Pumphand Ada: Drain the tank. No water, no reason to stay. There's a gate at the back it could leave by.
+-> ask
+=which
+Pumphand Ada: Three wheels. There's an order to it, or the pipe bites. It's in the valve log, on that terminal.
+-> ask
+=dry
+Pumphand Ada: You drained it! It's sitting there in the mud, looking at the back gate. Go easy.
+=gone
+[passed:brine] Pumphand Ada: It just walked out. Eleven years I've been scared of it, and it just wanted a door.
+[!passed:brine] Pumphand Ada: Quiet pipes. I'd forgotten what that sounds like.
+=bye
+Pumphand Ada: Walk soft. It counts footsteps.
+
+@works_log
+Valve log. To drain the Deep Tank: BLUE to feed the pump. RED to bleed the air. GREEN to drain.
+Out of order, the line kicks back. Ask Gus about his eyebrows.
+
+@valve_blue
+=start
+[v1|drained] -> open
+> Turn the blue wheel. -> turn
+> Leave it. -> bye
+=turn
+! +v1 sfx.door
+The wheel gives. Water moves somewhere under the floor.
+=open
+The blue valve is open.
+=bye
+You leave the wheel alone.
+
+@valve_red
+=start
+[v2|drained] -> open
+> Turn the red wheel. -> turn
+> Leave it. -> bye
+=turn
+[!v1] -> kick
+! +v2 sfx.door
+Air hisses out of the line, long and slow, and then it stops.
+=kick
+! hurt sfx.bump
+The pipe kicks! Dirty water knocks you flat. There must be an order to this.
+=open
+The red valve is open.
+=bye
+You leave the wheel alone.
+
+@valve_green
+=start
+[drained] -> open
+> Turn the green wheel. -> turn
+> Leave it. -> bye
+=turn
+[!v2] -> kick
+! +drained sfx.door
+A roar, deep down. The Deep Tank is draining!
+=kick
+! hurt -v1 sfx.bump
+The pipe kicks! Dirty water knocks you flat, and the blue wheel spins shut.
+=open
+The green valve is open. The Deep Tank is dry.
+=bye
+You leave the wheel alone.
+
+@brine
+=start
+[beat:brine] -> back
+[drained] -> dry
+The water heaves. A shell the size of a cart turns, and an eye opens. It isn't leaving.
+! fight
+=dry
+The tank is mud and echoes. The old shell sits in the middle, looking past you at the back gate.
+> Open the back gate and stand aside. -> open
+> Fight it where it sits. -> go
+=open
+! pass.brine +storms karma+1 echo.freed_brine sfx.door
+The gate grinds up. The old thing looks at you for a long time. Then it walks out into the desert, one slow step after another.
+=go
+! fight
+=back
+It came back to the dark. It knows you. It lowers its head, and it waits.
+! fight
+
+# ---------------------------------------------------------------- the roads to the mesa
+@juno
+=start
+! +met_juno
+[beat:quill] -> clear
+Line Rider Juno: That's the mesa, out there, with the tower on it. Three roads.
+[tier.brine=1] Line Rider Juno: Word is Old Brine never put you down once. High Trail, then. Long, and all yours.
+[tier.brine=2] Line Rider Juno: Old Brine put you down once. High Trail's long. Wash Road's short, while it's dry.
+[tier.brine>=3] Line Rider Juno: Old Brine gave you a beating. Take any road. The Linemen's Cut has shade, and Fern.
+-> ask
+=ask
+> Is it going to storm? -> sky
+> What happened to the tower? -> tower
+> Thanks, Juno. -> bye
+=sky
+[sky=0] Line Rider Juno: Clear for now. It turns fast this time of year.
+[sky=1] Line Rider Juno: Hear that? That's a warning. Keep off the low ground.
+[sky=2] Line Rider Juno: It's here. The wash is running. High ground, or stay put.
+[!has.Radio] Line Rider Juno: Get yourself a radio. The camp has them.
+-> ask
+=tower
+Line Rider Juno: Quill ran it for years. Every storm, he called it. Then one day, nothing. Won't open the door.
+-> ask
+=clear
+Line Rider Juno: I heard the tower this morning! Every road's open. Ride any of them you like.
+=bye
+Line Rider Juno: Watch the hills, not your feet.
+
+@fern
+=start
+[n.lost:fern>=1] -> again
+Linewoman Fern: You look like you lost an argument with a shell. This is the easy road. Mostly.
+Linewoman Fern: Lesson first. Lightning goes for the quick one. If it storms, send in something slow.
+-> go
+=again
+Linewoman Fern: Up you get. Slow and steady this time.
+-> go
+=go
+! fight
+
+@fern_after
+=start
+[fern_gift] -> later
+Linewoman Fern: That's it. Up at the tower the roof's open to the sky. Remember what I said about quick ones.
+! +fern_gift give.Super_Stim give.Pick-Me-Up sfx.item
+Linewoman Fern: Here. From the crew's box. Sit in the shade before you go.
+=later
+Linewoman Fern: Slow ones up front. Off you go.
+
+@moss
+=start
+Driver Moss: Twenty years I've driven through dust. I'll tell you how you drive through dust. You don't.
+! note.dust
+Driver Moss: Lights off, because folks steer for lights. Then sit there, and be bored, and be alive.
+
+@camp_board
+Mesa Camp storm rules. One: thunder means indoors. Tents don't count. Two: stay in till it's been quiet half an hour.
+Three: nobody crosses the wash to save a hat.
+
+@pell
+=start
+[beat:quill] -> after
+[met_pell] -> ask
+Assistant Pell: I'm Quill's assistant. I was. He locked the relay room a month ago and stopped the warnings.
+! +met_pell
+-> ask
+=ask
+> Why did he stop? -> why
+> [!has.Radio] Do you have a radio? -> radio
+> Can the relay be fixed? -> fix
+> I'll talk to him. -> bye
+=why
+Assistant Pell: He called a storm that never came. A caravan sat still for two days and lost its water. He never forgave himself.
+-> ask
+=radio
+! give.Radio note.texts sfx.item
+Assistant Pell: Take mine. It's all static till the tower's back, but it hears thunder a long way off.
+-> ask
+=fix
+Assistant Pell: With a lamp, a radio and a steady pair of hands? In an hour. If he'd let you near it.
+[kit>=4] Assistant Pell: You have the bag for it, too. Show him that.
+[kit<4] Assistant Pell: Pack more in that go-bag first. Four things at least.
+-> ask
+=after
+[!has.Radio] -> gift
+[quill_left] Assistant Pell: Operator Pell! I practice saying it. I also practice the warnings.
+[!quill_left] Assistant Pell: He let me back in. We check each other's sums now. It's better with two.
+=gift
+! give.Radio note.texts sfx.item
+Assistant Pell: You never took my radio! Here. It hears the tower now, clear as a bell.
+=bye
+Assistant Pell: Go in the morning. Storms come in the afternoon.
+
+@quill
+=start
+[n.lost:quill>=1] -> again
+Operator Quill: The tower's closed. No warnings, no visitors. Didn't Voss tell you?
+[past:freed_quill] Operator Quill: ...You've fixed this before. No. That's not possible.
+-> ask
+=ask
+> People are walking into storms. -> storms
+> {kit>=4} [Go-bag] Let me fix the relay. -> fix | nofix
+> [!quill_why] What was the storm that didn't come? -> why
+> Open the door, Quill. -> go
+=storms
+Operator Quill: They walk into storms when I call them, too. Then they stop listening. You know what's worse than no warning?
+-> ask
+=why
+! +quill_why
+Operator Quill: Nine people. Two days in the sun, waiting for rain, because I said so. They lived. I still hear the kettle, empty.
+-> ask
+=fix
+Operator Quill: A lamp, a radio, clean gloves... You packed for this. Nobody packs for this.
+You work by lamplight. He hands you the wire before you ask for it. The relay clicks, and hums, and holds.
+! pass.quill karma+1 +quill_fixed echo.freed_quill sfx.item
+Operator Quill: It was never the relay. Was it. ...I'll write to you. Let me hear it run a while.
+=nofix
+Operator Quill: With what? A canteen and good wishes? Come back with a proper bag.
+-> ask
+=again
+Operator Quill: Still here? So's the storm.
+> {kit>=4} [Go-bag] Let me fix the relay. -> fix | nofix2
+> Open the door, Quill. -> go
+=nofix2
+Operator Quill: With that bag? No.
+-> go
+=go
+Operator Quill: The roof's open and the sky's angry. Lightning likes the quick ones. Let's see whose are quicker.
+! fight
+
+@quill_after
+=start
+[quill_open|quill_left|quill_sold] -> later
+[!passed:quill] Operator Quill: ...All right. All right! I'll switch it on. You didn't have to shout. Well. You did.
+[passed:quill] Operator Quill: It's been running all day. I keep putting my hand on it.
+Operator Quill: One thing first, and I give it to everyone who comes up here.
+! note.lightning
+Operator Quill: So who do the warnings belong to, courier?
+-> ask
+=ask
+> Everyone. Free, every storm. -> open
+> Let Pell run it. You need rest. -> left
+> [karma<=-3] Whoever pays me for them. -> sold
+=open
+! +quill_open echo.opened_tower karma+1 rep.mesa+3 rep.tinroof+1
+Operator Quill: Free, and for everyone. And if I call one that doesn't come?
+Then they had a dry afternoon, and they're alive to complain about it.
+-> done
+=left
+! +quill_left echo.left_tower rep.mesa+2
+Operator Quill: Rest. I'd forgotten the word. ...Pell's sums are better than mine. Don't tell Pell.
+-> done
+=sold
+! +quill_sold echo.sold_tower caps+500 karma-3 rep.mesa-3
+Operator Quill: You're selling thunder. All right, courier. It's your tower. I hope you sleep up here.
+-> done
+=done
+! ending
+=later
+[quill_open] Operator Quill: Clear till four. Then get under a roof. A real one.
+[quill_left] Operator Quill: I slept nine hours. I dreamed about nothing at all.
+[quill_sold] Operator Quill: Your subscribers are waiting, courier.
+
+# ---------------------------------------------------------------- the courier post
+@relay_ask
+=start
+[job:relayline] -> where
+Assistant Pell: The tower's up, but three relay boxes on the road are dead. Bring them back and the courier post can run again.
+> I'll see to them. -> take
+> Later, Pell. -> bye
+=take
+! job.relayline
+-> where
+=where
+[!relay_a] Assistant Pell: One's at the East Fork, by the rocks in the north corner.
+[!relay_b] Assistant Pell: One's at the Spillway, near the pond.
+[!relay_c] Assistant Pell: One's way back on Route 2, by the south end.
+Assistant Pell: Knock the dust out and press the switch. That's most of the job, honestly.
+=bye
+Assistant Pell: They'll still be dead tomorrow.
+
+@relay_a
+[relay_a] -> on
+[!job:relayline] -> off
+! +relay_a count.relays sfx.door
+You brush off the dust and press the switch. A small green light comes on.
+[relay_b relay_c] -> all
+=all
+! done.relayline rep.mesa+1 rep.town+1 rep.tinroof+1 echo.relay_line
+The third light! The courier post runs again. Find it on the terminals in Dry Wells, Tinroof and Mesa Camp.
+=on
+A small green light.
+=off
+Dead. No light, no hum. Someone at the tower would know about it.
+
+@relay_b
+[relay_b] -> on
+[!job:relayline] -> off
+! +relay_b count.relays sfx.door
+You prop the door shut and press the switch. A small green light comes on.
+[relay_a relay_c] -> all
+=all
+! done.relayline rep.mesa+1 rep.town+1 rep.tinroof+1 echo.relay_line
+The third light! The courier post runs again. Find it on the terminals in Dry Wells, Tinroof and Mesa Camp.
+=on
+A small green light.
+=off
+Dead. No light, no hum. Someone at the tower would know about it.
+
+@relay_c
+[relay_c] -> on
+[!job:relayline] -> off
+! +relay_c count.relays sfx.door
+A Glowrat has nested in it. You move the nest, gloves on, and press the switch. A small green light comes on.
+[relay_a relay_b] -> all
+=all
+! done.relayline rep.mesa+1 rep.town+1 rep.tinroof+1 echo.relay_line
+The third light! The courier post runs again. Find it on the terminals in Dry Wells, Tinroof and Mesa Camp.
+=on
+A small green light.
+=off
+Dead. No light, no hum. Someone at the tower would know about it.
+
+@relayline
+[done:relayline] -> done
+Three relay boxes to bring back: East Fork, the Spillway and Route 2.
+[relay_a] East Fork: running.
+[relay_b] Spillway: running.
+[relay_c] Route 2: running.
+=done
+The courier post runs between Dry Wells, Tinroof and Mesa Camp. Ask any of their terminals.
+
+@post
+Courier Post: The mail cart leaves when you do. Where to?
+> Dry Wells -> wells
+> Tinroof -> tin
+> Mesa Camp -> mesa
+> Stay here. -> stay
+=wells
+! go.Dry_Wells:7:9:up
+=tin
+! go.Tinroof:6:9:up
+=mesa
+! go.Mesa_Camp:5:7:up
+=stay
+Courier Post: Suit yourself.

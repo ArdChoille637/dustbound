@@ -420,8 +420,8 @@ def test_docs_census_from_the_offer_to_the_reward():
     assert app.mail == 0 and app.mode == "term"
     bag = dict(app.w.bag)
     press(app, "a")                                             # the reward comes once
-    assert read_on(app)[0].startswith("Doc: Your count is on") and app.w.bag == bag
-    press(app, "b")
+    assert to_choice(app) == ["Sixteen it is.", "Not now, Doc."] and app.w.bag == bag      # ...and more kinds
+    press(app, "b", "b")
     jobs_page(app)
     assert {"Doc's Census", "DONE"} <= set(vm.draw.shown)
 

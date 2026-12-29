@@ -184,13 +184,13 @@ def _start(vm):
             w.party[0] = Mon("Clawmaw", 40, w.rnd)
         else:                           # a lone Lv2 critter: reaches the blackout quickly
             w.party[0] = Mon("Glowrat", 2, w.rnd)
-        if sc == "bossend":             # the last boss: Mayor Volta in Tinroof
-            w.flags.update(("boss", "beat:vex"))
-            w.load_map("Tinroof", 6, 3, "up")
+        if sc == "bossend":             # the last boss: Operator Quill
+            w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "storms"))
+            w.load_map("Relay Room", 4, 5, "up")
         else:
             w.load_map("Cactus Flats", 5, 6, "up")
         a.enter_world()
-        n = next(n for n in w.npcs if n["id"] == ("volta" if sc == "bossend" else "vex"))
+        n = next(n for n in w.npcs if n["id"] == ("quill" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
         a.run_q()
     elif sc in ("gate", "north", "volta", "medic", "trader", "door", "wren"):

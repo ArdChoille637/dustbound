@@ -562,7 +562,9 @@ def test_balance_sim_is_deterministic_and_terminates():
 
 
 def test_every_trainer_is_simulated():
-    assert [n["id"] for _, n in bs.trainers()] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta"]
+    ids = [n["id"] for _, n in bs.trainers()]
+    assert ids[:7] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta"]
+    assert set(ids[7:]) == set(bs.STORM) | {i for _, road in bs.STORM_ROADS for i in road}      # (1.4)
 
 
 # ---- v1.1.2 hardening: a failed backup, sizes in bytes, saves from before a data change
@@ -698,7 +700,7 @@ def test_the_evaluator_only_lists_what_a_save_can_reach():
         w = World()
         w.flags, w.party = set(flags), [Mon("Gilla", 5)] if party else []
         return w
-    assert ev.reachable_maps(at((), False)) == {"Dry Wells", "Clinic", "Trading Post", "Pip's House"}
+    assert ev.reachable_maps(at((), False)) == {"Dry Wells", "Clinic", "Trading Post", "Pip's House", "Cistern"}
     assert "Route 2" not in ev.reachable_maps(at({"starter"})) and "Tinroof" in ev.reachable_maps(at({"beat:vex"}))
     still = lambda d: next(ln for ln in ev.describe(d, ev.check_save(d)[1]) if "still catchable" in ln)
     assert "Plodshell" not in still(load2()) and "Plodshell" in still(load())   # playtest 2 / playtest 1

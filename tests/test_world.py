@@ -354,7 +354,8 @@ def test_doc_gives_the_other_starters_after_the_boss():
 def test_every_dex_entry_can_be_obtained():
     """1.5: wild (before or after the boss), the starter you pick, or Doc's gifts."""
     wild = {sp for m in MAPS.values() for t in (m["wild"], m.get("wild_post", ())) for _, sp, _ in t}
-    assert set(data.DEX) <= wild | set(data.STARTERS)
+    wild |= {e[0] for m in MAPS.values() for n in m["npcs"] if "wild" in n for e in n.get("team2", n["team"])}
+    assert set(data.DEX) <= wild | set(data.STARTERS)       # (Old Brine can be snared once it is back)
 
 
 # ---- Drop A content rules (Route 2, Tinroof, Mayor Volta)
@@ -499,7 +500,7 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
     from dbound.world import DIRS
     for mname, m in MAPS.items():
         for n0 in m["npcs"]:
-            if "team" not in n0:
+            if "team" not in n0 or n0.get("sight", 3) < 2:       # (one who only looks a step ahead stays put)
                 continue
             (dx, dy), x, y = DIRS[n0["face"]], n0["x"], n0["y"]
             w = World()
@@ -641,7 +642,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
         assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
         assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
         assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
-        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 10
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 31
     finally:
         world.mount(CARD)
 

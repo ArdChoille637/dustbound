@@ -26,6 +26,13 @@ def test_volta_targets():
         assert not bad, "Drop A balance targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
 
 
+def test_storm_season_targets():
+    """1.4: Old Brine with the tank drained and full, Operator Quill in the storm, and their roads."""
+    for seed in (1, 2):
+        bad = bs.misses3(bs.targets3(n=2400, seed=seed))
+        assert not bad, "Storm season targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
 def test_economy_targets():
     bad = bs.econ_misses() + bs.econ2_misses()
     assert not bad, "1.4 economy targets missed:\n  " + "\n  ".join(bad)
@@ -130,6 +137,8 @@ def test_the_drop_a_reports_print_their_verdicts_and_main_exits_with_them():
     bad, text = shown(bs.report_targets2, 165, 1)           # one battle per mix: quick, noisy, still printed
     assert "Drop A targets" in text and "Route 2 guardrail" in text and ("ALL DROP A TARGETS MET" in text) == (not bad)
     assert all(ln.strip() in text for ln in bad)
+    bad, text = shown(bs.report_targets3, 48, 1)
+    assert "Storm season targets" in text and ("ALL STORM SEASON TARGETS MET" in text) == (not bad)
     _, text = shown(bs.report_economy)
     assert "The road north" in text and "Same road with one blackout on Route 2" in text and "Volta's prize =" in text
     _, text = shown(bs.report_pacing)

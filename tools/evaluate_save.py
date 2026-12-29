@@ -40,6 +40,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
             "aim",                                  # Drop A: aimed shots
             "talks", "blackouts",                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
+            "parts", "relays",                     # v1.4: Bo's scrap parts, relay boxes brought back
             "flood:back", "flood:swept",           # v1.4: turned back at a running wash, or went in
             "rest")                                 # v1.3.0: rests at a rest spot
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
@@ -538,7 +539,8 @@ def describe(d, w):
         for k, what in (("talk", "talked past"), ("?", "beaten or talked past")) if any(how(n) == k for n in done)),
         "; still to fight: " + ", ".join(left) if left else "", "  -> ENDING REACHED" if ending_reached(w) else ""))
     met = [n["name"] for n in fights if n.get("wild") and w.beaten(n)]      # beaten or snared
-    there = [n["name"] for n in fights if n.get("wild") and not w.beaten(n)]
+    there = [n["name"] for k in MAPS if k in reachable_maps(w) for n in MAPS[k]["npcs"]
+             if n.get("wild") and not w.beaten(n) and w.allows(n.get("if", ""))]
     if met or there:
         L.append("       " + "; ".join(x for x in ("critters met on a tile: " + ", ".join(met) if met else "",
                                                    "still on its tile: " + ", ".join(there) if there else "") if x))
@@ -561,7 +563,8 @@ def describe(d, w):
     wild = wild_species(post=boss, maps=reachable_maps(w))
     todo = [sp for sp in data.DEX if sp in wild and sp not in owned]
     later = [sp for sp in data.DEX if sp not in owned and sp not in wild]   # post-boss wild, Doc's gifts
-    never = [sp for sp in later if sp not in wild_species(post=True) and sp not in data.STARTERS]
+    on_tiles = {t[0] for n in fights if n.get("wild") for t in n["team"]}
+    never = [sp for sp in later if sp not in wild_species(post=True) | on_tiles and sp not in data.STARTERS]
     L.append("      still catchable in the wild: %s" % (", ".join(todo) or "nothing - every wild species is caught"))
     if later:
         L.append("      %s: %s" % ("not yet (Doc gives starters, one per visit)" if boss else

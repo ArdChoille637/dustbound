@@ -266,20 +266,26 @@ def test_leaving_voltas_question_for_later_is_not_the_ending():
 
 def test_boss_ending_save_and_new_game_plus():
     a = new_app()
-    w = start(a, "Tinroof", 6, 3, "up", lead=("Clawmaw", 40))
+    w = start(a, "Tinroof", 6, 3, "up", lead=("Clawmaw", 60))
     w.flags.update(("boss", "beat:vex", "vex_redeemed", "echo:redeemed_vex", "pip_helped", "echo:helped_pip"))
     w.karma = 6
     tick(a, "a")                                            # talk to Mayor Volta, the last boss
     drive(a, ["isn't yours to sell", "Keep your chair"])
+    assert "taps run brown" in text(a) and "end" not in w.flags and a.mode == "world"
+    w.heal_all()
+    w.load_map("Relay Room", 4, 4, "up")                    # the story goes on to Operator Quill
+    w.flags.update(("beat:brine", "drained", "storms"))
+    tick(a, "a")
+    drive(a, ["Open the door", "Everyone"])
     t = text(a)
-    for s in ("Only glow and rock", "what does a mayor do", "Open taps", "Vex swept", "Pip's Yipper",
+    for s in ("Only glow and rock", "what does a mayor do", "Open taps", "The tower called every", "Vex swept", "Pip's Yipper",
               "Tinroof's water flows", "kept her chair", "The end of the road"):
         assert s in t, s
     assert {"end", "beat:volta", "volta_kept", "echo:kept_volta"} <= w.flags
-    assert w.karma == 7 and w.rep["tinroof"] == 3
+    assert w.karma == 8 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3
     st = a.vm.storage
     saved = json.loads(st.files["picoware/dustbound/save.json"])        # YES to "save your legacy"
-    assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 7
+    assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 8
 
     b = new_app(st)                                          # back at the title
     assert b.title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME")
@@ -290,7 +296,7 @@ def test_boss_ending_save_and_new_game_plus():
     assert v.ng == 1 and not v.party and v.map == "Dry Wells"
     assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= v.flags
     assert "echo:redeemed_vex" not in v.flags and "boss" not in v.flags and "end" not in v.flags
-    assert v.past["karma"] == 7 and v.ng_levels() == 2
+    assert v.past["karma"] == 8 and v.ng_levels() == 2
     assert any(n["id"] == "stranger" for n in v.npcs)        # NG+ only
     assert "it remembers you" in text(b)
     v.load_map("Dry Wells", 11, 12, "right")

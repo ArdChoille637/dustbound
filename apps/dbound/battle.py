@@ -21,7 +21,7 @@ PLAYER, ENEMY = 0, 1
 STRUGGLE = "Struggle"
 # The rules of the ground (a "rule" line in maps.txt) and what is said before the fight.
 RULES = {
-    "shell": "Its shell locks tighter with every turn!",      # END +1 a turn
+    "shell": "Its shell locks tighter with every turn!",      # END and INT +1 a turn
     "storm": "Lightning walks the ridge. It strikes whoever moves first!",    # 1 in 3: stunned
 }
 
@@ -112,6 +112,7 @@ class Battle:
             return
         if self.rule == "shell" and self.e.st["def"] < 6:
             self.e.st["def"] += 1
+            self.e.st["spc"] = min(6, self.e.st["spc"] + 1)     # (special moves meet the shell, too)
             ev.append(("text", "%s's shell locks tighter!" % self.name(ENEMY)))
         elif self.rule == "storm" and self.rnd(3) == 0:
             s = PLAYER if self.eff_speed(self.p) >= self.eff_speed(self.e) else ENEMY

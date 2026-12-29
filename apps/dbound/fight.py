@@ -132,6 +132,9 @@ class Fight:
         elif r == "win":
             w.caps += bt.caps_won
             w.count("wildcaps", bt.caps_won)    # (trainer prizes are known from the beat: flags)
+            if data.TECH in bt.e.mon.types and "job:boparts" in w.flags and w.stats.get("parts", 0) < 3:
+                w.count("parts")                # Bo's Parts: a wild machine drops one until he has three
+                items += [("sfx", "item")] + self.pg(["It dropped a scrap part!"])
         for t in told:
             items += self.job_says(t)
         items.append(("do", self.leave_battle, r, n))

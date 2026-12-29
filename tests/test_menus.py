@@ -52,7 +52,12 @@ def test_todays_lists_show_every_entry():
     assert app.mode == "dex" and seen == list(data.DEX) and len(data.DEX) > 10
     press(app, "left")                          # the notes: the dex's last page
     titles = [n[1] for n in data.NOTES]
-    assert app.mode == "notes" and [s for y, s in drawn(vm, titles)] == titles
+    assert app.mode == "notes"
+    seen = []
+    for _ in titles:
+        seen += [s for y, s in drawn(vm, titles) if s not in seen]
+        press(app, "down")
+    assert seen == titles
 
 
 def test_the_bag_and_sell_list_show_items_no_shop_sells():

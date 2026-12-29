@@ -44,9 +44,10 @@ MAPS = world.all_maps()
 def trainers():
     """[(map, npc)] for every trainer in the game, in the order you meet them."""
     out = []
-    for name in ("Route 1", "Cactus Flats", "Route 2", "Tinroof"):
+    first = ("Route 1", "Cactus Flats", "Route 2", "Tinroof")
+    for name in first + tuple(k for k in MAPS if k not in first):
         for n in MAPS[name]["npcs"]:
-            if "team" in n and not n.get("wild"):       # (a wild critter on a tile is no trainer)
+            if "team" in n and (not n.get("wild") or n.get("boss")):      # (a wild critter on a tile is no trainer)
                 out.append((name, n))
     return out
 
@@ -101,11 +102,11 @@ def replacement(bt):
     return max(alive, key=lambda i: (bt.p.party[i].level, bt.p.party[i].hp)) if alive else -1
 
 
-def play(party, npc, rnd, aim=None):
+def play(party, npc, rnd, aim=None, rule=None):
     """One full trainer battle. Returns (won, turns, critters_standing, hp_left_fraction).
     aim: None (never aims, the floor every target uses) or a policy from AIMS."""
     team = make_team(npc["team"], rnd)
-    bt = Battle(party, team, rnd, trainer=npc, bag={})
+    bt = Battle(party, team, rnd, trainer=npc, bag={}, rule=rule)
     bt.start()
     turns = 0
     while bt.result is None and turns < MAX_TURNS:
@@ -219,7 +220,7 @@ def report_pacing():
         print("  %-13s %2d scrub tiles, 1 fight per ~%.1f scrub steps, avg %.1f EXP: Lv10 takes ~%.0f fights (~%.0f scrub steps)" %
               (name, scrub, per, e, gap / e, gap / e * per))
     print("  Trainer prizes (reward x last critter's level): " + ", ".join(
-        "%s %d caps" % (n["name"], n["reward"] * n["team"][-1][1]) for _, n in trainers()) +
+        "%s %d caps" % (n["name"], n["reward"] * n["team"][-1][1]) for _, n in trainers() if "reward" in n) +
         "; start purse %d, shop: " % data.START_CAPS + ", ".join("%s %d" % (k, v[0]) for k, v in data.ITEMS.items()))
     e, tx, lead, bench = route2_pacing()          # Drop A: the bench share (half) for the ones that sit out
     print("  Route 2: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
@@ -500,6 +501,86 @@ def report_targets2(n, seed):
     return bad
 
 
+# ---------------------------------------------------------------- 1.4 "Storm season"
+# Two bosses with a rule of their own and the roads to them. Crews are a starter and three
+# catches; every battle draws its three from the pool, so a figure is a mean over the mixes.
+# No items and no aiming, as above. Brine is played both ways: with the tank drained (no rule)
+# and with the water up (its shell hardens every turn), which must cost a crew dearly.
+POOL3 = POOL + ("Mudhopper", "Voltick", "Murkbat")
+POOL4 = POOL3 + ("Siltfang",)
+STORM = {"brine": (17, 15, POOL3), "quill": (21, 18, POOL4)}
+STORM_BAND = (0.55, 0.85)       # the mean of the three starters' crews
+STORM_MIN = 0.35                # and no starter's crews win less often than this
+STORM_SOLO = {"brine": 0.75, "quill": 0.25}     # a lone starter one level up, against the boss's rule
+SHELL_COST = 0.20               # what leaving the tank full costs a crew
+STORM_ROAD_MIN = 0.50           # every trainer on the roads, for each starter's crews
+STORM_ROADS = (((16, 14, POOL), ("flo", "nash", "wick", "yara", "gus", "dree", "hob", "mott", "rix")),
+               ((18, 16, POOL3), ("tess", "rho", "io", "cade", "vance", "pim", "fern", "voss", "lux")))
+
+
+def crew_rate(starter, npc_id, lv_s, lv_c, pool, n, seed, rule=None):
+    """Win rate of the starter and three catches drawn from pool each battle (lv_c 0: alone)."""
+    r = random.Random(seed)
+    rnd = lambda k: r.randrange(k)           # noqa: E731
+    npc, wins = trainer(npc_id), 0
+    for _ in range(n):
+        party = [Mon(starter, lv_s, rnd)] + [Mon(c, lv_c, rnd) for c in (r.sample(pool, 3) if lv_c else ())]
+        wins += play(party, npc, rnd, rule=rule)[0]
+    return wins / n
+
+
+def targets3(n=2400, seed=1):
+    out = {"party": {}, "solo": {}, "full": {}, "road": {}}
+    for sp in data.STARTERS:
+        for who, (a, b, pool) in STORM.items():
+            rule = trainer(who)["rule"][0]
+            out["party"][who, sp] = crew_rate(sp, who, a, b, pool, n // 4, seed, None if who == "brine" else rule)
+            out["solo"][who, sp] = crew_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
+            if who == "brine":
+                out["full"][sp] = crew_rate(sp, who, a, b, pool, n // 4, seed, rule)
+        for (a, b, pool), ids in STORM_ROADS:
+            for who in ids:
+                out["road"][who, sp] = crew_rate(sp, who, a, b, pool, n // 12, seed)
+    return out
+
+
+def misses3(t):
+    bad = []
+    for who, (a, b, _) in STORM.items():
+        rates = [t["party"][who, sp] for sp in data.STARTERS]
+        mean = sum(rates) / len(rates)
+        if not STORM_BAND[0] <= mean <= STORM_BAND[1] or min(rates) < STORM_MIN:
+            bad.append("Lv%d+%ds crews vs %s win %s, target a mean of %.0f-%.0f%% and none under %.0f%%" % (
+                a, b, who, "/".join("%.0f%%" % (100 * r) for r in rates),
+                100 * STORM_BAND[0], 100 * STORM_BAND[1], 100 * STORM_MIN))
+        for sp in data.STARTERS:
+            if t["solo"][who, sp] > STORM_SOLO[who]:
+                bad.append("a lone Lv%d %s beats %s %.0f%% of the time" % (a + 1, sp, who, 100 * t["solo"][who, sp]))
+    cost = sum(t["party"]["brine", sp] - t["full"][sp] for sp in data.STARTERS) / 3
+    if cost < SHELL_COST:
+        bad.append("a full tank costs a crew only %.0f points against Brine" % (100 * cost))
+    for (who, sp), r in t["road"].items():
+        if r < STORM_ROAD_MIN:
+            bad.append("%s crews vs %s win %.0f%% < %.0f%%" % (sp, who, 100 * r, 100 * STORM_ROAD_MIN))
+    return bad
+
+
+def report_targets3(n, seed):
+    t = targets3(n, seed)
+    print("Storm season targets (crews of a starter and three catches, no items, no aiming)")
+    for who, (a, b, _) in STORM.items():
+        for sp in data.STARTERS:
+            print("  %-6s %-8s Lv%d+%ds %3.0f%%   alone Lv%d %3.0f%%%s" % (
+                who, sp, a, b, 100 * t["party"][who, sp], a + 1, 100 * t["solo"][who, sp],
+                "   with the tank full %3.0f%%" % (100 * t["full"][sp]) if who == "brine" else ""))
+    for (a, b, _), ids in STORM_ROADS:
+        print("  roads at Lv%d+%ds: " % (a, b) + "   ".join(
+            "%s %s" % (w, "/".join("%.0f" % (100 * t["road"][w, sp]) for sp in data.STARTERS)) for w in ids))
+    bad = misses3(t)
+    print("  " + ("ALL STORM SEASON TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    return bad
+
+
 # ---------------------------------------------------------------- 3.2: what aiming is worth
 def can_aim(bt, i, part):
     mv = data.MOVES[bt.p.mon.moves[i]]
@@ -706,7 +787,7 @@ def main(argv=None):
     ap.add_argument("--curve", nargs=2, type=int, metavar=("LO", "HI"), help="solo-starter win rate by level")
     ap.add_argument("--starters", action="store_true", help="swap the saved starter for each choice")
     ap.add_argument("--pacing", action="store_true", help="EXP per wild fight and grind length")
-    ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (Vex) and the Drop A targets (Volta)")
+    ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (Vex), the Drop A targets (Volta) and Storm season's")
     ap.add_argument("--economy", action="store_true", help="the 1.4 caps ledger of an intended run, and the road north")
     ap.add_argument("--aim", action="store_true", help="party win rates by aiming policy (3.2)")
     a = ap.parse_args(argv)
@@ -716,7 +797,7 @@ def main(argv=None):
     elif a.aim:
         report_aim(a.n, a.seed)
     elif a.targets:
-        bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed)
+        bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed)
     elif a.pacing:
         report_pacing()
     elif a.starters:

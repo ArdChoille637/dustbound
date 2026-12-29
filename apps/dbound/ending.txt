@@ -37,6 +37,8 @@ Vex walked west and kept walking. Some say he reached the coast.
 [rep.town<2] Dry Wells shrank. The road was safe, but nobody said thanks.
 [rep.raiders>=3] The raiders never forgot who paid their tolls. They came back to collect.
 [pip_helped] Pip's Yipper pup grew into the fastest runner in the county. Pip became a courier too.
+[done:stayput] Tam taught every kid in school to stop, stay put and blow three times.
+[done:waterrun] The Cistern never dropped below its ring again.
 [pip_refused] Pip never forgot the courier who walked past. She learned to patch critters herself.
 -> tinroof
 =tinroof
@@ -46,17 +48,32 @@ With Mayor Volta beaten, Tinroof's water flows.
 [volta_stepped] Tinroof held its first vote under the water tower. Volta lost by nine, and ran again the next year.
 [volta_shaken] Tinroof paid the courier's price that summer. In the fall they changed the locks.
 [n.lost:volta>=2] It took more than one try. Tinroof's kids still act out the last fight.
+[ledger_out] The old ledger hung on the town hall door until the paper wore through. Nobody raised the price again.
+[ledger_sold] The ledger was never found. People wondered, and then they stopped wondering aloud.
+[ledger_burnt] Someone burned a ledger. Someone always kept the ash.
+[passed:brine] The tank ran clean, and far out on the flats an old shell was seen now and then, walking.
+[beat:brine !passed:brine drained] The tank ran clean by the end of the season.
+[beat:brine !passed:brine !drained] The tank ran foul for a season. Tinroof boiled every cup, and learned to wait for it.
+-> mesa
+=mesa
+! title.Radio_Mesa
+[!beat:quill] The tower on the mesa stayed quiet. People learned to watch the hills.
+[quill_open] The tower called every storm that year. Two of them never came. Nobody minded.
+[quill_left] Operator Pell called the storms, and Quill brought the coffee. He slept with the window open.
+[quill_sold] The warnings went to whoever could pay. The wash took a cart in August. They hadn't paid.
+[quill_fixed] There is a lamp in the relay room that isn't theirs. They keep it lit.
+[done:relayline] The mail ran on time from Dry Wells to the mesa.
 -> notes
 =notes
 ! title.Field_Notes
-[notes>=8] Every page of the Field Notes was filled. Doc copied them out for the school.
-[notes>=4 notes<8] The Field Notes stayed half written, but what was there kept people alive.
-[notes<4] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
+[notes>=15] Every page of the Field Notes was filled. Doc copied them out for the school.
+[notes>=7 notes<15] The Field Notes stayed half written, but what was there kept people alive.
+[notes<7] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
 -> critters
 =critters
 ! title.Critters
-[dex>=16] Every critter of the flats called the courier a friend.
-[dex>=8 dex<16] The courier's critter log filled up, page after page.
+[dex>=20] Every critter from the flats to the mesa called the courier a friend.
+[dex>=8 dex<20] The courier's critter log filled up, page after page.
 [dex<8] The courier traveled light, with a few loyal critters.
 [n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
 [n.blackouts>=3] The courier fell many times on the road, and got up every time.

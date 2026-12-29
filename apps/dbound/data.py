@@ -54,6 +54,10 @@ MOVES = {
     "Landslide": (GRIT, 95, 85, 10, None, 0),
     "Ion Beam": (RAD, 65, 100, 20, None, 0),
     "Arc Blast": (TECH, 100, 85, 5, None, 0),
+    "Shellslam": (SCALE, 90, 85, 10, None, 0),
+    "Thunderclap": (TECH, 80, 90, 10, "stun", 20),
+    "Night Bite": (FERAL, 70, 100, 15, None, 0),
+    "Acid Wash": (VENOM, 70, 95, 15, "def_down", 20),
 }
 
 # ---------------------------------------------------------------- creatures
@@ -67,17 +71,18 @@ MOVES = {
 SPECIES = {
     "Gilla": ((SCALE,), (45, 52, 62, 55, 45), 45, 64,
               [(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (10, "Jawlock"), (15, "Rockfall"),
-               (18, "Venom Fang")],
+               (18, "Venom Fang"), (22, "Shellslam")],
               "Beaded desert lizard. Bites and won't let go."),
     "Burrowl": ((FERAL,), (40, 56, 40, 66, 45), 45, 64,
                 [(1, "Claw"), (1, "Snarl"), (7, "Rake"), (7, "Lunge"), (8, "Dust Cloud"), (12, "Rend"),
                  (15, "Grind")],
                 "Digs a burrow and watches the road all night."),
     "Tinker": ((TECH,), (45, 45, 50, 45, 62), 45, 64,
-               [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate")],
+               [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate"),
+                (20, "Thunderclap")],
                "A scrap-built helper bot. Nobody knows who wound it."),
     "Scorpling": ((VENOM,), (35, 55, 50, 45, 30), 190, 55,
-                  [(1, "Barb"), (5, "Claw"), (10, "Neurotoxin"), (15, "Spit")],
+                  [(1, "Barb"), (5, "Claw"), (10, "Neurotoxin"), (15, "Spit"), (19, "Acid Wash")],
                   "Hides under warm rocks. Its tail tick-ticks."),
     "Glowrat": ((RAD,), (30, 45, 35, 60, 45), 255, 50,
                 [(1, "Claw"), (3, "Irradiate"), (9, "Rad Haze"), (13, "Ion Beam"), (17, "Gamma Burst")],
@@ -89,7 +94,7 @@ SPECIES = {
                  [(1, "Sandkick"), (6, "Dust Cloud"), (12, "Rockfall"), (16, "Landslide")],
                  "Curled horns hard as river stone."),
     "Yipper": ((FERAL,), (40, 55, 35, 66, 35), 190, 56,
-               [(1, "Claw"), (4, "Snarl"), (10, "Lunge")],
+               [(1, "Claw"), (4, "Snarl"), (10, "Lunge"), (18, "Night Bite")],
                "Travels in packs. Laughs at the moon."),
     "Rattler": ((VENOM,), (40, 58, 40, 56, 40), 150, 62,
                 [(1, "Barb"), (7, "Spit"), (13, "Venom Fang")],
@@ -105,7 +110,7 @@ SPECIES = {
                  [(1, "Sandkick"), (1, "Hackles"), (8, "Grind"), (12, "Rockfall"), (17, "Landslide")],
                  "Butts fences, sheds and anyone in the way."),
     "Tincrab": ((TECH,), (45, 55, 70, 35, 50), 120, 72,
-                [(1, "Pinch"), (1, "Zap"), (7, "Hide Up"), (12, "Laser"), (17, "Jawlock")],
+                [(1, "Pinch"), (1, "Zap"), (7, "Hide Up"), (12, "Laser"), (17, "Jawlock"), (21, "Thunderclap")],
                 "Lives in a tin can. Moves out when it rusts."),
     "Glazard": ((RAD, GRIT), (45, 45, 50, 55, 65), 90, 78,
                 [(1, "Sandkick"), (1, "Irradiate"), (9, "Dust Cloud"), (13, "Ion Beam"), (18, "Gamma Burst")],
@@ -117,11 +122,30 @@ SPECIES = {
     "Sparkjaw": ((FERAL, TECH), (70, 70, 65, 50, 70), 25, 160,
                  [(1, "Lunge"), (1, "Hide Up"), (1, "Arc Blast"), (1, "Gamma Burst")],
                  "A hound welded from scrap. Its bite sparks."),
+    "Mudhopper": ((GRIT, VENOM), (55, 50, 55, 48, 45), 140, 82,
+                  [(1, "Barb"), (1, "Sandkick"), (9, "Dust Cloud"), (12, "Grind"), (14, "Spit"),
+                   (18, "Acid Wash"), (23, "Landslide")],
+                  "Sits out the dry months under a foot of mud."),
+    "Voltick": ((TECH, RAD), (40, 40, 46, 63, 62), 140, 84,
+                [(1, "Zap"), (1, "Irradiate"), (10, "Overclock"), (13, "Laser"), (17, "Ion Beam"),
+                 (21, "Thunderclap")],
+                "Clings to power lines and drinks what drips off."),
+    "Murkbat": ((RAD, FERAL), (48, 55, 40, 63, 54), 120, 86,
+                [(1, "Claw"), (1, "Irradiate"), (9, "Snarl"), (13, "Lunge"), (16, "Ion Beam"),
+                 (18, "Night Bite")],
+                "You hear nothing. Then you hear it all at once."),
+    "Siltfang": ((VENOM, SCALE), (52, 62, 52, 58, 40), 90, 90,
+                 [(1, "Barb"), (1, "Tailsweep"), (10, "Jawlock"), (15, "Venom Fang"), (20, "Shellslam")],
+                 "Lies under the silt with one eye out."),
+    "Brineback": ((SCALE, RAD), (98, 75, 76, 25, 58), 45, 175,
+                  [(1, "Tailsweep"), (1, "Jawlock"), (1, "Rockfall"), (1, "Shellslam")],
+                  "Old as the dam. Its shell glows under the salt."),
 }
 STARTERS = ("Gilla", "Burrowl", "Tinker")
 # Dex order. (MicroPython dicts are not insertion-ordered, so never rely on SPECIES order.)
 DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornback", "Yipper",
-       "Rattler", "Clawmaw", "Plodshell", "Ramshack", "Tincrab", "Glazard", "Sootwing", "Sparkjaw")
+       "Rattler", "Clawmaw", "Plodshell", "Ramshack", "Tincrab", "Glazard", "Sootwing", "Sparkjaw",
+       "Mudhopper", "Voltick", "Murkbat", "Siltfang", "Brineback")
 
 # ---------------------------------------------------------------- items
 # name -> (price, kind, value, description). Kinds: "catch" (value: catch factor), "heal" (HP),
@@ -181,6 +205,13 @@ NOTES = (
     ("droppings", "Rat droppings", "cdc_rodents", "Prospector Moe, once beaten"),
     ("boil", "Safe water", "cdc_boil", "a page in Cactus Flats"),
     ("bleeding", "Bleeding", "ready_bleeding", "Doc, a later visit"),
+    ("kit", "The go-bag", "ready_kit", "Clerk Nettie, Town Hall"),
+    ("store", "Stored water", "ready_kit", "a page in the Cistern"),
+    ("plan", "Family plan", "ready_plan", "Baker Bea, Dry Wells"),
+    ("texts", "Texting", "ready_plan", "Assistant Pell, Mesa Camp"),
+    ("washes", "Washes", "nws_flood", "the Spillway sign"),
+    ("dust", "Dust storms", "nws_dust", "Driver Moss, Mesa Camp"),
+    ("lightning", "Lightning", "nws_lightning", "Operator Quill, once beaten"),
 )
 DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit, in this order
 # (and "snakebite" first, once you've met a Rattler)
@@ -188,7 +219,8 @@ DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit,
 # ---------------------------------------------------------------- karma and reputation
 # Dialogue choices (talk.txt) and trainer wins and losses ("won" / "lost" effects above) move them;
 # the ending (ending.txt) and later conversations read them. See docs/WRITING.md.
-FACTIONS = (("town", "Dry Wells"), ("tinroof", "Tinroof"), ("raiders", "Raiders"))
+FACTIONS = (("town", "Dry Wells"), ("tinroof", "Tinroof"), ("mesa", "Mesa Camp"),
+            ("raiders", "Raiders"))
 KARMA_TITLES = ((10, "Wellkeeper"), (4, "Good Hand"), (-3, "Drifter"), (-9, "Rattlesnake"),
                 (-999, "Dust Devil"))
 REP_WORDS = ((6, "Beloved"), (2, "Liked"), (-1, "Known"), (-5, "Disliked"), (-999, "Hated"))

@@ -185,7 +185,7 @@ node. Lines starting with `#` are comments.
 | `note.heat` | hand over a Field Note (shows its lesson, adds it the first time) |
 | `fight` | the trainer who's talking starts the battle (trainer trees only) |
 | `pass.brine` | a boss is settled without a fight: beaten, its flag set, its tier as if won now, and `passed:brine` remembers how |
-| `hurt`, `sick` | the lead critter loses a quarter of its HP (an eighth with three go-bag items), or is poisoned |
+| `hurt`, `sick` | every critter with you loses a quarter of its HP (an eighth with three go-bag items), or the first is poisoned |
 | `go.Tinroof:6:9:up` | the courier wakes up in another town: map (`_` is a space), x, y, facing |
 | `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
 | `ending` | start the ending (ending.txt) |
