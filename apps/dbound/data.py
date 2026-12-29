@@ -30,6 +30,7 @@ MOVES = {
     "Lunge": (FERAL, 60, 95, 20, None, 0),
     "Snarl": (FERAL, 0, 100, 30, "atk_down", 100),
     "Rend": (FERAL, 85, 90, 10, "high_crit", 100),
+    "Rake": (FERAL, 65, 100, 15, "high_crit", 100),     # Burrowl's, from Lv7 until Rend (Lv12)
     "Barb": (VENOM, 35, 100, 35, "poison", 30),
     "Spit": (VENOM, 60, 100, 20, "poison", 20),
     "Venom Fang": (VENOM, 80, 90, 10, "poison", 30),
@@ -57,17 +58,20 @@ MOVES = {
 
 # ---------------------------------------------------------------- creatures
 # name -> (types, base (HP, STR, END, AGI, INT), catch_rate, base_exp, learnset [(level, move)], dex text)
-# Base AGI is also the crit stat: a high-crit move (Rend) crits AGI // 2 * 8 times in 256, so at base
-# AGI 64 or more it always crits. Burrowl and Yipper are over that line, Clawmaw is kept under it
-# (tests/test_battle.py pins each species). Stats, learnsets and Vex's team are tuned together for
-# the 1.3 targets: after any change here, run tools/balance_sim.py --targets -n 2400.
+# Base AGI is also the crit stat: a high-crit move (Rend, Rake) crits AGI // 2 * 8 times in 256, so
+# at base AGI 64 or more it always crits. Burrowl and Yipper are over that line, Clawmaw is kept
+# under it (tests/test_battle.py pins each species). Stats, learnsets and Vex's team are tuned
+# together for the 1.3 targets: after any change here, run tools/balance_sim.py --targets -n 2400.
+# Burrowl's Rend came at Lv7 until v1.3.0-alpha.2. Rake holds its place until Lv12: with Lunge alone
+# a Burrowl party beat Vex 33% of the time (the target is 60-75%).
 SPECIES = {
     "Gilla": ((SCALE,), (45, 52, 62, 55, 45), 45, 64,
               [(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (10, "Jawlock"), (15, "Rockfall"),
                (18, "Venom Fang")],
               "Beaded desert lizard. Bites and won't let go."),
     "Burrowl": ((FERAL,), (40, 56, 40, 66, 45), 45, 64,
-                [(1, "Claw"), (1, "Snarl"), (7, "Rend"), (8, "Dust Cloud"), (12, "Lunge"), (15, "Grind")],
+                [(1, "Claw"), (1, "Snarl"), (7, "Rake"), (7, "Lunge"), (8, "Dust Cloud"), (12, "Rend"),
+                 (15, "Grind")],
                 "Digs a burrow and watches the road all night."),
     "Tinker": ((TECH,), (45, 45, 50, 45, 62), 45, 64,
                [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate")],

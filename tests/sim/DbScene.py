@@ -91,7 +91,8 @@ def _start(vm):
         return True
     w = a.w = World(seed=7)
     w.give_starter("Burrowl")
-    w.party[0] = Mon("Burrowl", 8, w.rnd)
+    w.party[0] = Mon("Burrowl", 8, w.rnd, ["Claw", "Snarl", "Rake", "Dust Cloud"])  # (Claw first: the
+    # scripts in tools/sim_smoke.py press Enter on the first move, and "aim" needs one that hits)
     if sc == "trainer":
         w.load_map("Route 1", 4, 12, "down")
         a.enter_world()

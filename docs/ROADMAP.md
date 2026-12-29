@@ -217,7 +217,11 @@ guide, and the decision of whether to share it publicly (D4).
   `data.py` is half as long, a map costs card space instead of heap, and a gate on a road can ask
   for any condition the dialogue knows. A card without `maps.txt` says so on the title screen and
   leaves the save alone. Not yet measured on the PicoCalc: the title logs how long the first read
-  of the maps took.
+  of the maps took. `tools/map_check.py` checks every map in the gate. Burrowl's Rend moved from
+  Lv7 to Lv12 (decision 4 of the expansion plan); from Lv7 it has Lunge and Rake, a lighter move
+  with the same sure crit (65 power, never misses). With Lunge alone a Burrowl party beat Vex 33%
+  of the time against the 60-75% target; with Rake it stays at 66%, and a lone Lv11 Burrowl beats
+  Vex 12% of the time instead of 20% (Gilla 26%, Tinker 27%).
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).
