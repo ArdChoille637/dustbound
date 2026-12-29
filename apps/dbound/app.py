@@ -512,6 +512,12 @@ class App(Menus, Fight, Box, Converse):
                 self.q.append(("do", self.start_battle, [self.w.make_wild(e[1], e[2])], None))
             elif k == "text":
                 self.say(e[1])
+            elif k == "flood":                  # the wash runs: going in is the courier's own choice
+                self.q.append(("do", self.ask, ["The water's running", "fast. Turn back?"],
+                               self.flood_back, self.flood_in))
+            elif k == "swept":
+                self.q += [("sfx", "poison"), ("anim", self.a_flash())]
+                self.say(["Water comes down the", "wash and drags you back!"])
             elif k == "sfx":
                 self.q.append(("sfx", e[1]))
             elif k == "starter":
@@ -533,6 +539,28 @@ class App(Menus, Fight, Box, Converse):
                 self.say(e[2].get("bark", ()))
                 self.q.append(("do", self.open_talk, e[1], e[2]))
         self.run_q()
+
+    def flood_back(self):
+        self.w.count("flood:back")
+        self.redraw()
+
+    def flood_in(self):
+        if self.yn_b:                           # B is not a yes to the water
+            return self.flood_back()
+        self.w.swept()
+        self.q += [("sfx", "poison"), ("anim", self.a_flash())]
+        self.say(["The current knocks you", "flat and drags you back!"])
+        self.run_q()
+
+    def travel(self, to):
+        """The effect go.<Map>:<x>:<y>:<face>."""
+        a = to.replace("_", " ").split(":")
+        try:
+            self.w.load_map(a[0], int(a[1]), int(a[2]), a[3])
+        except ValueError:                      # (the card can't give us the map: stay here)
+            self.front(self.pg(world.NO_MAP))
+            return
+        self.on_warp()
 
     def evict_tiles(self):
         """A warp just loaded a new map: forget every cached tile picture this map never draws,

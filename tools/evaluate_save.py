@@ -40,6 +40,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
             "aim",                                  # Drop A: aimed shots
             "talks", "blackouts",                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
+            "flood:back", "flood:swept",           # v1.4: turned back at a running wash, or went in
             "rest")                                 # v1.3.0: rests at a rest spot
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1
@@ -218,6 +219,9 @@ def check_save(d):
                 out.append((ERR, "flag %s: no such trainer" % f))
             elif trainer_ids[rest] not in ways:
                 out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, trainer_ids[rest])))
+        elif kind == "passed":                      # a boss settled by talking (the effect pass.<id>)
+            if "beat:" + rest not in w.flags or rest not in trainer_ids:
+                out.append((ERR, "flag %s without beat:%s" % (f, rest)))
         elif kind == "note":
             if rest not in {n[0] for n in data.NOTES}:
                 out.append((ERR, "flag %s: no such field note" % f))

@@ -72,6 +72,14 @@ class Converse:
             if self.tk_npc is not None:
                 self.doc_heal(self.tk_npc)
             return
+        if t[:3] == "go.":                      # the courier post: off to another map
+            self.tk.node = None
+            self.tk.fx = []
+            self.talk_close()
+            self.mode = "world"
+            self.ix = ()
+            self.front([("do", self.travel, t[3:])])
+            return
         if t in ("shop", "starter", "ending", "end"):
             self.tk.node = None
             self.tk.fx = []

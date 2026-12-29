@@ -315,24 +315,45 @@ def test_low_ground_is_walked_dry_and_is_water_while_the_flood_holds():
     w = on(WASH, 2, 0, "down")
     assert w.tile(2, 1) == "w" and w.press("down") == [("moved",)]      # dry: the short way across
     w = on(WASH, 2, 0, "down", flags=("storm",))
-    assert w.rows[1] == ".~~~." and w.press("down") == [("bump",)]      # the storm came: water
+    assert w.rows[1] == ".~~~." and w.press("down") == [("flood",)]     # the storm came: the screen asks
+    assert (w.px, w.py) == (2, 0)
     assert world.get_map(NAME)["rows"][1] == ".www."                    # (on this visit's rows only)
     w.flags.add("drained")
-    assert w.press("down") == [("bump",)]       # the water goes when you next walk in, not under you
-    w = on(WASH, 2, 0, "down", w=w)
-    assert w.rows[1] == ".www." and w.press("down") == [("moved",)]
+    assert w.press("left") == [("moved",)] and w.rows[1] == ".www."     # and it falls dry again
 
 
-def test_a_flood_does_not_come_while_you_stand_in_its_bed():
+def test_a_flood_drags_you_back_to_the_last_dry_cell():
+    w = on(WASH, 3, 0, "down")
+    w.press("down")
+    assert w.press("left") == [("moved",)]
+    w.flags.add("storm")                        # it comes while you are down in the wash
+    hp = [m.hp for m in w.party]
+    assert w.press("right") == [("moved",), ("swept",)] and (w.px, w.py) == (3, 0)
+    assert w.rows[1] == ".~~~." and w.stats["flood:swept"] == 1
+    assert [m.hp for m in w.party] == [h - max(1, m.maxhp // 4) for h, m in zip(hp, w.party)]
+
+
+def test_a_save_made_on_low_ground_loads_dry_and_can_walk_out():
     w = on(WASH, 2, 1, "left")
-    w.flags.add("storm")                        # the warning comes while you are down in the wash
-    assert w.press("left") == [("moved",)]      # nothing changes under your feet
-    w = on(WASH, 2, 1, "left", w=w)
-    v = again(w)                                # ...nor when a save made down there is loaded
+    w.flags.add("storm")
+    v = again(w)                                # nobody loads into water
     assert (v.px, v.py, v.moved) == (2, 1, "") and v.rows[1] == ".www."
-    assert v.press("up") == [("moved",)]
-    v = on(WASH, 2, 0, "down", w=v)             # but the next time you walk in from high ground
-    assert v.rows[1] == ".~~~."
+    assert v.press("left") == [("moved",)] and v.press("up") == [("moved",)]    # not under your feet...
+    assert v.rows[1] == ".~~~." and v.press("down") == [("flood",)]             # ...until you are out
+
+
+def test_the_screen_asks_before_the_water_and_b_is_no_yes():
+    for keys, back, swept in ((("a",), 1, None), (("b",), 1, None), (("down", "a"), None, 1)):
+        app, vm = app_on(WASH, 2, 0, "down", flags=("storm",))
+        full = app.w.party[0].hp
+        press(app, "down")
+        assert app.mode == "yesno"
+        press(app, *keys)
+        said = pages_of(app)
+        n = app.w.stats
+        assert (n.get("flood:back"), n.get("flood:swept")) == (back, swept), keys
+        assert (app.w.px, app.w.py, app.mode) == (2, 0, "world")
+        assert (app.w.party[0].hp < full) == bool(swept) == any("knocks you" in p for p in said)
 
 
 def test_a_flooded_wash_is_drawn_as_water():

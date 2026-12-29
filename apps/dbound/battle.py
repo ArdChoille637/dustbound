@@ -19,6 +19,11 @@ from dbound.mon import Mon
 STAGE = (25, 28, 33, 40, 50, 66, 100, 150, 200, 250, 300, 350, 400)   # /100, index stage+6
 PLAYER, ENEMY = 0, 1
 STRUGGLE = "Struggle"
+# The rules of the ground (a "rule" line in maps.txt) and what is said before the fight.
+RULES = {
+    "shell": "Its shell locks tighter with every turn!",      # END +1 a turn
+    "storm": "Lightning walks the ridge. It strikes whoever moves first!",    # 1 in 3: stunned
+}
 
 
 def mult(stage):
@@ -50,13 +55,17 @@ class Side:
 
 
 class Battle:
-    def __init__(self, player_party, enemy_party, rnd, trainer=None, bag=None):
+    def __init__(self, player_party, enemy_party, rnd, trainer=None, bag=None, rule=None, where="scrub"):
         self.rnd = rnd                  # rnd(n) -> 0..n-1
         self.p = Side(player_party)
         self.e = Side(enemy_party)
         self.fixed = trainer if trainer and trainer.get("wild") else None  # a wild critter that stood
         self.trainer = trainer = None if self.fixed else trainer            # on its tile: wild rules
         # (trainer: an npc dict from the map, or None for wild)
+        self.rule = rule                # the ground's own rule (RULES), or None
+        self.where = where              # what wild critters come out of
+        # a wild boss: it fights with its head, and no snare holds it until it is back
+        self.big = bool(self.fixed and self.fixed.get("boss"))
         self.bag = bag if bag is not None else {}
         self.result = None              # None | "win" | "lose" | "run" | "caught"
         self.need_switch = False        # player must pick a replacement
@@ -90,10 +99,28 @@ class Battle:
         else:
             ev.append(self.sent(ENEMY))
             ev.append(("text", ("The %s stands its ground!" if self.fixed else
-                                "A %s bursts out of the scrub!") % self.e.mon.species))
+                                "A %s bursts out of the " + self.where + "!") % self.e.mon.species))
         ev.append(self.sent(PLAYER))
         ev.append(("text", "You're up, %s!" % self.p.mon.species))
+        if self.rule:
+            ev.append(("text", RULES[self.rule]))
         return ev
+
+    def arena(self, ev):
+        """The ground's rule, once at the end of every turn that leaves both critters standing."""
+        if not self.rule or self.result or self.need_switch:
+            return
+        if self.rule == "shell" and self.e.st["def"] < 6:
+            self.e.st["def"] += 1
+            ev.append(("text", "%s's shell locks tighter!" % self.name(ENEMY)))
+        elif self.rule == "storm" and self.rnd(3) == 0:
+            s = PLAYER if self.eff_speed(self.p) >= self.eff_speed(self.e) else ENEMY
+            m = self.side(s).mon
+            if not m.status:
+                m.status = "stun"
+                ev.append(("sfx", "crit"))
+                ev.append(("status", s))
+                ev.append(("text", "Lightning! %s is stunned!" % self.name(s)))
 
     def eff_speed(self, side):
         m = side.mon
@@ -111,9 +138,9 @@ class Battle:
         usable = [i for i in range(len(m.moves)) if m.pp[i] > 0]
         if not usable:
             return STRUGGLE
-        if not self.trainer:
+        if not self.trainer and not self.big:
             return m.moves[usable[self.rnd(len(usable))]]
-        heal = self.trainer.get("heals")
+        heal = self.trainer and self.trainer.get("heals")
         if heal and self.heals_left > 0 and 0 < m.hp * 4 < m.maxhp and self.rnd(2) == 0:
             return ("heal", heal[0])
         scores = [self.ai_score(m.moves[i]) for i in usable]
@@ -271,6 +298,7 @@ class Battle:
             self.residual(s, ev)
             if self.check_faints(ev):
                 break
+        self.arena(ev)
         return ev
 
     def enemy_only(self, ev):
@@ -286,6 +314,7 @@ class Battle:
         if not self.result and not self.need_switch:
             self.residual(PLAYER, ev)
             self.check_faints(ev)
+        self.arena(ev)
         return ev
 
     def switch(self, idx):
@@ -309,6 +338,8 @@ class Battle:
         kind = data.ITEMS[item][1]
         if kind == "catch":
             return self.throw(item)
+        if kind == "kit":                       # carried, never used up
+            return [("text", "It won't have any effect.")]
         target = self.p.party[self.p.active if idx is None else idx]
         ev = []
         if kind == "heal":
@@ -345,6 +376,8 @@ class Battle:
         ev = []
         if self.trainer:
             return [("text", "You can't snare a trainer's critter!")]
+        if self.big and "again" not in self.fixed:
+            return [("text", "It's far too strong to snare!")]
         self.spend(item)
         ev.append(("text", "You threw a %s!" % item))
         ev.append(("sfx", "throw"))
@@ -571,7 +604,7 @@ class Battle:
                     ev.append(("text", "%s pays up: %d caps." % (self.trainer["name"], self.caps_won)))
                 elif not self.fixed:        # 1.4: wild fights pay a little, too (a critter on its
                     self.caps_won = data.WILD_CAPS * self.e.mon.level
-                    ev.append(("text", "You found %d caps in the scrub." % self.caps_won))  # tile: "won")
+                    ev.append(("text", "You found %d caps in the %s." % (self.caps_won, self.where)))  # tile: "won")
         if self.p.mon.fainted:
             stop = True
             ev.append(("sfx", "faint"))

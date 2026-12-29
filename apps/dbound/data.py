@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.3.0-alpha.9"
+VERSION = "v1.4.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -126,7 +126,8 @@ DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornbac
 # ---------------------------------------------------------------- items
 # name -> (price, kind, value, description). Kinds: "catch" (value: catch factor), "heal" (HP),
 # "cure" (the status it cures), "revive" (a fainted critter comes back with value % of its max HP)
-# and "ap" (every move of one critter regains value uses; 99 = all of them).
+# "ap" (every move of one critter regains value uses; 99 = all of them) and "kit" (the go-bag:
+# kept, never used up, sold or thrown; the game asks whether you carry it).
 ITEMS = {
     "Snare": (100, "catch", 12, "Throw to catch a wild critter."),
     "Stim": (150, "heal", 20, "Restores 20 HP."),
@@ -134,9 +135,18 @@ ITEMS = {
     "Antidote": (80, "cure", "poison", "Cures poison."),
     "Pick-Me-Up": (500, "revive", 50, "Revives a downed critter to half HP."),
     "Trail Mix": (250, "ap", 10, "Every move gets 10 AP back."),
+    "Wire Snare": (250, "catch", 8, "Holds better than a Snare."),
+    "Wake-Up": (120, "cure", "sleep", "Wakes a sleeping critter."),
+    "Field Kit": (700, "heal", 999, "Restores all of one critter's HP."),
+    "Canteen": (0, "kit", 0, "Go-bag. A gallon a day, for each of you."),
+    "Lamp": (0, "kit", 0, "Go-bag. Lights up dark floors."),
+    "Whistle": (0, "kit", 0, "Go-bag. Three blasts call for help."),
+    "Radio": (0, "kit", 0, "Go-bag. Warns you before a storm."),
+    "Med Tin": (0, "kit", 0, "Go-bag. Bandages and clean gloves."),
 }
 SHOP = ("Snare", "Stim", "Super Stim", "Antidote")    # what a shop sells unless its npc has "stock"
-BAG = ("Snare", "Stim", "Super Stim", "Antidote", "Pick-Me-Up", "Trail Mix")   # every item, in bag order
+BAG = ("Snare", "Wire Snare", "Stim", "Super Stim", "Field Kit", "Antidote", "Wake-Up", "Pick-Me-Up",
+       "Trail Mix", "Canteen", "Lamp", "Whistle", "Radio", "Med Tin")          # every item, in bag order
 SELL_RATE = 2                   # items sell for price // 2 (Gen-1)
 WILD_CAPS = 3                   # a won wild fight drops 3 caps per level of the critter
 

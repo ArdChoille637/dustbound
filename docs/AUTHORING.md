@@ -63,7 +63,9 @@ block.
 music route                           its track (town, route, ...)
 border T                              the tile drawn beyond the edges (none: black)
 terminal term_clinic                  what the map's terminals (tile "P") list: a list in talk.txt
-flood storm                           while this holds, the map's low ground (tile "w") is water
+flood sky=2                           while this holds, the map's low ground (tile "w") is water
+den _: dark                           wild critters are met on these tiles too, and "the dark" is
+                                      what they burst out of (without the line: scrub)
 |TTTTTT==TTTTTT                       a row of tiles, one character each, behind a "|"
 |T,,,,,==,,,,,T                       (the legend is data.TILES: "," scrub, "=" path, ...)
 rate 26                               chance of a wild critter per step in scrub, out of 256
@@ -94,6 +96,7 @@ npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the
   heals Stim 1                        the item they use on a hurt critter, and how many
   reward 60                           caps per level of their last critter (20 without it)
   boss                                victory jingle and a pause when they fall
+  rule shell !valve                   the ground's rule in this fight (battle.RULES), while this holds
   flag boss                           the flag their defeat sets (beat:<id> is set anyway)
   won rep.raiders-2 karma+1           effects when you beat them, as in dialogue
   lost rep.raiders+1                  effects when they beat you
@@ -211,6 +214,18 @@ after `back` (the first team without any), a critter with the `critter` line aft
 A `won`, `lost` or `caught` line can also move a job along (`done.<id>`): the screen says so after
 the fight.
 
+**Storm season** (v1.4). Once a tree sets the flag `storms`, the sky turns with the steps walked:
+of every 480 steps, 300 are clear (`sky=0`), 60 are a warning (`sky=1`) and 120 are a storm
+(`sky=2`). The warning is announced on a map with a `flood` line, and everywhere once a Radio is in
+the go-bag. Put `flood sky=2` on a map with a wash, and give the wash a dry way round.
+
+**A boss with a rule, and a boss that is a critter** (v1.4). `rule <name> [condition]` under a
+trainer or a critter changes the fight for as long as the condition holds, so something the courier
+does on the map can take the rule away. There are two: `shell` (the enemy's END goes up a stage
+every turn, up to the limit) and `storm` (one turn in three lightning stuns the faster of the two).
+A `critter` with `boss` fights like a trainer's critter and can't be snared until it is `back`. The
+effect `pass.<id>` in a tree settles a boss without a fight.
+
 **Ground with rules of its own** (v1.3). Most tiles are either floor or wall. These seven do
 more:
 
@@ -220,7 +235,7 @@ more:
 | `v` `<` `>` | one-way ledge | Walked into the way it points (south, west, east), you hop over it onto the cell beyond. From every other side it is a wall, so there is no way back up |
 | `L` | lock | A wall until what its `lock` line needs holds. Walk into it then (or press A) and it opens for good: it stays open when you come back, after a save, and if what it needed is lost again |
 | `:` | dark floor | Floor nobody steps onto without the lamp: the flag `lamp`, which a tree gives with `+lamp`. Someone already in the dark can always walk out |
-| `w` | low ground | Floor, and the short way across. While the map's `flood` condition holds it is water. The water comes and goes when you walk into the map, never under your feet |
+| `w` | low ground | Floor, and the short way across. While the map's `flood` condition holds it is running water: stepping at it asks "Turn back?". Yes costs nothing, no costs HP and you stay where you are. A flood that starts while you stand in the wash drags you to the last dry cell and costs HP |
 
 What to keep in mind when drawing them:
 

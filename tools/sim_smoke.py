@@ -115,7 +115,7 @@ SCENARIOS = {
              "[at] Proving Ground 6,6", "[page] world | Good thing you / brought a lamp."], ["map Proving Ground |"]),
     "dark": ("w40 right enter down*2", ["[page] world | It's too dark to go on / without a lamp.",
              "[at] Proving Ground 5,7"], ["map Proving Ground |"]),
-    "flood": ("w40 down left down up", ["[at] Proving Ground 1,5", "[at] Proving Ground 1,4"],
+    "flood": ("w40 down w20 enter w20 left up", ["[at] Proving Ground 1,5", "[at] Proving Ground 1,4"],
               ["map Proving Ground |"]),
     "beast": ("w40 enter enter*30 down*2", ["[page] world | The Yipper bares / its teeth.",
               "The Yipper stands its / ground!", "Wild Yipper went down!", "It limps off into / the scrub.",

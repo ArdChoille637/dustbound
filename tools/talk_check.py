@@ -31,10 +31,10 @@ CHOICES_MAX = 4
 WHO_MAX, ABOUT_MAX, ROW_MAX = 18, 27, 32    # a list entry: on the conversation page, and in its row
 JOB_MAX = 24                    # a job's name: one line of the text box ("New job:" / its name)
 JOB_FX = ("job", "done", "fail")            # job.<id> done.<id> fail.<id>, and the flags they set
-NUMBERS = ("karma", "caps", "ng", "lead", "party", "dex", "notes")
+NUMBERS = ("karma", "caps", "ng", "lead", "party", "dex", "notes", "sky", "kit")
 PAST = ("karma", "dex", "notes", "t", "win", "lose", "caught", "trainer", "wild")
 BUILTIN_FLAGS = ("starter", "boss", "end")          # the game sets these itself
-BUILTIN_PRE = ("beat:", "own:", "seen:", "note:", "item:", "echo:starter:", "echo:released:",
+BUILTIN_PRE = ("beat:", "passed:", "own:", "seen:", "note:", "item:", "echo:starter:", "echo:released:",
                "past:starter:", "past:released:", "r:")
 NEEDS_SOMEONE = ("fight", "heal", "shop", "starter")    # effects only a person in front of you has
 WAV = os.path.join(APPS, "dbound", "wav")
@@ -146,7 +146,8 @@ def talked_past():
                 ln = ln[ln.find("]") + 1:].strip() if ln[:1] == "[" else ln
                 if ln[:1] == "!":
                     lines.append({t[1:] if t[:1] == "+" else "echo:" + t[5:] for t in ln[1:].split()
-                                  if t[:1] == "+" or t[:5] == "echo."})
+                                  if t[:1] == "+" or t[:5] == "echo."}
+                                 | {k + t[5:] for t in ln[1:].split() if t[:5] == "pass." for k in ("beat:", "passed:")})
     out = {}
     for sets in lines:
         for f in sets:
@@ -236,7 +237,7 @@ def check_fx(t, where, out, tid):
         elif t == "fight" and not any(k == "before" for _, k in trees_used().get(tid, ())):
             out.append(("warn", where, "fight in a tree no trainer starts with (\"before\")"))
         return
-    if t[:1] in "+-" and len(t) > 1:
+    if t[:1] in "+-" and len(t) > 1 or t in ("sick", "hurt"):
         return
     m = re.fullmatch(r"(karma|caps)([+-]\d+)", t) or re.fullmatch(r"rep\.(\w+)([+-]\d+)", t)
     if m:
@@ -253,6 +254,15 @@ def check_fx(t, where, out, tid):
     elif kind in ("sfx", "jingle"):
         if not os.path.exists(os.path.join(WAV, key + ".wav")):
             out.append(("error", where, "%r: no sound %s.wav" % (t, key)))
+    elif kind == "pass":
+        if key not in {n["id"] for m in MAPS.values() for n in m["npcs"] if "team" in n}:
+            out.append(("error", where, "%r: nobody with a team has the id %r" % (t, key)))
+    elif kind == "go":
+        a = key.replace("_", " ").split(":")
+        m = MAPS.get(a[0])
+        if m is None or len(a) != 4 or a[3] not in world.DIRS or not (a[1] + a[2]).isdigit() \
+                or not world.standable(a[0], int(a[1]), int(a[2]), a[3]):
+            out.append(("error", where, "%r: go.<Map>:<x>:<y>:<face> needs a cell to stand on" % t))
     elif kind in JOB_FX:
         if key not in jobs():
             out.append(("error", where, "%r: no job %r in the @jobs list" % (t, key)))

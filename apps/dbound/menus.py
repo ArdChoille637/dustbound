@@ -67,6 +67,7 @@ class Menus:
             self.redraw()
         elif k in ("a", "b"):
             self.mode = prev
+            self.yn_b = k == "b"            # (backed out, not a NO)
             self.snd.sfx("blip")
             if k == "a" and self.sel["yn"] == 0:
                 yes()
@@ -273,8 +274,10 @@ class Menus:
         self.redraw()
 
     # ================================================================ bag
-    def bag_rows(self):
-        return [it for it in data.BAG if self.w.bag.get(it, 0) > 0]
+    def bag_rows(self, kit=False):
+        """What is in the bag, in bag order. kit: the go-bag's kept items too (on the road: in a
+        fight and in a shop there is nothing to do with them)."""
+        return [it for it in data.BAG if self.w.bag.get(it, 0) > 0 and (kit or data.ITEMS[it][1] != "kit")]
 
     def open_bag(self, ctx):
         self.bctx = ctx
@@ -287,7 +290,7 @@ class Menus:
             self.bv.draw(self)
         else:
             self.d_world()
-        rows = self.bag_rows()
+        rows = self.bag_rows(self.bctx == "world")
         sel = min(self.sel.get("bag", 0), len(rows))
         self.sel["bag"] = sel
         names = [pad(it, 12) + "x%d" % self.w.bag[it] for it in rows] + ["CANCEL"]
@@ -298,7 +301,7 @@ class Menus:
         self.g.textbox(pages(desc)[0], more=False)
 
     def k_bag(self, k):
-        rows = self.bag_rows()
+        rows = self.bag_rows(self.bctx == "world")
         if k in ("up", "down"):
             self.cyc("bag", k, len(rows) + 1)
         elif k == "b":
@@ -319,6 +322,9 @@ class Menus:
                     self.mode = "battle"
                     return self.act(self.bt.use_item(item))
                 self.say(["There's nothing to", "snare here."])
+                return self.run_q()
+            if kind == "kit":
+                self.say(["You keep that in your", "go-bag."])
                 return self.run_q()
             self.item = item
             self.open_party("item")

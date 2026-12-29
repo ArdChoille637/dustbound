@@ -15,6 +15,9 @@ NG_LEVELS = 2                   # New Game+: wild and trainer critters gain 2 le
 NG_LEVELS_MAX = 6               # ...up to 6
 PAST_KEYS = ("win", "lose", "caught", "trainer", "wild")    # counters a run leaves to the next
 NO_MAP = ["The road ahead can't be", "read from the card."]
+SKY_STEPS = 60                  # the weather (sky) turns this often, in steps; eight turns are a round
+STORM_RADIO = ["Radio: Storm in the", "hills. Keep out of the", "washes. Get indoors."]
+STORM_SIGNS = ["Thunder, in the hills.", "The wash will run soon."]
 DARK = ["It's too dark to go on", "without a lamp."]
 
 # ---------------------------------------------------------------- maps (maps.txt on the card)
@@ -93,6 +96,8 @@ def parse_map(ls):
         elif k == "wildif":                 # the wild lines after it replace the table when it holds
             m["wild_if"] = v
             wild = m["wild_post"] = []
+        elif k == "den":                    # the tiles wild critters are met on, instead of scrub,
+            m[k] = (a[0], " ".join(a[1:]) or "dark")    # and the words for it ("out of the <dark>")
         elif k in ("music", "border", "terminal", "flood"):     # terminal: the list in talk.txt its
             m[k] = v                                # P tiles open. flood: a condition (load_map)
         elif k == "rate":
@@ -123,6 +128,8 @@ def parse_map(ls):
                 cur.setdefault("sight", 0)
             cur.setdefault("team2" if "back" in cur else "team", []).append(
                 (_nm(a[0]), int(a[1])) + (([_nm(x) for x in a[2:]],) if a[2:] else ()))
+        elif k == "rule":                           # the ground they fight on (battle.RULES), while the
+            cur[k] = (a[0], " ".join(a[1:]))        # condition after it holds
         elif k == "heals":
             cur[k] = (_nm(a[0]), int(a[1]))
         elif k == "stock":
@@ -200,15 +207,11 @@ class World:
             raise ValueError("map %s can't be read" % name)
         self.map = name
         self.m = m
-        self.rows = list(m["rows"])     # this visit's own: a lock you opened shows as open
-        self.w, self.h = len(self.rows[0]), len(self.rows)
+        self.w, self.h = len(m["rows"][0]), len(m["rows"])
         self.px, self.py, self.face = x, y, face
-        for (lx, ly), lk in m.get("locks", {}).items():
-            if ("open:%s:%d:%d" % (name, lx, ly)) in self.flags:
-                self.set_tile(lx, ly, lk[6])
-        if "flood" in m and self.tile(x, y) != "w" and talk.test(self, m["flood"]):
-            self.rows = [r.replace("w", "~") for r in self.rows]    # the low ground is under water
-            # (not when you come to stand on it, in a save made down there: nobody loads into water)
+        self.dry = None                 # the last dry cell under your boots, where a flood drags you
+        self.lay(False)
+        self.weather()                  # (never into water: a save made on low ground loads dry)
         self.npcs = []
         for n in self.m["npcs"]:
             if not talk.test(self, n.get("if", "")):    # some people only show up later, or in NG+
@@ -219,6 +222,70 @@ class World:
             if not ("wild" in n and (self.beaten(n) or (n["x"], n["y"]) == (x, y))):
                 self.npcs.append(n)             # (a wild critter that was beaten or snared is gone,
                                                 # and one that is back never lands on top of you)
+
+    def lay(self, wet):
+        """This visit's own rows: a lock you opened shows as open, and in a flood (wet) the low
+        ground is water."""
+        self.wet = wet
+        self.rows = list(self.m["rows"])
+        for (x, y), lk in self.m.get("locks", {}).items():
+            if ("open:%s:%d:%d" % (self.map, x, y)) in self.flags:
+                self.set_tile(x, y, lk[6])
+        if wet:
+            self.rows = [r.replace("w", "~") for r in self.rows]
+
+    def weather(self):
+        """Does the low ground of this map flood or fall dry now? -> True when the water came while
+        you stood in it: it has dragged you back to the last dry cell you stood on."""
+        if "flood" not in self.m:
+            return False
+        low = self.tile(self.px, self.py) == "w"
+        if not low:
+            self.dry = (self.px, self.py)
+        wet = talk.test(self, self.m["flood"])
+        if wet == self.wet or (wet and self.dry is None):
+            return False
+        self.lay(wet)
+        if low and wet:
+            self.px, self.py = self.dry
+            self.swept()
+        return low and wet
+
+    def sky(self):
+        """0 clear, 1 clouds over the hills (a warning), 2 a storm. It follows the steps walked, once
+        storm season has begun (the flag "storms")."""
+        if "storms" not in self.flags:
+            return 0
+        return (0, 0, 0, 0, 0, 1, 2, 2)[self.steps // SKY_STEPS % 8]
+
+    def kit(self):
+        """The go-bag: how many kinds of kept items (data.ITEMS, kind "kit") are carried."""
+        return sum(1 for it, n in self.bag.items() if n > 0 and data.ITEMS[it][1] == "kit")
+
+    def hurt(self):
+        """A hazard: every critter with you loses a quarter of its HP (an eighth with three or more
+        things in the go-bag), and never its last one."""
+        k = 8 if self.kit() >= 3 else 4
+        for m in self.party:
+            if m.hp > 1:
+                m.hp = max(1, m.hp - max(1, m.maxhp // k))
+
+    def swept(self):
+        self.count("flood:swept")
+        self.hurt()
+
+    def pass_by(self, tid):
+        """Trainer or boss tid is settled without a fight (the effect pass.<tid>): beaten, with the
+        tier their lost fights gave them. A wild one goes away at once."""
+        for n in list(self.npcs):
+            if n["id"] == tid:
+                if n.get("flag"):
+                    self.flags.add(n["flag"])
+                if n.get("wild"):
+                    self.npcs.remove(n)
+        if ("beat:" + tid) not in self.flags:
+            self.stats["tier:" + tid] = min(3, self.stats.get("lost:" + tid, 0) + 1)
+            self.flags.update(("beat:" + tid, "passed:" + tid))
 
     def tile(self, x, y):
         if x < 0 or y < 0 or x >= self.w or y >= self.h:
@@ -287,6 +354,8 @@ class World:
             return [("text", lock)]
         if self.tile(nx, ny) == ":" and "lamp" not in self.flags and self.tile(self.px, self.py) != ":":
             return [("text", DARK)]             # (someone already in the dark can always walk out)
+        if self.wet and self.tile(nx, ny) == "~" and self.m["rows"][ny][nx] == "w":
+            return [("flood",)]                 # the way across is under water: the screen asks
         if self.blocked(nx, ny):
             return [("bump",)]
         if warp and get_map(warp[0]) is None:       # the card can't give us the next map
@@ -300,11 +369,17 @@ class World:
             ev.append(("warp", warp[0]))
             return ev
         ev += self.poison_steps()
+        if self.weather():
+            ev.append(("swept",))
+            return ev
+        if self.steps % SKY_STEPS == 0 and self.sky() == 1 and self.steps // SKY_STEPS % 8 == 5 \
+                and ("flood" in self.m or self.bag.get("Radio", 0)):
+            ev += [("sfx", "poison"), ("text", STORM_RADIO if self.bag.get("Radio", 0) else STORM_SIGNS)]
         spot = self.spotted()
         if spot:
             ev.append(spot)
             return ev
-        if self.tile(nx, ny) == "," and self.party and self.m["rate"] and self.rnd(256) < self.m["rate"]:
+        if self.tile(nx, ny) in self.m.get("den", ",")[0] and self.party and self.m["rate"] and self.rnd(256) < self.m["rate"]:
             sp, lv = self.pick_wild()
             ev.append(("wild", sp, lv + self.ng_levels()))
         return ev

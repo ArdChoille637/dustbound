@@ -9,7 +9,10 @@ from dbound.ui import pages, S0, S3, TEXT_Y
 class Fight:
     def start_battle(self, enemy_party, trainer):
         w = self.w
-        self.bt = Battle(w.party, enemy_party, w.rnd, trainer=trainer, bag=w.bag)
+        rule = trainer.get("rule") if trainer else None
+        self.bt = Battle(w.party, enemy_party, w.rnd, trainer=trainer, bag=w.bag,
+                         rule=rule[0] if rule and w.allows(rule[1]) else None,
+                         where=w.m.get("den", (0, "scrub"))[1])
         w.count("trainer" if self.bt.trainer else "wild")   # (a critter that stood on its tile: wild)
         self.dmon = [None, None]        # critter currently shown on each side
         self.disp = [0, 0]              # HP shown on each side's bar (animates)

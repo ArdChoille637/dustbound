@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 APPS = os.path.join(ROOT, "apps")
 sys.path.insert(0, APPS)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from dbound import data, art, talk, world           # noqa: E402
+from dbound import battle, data, art, talk, world           # noqa: E402
 from dbound.book import Book                        # noqa: E402
 from dbound.ui import LINE                          # noqa: E402
 from dbound.sndinfo import LOOPING                  # noqa: E402
@@ -58,12 +58,13 @@ USAGE = {
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
     "critter": ("Species level [Move ...]", 2, 99, (1,)), "caught": ("effects", 1, 99, ()),
     "back": ("condition", 1, 99, ()),
+    "den": ("tiles [words]", 1, 99, ()), "rule": ("name [condition]", 1, 99, ()),
 }
-TOP = ("music", "border", "indoor", "terminal", "flood", "rate", "wild", "wildif", "warp", "lock", "sign",
+TOP = ("music", "border", "indoor", "terminal", "flood", "den", "rate", "wild", "wildif", "warp", "lock", "sign",
        "item", "npc")
 UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
 # (the rest: under an npc)
-TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after", "back")
+TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after", "back", "rule")
 
 
 def nm(s):
@@ -365,6 +366,12 @@ def lint(path=MAPS_TXT):
             cond(m["flood"], W(at["flood"]))
             if "w" not in kinds:
                 Wn(at["flood"], "a flood line but no low ground (w) on this map")
+        if "den" in m:
+            for ch in m["den"][0]:
+                if not data.TILES.get(ch, ("", False))[1]:
+                    E(at["den"], "nobody can walk on the den tile %r" % ch)
+            if len(m["den"][1]) > 12:
+                Wn(at["den"], "words over 12 characters: %r" % m["den"][1])
         if not flat:
             continue                            # positions can't be trusted on a ragged map
         # ---- the ground itself: ledges, locks, dark floors
@@ -400,8 +407,9 @@ def lint(path=MAPS_TXT):
             E(at["rate"], "rate %d (0 to 255: the chance per step, out of 256)" % m["rate"])
         elif m["rate"] and not m["wild"]:
             E(at["rate"], "rate %d but no wild lines" % m["rate"])
-        elif m["rate"] and "," not in kinds:
-            Wn(at["rate"], "wild critters but no scrub (,) to meet them in")
+        elif m["rate"] and not set(m.get("den", ",")[0]) & kinds:
+            Wn(at["rate"], "wild critters but no scrub (,) to meet them in" if "den" not in m else
+               "wild critters but none of the tiles its den line names")
         elif m["wild"] and not m["rate"]:
             Wn(at["wild", 0], "wild lines but no rate, so nothing is ever met")
         # ---- what stands where
@@ -538,6 +546,10 @@ def lint(path=MAPS_TXT):
                         E(at["npc", i, k], "%r can't follow a battle: only a conversation can do that" % t)
                     elif tc:
                         tc.check_fx(t, W(at["npc", i, k]), out, None)
+            if "rule" in npc:
+                if npc["rule"][0] not in battle.RULES:
+                    E(at["npc", i, "rule"], "no rule %r (battle.RULES: %s)" % (npc["rule"][0], ", ".join(sorted(battle.RULES))))
+                cond(npc["rule"][1], W(at["npc", i, "rule"]))
             if "back" in npc:                   # beaten, and back when you walk in while this holds
                 cond(npc["back"], W(at["npc", i, "back"]))
         for p, lk in locks.items():

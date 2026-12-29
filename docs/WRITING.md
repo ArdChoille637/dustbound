@@ -161,6 +161,7 @@ node. Lines starting with `#` are comments.
 | `met_pip` | the flag is set. Flag names never contain a `.` |
 | `karma>=3`, `caps<50`, `lead>=8`, `party>=2`, `dex>=6`, `notes>=4`, `ng>=1` | the number compares (`> < >= <= = !=`) |
 | `rep.town>=2` | standing with a faction from `data.FACTIONS` |
+| `sky=2`, `kit>=5` | the weather once `storms` is set (0 clear, 1 warning, 2 storm), and how many different go-bag items are carried (Canteen, Lamp, Whistle, Radio, Med Tin) |
 | `has.Antidote`, `has.Super_Stim>=2` | items in the bag (a space in a name is written `_`) |
 | `n.lost:vex>=1`, `n.blackouts>=3`, `n.win>=10` | a counter from the save (`evaluate_save.py` lists them) |
 | `tier.vex`, `tier.vex>=2`, `tier.volta=1` | the tries a trainer's first defeat took: 1, 2, or 3 for three or more; 0 (so `tier.vex` alone is false) while they stand. Roads out of a boss's town open by it |
@@ -183,6 +184,9 @@ node. Lines starting with `#` are comments.
 | `job.census`, `done.census`, `fail.census` | take, finish or fail a job of the `@jobs` list. The dex says so, once: "New job:", "Job done:", "Job failed:" and its name |
 | `note.heat` | hand over a Field Note (shows its lesson, adds it the first time) |
 | `fight` | the trainer who's talking starts the battle (trainer trees only) |
+| `pass.brine` | a boss is settled without a fight: beaten, its flag set, its tier as if won now, and `passed:brine` remembers how |
+| `hurt`, `sick` | the lead critter loses a quarter of its HP (an eighth with three go-bag items), or is poisoned |
+| `go.Tinroof:6:9:up` | the courier wakes up in another town: map (`_` is a space), x, y, facing |
 | `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
 | `ending` | start the ending (ending.txt) |
 | `title.Dry_Wells`, `title.` | ending slides: a title card (`_` is a space), or back to the map |

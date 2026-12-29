@@ -20,17 +20,22 @@
 #   name>=3 (or > < <= = !=)  a number: karma, caps, ng, lead (lead critter's level), party, dex
 #                             (critters caught), notes (notes found), rep.<faction>, has.<item>,
 #                             n.<counter> (battles, wins, lose, lost:<trainer>, ...), past.<key>
-#                             (the last run's karma, lose, win, caught, dex, notes, t)
+#                             (the last run's karma, lose, win, caught, dex, notes, t),
+#                             kit (go-bag items carried), sky (0 clear, 1 a warning, 2 a storm)
 # Effects change the world, or ask the screen to do something:
 #   +flag -flag  karma+2  rep.town-1  caps+50  give.Stim  take.Stim  count.<counter>
 #                             (an item name's spaces are written as _: give.Super_Stim, has.Super_Stim)
 #   echo.<name>               shorthand for +echo:<name>: remembered into New Game+ as past:<name>
 #   job.<id> done.<id> fail.<id>   a job of the @jobs list is taken, finished or failed: sets the
 #                             flags job:<id>, done:<id>, fail:<id>, and the screen says so once
+#   pass.<trainer>            that trainer or boss is settled without a fight: beaten, with the
+#                             tier their lost fights gave them, and the flag passed:<trainer>
+#   sick hurt                 the lead critter is poisoned; every critter with you loses 1/4 of its HP
+#   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Dry_Wells:7:9:up)
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
 OPS = (">=", "<=", "!=", "=", ">", "<")
 UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end")
-UI_PRE = ("note.", "title.", "sfx.", "jingle.")
+UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.")
 MAX_JUMPS = 64                  # a goto loop ends the conversation instead of hanging the game
 
 
@@ -106,6 +111,10 @@ def value(w, name):
         return sum(1 for f in w.flags if f[:4] == "own:")
     if name == "notes":
         return sum(1 for f in w.flags if f[:5] == "note:")
+    if name == "sky":
+        return w.sky()
+    if name == "kit":
+        return w.kit()
     kind, _, key = name.partition(".")
     if kind == "rep":
         return w.rep.get(key, 0)
@@ -176,6 +185,13 @@ def apply(w, fx):
             it = t[5:].replace("_", " ")
             if w.bag.get(it, 0) > 0:
                 w.bag[it] -= 1
+        elif t[:5] == "pass.":
+            w.pass_by(t[5:])
+        elif t == "sick":
+            if w.party and not w.party[0].fainted:
+                w.party[0].status = "poison"
+        elif t == "hurt":
+            w.hurt()
         elif t[:6] == "count.":
             w.count(t[6:])
         elif t[:5] == "echo.":
@@ -256,6 +272,7 @@ class Talk:
     def pick(self, i):
         c = self.shown[i]
         self.shown = []
+        self.jumps = 0              # (only a loop with no choice in it can hang the game)
         self.go(c[3] if not c[4] or test(self.w, c[4]) else c[5])
 
 
