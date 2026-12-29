@@ -2,6 +2,7 @@
 # One command before every commit. It runs, in this order:
 #   - every host test (tests/test_*.py)
 #   - tools/evaluate_save.py on both playtest saves in tests/fixtures
+#   - the map, dialogue and art checks (tools/map_check.py, talk_check.py, art_tool.py check)
 #   - a CPython compile of the game code (in memory: no __pycache__ is written)
 #   - the same compile under MicroPython, when Picoware's desktop build of it exists (the device
 #     runs MicroPython, which rejects some syntax that CPython accepts)
@@ -55,6 +56,7 @@ done
 for f in tests/fixtures/save-playtest1.json tests/fixtures/playtest2/save.json; do
     step "evaluate_save $f" valid_save "$f"
 done
+step "map check" quiet python3 tools/map_check.py            # rows, ways out, people, reachability
 step "dialogue check" quiet python3 tools/talk_check.py     # links, conditions, effects, sizes
 step "art check" quiet python3 tools/art_tool.py check       # hand-drawn portraits and looks
 step "CPython compile" compiles python3 CPython "$@"
