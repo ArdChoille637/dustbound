@@ -330,6 +330,118 @@ def test_a_drawn_map_names_its_locks_and_its_flood():
     assert "  8 T.Lw...==...,,,T" in text
 
 
+# ---- fixed encounters and rematches (v1.3): a wild critter on a tile, and the "back" line
+R1_END = "item 10 20 Stim\n"                # Route 1's last line: (4, 20) is open sand
+SAL_WON = "  won rep.raiders-1 rep.town+1\n"    # a line of Drifter Sal's (sight 3)
+
+
+def pest(more="", line="  critter Yipper 4\n"):
+    """Route 1 with a wild critter at (4, 20) and these lines under it."""
+    return changed((R1_END, R1_END + "npc pest 4 20 right critter Pest\n" + line + more))
+
+
+def test_a_wild_critter_on_a_tile_laid_out_right_is_clean():
+    found, at = pest()
+    assert found == [], found
+    found, at = pest("  before The pest hisses.\n  after It slinks off.\n  won caps+20\n  caught karma+1\n"
+                     "  lost karma-1\n  boss\n  sight 2\n  if starter\n")
+    assert found == [], found
+    found, at = pest("  back pip_helped\n  won -pip_helped\n  critter Yipper 9 Claw\n")   # back, stronger
+    assert found == [], found
+    found, at = changed((SAL_WON, "  won rep.town+1 +sal_again\n  back pip_helped !sal_again\n  team Yipper 20\n"
+                         "  team Glowrat 20\n"))
+    assert found == [], found                   # Sal, back once for a second round
+
+
+def test_a_critter_line_is_checked_like_a_team_line_and_stands_alone():
+    found, at = pest(line="  critter Yippee 4\n")
+    assert said(found, "error", "no critter 'Yippee'", at("  critter Yippee")), found
+    found, at = pest(line="  critter Yipper 0\n")
+    assert said(found, "error", "level 0", at("  critter Yipper 0")), found
+    found, at = pest(line="  critter Yipper 4 Bite\n")
+    assert said(found, "error", "no move 'Bite'", at("  critter Yipper 4 Bite")), found
+    found, at = pest(line="  critter Yipper\n")
+    assert said(found, "error", "critter needs: Species level [Move ...]", at("  critter Yipper\n")), found
+    found, at = pest("  critter Glowrat 4\n")
+    assert said(found, "error", "Pest is a wild critter and fights alone: 2 critter and team lines",
+                at("  critter Glowrat 4")), found
+    found, at = pest("  team Glowrat 4\n")
+    assert said(found, "error", "Pest is a wild critter and fights alone", at("  team Glowrat 4")), found
+    found, at = pest("  back pip_helped\n  won -pip_helped\n  critter Yipper 9\n  critter Glowrat 9\n")
+    assert said(found, "error", "Pest is a wild critter and fights alone", at("  critter Glowrat 9")), found
+    found, at = changed((R1_END, R1_END + "  critter Yipper 4\n"))
+    assert said(found, "error", "critter belongs under an npc", at("  critter Yipper 4")), found
+    found, at = pest(line="  back pip_helped\n  critter Yipper 4\n  won -pip_helped\n")
+    assert said(found, "error", "the lines after back say who comes back: Pest needs a critter or team line "
+                "before it", at("  back pip_helped")), found
+
+
+def test_lines_that_do_nothing_for_a_wild_critter_or_for_a_person_are_named():
+    found, at = pest("  reward 30\n")
+    assert said(found, "warn", "a wild critter pays no prize: put caps+N in its won line", at("  reward 30\n\n")), found
+    found, at = pest("  heals Stim 1\n")
+    assert said(found, "warn", "a wild critter uses no items", at("  heals Stim 1\n\n")), found
+    found, at = changed((SAL_WON, SAL_WON + "  caught karma+1\n"))
+    assert said(found, "warn", "caught without a critter line: only a wild critter can be snared",
+                at("  caught karma+1")), found
+    found, at = changed(("npc oldtimer 3 9 right elder Old-timer\n",
+                         "npc oldtimer 3 9 right elder Old-timer\n  back end\n"))
+    assert said(found, "warn", "back without a team: only a trainer uses it", at("  back end")), found
+    found, at = pest("  caught fight\n")
+    assert said(found, "error", "'fight' can't follow a battle", at("  caught fight")), found
+    found, at = pest("  caught rep.pirates+1\n")
+    assert said(found, "error", "no faction 'pirates'", at("  caught rep.pirates+1")), found
+
+
+def test_a_back_line_is_a_condition_like_any_other():
+    found, at = pest("  back nohunt\n  won -nohunt\n")
+    assert said(found, "warn", "flag 'nohunt' is read but nothing ever sets it", at("  back nohunt")), found
+    found, at = pest("  back tier.nobody>=2\n")
+    assert said(found, "error", "nobody with a team has the id 'nobody'", at("  back tier.nobody")), found
+    found, at = pest("  back end\n")                         # there on every visit after the ending
+    assert found == [], found
+    found, at = pest("  back !pest_gone\n  won +pest_gone\n")  # once more, then never
+    assert found == [], found
+    found, at = changed((SAL_WON, SAL_WON + "  back end\n"))    # one fight a visit: he can be walked past
+    assert found == [], found
+
+
+def test_a_second_team_is_checked_like_the_first():
+    found, at = changed((SAL_WON, "  won -pip_helped\n  back pip_helped\n  team Yippee 20\n"))
+    assert said(found, "error", "no critter 'Yippee'", at("  team Yippee 20")), found
+    found, at = changed((SAL_WON, "  won -pip_helped\n  back pip_helped\n" + "".join(
+        "  team Yipper %d\n" % (20 + i) for i in range(7))))
+    assert said(found, "error", "a team of 7", at("  team Yipper 26")), found
+    found, at = changed((SAL_WON, "  won -pip_helped\n  back pip_helped\n" + "".join(
+        "  team Yipper %d\n" % (20 + i) for i in range(6))))
+    assert found == [], found                   # six and one: each team is counted by itself
+
+
+def test_a_wild_critter_in_the_way_can_be_beaten_so_what_lies_behind_it_can_be_reached():
+    # the Clinic with a wall across it and one gap: a person in the gap shuts Doc in, a critter doesn't
+    wall = ("|#B______P#\n|#__CCCC__#\n|#________#", "|#B______P#\n|#__CCCC__#\n|########_#")
+    doc = "npc doc 4 1 down doc Doc\n"
+    found, at = changed(wall, (doc, "npc pest 8 3 down critter Pest\n  critter Yipper 4\n" + doc))
+    assert found == [], found
+    found, at = changed(wall, (doc, "npc guard 8 3 down elder Guard\n" + doc))
+    assert said(found, "error", "the terminal at (8, 1) can't be reached"), found
+    assert said(found, "error", "Doc (4, 1) can't be reached"), found
+
+
+def test_a_drawn_map_says_which_of_its_people_are_wild_critters_and_who_comes_back():
+    d = tempfile.mkdtemp()
+    try:
+        p = os.path.join(d, "maps.txt")
+        with open(p, "w") as f:
+            f.write(SRC.replace(R1_END, R1_END + "npc pest 4 20 right critter Pest\n  critter Yipper 4\n"
+                                "  back pip_helped\n  won -pip_helped\n"))
+        drawn = mc.show("Route 1", p)
+    finally:
+        shutil.rmtree(d)
+    assert "Pest (pest) at (4, 20): wild Yipper 4, back when pip_helped" in drawn, drawn
+    assert "Drifter Sal (sal) at (8, 13): team Yipper 5" in drawn
+
+
 def test_names_and_the_file_itself():
     found, at = broken("@Clinic\n", "@Dry Wells\n")
     assert said(found, "error", "@Dry Wells is there twice", at), found

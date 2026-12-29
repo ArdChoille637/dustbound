@@ -49,12 +49,14 @@ USAGE = {
     "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
     "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
+    "critter": ("Species level [Move ...]", 2, 99, (1,)), "caught": ("effects", 1, 99, ()),
+    "back": ("condition", 1, 99, ()),
 }
 TOP = ("music", "border", "indoor", "terminal", "flood", "rate", "wild", "wildif", "warp", "lock", "sign",
        "item", "npc")
 UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
 # (the rest: under an npc)
-TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after")
+TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after", "back")
 
 
 def nm(s):
@@ -147,8 +149,8 @@ def scan(name, lines, E):
         elif under and under[0] == "sign" and k == "note":
             at["signnote", under[1]] = n
         elif under and under[0] == "npc" and k not in ("needs", "says", "open"):
-            if k == "team":
-                at["team", inpc, nteam] = n
+            if k in ("team", "critter"):        # (in the order the game reads them: first the
+                at["team", inpc, nteam] = n     # team, then who comes back after a "back" line)
                 nteam += 1
             else:
                 if ("npc", inpc, k) in at:      # (the game would keep only the second)
@@ -183,9 +185,10 @@ def steps(m, x, y):
 
 def reach(m, starts):
     """Every cell you can walk to from the cells in starts. People are in the way; a thing on the
-    ground is too, until you have reached it and picked it up."""
-    solid = {(n["x"], n["y"]) for n in m["npcs"]}
-    items = set(m["items"])
+    ground is too, until you have reached it and picked it up, and so is a wild critter, until
+    you have reached it and beaten it."""
+    solid = {(n["x"], n["y"]) for n in m["npcs"] if not n.get("wild")}
+    items = set(m["items"]) | {(n["x"], n["y"]) for n in m["npcs"] if n.get("wild")}
     seen = set(starts)
     while True:
         todo = list(seen)
@@ -291,7 +294,7 @@ def lint(path=MAPS_TXT):
     trainers = {n["id"] for m, _, _, _ in maps.values() for n in m["npcs"] if "team" in n}
     set_flags = {n["flag"] for m, _, _, _ in maps.values() for n in m["npcs"] if n.get("flag")}
     set_flags |= {t[1:] for m, _, _, _ in maps.values() for n in m["npcs"]
-                  for k in ("won", "lost") for t in n.get(k, "").split() if t[:1] == "+"}
+                  for k in ("won", "lost", "caught") for t in n.get(k, "").split() if t[:1] == "+"}
     if tc:
         set_flags |= tc.effects_set()[0]
     lists = {b[0] for b in tc.blocks("talk.txt")} if tc else set()
@@ -482,14 +485,21 @@ def lint(path=MAPS_TXT):
             for it in npc.get("stock", ()):
                 if it not in data.ITEMS:
                     E(at["npc", i, "stock"], "no item %r (data.ITEMS)" % it)
+            wild = npc.get("wild")              # a wild critter on its tile, not a person
+            if "caught" in npc and not wild:
+                Wn(at["npc", i, "caught"], "caught without a critter line: only a wild critter can be snared")
             if "team" not in npc:
+                if "team2" in npc:
+                    E(at["npc", i, "back"], "the lines after back say who comes back: %s needs a critter or "
+                      "team line before it" % who)
                 for k in TRAINER_ONLY:
-                    if k in npc:
+                    if k in npc and not (k == "sight" and wild):
                         Wn(at["npc", i, k], "%s without a team: only a trainer uses it" % k)
                 continue
-            team = npc["team"]
-            for j, t in enumerate(team):
+            first = len(npc["team"])            # then the team they come back with ("back")
+            for j, t in enumerate(npc["team"] + npc.get("team2", [])):
                 tn = at["team", i, j]
+                team = npc["team"] if j < first else npc["team2"]
                 if t[0] not in data.SPECIES:
                     E(tn, "no critter %r (data.SPECIES)" % t[0])
                 if not 1 <= t[1] <= 100:
@@ -499,22 +509,30 @@ def lint(path=MAPS_TXT):
                         E(tn, "no move %r (data.MOVES)" % mv)
                 if len(t) > 2 and len(t[2]) > 4:
                     E(tn, "%d moves (a critter knows at most 4)" % len(t[2]))
-                if j == 6:
+                if (j if j < first else j - first) == 6:
                     E(tn, "a team of %d (at most 6)" % len(team))
+                if wild and (j if j < first else j - first) == 1:
+                    E(tn, "%s is a wild critter and fights alone: %d critter and team lines" % (who, len(team)))
             if "heals" in npc:
                 it, cnt = npc["heals"]
                 if it not in data.ITEMS:
                     E(at["npc", i, "heals"], "no item %r (data.ITEMS)" % it)
                 elif data.ITEMS[it][1] != "heal":
                     E(at["npc", i, "heals"], "%r doesn't heal (a trainer can only use a healing item)" % it)
+                elif wild:
+                    Wn(at["npc", i, "heals"], "a wild critter uses no items")
             if npc.get("sight", 3) < 0 or npc.get("reward", 20) < 0:
                 E(n, "sight and reward can't be less than 0")
-            for k in ("won", "lost"):
+            if wild and "reward" in npc:
+                Wn(at["npc", i, "reward"], "a wild critter pays no prize: put caps+N in its won line")
+            for k in ("won", "lost", "caught"):
                 for t in npc.get(k, "").split():
                     if t in talk.UI_FX or t.startswith(talk.UI_PRE):
                         E(at["npc", i, k], "%r can't follow a battle: only a conversation can do that" % t)
                     elif tc:
                         tc.check_fx(t, W(at["npc", i, k]), out, None)
+            if "back" in npc:                   # beaten, and back when you walk in while this holds
+                cond(npc["back"], W(at["npc", i, "back"]))
         for p, lk in locks.items():
             n = at["lock", p]
             if not on_map(m, *p):
@@ -670,7 +688,10 @@ def show(name, path=MAPS_TXT):
     for i, n in enumerate(m["npcs"]):
         ch = "abcdefghijklmnopqrstuvwxyz"[i % 26]
         put((n["x"], n["y"]), ch)
-        what = "team " + ", ".join("%s %d" % t[:2] for t in n["team"]) if "team" in n else n.get("role", "")
+        what = ("wild " if n.get("wild") else "team ") + ", ".join("%s %d" % t[:2] for t in n["team"]) \
+            if "team" in n else n.get("role", "")
+        if what and "back" in n:
+            what += ", back when " + n["back"]
         key.append("%s  %s (%s) at %s%s%s" % (ch, n["name"], n["id"], (n["x"], n["y"]),
                                               ": " + what if what else "", ", if " + n["if"] if "if" in n else ""))
     for p, it in m["items"].items():

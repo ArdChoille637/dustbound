@@ -24,7 +24,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from dbound import data, world                            # noqa: E402
+from dbound import data, talk, world                      # noqa: E402
 from dbound.book import FileCard                          # noqa: E402
 from dbound.mon import Mon, exp_for                       # noqa: E402
 from dbound.world import World, PARTY_MAX, BOX_MAX, SAVE_V, alias  # noqa: E402
@@ -186,6 +186,8 @@ def check_save(d):
         if name not in ways:
             out.append((ERR, "the %s is on %s, which these flags cannot reach" % (what, name)))
     win_flags = {n["flag"]: n["id"] for m in MAPS.values() for n in m["npcs"] if n.get("flag")}
+    fight_flags = {t[1:] for m in MAPS.values() for n in m["npcs"] for k in ("won", "lost", "caught")
+                   for t in n.get(k, "").split() if t[:1] == "+"}      # set by a fight's own line
     boss_ids = {n["id"] for m in MAPS.values() for n in m["npcs"] if n.get("boss")}
     story = story_flags()
     for f in sorted(w.flags):
@@ -227,7 +229,8 @@ def check_save(d):
         elif kind in ("job", "done", "fail"):       # a job no tree can give out or end this way
             out.append((WARN, "flag %s: no such job" % f if rest not in job_names() else
                         "flag %s: no tree sets it" % f))
-        elif f not in ("starter", "end", "lamp") and f not in win_flags:    # (lamp: for dark floors)
+        elif f not in ("starter", "end", "lamp") and f not in win_flags and f not in fight_flags:
+            # (lamp: for dark floors)
             out.append((WARN, "flag %s: unknown" % f))
     for f in sorted(w.flags):                   # a job that ended was taken first
         kind, _, rest = f.partition(":")
@@ -457,12 +460,21 @@ def describe(d, w):
             ", ".join("%s x%d" % u for u in used) or "no items", n.get("doc", 0), n.get("rest", 0), n.get("saves", 0),
             n.get("released", 0)))
     L.append("WHERE: %s (%d,%d) facing %s  |  %d steps  |  %d caps" % (w.map, w.px, w.py, w.face, w.steps, w.caps))
-    beaten = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n)]
-    left = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]
+    fights = [n for m in MAPS.values() for n in m["npcs"] if "team" in n]
+    beaten = [n["name"] for n in fights if not n.get("wild") and w.beaten(n)]
+    left = [n["name"] for n in fights if not n.get("wild") and not w.beaten(n)]
     L.append("STORY: trainers beaten: %s%s%s" % (", ".join(beaten) or "none", "; still to fight: " + ", ".join(left) if left else "",
                                                     "  -> ENDING REACHED" if ending_reached(w) else ""))
+    met = [n["name"] for n in fights if n.get("wild") and w.beaten(n)]      # beaten or snared
+    there = [n["name"] for n in fights if n.get("wild") and not w.beaten(n)]
+    if met or there:
+        L.append("       " + "; ".join(x for x in ("critters met on a tile: " + ", ".join(met) if met else "",
+                                                   "still on its tile: " + ", ".join(there) if there else "") if x))
+    back = [n["name"] for n in fights if "back" in n and w.beaten(n) and talk.test(w, n["back"])]
+    if back:                                    # (the "back" line of maps.txt: one fight a visit)
+        L.append("       back for another fight when you next walk in: " + ", ".join(back))
     tiers = ["%s on try %d%s" % (n["name"], w.tier(n["id"]), "+" if w.tier(n["id"]) == 3 else "")
-             for m in MAPS.values() for n in m["npcs"] if n.get("boss") and w.beaten(n)]
+             for n in fights if n.get("boss") and w.tier(n["id"])]
     if tiers:
         L.append("       bosses beaten: %s (the roads after a boss open by this)" % ", ".join(tiers))
     owned = [sp for sp in data.DEX if "own:" + sp in w.flags]
@@ -512,8 +524,8 @@ def describe(d, w):
         "hurt or low on AP: " + (", ".join(hurt) or "see party")))
     L.append("BAG: " + (", ".join("%s x%d" % (k, v) for k, v in sorted(w.bag.items())) or "empty"))
     old = d.get("v") == 1 or d.get("gv") == "v1.1.0"       # written before 1.4 retuned the prizes
-    prizes = sum(OLD_PRIZES.get(n["id"], 0) if old else n["reward"] * n["team"][-1][1]
-                 for m in MAPS.values() for n in m["npcs"] if "team" in n and w.beaten(n))
+    prizes = sum(OLD_PRIZES.get(n["id"], 0) if old else n.get("reward", 20) * n["team"][-1][1]  # (a wild critter
+                 for n in fights if not n.get("wild") and "beat:" + n["id"] in w.flags)        # pays none)
     wildcaps = w.stats.get("wildcaps") if not old and isinstance(w.stats.get("wildcaps"), int) else None
     L.append("MONEY: %d caps now; %d earned from trainer prizes%s, %d in the starting purse%s" % (
         w.caps, prizes, ", %d from wild fights" % wildcaps if wildcaps is not None else "", data.START_CAPS,

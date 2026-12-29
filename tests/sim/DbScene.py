@@ -34,6 +34,9 @@
 #             the dark floor behind it is walked to the sign there
 #   dark    - no lamp, beside the dark floor: turned back, then on down the lit side
 #   flood   - the storm flag set, above the wash: it is water now and can't be crossed
+# A wild critter on its tile, on the same map:
+#   beast   - facing the Yipper: its line, the fight, and on across the tile it stood on
+#   back    - it was beaten before, and the hunt is posted again: it is back, and falls again
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -51,9 +54,12 @@ GROUND = ("music route", "border o",
           "lock 8 3", "needs padlock", "says It's rusted shut.", "open .",
           "flood storm",
           "sign 2 8 The wash is dry today.",
-          "sign 6 7 Good thing you|brought a lamp.")
+          "sign 6 7 Good thing you|brought a lamp.",
+          "npc chain 8 5 up critter Loose Yipper", "critter Yipper 2 Snarl",
+          "before The Yipper bares|its teeth.", "after It limps off into|the scrub.",
+          "back hunt", "won -hunt")
 GROUND_AT = {"rest": (3, 2, "up"), "ledge": (4, 1, "right"), "lock": (8, 2, "down"), "dark": (5, 5, "right"),
-             "flood": (2, 5, "down")}
+             "flood": (2, 5, "down"), "beast": (8, 4, "down"), "back": (8, 4, "down")}
 
 
 def start(vm):
@@ -156,6 +162,8 @@ def _start(vm):
             w.flags.add("lamp")
         elif sc == "flood":
             w.flags.add("storm")
+        elif sc == "back":
+            w.flags.update(("beat:chain", "hunt"))
         w.party[0].hp = 1
         world._held = ("Proving Ground", world.parse_map(GROUND))   # the one map the game holds
         w.load_map("Proving Ground", *GROUND_AT[sc])

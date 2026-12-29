@@ -243,6 +243,7 @@ LOOKS = {   # (hat shade, body shade)
     "drifter": (2, 2), "prospector": (1, 1), "boss": (3, 2),
     "kid": (1, 0), "stranger": (2, 2),          # hand-drawn in portraits.txt
     "mayor": (3, 1),
+    "critter": (1, 2),                          # a wild critter on its tile: hand-drawn, too
 }
 # walking frames: step 1 = left foot forward, step 2 = right foot forward
 FEET = {("v", 1): "....333.........", ("v", 2): ".........333....",

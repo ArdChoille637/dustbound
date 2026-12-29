@@ -263,6 +263,19 @@ guide, and the decision of whether to share it publicly (D4).
   battles). The other kinds wait for their maps; the simulator plays all five on a small map of
   its own (new scenarios: rest, ledge, lock, dark, flood), and its transcript now says where a
   walk led. Wild critters are still met in scrub only: caves will need their own rule.
+- **v1.3.0-alpha.7** (2026-12-29): fixed encounters and rematches
+  ([AUTHORING.md](AUTHORING.md#maps), "A wild critter on a tile, and who comes back"). A
+  `critter` line under an `npc` puts a wild critter on that tile: it waits to be faced, is fought
+  by wild rules (snare it, run from it), and once beaten or snared it is gone, with `beat:<id>`
+  set and its `won` or `caught` line run. A `back` line brings a beaten critter or trainer back
+  for one more fight when you walk into the map while its condition holds, a trainer with the
+  team written after it; one fight a visit, so nobody who is back can trap the courier. A boss's
+  tier stays the tries its first win took. A `won`, `lost` or `caught` line can finish a job, and
+  the screen says so. `map_check.py`, `talk_check.py` and `evaluate_save.py` know all of it; a
+  critter in the way no longer counts as shutting the road behind it. One hand-drawn look,
+  `critter`, stands for any species on the map. Nothing in the game's own maps uses these yet:
+  the wild bosses, bounties and rematches come with their maps. New simulator scenarios: beast,
+  back.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).
