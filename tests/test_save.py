@@ -267,9 +267,44 @@ def test_the_evaluator_knows_the_tries_a_boss_took():
     assert "Boss Vex on try 2" in "\n".join(ev.describe(d, w))
     d, (f, w) = v2(lambda d: d["n"].__setitem__("lost:vex", 5))        # counted losses, no tier kept
     assert "Boss Vex on try 3+" in "\n".join(ev.describe(d, w)) and not levels(f, ev.ERR)
+    def before_v13(d):                          # the same save as v1.1.2 wrote it: five fights with
+        d["v"] = 2                              # trainers, three of them beaten, no count per boss
+        for k in ("k", "rep", "ng", "pa"):
+            d.pop(k)
+        d["n"].update(trainer=5, win=6, lose=2)
+        d["flags"] = sorted(d["flags"] + ["beat:sal", "beat:moe"])
+    d, (f, w) = v2(before_v13)
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert any("Boss Vex was beaten before v1.3" in t and "treated as try 3+" in t for t in levels(f, ev.OK)), f
+    assert "Boss Vex treated as try 3+ (won before v1.3)" in "\n".join(ev.describe(d, w))
+    d, (f, w) = v2(lambda d: (before_v13(d), d["n"].update(trainer=3, win=4, lose=0)))     # no fight lost
+    assert "Boss Vex on try 1" in "\n".join(ev.describe(d, w)) and not any("treated" in t for t in levels(f, ev.OK))
+    d, (f, w) = v2(lambda d: (before_v13(d), d["n"].pop("trainer"), d["n"].update(wild=10)))    # no counter
+    assert "Boss Vex treated as try 1 (won before v1.3, tries unknown)" in "\n".join(ev.describe(d, w))
     assert levels(v2(lambda d: d["n"].__setitem__("tier:vex", 7))[1][0], ev.ERR)
     assert levels(v2(lambda d: d["n"].__setitem__("tier:volta", 1))[1][0], ev.WARN)     # not beaten
     assert levels(v2(lambda d: d["n"].__setitem__("tier:nobody", 1))[1][0], ev.WARN)
+
+
+def test_the_evaluator_tells_a_trainer_talked_past_from_one_beaten():
+    """A tree can settle a trainer without a fight (Sal's toll, Bo's wiring): beat:<id> is set and
+    no prize is paid. The report must not count those as wins or as caps earned."""
+    def told(*flags):
+        d = v2_save()
+        d["flags"] = sorted(set(d["flags"]) | set(flags))
+        return "\n".join(ev.describe(d, ev.check_save(d)[1]))
+    moe = next(n for m in ev.MAPS.values() for n in m["npcs"] if n["id"] == "moe")
+    prize = moe.get("reward", 20) * moe["team"][-1][1]
+    t = told("beat:sal", "echo:paid_sal", "beat:moe", "boss", "beat:vex", "beat:bo", "echo:outread_bo")
+    assert "STORY: trainers beaten: Prospector Moe, Boss Vex; talked past: Drifter Sal, Mechanic Bo; still to fight:" in t, t
+    vex = next(n for m in ev.MAPS.values() for n in m["npcs"] if n["id"] == "vex")
+    assert "; %d earned from trainer prizes" % (prize + vex.get("reward", 20) * vex["team"][-1][1]) in t, t
+    t = told("beat:sal", "echo:scared_sal")                 # the other way past him
+    assert "trainers beaten: none; talked past: Drifter Sal; still to fight:" in t, t
+    sal = next(n for m in ev.MAPS.values() for n in m["npcs"] if n["id"] == "sal")
+    t = told("beat:sal", "beat:bo")                         # fought: no tree left its mark
+    assert "trainers beaten: Drifter Sal, Mechanic Bo; still to fight:" in t and "talked past" not in t, t
+    assert "; %d earned from trainer prizes" % (sal.get("reward", 20) * sal["team"][-1][1] + 20 * 11) in t, t
 
 
 def test_the_evaluator_knows_the_messages_that_were_read():
@@ -353,8 +388,8 @@ def test_log_summary_compares_the_launches_of_one_power_on():
     lines = [" ".join(ln.split()) for ln in ev.summarize_log(log)]
     text = "\n".join(lines)
     assert "LOG: 4 session(s), 2 ended with a clean exit, 0 error(s)" in text
-    assert "launch 1 230000 178000 229000" in lines and "launch 2 228000 169000 204000" in lines
-    assert "launch 3 203000 144000 -" in lines
+    assert "launch 1 230000 178000 229000 40s" in lines and "launch 2 228000 169000 204000 200s" in lines
+    assert "launch 3 203000 144000 - 600s" in lines             # (each with when it started)
     assert len([ln for ln in lines if ln.startswith("launch ")]) == 3       # one launch: nothing to compare
     assert "27.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)" in text
     assert "the game left 1.0 KB behind in launch 1, 24.0 KB in launch 2" in text
@@ -364,9 +399,63 @@ def test_log_summary_compares_the_launches_of_one_power_on():
     # a log from before the start line had numbers (playtest 3): the titles are what there is
     old = "\n".join(ln.split(" | ")[0] if ln.startswith("==") else ln for ln in log.splitlines() if "unloaded" not in ln)
     lines = [" ".join(ln.split()) for ln in ev.summarize_log(old)]
-    assert "launch 1 - 178000 -" in lines and "launch 3 - 144000 -" in lines
+    assert "launch 1 - 178000 - 40s" in lines and "launch 3 - 144000 - 600s" in lines
     assert any(ln.startswith("34.0 KB lost between launches at the title") for ln in lines), lines
     assert not any(ln.startswith("launch") for ln in ev.summarize_log("== start, 40s after power-on\n    0 v1 title | free 9 used 9 big 9"))
+
+
+def test_log_summary_does_not_take_two_power_ons_for_one():
+    """The first launch after a power-on has the cleanest heap, so launches of different
+    power-ons must not be compared: that would call the launch memory (ROADMAP G7) fine with
+    nothing relaunched. A launch belongs to the power-on of the one before it only if it started
+    after that one could have ended."""
+    def launches(log):
+        return [" ".join(ln.split()) for ln in ev.summarize_log(log) if ln.strip().startswith("launch ")]
+    log = "\n".join([
+        "== start, 20s after power-on | free 230000 used 120000 big 200000",
+        "    0 v1.3.0 title | free 178000 used 172000 big 90000",
+        "  300 exit",                                                           # played five minutes,
+        "== start, 45s after power-on | free 229500 used 120500 big 200000",   # ...switched off and on
+        "    0 v1.3.0 title | free 177500 used 172500 big 90000",
+    ])
+    assert launches(log) == []
+    assert "lost between launches" not in "\n".join(ev.summarize_log(log))
+    same = log.replace("45s after", "330s after")                   # after the first one ended: one power-on
+    assert launches(same) == ["launch 1 230000 178000 - 20s", "launch 2 229500 177500 - 330s"]
+    text = "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(same))
+    assert "0.5 KB lost between launches before the game loads: within the 5 KB target (ROADMAP G7)" in text
+    assert "as far as the clock tells" in text                      # (a power cycle and a longer wait look the same)
+
+
+def test_log_summary_calls_only_a_fall_a_loss():
+    def said(*free):
+        log = "\n".join("== start, %ds after power-on | free %d used 9 big 9\n    0 v1.3.0 title | free 9 used 9 big 9"
+                        % (100 * i, f) for i, f in enumerate(free, 1))
+        return "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(log))
+    assert "0.0 KB lost between launches before the game loads: within" in said(228000, 230000)     # it rose
+    assert "38.0 KB lost between launches before the game loads: over" in said(150000, 178000, 140000)
+    assert "6.0 KB lost between launches before the game loads: over" in said(230000, 224000, 229000)
+
+
+def test_log_summary_reads_past_lines_a_power_loss_cut_short():
+    log = "\n".join([
+        "== start, 40s after power-on | free",                         # cut after the word
+        "    0 v1.3.0 title | free 178000 used 172000 big 90000",
+        "    9 map Route 1 | free 80000 used",                          # cut in the numbers
+        "== start, 900s after power-on | free 229000 used 121000 big 190000",
+        "    0 v1.3.0 title | free 177000 used 173000 big 90000",
+        "   12 map Route 1 | free 8x000 used 160000 big 50000",        # not a number
+        "   30 battle wild Glowrat Lv3 | free 70000 us== start, 1500s after power-on | free 228000 used 9 big 9",
+        "    0 v1.3.0 title | free 176000 used 174000 big 90000",
+        "   50 exit",
+    ])
+    lines = ev.summarize_log(log)
+    text = "\n".join(" ".join(ln.split()) for ln in lines)
+    assert "LOG: 3 session(s), 1 ended with a clean exit, 0 error(s)" in text
+    assert "4 line(s) could not be read (cut short, by a power loss perhaps)" in text
+    row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}
+    assert row["title"] == ["176000", "90000", "(3)"] and "map" not in row
+    assert "launch 1 - 178000 - 40s" in text and "launch 3 228000 176000 - 1500s" in text
 
 
 # ---- the difficulty simulator (structure only: balance numbers change on purpose)

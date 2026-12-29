@@ -134,6 +134,28 @@ def effect_words():
     return out
 
 
+def talked_past():
+    """Trainer id -> how a tree can settle them without a fight: one entry for every effect line
+    that sets +beat:<id> itself (Sal's toll, Bo's wiring), holding the flags only that line sets
+    ("echo:paid_sal"). Any of those in a save says the trainer was talked past, not beaten. An
+    empty entry is a line that leaves no mark of its own."""
+    lines = []
+    for book in BOOKS:
+        for _, _, body in blocks(book):
+            for _, ln in body:
+                ln = ln[ln.find("]") + 1:].strip() if ln[:1] == "[" else ln
+                if ln[:1] == "!":
+                    lines.append({t[1:] if t[:1] == "+" else "echo:" + t[5:] for t in ln[1:].split()
+                                  if t[:1] == "+" or t[:5] == "echo."})
+    out = {}
+    for sets in lines:
+        for f in sets:
+            if f[:5] == "beat:":
+                out.setdefault(f[5:], []).append(sorted(
+                    g for g in sets if g[:5] != "beat:" and sum(g in other for other in lines) == 1))
+    return out
+
+
 def effects_set():
     """(flags any tree or the ending can set, counters they can count)."""
     flags, counters = set(), set()

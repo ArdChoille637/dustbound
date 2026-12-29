@@ -134,6 +134,7 @@ def check_save(d):
     if extra:
         out.append((WARN, "keys this game doesn't know (ignored on load, dropped on the next save): " + ", ".join(extra)))
     heal = d.get("heal")                    # (as the save has it: the loader may move it)
+    had = set(d["n"]) if type(d.get("n")) is dict else set()        # (...and pin the tries of old wins)
     try:
         w = World.from_dict(d)
     except Exception as e:
@@ -148,6 +149,14 @@ def check_save(d):
                         "it wakes in Tinroof's clinic now"))
     elif "heal" in d and list(w.heal) != d["heal"]:
         out.append((WARN, "the clinic to wake up in, %r, is not a place to stand: the game uses Dry Wells'" % (d["heal"],)))
+
+    if v < 3:                               # world.migrate: v1.1.2 kept no count of tries per boss
+        who = {n["id"]: n["name"] for m in MAPS.values() for n in m["npcs"]}
+        for k in sorted(w.stats):
+            if k[:5] == "tier:" and k not in had and w.stats[k] > 1:
+                out.append((OK, "%s was beaten before v1.3, which kept no count of tries per boss: treated as "
+                                "try %d%s, one more than the fights lost to trainers (any of them may have been "
+                                "this one)" % (who.get(k[5:], k[5:]), w.stats[k], "+" if w.stats[k] == 3 else "")))
 
     again = w.to_dict()                    # v and gv change on purpose: they name the new writer
     drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
@@ -368,39 +377,63 @@ def log_kind(event):
 def summarize_log(text):
     """The black-box log (log.txt beside the save) -> report lines: sessions, clean exits, errors,
     and the lowest heap numbers seen at each kind of event (the device's real memory headroom)."""
-    sessions = clean = 0
+    sessions = clean = cut = 0
     errors, low = [], {}
-    runs = []                   # one list per power-on: [seconds after power-on, {event: free}]
+    runs = []                   # one list per power-on: [seconds after power-on, {event: free}, last stamp]
+
+    def heap_of(nums):          # "free 1 used 2 big 3" -> {"free": 1, ...}; a line cut short raises
+        p = nums.split()
+        heap = dict(zip(p[0::2], (int(x) for x in p[1::2])))
+        return heap["free"], heap["big"]
+
     for ln in text.splitlines():
-        if ln.startswith("== start"):
+        at = ln.find("== start")
+        if at > 0:                                          # a line cut short (a flat battery, a pulled
+            cut += 1                                        # card) with the next session's first line
+            ln = ln[at:]                                    # written on behind it
+        if at >= 0:
             sessions += 1
             head, _, nums = ln.partition(" | ")
             t = int("".join(c for c in head.split(",")[-1].split("s after")[0] if c.isdigit()) or 0)
-            if not runs or t < runs[-1][-1][0]:             # the clock went back: switched off and on
+            # One power-on has one clock. A launch that started before the one ahead of it can have
+            # ended (its own start plus its last stamp) comes after a switch off and on.
+            if not runs or t < runs[-1][-1][0] + runs[-1][-1][2]:
                 runs.append([])
-            p = nums.split()
-            runs[-1].append([t, {"start": int(p[1])} if p[:1] == ["free"] else {}])
+            seen = {}
+            if nums.strip():
+                try:
+                    seen["start"] = heap_of(nums)[0]
+                except (ValueError, KeyError):
+                    cut += 1
+            runs[-1].append([t, seen, 0])
             continue
         if ln.startswith("      "):                          # traceback of the error above
             continue
         stamp, _, rest = ln.strip().partition(" ")
         if not stamp.isdigit():
             continue
+        if runs:
+            runs[-1][-1][2] = max(runs[-1][-1][2], int(stamp))
         if rest == "exit":
             clean += 1
         if rest.startswith("ERROR in "):
             errors.append(rest.split(" | ")[0][9:])
         event, _, nums = rest.partition(" | ")
-        if not nums.startswith("free "):
+        if not nums.startswith("free"):
             continue
-        p = nums.split()
-        heap = dict(zip(p[0::2], (int(x) for x in p[1::2])))
+        try:
+            free, big = heap_of(nums)
+        except (ValueError, KeyError):
+            cut += 1
+            continue
         k = log_kind(event)
         if runs and k in ("title", "unloaded"):
-            runs[-1][-1][1].setdefault(k, heap["free"])
-        cur = low.setdefault(k, [heap["free"], heap["big"], 0])
-        cur[0], cur[1], cur[2] = min(cur[0], heap["free"]), min(cur[1], heap["big"]), cur[2] + 1
+            runs[-1][-1][1].setdefault(k, free)
+        cur = low.setdefault(k, [free, big, 0])
+        cur[0], cur[1], cur[2] = min(cur[0], free), min(cur[1], big), cur[2] + 1
     L = ["LOG: %d session(s), %d ended with a clean exit, %d error(s)" % (sessions, clean, len(errors))]
+    if cut:
+        L.append("  %d line(s) could not be read (cut short, by a power loss perhaps) and are left out" % cut)
     if low:
         L.append("  lowest heap seen (bytes)    free       big   (times logged)")
         for k in ("title", "map", "battle start", "battle end", "at an error"):
@@ -411,18 +444,22 @@ def summarize_log(text):
     for run in runs:            # what stays behind from one launch to the next (ROADMAP G7)
         if len(run) < 2:
             continue
-        L.append("  launches in one power-on (free bytes)   before loading   at the title   once unloaded")
-        for i, (_, m) in enumerate(run, 1):
-            L.append("    launch %-2d %38s %14s %15s" % ((i,) + tuple(m.get(k, "-") for k in ("start", "title", "unloaded"))))
+        L.append("  launches in one power-on (free bytes)   before loading   at the title   once unloaded   started")
+        for i, (t, m, _) in enumerate(run, 1):
+            L.append("    launch %-2d %38s %14s %15s %8ds" % ((i,) + tuple(m.get(k, "-") for k in ("start", "title", "unloaded")) + (t,)))
+        L.append("    (one power-on as far as the clock tells: each launch started, in seconds after power-on, once "
+                 "the one before it had ended. Switched off and on in between, with a longer wait, looks the same)")
         for key, what in (("start", "before the game loads"), ("title", "at the title")):
-            got = [m[key] for _, m in run if key in m]
+            got = [m[key] for _, m, _ in run if key in m]
             if len(got) > 1:
-                kb = (max(got) - min(got)) / 1000.0
+                top, fall = got[0], 0           # the furthest a later launch fell below an earlier one
+                for g in got[1:]:
+                    top, fall = max(top, g), max(fall, top - g)
                 L.append("    %.1f KB lost between launches %s: %s the 5 KB target (ROADMAP G7)"
-                         % (kb, what, "within" if kb <= 5 else "over"))
+                         % (fall / 1000.0, what, "within" if fall <= 5000 else "over"))
                 break
         left = ["%.1f KB in launch %d" % ((m["start"] - m["unloaded"]) / 1000.0, i)
-                for i, (_, m) in enumerate(run, 1) if "start" in m and "unloaded" in m]
+                for i, (_, m, _) in enumerate(run, 1) if "start" in m and "unloaded" in m]
         if left:
             L.append("    the game left %s" % ", ".join(left).replace(" KB in", " KB behind in", 1))
     return L
@@ -473,10 +510,21 @@ def describe(d, w):
             n.get("released", 0)))
     L.append("WHERE: %s (%d,%d) facing %s  |  %d steps  |  %d caps" % (w.map, w.px, w.py, w.face, w.steps, w.caps))
     fights = [n for m in MAPS.values() for n in m["npcs"] if "team" in n]
-    beaten = [n["name"] for n in fights if not n.get("wild") and w.beaten(n)]
+    from talk_check import talked_past
+    settled = talked_past()                     # a tree can settle a trainer without a fight: beat:<id>
+                                                # is set, nothing is won and no prize is paid
+    def how(n):                                 # -> "fight", "talk", or "?" where no flag tells them apart
+        marks = settled.get(n["id"], ())
+        if any(f in w.flags for m in marks for f in m):
+            return "talk"
+        return "fight" if all(marks) else "?"
+    done = [n for n in fights if not n.get("wild") and w.beaten(n)]
+    beaten = [n["name"] for n in done if how(n) == "fight"]
     left = [n["name"] for n in fights if not n.get("wild") and not w.beaten(n)]
-    L.append("STORY: trainers beaten: %s%s%s" % (", ".join(beaten) or "none", "; still to fight: " + ", ".join(left) if left else "",
-                                                    "  -> ENDING REACHED" if ending_reached(w) else ""))
+    L.append("STORY: trainers beaten: %s%s%s%s" % (", ".join(beaten) or "none", "".join(
+        "; %s: %s" % (what, ", ".join(n["name"] for n in done if how(n) == k))
+        for k, what in (("talk", "talked past"), ("?", "beaten or talked past")) if any(how(n) == k for n in done)),
+        "; still to fight: " + ", ".join(left) if left else "", "  -> ENDING REACHED" if ending_reached(w) else ""))
     met = [n["name"] for n in fights if n.get("wild") and w.beaten(n)]      # beaten or snared
     there = [n["name"] for n in fights if n.get("wild") and not w.beaten(n)]
     if met or there:
@@ -485,8 +533,13 @@ def describe(d, w):
     back = [n["name"] for n in fights if "back" in n and w.beaten(n) and talk.test(w, n["back"])]
     if back:                                    # (the "back" line of maps.txt: one fight a visit)
         L.append("       back for another fight when you next walk in: " + ", ".join(back))
-    tiers = ["%s on try %d%s" % (n["name"], w.tier(n["id"]), "+" if w.tier(n["id"]) == 3 else "")
-             for n in fights if n.get("boss") and w.tier(n["id"])]
+    def tries(n):                               # a win from before v1.3 has no count of its own
+        t, old = w.tier(n["id"]), d.get("v", 1) < 3 and "lost:" + n["id"] not in w.stats
+        if old and "tier:" + n["id"] not in w.stats:
+            return "%s treated as try 1 (won before v1.3, tries unknown)" % n["name"]
+        return "%s %s try %d%s%s" % (n["name"], "treated as" if old and t > 1 else "on", t, "+" if t == 3 else "",
+                                    " (won before v1.3)" if old and t > 1 else "")
+    tiers = [tries(n) for n in fights if n.get("boss") and w.tier(n["id"])]
     if tiers:
         L.append("       bosses beaten: %s (the roads after a boss open by this)" % ", ".join(tiers))
     owned = [sp for sp in data.DEX if "own:" + sp in w.flags]
@@ -536,11 +589,13 @@ def describe(d, w):
         "hurt or low on AP: " + (", ".join(hurt) or "see party")))
     L.append("BAG: " + (", ".join("%s x%d" % (k, v) for k, v in sorted(w.bag.items())) or "empty"))
     old = d.get("v") == 1 or d.get("gv") == "v1.1.0"       # written before 1.4 retuned the prizes
-    prizes = sum(OLD_PRIZES.get(n["id"], 0) if old else n.get("reward", 20) * n["team"][-1][1]  # (a wild critter
-                 for n in fights if not n.get("wild") and "beat:" + n["id"] in w.flags)        # pays none)
+    def prizes(*ways):                          # (a wild critter pays none, nor does anyone talked past)
+        return sum(OLD_PRIZES.get(n["id"], 0) if old else n.get("reward", 20) * n["team"][-1][1]
+                   for n in fights if not n.get("wild") and "beat:" + n["id"] in w.flags and how(n) in ways)
     wildcaps = w.stats.get("wildcaps") if not old and isinstance(w.stats.get("wildcaps"), int) else None
-    L.append("MONEY: %d caps now; %d earned from trainer prizes%s, %d in the starting purse%s" % (
-        w.caps, prizes, ", %d from wild fights" % wildcaps if wildcaps is not None else "", data.START_CAPS,
+    L.append("MONEY: %d caps now; %s earned from trainer prizes%s, %d in the starting purse%s" % (
+        w.caps, "%d to %d" % (prizes("fight"), prizes("fight", "?")) if prizes("?") else "%d" % prizes("fight"),
+        ", %d from wild fights" % wildcaps if wildcaps is not None else "", data.START_CAPS,
         ", %d items sold" % w.stats["sold"] if w.stats.get("sold") else ""))
     top = max(w.party, key=lambda m: m.exp) if w.party else None
     if top and len(w.party) > 1:

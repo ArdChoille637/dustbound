@@ -283,11 +283,14 @@ def test_a_dark_floor_needs_the_lamp():
 
 
 def test_without_the_lamp_you_can_still_walk_out_of_the_dark():
-    w = on(DARK, 1, 0, "right")                 # (a save made in the dark, the lamp gone since)
-    assert w.press("right") == [("text", world.DARK)] and w.press("down") == [("text", world.DARK)]
-    assert w.press("left") == [("moved",)] and (w.px, w.py) == (0, 0)
-    v = again(on(DARK, 2, 1, "left"))
+    w = on(DARK, 2, 1, "left")                  # deep in the dark, the lamp gone since: every cell
+    assert w.press("up") == [("moved",)] and (w.px, w.py) == (2, 0)     # around is dark, and none
+    assert w.press("down") == [("moved",)]                              # of them holds you
+    assert w.press("left") == [("moved",)] and w.press("left") == [("moved",)] and (w.px, w.py) == (0, 1)
+    assert w.press("right") == [("text", world.DARK)] and (w.px, w.py) == (0, 1)    # out is out
+    v = again(on(DARK, 2, 1, "left"))           # a save made in the dark loads where it was made,
     assert (v.map, v.px, v.py, v.moved) == (NAME, 2, 1, "")
+    assert v.press("left") == [("moved",)] and v.press("left") == [("moved",)]      # and walks out
 
 
 def test_the_controller_says_it_is_too_dark():

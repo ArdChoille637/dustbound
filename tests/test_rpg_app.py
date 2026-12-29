@@ -229,6 +229,41 @@ def test_failing_to_scare_sal_means_a_fight():
     assert w.rep == {"raiders": -1, "town": 1}               # the trainer's "won" effects
 
 
+def test_leaving_voltas_question_for_later_is_not_the_ending():
+    """B at Mayor Volta's question leaves it under MESSAGES: she is beaten and the ending has not
+    played. The title must not offer NEW GAME+ from such a save, or the run would be replaced
+    without its ending. A save from v1.1.2 is different: beating her was the ending then."""
+    a = new_app()
+    w = start(a, "Tinroof", 6, 3, "up", lead=("Clawmaw", 40))
+    w.flags.update(("boss", "beat:vex"))
+    tick(a, "a")
+    try:
+        drive(a, ["isn't yours to sell"])
+        raise RuntimeError("her question never came up")
+    except AssertionError as e:                             # her question after the fight: no pick given
+        assert "Keep your chair" in str(e), e
+    assert a.mode == "talk" and "beat:volta" in w.flags and "end" not in w.flags
+    tick(a, "b")                                            # not now
+    drive(a)
+    assert a.mode == "world" and "end" not in w.flags
+    assert a.save() and not a.can_ngp
+    st = a.vm.storage
+    saved = json.loads(st.files["picoware/dustbound/save.json"])
+    assert "beat:volta" in saved["flags"] and "end" not in saved["flags"] and saved["v"] == 3
+
+    b = new_app(st)                                         # back at the title, after a relaunch
+    assert b.title_items() == ("CONTINUE", "NEW GAME"), b.title_items()
+    tick(b, "a")                                            # CONTINUE: her question is still waiting
+    drive(b)
+    assert b.mode == "world" and "beat:volta" in b.w.flags and "end" not in b.w.flags
+
+    old = {k: v for k, v in saved.items() if k not in ("k", "rep", "ng", "pa")}
+    old["v"], old["gv"] = 2, "v1.1.2"                       # the same run as v1.1.2 wrote it
+    st.files["picoware/dustbound/save.json"] = json.dumps(old)
+    st.files.pop("picoware/dustbound/save.bak", None)
+    assert new_app(st).title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME")
+
+
 def test_boss_ending_save_and_new_game_plus():
     a = new_app()
     w = start(a, "Tinroof", 6, 3, "up", lead=("Clawmaw", 40))

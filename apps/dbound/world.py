@@ -157,6 +157,14 @@ def migrate(d):
         d.setdefault("n", {})
     if d.get("v", 1) < 3 and "beat:volta" in d.get("flags", ()) and "end" not in d["flags"]:
         d["flags"] = list(d["flags"]) + ["end"]     # v2 (v1.1.2): beating Volta was the ending
+    n = d.get("n")
+    if d.get("v", 1) < 3 and type(n) is dict and "trainer" in n:
+        # v2 counted the fights with trainers, not the tries a boss took. A fight that wasn't won was
+        f = d.get("flags", ())      # lost, so a boss beaten back then took at most one try more than those
+        k = int(n["trainer"]) - len([x for x in f if x[:5] == "beat:"])
+        for b in ("vex", "volta"):
+            if "beat:" + b in f and "tier:" + b not in n and "lost:" + b not in n:
+                n["tier:" + b] = max(1, min(3, 1 + k))
     h = d.get("heal")
     if d.get("v", 1) < 3 and type(h) is list and h[:1] == ["Tinroof"]:
         d["heal"] = ["Tinroof Clinic", 5, 3, "up"]  # v2: Tinroof's medic healed in the street. The
@@ -277,8 +285,8 @@ class World:
         lock = self.try_lock(nx, ny)
         if lock:
             return [("text", lock)]
-        if self.tile(nx, ny) == ":" and "lamp" not in self.flags:
-            return [("text", DARK)]
+        if self.tile(nx, ny) == ":" and "lamp" not in self.flags and self.tile(self.px, self.py) != ":":
+            return [("text", DARK)]             # (someone already in the dark can always walk out)
         if self.blocked(nx, ny):
             return [("bump",)]
         if warp and get_map(warp[0]) is None:       # the card can't give us the next map
@@ -393,7 +401,7 @@ class World:
     def tier(self, tid):
         """How many tries the first win over trainer tid took: 1, 2 or 3 (three or more), and 0
         while they stand. The roads and messages after a boss open by it ("tier.vex>=2"). A win
-        from before tiers were kept has only its count of losses to go by."""
+        from before tiers were kept has only its count of losses to go by (migrate: v1.1.2)."""
         if ("beat:" + tid) not in self.flags:
             return 0
         return self.stats.get("tier:" + tid) or min(3, self.stats.get("lost:" + tid, 0) + 1)

@@ -722,6 +722,45 @@ def test_a_save_from_before_tiers_reads_them_from_the_losses_it_counted():
     assert w.tier("vex") == 2 and w.tier("volta") == 1  # (no loss counted: it reads as a first try)
 
 
+def test_a_boss_beaten_before_v13_took_at_most_one_try_more_than_the_fights_lost_to_trainers():
+    """v1.1.2 counted the fights with trainers but not the tries a boss took. A fight with a
+    trainer that wasn't won was lost, so a boss beaten back then took at most that many tries
+    plus one. The plan's own example, the 12-28 save (ten fights, seven trainers beaten, Vex on
+    try 2 and Volta on try 3), is offered every road out of Tinroof."""
+    def old(trainer, beaten, v=2, **n):
+        w = World(seed=3)
+        w.give_starter("Gilla")
+        d = json.loads(json.dumps(w.to_dict()))
+        d["v"] = v
+        if v < 3:
+            for k in ("k", "rep", "ng", "pa"):
+                d.pop(k)
+        d["flags"] = sorted(set(d["flags"]) | {"beat:" + b for b in beaten})
+        d["n"] = dict(d["n"], **n)
+        if trainer is not None:
+            d["n"]["trainer"] = trainer
+        return World.from_dict(d)
+    seven = ("sal", "moe", "vex", "wren", "bo", "ines", "volta")
+    w = old(10, seven)
+    assert (w.tier("vex"), w.tier("volta")) == (3, 3) and w.allows("tier.volta>=3")
+    assert (w.stats["tier:vex"], w.stats["tier:volta"]) == (3, 3)     # kept: what is lost later can't move it
+    assert World.from_dict(json.loads(json.dumps(w.to_dict()))).stats["tier:vex"] == 3
+    w = old(7, seven)                                       # never lost to a trainer: first tries
+    assert (w.tier("vex"), w.tier("volta")) == (1, 1)
+    w = old(8, seven)                                       # one fight lost, to one of them
+    assert (w.tier("vex"), w.tier("volta")) == (2, 2)
+    w = old(4, ("sal", "moe", "vex"))                       # Volta still stands
+    assert (w.tier("vex"), w.tier("volta")) == (2, 0) and "tier:volta" not in w.stats
+    w = old(2, ("sal", "moe", "vex"))                       # a counter that fell behind: never under 1
+    assert w.tier("vex") == 1
+    w = old(None, ("sal", "moe", "vex"))                    # no counter at all (a v1 save): nothing is
+    assert "tier:vex" not in w.stats and w.tier("vex") == 1     # made up, and it reads as a first try
+    w = old(10, seven, v=3)                                 # a v1.3 save keeps what it counted itself
+    assert "tier:vex" not in w.stats and w.tier("vex") == 1
+    w = old(10, seven, **{"tier:vex": 2})                   # (a count that is there is kept)
+    assert (w.tier("vex"), w.tier("volta")) == (2, 3)
+
+
 def test_a_road_can_open_by_tier():
     w = World(seed=3)
     w.give_starter("Gilla")

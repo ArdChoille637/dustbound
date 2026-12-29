@@ -301,6 +301,21 @@ guide, and the decision of whether to share it publicly (D4).
   after a blackout, and one made on a cell where somebody stands now loads with that person left
   out for a visit (`evaluate_save.py` reports both). Ten maps now; no new area, tile or picture.
   New simulator scenarios: door, cole, wren.
+- **v1.3.0-alpha.9** (2026-12-29): fixes from a review of the whole foundation (alpha.1 to
+  alpha.8), each with a test that failed first. The review found no crash, lost save or dead end
+  in what 1.3 ships. Fixed: the title offered NEW GAME+ from a save where Mayor Volta was beaten
+  and her question left for later with B, so the run could be replaced without its ending (only
+  a save from v1.1.2, where beating her was the ending, is taken that way now). A courier on a
+  dark floor without the lamp could not step off it: someone in the dark can now always walk on,
+  and `map_check.py` refuses a way in that lands on dark floor. A boss beaten before v1.3 read
+  as a first try whatever happened, against the plan's own example: such a win now counts as one
+  try more than the fights that save lost to trainers (the most it can have been), so the 12-28
+  save is offered every road out of Tinroof, and the save report says the tries are treated, not
+  counted. In `evaluate_save.py`: the launch table no longer takes two power-ons for one (the
+  first launch after a power-on has the cleanest heap, so that comparison could call the launch
+  memory fine with nothing relaunched), shows when each launch started, calls only a fall a
+  loss, and reads past lines a power loss cut short; and a trainer talked past (Sal's toll,
+  Bo's wiring) is no longer listed as beaten or counted as a prize earned.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).
