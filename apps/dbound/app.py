@@ -495,6 +495,9 @@ class App(Menus, Fight, Box, Converse):
             elif k == "moved" and not warped:
                 dx, dy = DIRS[self.w.face]
                 self.q.append(("anim", self.a_step(dx, dy)))
+            elif k == "hop" and not warped:     # over a ledge: two cells in one go
+                dx, dy = DIRS[e[1]]
+                self.q += [("sfx", "throw"), ("anim", self.a_step(dx, dy, 2))]
             elif k == "warp":
                 self.q.append(("do", self.on_warp))
             elif k == "poison":
@@ -515,6 +518,8 @@ class App(Menus, Fight, Box, Converse):
                 self.q.append(("do", self.open_starter))
             elif k == "heal":
                 self.q.append(("do", self.doc_heal, e[1]))
+            elif k == "rest":
+                self.q.append(("do", self.rest_spot))
             elif k == "box":                    # a terminal: its own list, and the critter storage
                 self.q.append(("sfx", "blip"))
                 self.say(["The terminal flickers", "to life."])
@@ -578,6 +583,15 @@ class App(Menus, Fight, Box, Converse):
                 items.append(("do", self.doc_give, gift))
         self.front(items)
 
+    def rest_spot(self):
+        """A rest spot on the road (tile "z"): the critters with you are healed."""
+        if not self.w.party:
+            self.front(self.pg(["A good spot to rest."]))
+            return
+        self.w.camp()
+        self.front(self.pg(["You rest in the shade", "for a while."]) + [("jingle", "heal"), ("wait", 1300)]
+                   + self.pg(["Your critters are", "rested and ready."]))
+
     def doc_give(self, sp):
         w = self.w
         if not w.room():
@@ -601,10 +615,12 @@ class App(Menus, Fight, Box, Converse):
         self.front(items)
 
     # ---- animations (generators: each yield shows one frame for N ms)
-    def a_step(self, dx, dy):
+    def a_step(self, dx, dy, far=1):
+        """A step's frame, half a cell back. far=2, a hop over a ledge: a cell back first."""
         self.foot = 3 - self.foot
-        self.draw_world(dx * 16, dy * 16, self.foot)
-        yield 60
+        for k in range(far, 0, -1):
+            self.draw_world(dx * 16 * k, dy * 16 * k, self.foot)
+            yield 60
 
     def a_fade(self):
         self.g.clear(S3)

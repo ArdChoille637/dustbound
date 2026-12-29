@@ -61,6 +61,7 @@ block.
 music route                           its track (town, route, ...)
 border T                              the tile drawn beyond the edges (none: black)
 terminal term_clinic                  what the map's terminals (tile "P") list: a list in talk.txt
+flood storm                           while this holds, the map's low ground (tile "w") is water
 |TTTTTT==TTTTTT                       a row of tiles, one character each, behind a "|"
 |T,,,,,==,,,,,T                       (the legend is data.TILES: "," scrub, "=" path, ...)
 rate 26                               chance of a wild critter per step in scrub, out of 256
@@ -70,6 +71,10 @@ wild 30 Rattler 9
 warp 6 0 Route_2 6 22 up              stepping on (6, 0) leads to Route 2 at (6, 22), facing up
   needs beat:vex                      ...only when this holds (any dialogue condition)
   says Vex: Nobody goes north!        what you read when it doesn't (lines split by "|")
+lock 4 9                              the lock tile ("L") at (4, 9): shut until its needs holds
+  needs done:rats                     ...which is any dialogue condition (none: it opens at a push)
+  says Chained shut.|Moe has the key. what you read while it is shut ("It's locked." without it)
+  open =                              the tile it becomes once open (a door, "D", without it)
 sign 6 7 DRY WELLS|Clinic west.       a sign at (6, 7) and its lines
   note water                          the Field Note it hands out
 item 3 4 Super_Stim                   something to pick up (item 3 4 note:boil is a note page)
@@ -99,15 +104,16 @@ Rules of the format:
 - Positions count from 0 at the top left. Every row of a map has the same length.
 - Inside a line, a name writes its spaces as `_` (`Route_2`, `Super_Stim`, `Dust_Cloud`). The
   map's own `@` line and a person's name at the end of an `npc` line are written as shown.
-- The indented lines belong to the `warp`, `sign` or `npc` above them.
+- The indented lines belong to the `warp`, `lock`, `sign` or `npc` above them.
 - A line starting with `#` is a comment. Text is plain ASCII, 24 characters a line.
-- A map uses at most 10 kinds of tile, its border included: the tile cache holds no more.
+- A map uses at most 10 kinds of tile, its border and what its locks open to included: the tile
+  cache holds no more.
 - A line the game doesn't know stops the map from loading. The check below says which.
 - A tree never plays over the map: the person says their `bark`, then the dex opens with the tree
   ([WRITING.md](WRITING.md), "Where a conversation plays"). A bark goes with `talk @tree` or
   `before @tree`; plain `line|line` talk needs none.
 
-Conditions (`needs`, `if`, `wildif`) are the ones dialogue uses: a flag (`beat:vex`), `!` for not,
+Conditions (`needs`, `if`, `wildif`, `flood`) are the ones dialogue uses: a flag (`beat:vex`), `!` for not,
 `a|b` for either, and numbers such as `party>=1`, `karma>=3` or `n.lose<2`
 ([WRITING.md](WRITING.md) lists them all).
 
@@ -127,6 +133,30 @@ warp 11 5 Culvert 0 3 right           the sheltered road: three tries or more
   says Office: That road is|for couriers in trouble.
 ```
 
+**Ground with rules of its own** (v1.3). Most tiles are either floor or wall. These seven do
+more:
+
+| Tile | What it is | The rule |
+|---|---|---|
+| `z` | rest spot | Solid. Face it and press A: the critters with you are healed (not the box), as often as you like. A blackout still wakes you at the last clinic |
+| `v` `<` `>` | one-way ledge | Walked into the way it points (south, west, east), you hop over it onto the cell beyond. From every other side it is a wall, so there is no way back up |
+| `L` | lock | A wall until what its `lock` line needs holds. Walk into it then (or press A) and it opens for good: it stays open when you come back, after a save, and if what it needed is lost again |
+| `:` | dark floor | Floor nobody steps onto without the lamp: the flag `lamp`, which a tree gives with `+lamp`. Someone already in the dark can always walk out |
+| `w` | low ground | Floor, and the short way across. While the map's `flood` condition holds it is water. The water comes and goes when you walk into the map, never under your feet |
+
+What to keep in mind when drawing them:
+
+- A ledge needs floor on both sides, and whatever is below it needs its own way out: the check
+  refuses a ledge that drops the courier into a pit.
+- Low ground may be the short way but never the only way: the check floods the map and refuses a
+  place that is cut off, and a way in that lands on low ground (the game never loads you into
+  water, so the flood would not come for someone walking in there).
+- A lock can stand on a way out: the door is locked first and leads somewhere once open. A gate
+  on a `warp` (`needs` under the warp) does the same without a tile of its own; use a lock when
+  the door should look shut, or when it shuts off part of the same map.
+- Wild critters are still met in scrub only, and trainers see across dark floor and low ground
+  but not across a ledge, a lock or a rest spot.
+
 ```bash
 python3 tools/map_check.py                    # check every map (also run by check.sh)
 python3 tools/map_check.py --list             # every map on one line: size, people, ways out
@@ -139,10 +169,14 @@ exist, an 11th kind of tile, a way out that lands in a wall, on a person or on a
 map nothing leads to, people, critters, moves, items, looks and Field Notes that don't exist, wild
 weights that don't add up to 100, a condition that names a number, faction or trainer the game
 doesn't have, a line written twice under one person, a terminal's list that `talk.txt` doesn't
-have, and anything on a map that can't be walked to from its ways in. Warnings (the check still
-passes) are for lines over 24 characters, a road with no way back, a gate that says nothing, a
-flag that nothing sets, a bark longer than one page or without a tree, and a list for a terminal
-on a map that has no terminal tile.
+have, anything on a map that can't be walked to from its ways in, a lock line with no lock tile
+under it or with an open tile nobody can walk on, a ledge that drops you where nothing leads back
+out, a way in that lands on a lock or on low ground, and a place that a flood cuts off. Warnings
+(the check still passes) are for lines over 24 characters, a road with no way back, a gate that
+says nothing, a flag that nothing sets, a bark longer than one page or without a tree, a list for
+a terminal on a map that has no terminal tile, a lock tile with no line, a ledge with no floor to
+start from or land on, dark floor while nothing in the game gives the lamp, a `flood` line on a
+map with no low ground, and someone standing on low ground.
 
 ## Renaming
 
@@ -189,5 +223,6 @@ State for `--play` and `--ending`: `--flags a,b --karma N --caps N --ng N --lead
 
 `python3 tools/evaluate_save.py <save.json>` now also reports the courier's karma and standing,
 the story choices made, the jobs taken and how each stands, what New Game+ will remember, and
-whether the ending was reached. Saves
+whether the ending was reached. It counts the rests at rest spots beside the visits to Doc, and
+checks every opened lock (the flag `open:<map>:<x>:<y>`) against the map. Saves
 from v1.0 and v1.1 still load; the next save upgrades them to format v3.

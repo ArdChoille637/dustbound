@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.3.0-alpha.5"
+VERSION = "v1.3.0-alpha.6"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -149,7 +149,12 @@ TILES = {
     "C": ("counter", False), "#": ("inwall", False), "B": ("shelf", False), "m": ("mat", True),
     "P": ("terminal", False),       # storage terminal: A opens the box
     "^": ("cliff", False), "H": ("tower", False),
-}
+    "z": ("rest spot", False),      # face it and press A: the critters with you are healed
+    "v": ("ledge", False), "<": ("ledge", False), ">": ("ledge", False),    # one-way: hopped south,
+    "L": ("lock", False),           # west or east, onto the cell beyond (world.walk). A lock is
+    ":": ("dark floor", True),      # shut until what its "lock" line needs holds, then open for
+    "w": ("low ground", True),      # good. Nobody walks onto a dark floor without the flag "lamp".
+}                                   # Low ground is water while the map's "flood" condition holds
 
 # The maps themselves are not in the program: each is a block of maps.txt on the card, read when
 # you walk in (world.get_map). docs/AUTHORING.md lists what a block can hold.

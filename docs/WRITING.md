@@ -154,7 +154,7 @@ node. Lines starting with `#` are comments.
 
 | Write | Does |
 |---|---|
-| `+flag`, `-flag` | set or clear a flag |
+| `+flag`, `-flag` | set or clear a flag. `+lamp` is the one the ground reads: with it the courier can walk on dark floors ([AUTHORING.md](AUTHORING.md#maps)) |
 | `karma+2`, `karma-1` | move karma |
 | `rep.town+1`, `rep.raiders-2` | move standing with a faction |
 | `caps+50`, `caps-30` | caps (never below 0) |
