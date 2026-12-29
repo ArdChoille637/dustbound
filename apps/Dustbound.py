@@ -93,13 +93,18 @@ def run(view_manager) -> None:
 def stop(view_manager) -> None:
     global _app
     from gc import collect
+    bb = None
     if _app is not None:
         try:
+            from dbound import blackbox as bb
             _app.stop()
-            from dbound import blackbox
-            blackbox.line("exit")
+            bb.line("exit")
         except Exception:
             pass
     _app = None
     _unload()
     collect()
+    try:                            # the heap once the game is gone: the next launch's
+        bb.mark("unloaded")         # "== start" line should find as much (ROADMAP G7)
+    except Exception:
+        pass

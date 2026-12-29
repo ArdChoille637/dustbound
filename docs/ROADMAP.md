@@ -244,6 +244,12 @@ guide, and the decision of whether to share it publicly (D4).
   before the real ones arrive with their maps: Doc's Census (taken and reported at the Clinic's
   terminal; Doc writes when the count reaches eight kinds) and Pup's Sting (Pip; refusing her
   fails it). New simulator scenario: jobs.
+- **v1.3.0-alpha.5** (2026-12-29): the log can now say where memory goes between launches
+  (playtest 3's open finding). A session's `== start` line carries the heap before the game is
+  imported, and a clean exit ends with `unloaded` and the heap once the game is gone.
+  `tools/evaluate_save.py` puts the launches of one power-on side by side and says whether they
+  stay within 5 KB ([HARDWARE.md](HARDWARE.md#launch-memory-check-v13-to-do)). Nothing was changed
+  to fix the drop yet: the numbers from the PicoCalc decide what to fix.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

@@ -335,6 +335,40 @@ def test_log_summary():
     assert "error: draw battle (recovered): MemoryError" in text and "allocating 9000 bytes" in text
 
 
+def test_log_summary_compares_the_launches_of_one_power_on():
+    log = "\n".join([
+        "== start, 40s after power-on | free 230000 used 120000 big 200000",
+        "    0 v1.3.0 title | free 178000 used 172000 big 90000",
+        "   80 exit",
+        "   80 unloaded | free 229000 used 121000 big 190000",
+        "== start, 200s after power-on | free 228000 used 122000 big 190000",
+        "    0 v1.3.0 title | free 169000 used 181000 big 80000",
+        "  300 exit",
+        "  300 unloaded | free 204000 used 146000 big 150000",
+        "== start, 600s after power-on | free 203000 used 147000 big 150000",
+        "    0 v1.3.0 title | free 144000 used 206000 big 70000",
+        "== start, 30s after power-on | free 231000 used 119000 big 200000",     # switched off and on
+        "    0 v1.3.0 title | free 179000 used 171000 big 90000",
+    ])
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(log)]
+    text = "\n".join(lines)
+    assert "LOG: 4 session(s), 2 ended with a clean exit, 0 error(s)" in text
+    assert "launch 1 230000 178000 229000" in lines and "launch 2 228000 169000 204000" in lines
+    assert "launch 3 203000 144000 -" in lines
+    assert len([ln for ln in lines if ln.startswith("launch ")]) == 3       # one launch: nothing to compare
+    assert "27.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)" in text
+    assert "the game left 1.0 KB behind in launch 1, 24.0 KB in launch 2" in text
+    ok = log.replace("free 204000", "free 227500").replace("free 203000", "free 227000")
+    text = "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(ok))
+    assert "3.0 KB lost between launches before the game loads: within the 5 KB target (ROADMAP G7)" in text
+    # a log from before the start line had numbers (playtest 3): the titles are what there is
+    old = "\n".join(ln.split(" | ")[0] if ln.startswith("==") else ln for ln in log.splitlines() if "unloaded" not in ln)
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(old)]
+    assert "launch 1 - 178000 -" in lines and "launch 3 - 144000 -" in lines
+    assert any(ln.startswith("34.0 KB lost between launches at the title") for ln in lines), lines
+    assert not any(ln.startswith("launch") for ln in ev.summarize_log("== start, 40s after power-on\n    0 v1 title | free 9 used 9 big 9"))
+
+
 # ---- the difficulty simulator (structure only: balance numbers change on purpose)
 def test_balance_sim_is_deterministic_and_terminates():
     d = load()

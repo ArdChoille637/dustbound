@@ -344,9 +344,16 @@ def summarize_log(text):
     and the lowest heap numbers seen at each kind of event (the device's real memory headroom)."""
     sessions = clean = 0
     errors, low = [], {}
+    runs = []                   # one list per power-on: [seconds after power-on, {event: free}]
     for ln in text.splitlines():
         if ln.startswith("== start"):
             sessions += 1
+            head, _, nums = ln.partition(" | ")
+            t = int("".join(c for c in head.split(",")[-1].split("s after")[0] if c.isdigit()) or 0)
+            if not runs or t < runs[-1][-1][0]:             # the clock went back: switched off and on
+                runs.append([])
+            p = nums.split()
+            runs[-1].append([t, {"start": int(p[1])} if p[:1] == ["free"] else {}])
             continue
         if ln.startswith("      "):                          # traceback of the error above
             continue
@@ -363,6 +370,8 @@ def summarize_log(text):
         p = nums.split()
         heap = dict(zip(p[0::2], (int(x) for x in p[1::2])))
         k = log_kind(event)
+        if runs and k in ("title", "unloaded"):
+            runs[-1][-1][1].setdefault(k, heap["free"])
         cur = low.setdefault(k, [heap["free"], heap["big"], 0])
         cur[0], cur[1], cur[2] = min(cur[0], heap["free"]), min(cur[1], heap["big"]), cur[2] + 1
     L = ["LOG: %d session(s), %d ended with a clean exit, %d error(s)" % (sessions, clean, len(errors))]
@@ -373,6 +382,23 @@ def summarize_log(text):
                 L.append("    %-22s %8d  %8d   (%d)" % ((k,) + tuple(low[k])))
     for e in errors:
         L.append("  error: " + e)
+    for run in runs:            # what stays behind from one launch to the next (ROADMAP G7)
+        if len(run) < 2:
+            continue
+        L.append("  launches in one power-on (free bytes)   before loading   at the title   once unloaded")
+        for i, (_, m) in enumerate(run, 1):
+            L.append("    launch %-2d %38s %14s %15s" % ((i,) + tuple(m.get(k, "-") for k in ("start", "title", "unloaded"))))
+        for key, what in (("start", "before the game loads"), ("title", "at the title")):
+            got = [m[key] for _, m in run if key in m]
+            if len(got) > 1:
+                kb = (max(got) - min(got)) / 1000.0
+                L.append("    %.1f KB lost between launches %s: %s the 5 KB target (ROADMAP G7)"
+                         % (kb, what, "within" if kb <= 5 else "over"))
+                break
+        left = ["%.1f KB in launch %d" % ((m["start"] - m["unloaded"]) / 1000.0, i)
+                for i, (_, m) in enumerate(run, 1) if "start" in m and "unloaded" in m]
+        if left:
+            L.append("    the game left %s" % ", ".join(left).replace(" KB in", " KB behind in", 1))
     return L
 
 

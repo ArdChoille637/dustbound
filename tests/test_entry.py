@@ -28,6 +28,7 @@ FAKES = {
     "dbound.blackbox": '''
 def begin(storage): LOG.append("begin")
 def line(s): LOG.append("log " + s)
+def mark(s): LOG.append("mark %s, %d of the game's modules loaded" % (s, len(ours())))
 def error(where, e): LOG.append("log ERROR in %s: %s: %s" % (where, type(e).__name__, e))
 ''',
     "dbound.app": '''
@@ -60,7 +61,7 @@ class Fakes:
 
     def exec_module(self, mod):
         mod.__file__ = os.path.join(APPS, *mod.__name__.split(".")) + ".py"    # where the real one is
-        mod.LOG, mod.hit = LOG, hit
+        mod.LOG, mod.hit, mod.ours = LOG, hit, ours
         exec(FAKES[mod.__name__], mod.__dict__)
 
 
@@ -77,6 +78,10 @@ class VM:
 
 def ours():
     return sorted(k for k in sys.modules if k == "dbound" or k.startswith("dbound."))
+
+
+# stop()'s last log line: the heap once the game is gone, taken when none of its modules is loaded
+UNLOADED = "mark unloaded, 0 of the game's modules loaded"
 
 
 def fresh():
@@ -155,7 +160,7 @@ def test_stop_drops_the_caches_and_unloads_the_game():
     assert art._mon_cache and art._spr_cache and art._tile_cache
     entry.run(vm)
     entry.stop(vm)
-    assert LOG == ["begin", "App()", "redraw", "tick", "stop", "log exit"]
+    assert LOG == ["begin", "App()", "redraw", "tick", "stop", "log exit", UNLOADED]
     assert not art._mon_cache and not art._spr_cache and not art._tile_cache
     assert ours() == [] and entry._app is None
     assert vm.music is False
@@ -276,7 +281,7 @@ def test_stop_survives_a_failing_app_and_a_failing_cache_drop():
     FAIL.clear()
     assert start(entry, vm)[0] is True          # and the same module starts again cleanly
     entry.stop(vm)
-    assert LOG[-2:] == ["stop", "log exit"] and ours() == []
+    assert LOG[-3:] == ["stop", "log exit", UNLOADED] and ours() == []
 
 
 # ---- runtime:R7: a failed start must not leave the app half running

@@ -530,7 +530,8 @@ def smoke(name, out, during=lambda card: None, title=True, timeout=False, before
         seen.append(list(cmd))
         card = cmd[cmd.index("--sd") + 1]
         with open(os.path.join(card, "picoware", "dustbound", "log.txt"), "w") as f:
-            f.write("    0 v1.1.2 title | free 1 used 1 big 1\n" if title else "")
+            f.write("== start, 1s after power-on | free 2 used 1 big 1\n"
+                    "    0 v1.1.2 title | free 1 used 1 big 1\n" if title else "")
         during(card)
         if timeout:             # what subprocess.run raises: the output so far, as bytes
             raise subprocess.TimeoutExpired(cmd, kw.get("timeout"), output=out.encode())
@@ -575,7 +576,7 @@ def test_the_launch_scenario_opens_the_real_entry_beside_an_older_installs_empty
     problems, cmd, after = smoke("launch", "[mode] title\n", timeout=True)
     assert "output: (timed out)" in problems and after == ["games"], (problems, after)
     problems = smoke("launch", "", title=False)[0]      # the game never reached its title screen
-    assert problems == ["log.txt lacks: title |"], problems
+    assert problems == ["log.txt lacks: title |", "log.txt lacks: after power-on | free "], problems
 
 
 def test_the_launch_scenario_leaves_a_folder_it_did_not_make():

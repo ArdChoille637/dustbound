@@ -389,6 +389,18 @@ def test_the_simulator_entry_logs_its_exit_like_the_real_one():
     assert log_of(vm).rstrip().endswith("exit")
 
 
+def test_the_log_says_how_much_heap_there_is_before_the_game_loads():
+    # the first line of a session, written when only the log module is loaded: with the
+    # "unloaded" line apps/Dustbound.py writes at the end, it shows what a launch leaves behind
+    app, vm = boot()
+    first = log_of(vm).splitlines()[0]
+    assert first.startswith("== start, ") and first.endswith("s after power-on | free 100000 used 250000 big 99804"), first
+    vm.storage.files[__import__("dbound.blackbox").blackbox.LOG] = "x" * 20000 + "\nkept line\n"
+    app, vm = boot(vm)                                  # a long log is cut back first, as before
+    lines = log_of(vm).splitlines()
+    assert lines[0] == "(older lines removed)" and "kept line" in lines and lines[-2].startswith("== start, ")
+
+
 def test_the_title_screen_only_cycles_through_species_with_a_portrait():
     from dbound import data
     app, vm = boot()
