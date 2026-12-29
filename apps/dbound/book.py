@@ -4,43 +4,63 @@
 # comments and blank lines are skipped. Used for dialogue trees (talk.txt), the ending
 # (ending.txt), pixel portraits and sprites (portraits.txt) and the maps (maps.txt, world.py).
 # notes.txt keeps its older one-line format (notes.py).
-CHUNK = 256
+CHUNK = 1024
 ROOT = "picoware/apps/games/dbound/"            # storage path (no leading slash), beside the code
+REC = 5                                         # bytes a block takes in the index
+
+
+def _tag(bid):
+    h = 0
+    for c in bid:
+        h = (h * 31 + ord(c)) & 0xFFFF
+    return h
 
 
 class Book:
+    """The index is one bytearray, five bytes a block: a 16-bit tag of the block's name and where
+    it starts (24 bits), in file order, with the end of the file as a last entry. (A dict of names
+    and offsets cost 58 bytes a block on the PicoCalc.) Two names may share a tag, so the "@" line
+    that is read back decides."""
     def __init__(self, name):
         self.path = ROOT + name
-        self.at = None                      # id -> (offset, length), built on first use
+        self.at = None                      # the index, built on first use
 
-    def _scan(self, st):
-        """Read the file in small chunks and note where each block starts and ends (ASCII only,
-        so a byte offset is a character offset)."""
-        at, pos, carry, start = {}, 0, "", 0
-        cur, cur_at = None, 0
-        while True:
+    def _scan(self, st, names=None):
+        """Read the file in small chunks and note where each block starts (ASCII only, so a byte
+        offset is a character offset). names: a list to add every block's name to."""
+        at, pos, carry, start = bytearray(), 0, "", 0
+        more = True
+        while more:
             s = st.read(self.path, "r", pos, CHUNK)
-            if not s:
-                break
+            more = len(s) == CHUNK
             pos += len(s)
             carry += s
-            while "\n" in carry:
-                ln, carry = carry.split("\n", 1)
-                if ln[:1] == "@":
-                    if cur is not None:
-                        at[cur] = (cur_at, start - cur_at)
-                    cur, cur_at = ln[1:].strip(), start
-                start += len(ln) + 1
-            if len(s) < CHUNK:
-                break
-        if carry[:1] == "@":
-            if cur is not None:
-                at[cur] = (cur_at, start - cur_at)
-            cur, cur_at = carry[1:].strip(), start
-        start += len(carry)
-        if cur is not None:
-            at[cur] = (cur_at, start - cur_at)
+            i = 0
+            while i < len(carry):
+                j = carry.find("\n", i)
+                if j < 0:
+                    if more:
+                        break
+                    j = len(carry)
+                if carry[i] == "@":
+                    bid = carry[i + 1:j].strip()
+                    self._add(at, _tag(bid), start + i)
+                    if names is not None:
+                        names.append(bid)
+                i = j + 1
+            start += min(i, len(carry))
+            carry = carry[i:]
+        if at:
+            self._add(at, 0, pos)
         return at
+
+    @staticmethod
+    def _add(at, tag, off):
+        at.append(tag >> 8)
+        at.append(tag & 255)
+        at.append(off >> 16)
+        at.append(off >> 8 & 255)
+        at.append(off & 255)
 
     def block(self, st, bid):
         """The block's lines without its "@" line, comments or blank lines, or None when the
@@ -50,22 +70,31 @@ class Book:
         try:
             if not self.at:
                 self.at = self._scan(st) or None
-            if bid not in self.at:
-                return None
-            off, n = self.at[bid]
-            t = st.read(self.path, "r", off, n)
-            ls = t.split("\n")
-            if ls[0][1:].strip() == bid:
-                return [ln.strip() for ln in ls[1:] if ln.strip() and ln.strip()[0] != "#"]
+            at, tag = self.at, _tag(bid)
+            for i in range(0, len(at) - REC, REC):
+                if at[i] << 8 | at[i + 1] != tag:
+                    continue
+                off = at[i + 2] << 16 | at[i + 3] << 8 | at[i + 4]
+                n = (at[i + 7] << 16 | at[i + 8] << 8 | at[i + 9]) - off
+                t = st.read(self.path, "r", off, n)
+                if t[:1] != "@" or len(t) != n:
+                    raise ValueError("stale")
+                ls = t.split("\n")
+                if ls[0][1:].strip() == bid:
+                    return [ln.strip() for ln in ls[1:] if ln.strip() and ln.strip()[0] != "#"]
+                if _tag(ls[0][1:].strip()) != tag:
+                    raise ValueError("stale")
+            return None
         except Exception:
             pass
         self.at = None
         return None
 
     def ids(self, st):
-        if not self.at:
-            self.at = self._scan(st) or None
-        return list(self.at or ())
+        """Every block's name, in file order. Tools and tests only: it reads the whole file."""
+        names = []
+        self.at = self._scan(st, names) or None
+        return names
 
     def forget(self):
         self.at = None
