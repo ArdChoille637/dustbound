@@ -174,19 +174,21 @@ def make_card(tmp):
 
 @contextlib.contextmanager
 def pocket_server():
-    """A server for link battles: -> its address. Its dice always fall the same way, so that a
-    script can know how the match goes."""
+    """A server for link battles: -> its address. Its dice always fall the same way and its trainer
+    always brings Yippers, however the dex grows, so that a script can know how the match goes."""
     sys.path[0:0] = [os.path.join(ROOT, "apps"), os.path.join(ROOT, "server")]
     import dustlink
     with socket.create_server(("127.0.0.1", 0)) as s:       # (a port that is free)
         port = s.getsockname()[1]
-    seed = [5]
+    seed = [6]
 
     def dice(n):
         seed[0] = (seed[0] * 1103515245 + 12345) & 0x7FFFFFFF
         return (seed[0] >> 8) % n
 
-    srv = dustlink.Server(dustlink.Hub(20, dice, lambda: int(time.monotonic())), (port,), "")
+    hub = dustlink.Hub(20, dice, lambda: int(time.monotonic()))
+    hub.drill_team = lambda team: [dustlink.Mon("Yipper", hub.level, dice) for _ in team]
+    srv = dustlink.Server(hub, (port,), "")
     end = threading.Event()
 
     def serve():
