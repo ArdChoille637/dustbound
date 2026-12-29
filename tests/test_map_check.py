@@ -149,6 +149,34 @@ def test_people_teams_and_things():
     assert said(found, "warn", "sight without a team", at + 1), found
 
 
+def test_barks_and_marks():
+    found, at = broken("  bark Pip: Hey, courier!\n", "  bark Pip: Hey, courier! You have to help me!\n")
+    assert said(found, "warn", "line over 24 characters (39)", at), found
+    found, at = broken("  bark Pip: Hey, courier!\n", "  bark One.|Two.|Three.\n")
+    assert said(found, "warn", "a bark is one page (two lines); this one has 3", at), found
+    found, at = broken("  role doc\n\n@Trading Post", "  role doc\n  bark Doc: Hm?\n\n@Trading Post")
+    assert said(found, "warn", "a bark without a tree: it is never said", at + 1), found
+    found, at = broken("  mark !pip_helped !pip_refused\n", "  mark !pip_helped karma>=lots\n")
+    assert said(found, "error", "'lots' is not a whole number", at), found
+    found, at = broken("  mark !pip_helped !pip_refused\n", "  mark never_set\n")
+    assert said(found, "warn", "flag 'never_set' is read but nothing ever sets it", at), found
+    found, at = broken("  mark !pip_helped !pip_refused\n", "  mark !pip_helped\n  mark !pip_refused\n")
+    assert said(found, "error", "two mark lines for Pip (the other: line %d)" % at, at + 1), found
+    found, at = broken("@Clinic\nmusic town", "@Clinic\nmark starter\nmusic town")
+    assert said(found, "error", "mark belongs under an npc", at + 1), found
+
+
+def test_a_terminal_needs_its_tile_and_its_list():
+    found, at = broken("terminal term_clinic\n", "terminal no_such_list\n")
+    assert said(found, "error", "talk.txt has no list @no_such_list", at), found
+    found, at = broken("@Trading Post\nmusic town", "@Trading Post\nterminal term_clinic\nmusic town")
+    assert said(found, "warn", "a list for a terminal, but no terminal tile (P) on this map", at + 1), found
+    found, at = broken("terminal term_clinic\n", "terminal term_clinic lobby\n")
+    assert said(found, "error", "terminal needs: the list's name in talk.txt", at), found
+    found, at = broken("npc doc 4 1 down doc Doc\n  role doc\n", "npc doc 4 1 down doc Doc\n  terminal term_clinic\n  role doc\n")
+    assert said(found, "error", "two terminal lines", at + 1), found
+
+
 def test_wild_tables():
     found, at = broken("wild 40 Glowrat 3", "wild 35 Glowrat 3")
     assert said(found, "error", "wild weights add up to 95", None), found

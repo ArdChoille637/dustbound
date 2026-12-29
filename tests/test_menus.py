@@ -50,8 +50,7 @@ def test_todays_lists_show_every_entry():
         seen += [s for y, s in drawn(vm, data.DEX) if s not in seen]
         press(app, "down")
     assert app.mode == "dex" and seen == list(data.DEX) and len(data.DEX) > 10
-    press(app, "b", "b")
-    start_item(app, "NOTES")
+    press(app, "left")                          # the notes: the dex's last page
     titles = [n[1] for n in data.NOTES]
     assert app.mode == "notes" and [s for y, s in drawn(vm, titles)] == titles
 
@@ -133,10 +132,11 @@ def test_long_lists_scroll_instead_of_running_off_the_box():
         for it in data.SHOP:
             app.w.bag[it] = 2
         app.w.caps = 99999
-        start_item(app, "NOTES")
-        scroll_check(app, vm, [n[1] for n in data.NOTES], "notes", 8, 30, 200)
-        press(app, "b", "b")
         start_item(app, "DEX")
+        press(app, "left")                      # the notes: the dex's last page
+        assert app.mode == "notes"
+        scroll_check(app, vm, [n[1] for n in data.NOTES], "notes", 8, 30, 200)
+        press(app, "right")
         assert app.mode == "dex"
         for i in range(len(data.DEX) + 2):                  # (dex names repeat, so count rows)
             rows = [s for s in vm.draw.shown if s in set(data.DEX)]

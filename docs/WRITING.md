@@ -14,6 +14,8 @@ The tools it mentions are described in [AUTHORING.md](AUTHORING.md).
 | A page | 2 lines. The player presses A for the next page | |
 | A dialogue line | Any length, but each line starts a new page. Aim for 1 or 2 pages (up to about 48 characters) | |
 | A choice label | 36 characters, 4 choices at most | `talk_check.py` (error) |
+| A bark (the one thing a person says on the map before the dex opens) | 1 page: 2 lines of 24 | `map_check.py` warns |
+| An entry of a list (MESSAGES on the dex, a terminal) | Who: 18 characters. About what: 27. Both together: 32 | `talk_check.py` (error) |
 | Fixed lines in `maps.txt` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
 | Critter log entry | About 96 characters (2 lines of 48 on the summary screen) | |
 | Field Note | 1 to 6 lines of 24, and a real public source | `tests/test_notes.py` |
@@ -75,6 +77,26 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 
 ## 4. Writing a conversation
 
+### Where a conversation plays
+
+No conversation opens over the map or over a battle. Every tree plays on its own page of the dex:
+who is talking and their portrait at the top, the choices under them, the words in the text box.
+
+- **On the road** a person says one short thing on the map, their **bark** (`bark` in `maps.txt`),
+  and then the dex opens with their tree. A person with something new to say can carry a small
+  speech bubble over their head (`mark` in `maps.txt`).
+- **B at a choice leaves the conversation for later.** Nothing is lost: the person keeps waiting,
+  and the tree starts again from its first node next time. So write every tree to be safe to start
+  twice: put what must happen once behind a flag (`[met_pip] -> again`). A trainer who stopped the
+  courier wants an answer first, and so does the ending: B does nothing there.
+- **MESSAGES** is the dex page for people who want a word and aren't standing in front of the
+  courier: a boss after the fight, an office, a stranger. A new message chimes on the map and the
+  top bar counts the unread ones (`MSG 2`). It can be answered anywhere outside battle.
+- **Terminals** keep what a place has to say: notices, logs, the people of the town. A terminal
+  lists them under its first line, the critter storage.
+
+MESSAGES and every terminal are **lists** in `talk.txt` (below, "Lists").
+
 ### The workflow
 
 1. **Outline the beats** in plain words: why the courier talks to them, what they want, the 2-4
@@ -86,8 +108,9 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
    `python3 tools/talk_check.py --play pip --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
 5. **See its shape**: `python3 tools/talk_check.py --outline pip` lists every node, condition and link.
 6. **Hook it up**: in `maps.txt`, give the person `talk @<tree id>` (or `before` / `after` for a
-   trainer). A person who should only appear later gets `if <condition>`
-   ([AUTHORING.md](AUTHORING.md), "Maps").
+   trainer) and a `bark`. A person who should only appear later gets `if <condition>`
+   ([AUTHORING.md](AUTHORING.md), "Maps"). A tree nobody stands next to goes on a list instead:
+   `@inbox` for the dex, or a terminal's list.
 7. **Run `tools/check.sh`**, then play it on the PicoCalc.
 
 ### The format
@@ -146,6 +169,30 @@ node. Lines starting with `#` are comments.
 
 A trainer whose `before` tree ends without `fight`, and without setting `+beat:<id>` (paying them
 off, scaring them away), fights anyway, so a trainer can never be walked past by accident.
+
+### Lists: messages and terminals
+
+A list is a block of `talk.txt` whose lines each name a tree, who it is from and what it is about:
+
+```
+@inbox                                the dex's MESSAGES page (this name is fixed)
+[beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
+
+@term_clinic                          a terminal's list: the map names it, "terminal term_clinic"
+office_hello | Courier Office | Your dex and you
+clinic_log | Clinic | Day 212
+```
+
+- The line is `[condition] tree | Who | About what | look`. The condition and the look are
+  optional. Without a look the page shows a terminal instead of a portrait.
+- An entry shows while its condition holds. A message that should go away once it is answered
+  needs a condition that the answer ends, as Vex's does above. An entry with no condition stays.
+- An entry is marked unread until it is opened once (the game sets the flag `r:<tree>`).
+- A tree opened from a list has nobody standing there, so `fight`, `heal`, `shop` and `starter`
+  do nothing in it. The checker warns.
+- A map gets its terminal's list with one line, `terminal <list>`, and needs a terminal tile (`P`).
+  A terminal with nothing to read opens the critter storage directly.
+- See what a list shows for a given state: `python3 tools/talk_check.py --play inbox --flags beat:vex`.
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 

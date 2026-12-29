@@ -33,6 +33,7 @@ DIRV = ((0, -1), (0, 1), (-1, 0), (1, 0))
 # What follows each word that can open a line, and where its whole numbers are.
 USAGE = {
     "music": ("track", 1, 1, ()), "border": ("tile", 1, 1, ()), "indoor": ("", 0, 0, ()),
+    "terminal": ("the list's name in talk.txt", 1, 1, ()),
     "rate": ("0 to 255", 1, 1, (0,)), "wild": ("weight Species level", 3, 3, (0, 2)),
     "wildif": ("condition", 1, 99, ()), "warp": ("x y Map x y facing", 6, 6, (0, 1, 3, 4)),
     "sign": ("x y line|line", 3, 99, (0, 1)), "item": ("x y Item_Name", 3, 3, (0, 1)),
@@ -40,12 +41,13 @@ USAGE = {
     "needs": ("condition", 1, 99, ()), "says": ("line|line", 1, 99, ()), "note": ("note id", 1, 1, ()),
     "role": ("doc or shop", 1, 1, ()), "if": ("condition", 1, 99, ()), "talk": ("@tree or line|line", 1, 99, ()),
     "before": ("@tree or line|line", 1, 99, ()), "after": ("@tree or line|line", 1, 99, ()),
+    "bark": ("line|line", 1, 99, ()), "mark": ("condition", 1, 99, ()),
     "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)),
     "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
     "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
 }
-TOP = ("music", "border", "indoor", "rate", "wild", "wildif", "warp", "sign", "item", "npc")
+TOP = ("music", "border", "indoor", "terminal", "rate", "wild", "wildif", "warp", "sign", "item", "npc")
 UNDER = {"needs": "warp", "says": "warp", "note": "sign or an npc"}       # the rest: under an npc
 TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after")
 
@@ -84,7 +86,7 @@ def scan(name, lines, E):
     a line is one the game would not read. E(line number, message) records an error."""
     at, ok = {}, True
     under = None                # what indented lines belong to: ("warp" | "sign", cell), ("npc", i)
-    inpc, nrow, nteam, post, nwild = -1, 0, 0, False, 0
+    inpc, nrow, nteam, post, nwild, who = -1, 0, 0, False, 0, ""
     for n, ln in lines:
         if ln[:1] == "|":
             at["row", nrow] = n
@@ -114,6 +116,7 @@ def scan(name, lines, E):
             nteam = 0
             under = ("npc", inpc)
             at[under] = n
+            who = " ".join(a[5:])
         elif k in ("warp", "sign", "item"):
             p = (int(a[0]), int(a[1]))
             if (k, p) in at:
@@ -127,6 +130,8 @@ def scan(name, lines, E):
             at["wildif"] = n
             post, nwild = True, 0
         elif k in TOP:
+            if k == "terminal" and k in at:
+                E(n, "two terminal lines (the other: line %d); a map has one list for its terminals" % at[k])
             at[k] = n
         elif under and under[0] == "warp" and k in ("needs", "says"):
             at[k, under[1]] = n
@@ -137,6 +142,8 @@ def scan(name, lines, E):
                 at["team", inpc, nteam] = n
                 nteam += 1
             else:
+                if ("npc", inpc, k) in at:      # (the game would keep only the second)
+                    E(n, "two %s lines for %s (the other: line %d)" % (k, who, at["npc", inpc, k]))
                 at["npc", inpc, k] = n
         else:
             E(n, "%s belongs under %s" % (k, "a " + UNDER[k] if k in UNDER else "an npc"))
@@ -253,6 +260,7 @@ def lint(path=MAPS_TXT):
                   for k in ("won", "lost") for t in n.get(k, "").split() if t[:1] == "+"}
     if tc:
         set_flags |= tc.effects_set()[0]
+    lists = {b[0] for b in tc.blocks("talk.txt")} if tc else set()
 
     def cond(c, where):
         for a in atoms(c):
@@ -301,6 +309,11 @@ def lint(path=MAPS_TXT):
               % (len(kinds), " with the border" if "border" in m else "", TILE_KINDS))
         if "music" in m and m["music"] not in LOOPING:
             E(at["music"], "no music %r (%s)" % (m["music"], ", ".join(LOOPING)))
+        if "terminal" in m:
+            if "P" not in kinds:
+                Wn(at["terminal"], "a list for a terminal, but no terminal tile (P) on this map")
+            if tc and m["terminal"] not in lists:
+                E(at["terminal"], "talk.txt has no list @%s" % m["terminal"])
         if not flat:
             continue                            # positions can't be trusted on a ragged map
         # ---- wild critters
@@ -395,6 +408,17 @@ def lint(path=MAPS_TXT):
                 E(at["npc", i, "role"], "no role %r (%s)" % (npc["role"], ", ".join(ROLES)))
             if "if" in npc:
                 cond(npc["if"], W(at["npc", i, "if"]))
+            if "mark" in npc:
+                cond(npc["mark"], W(at["npc", i, "mark"]))
+            if "bark" in npc:
+                bn = at["npc", i, "bark"]
+                for ln in npc["bark"]:
+                    if len(ln) > LINE:
+                        Wn(bn, "line over %d characters (%d): %r" % (LINE, len(ln), ln))
+                if len(npc["bark"]) > 2:
+                    Wn(bn, "a bark is one page (two lines); this one has %d" % len(npc["bark"]))
+                if not any(isinstance(npc.get(k), str) for k in ("talk", "before")):
+                    Wn(bn, "a bark without a tree: it is never said (it comes before talk @tree or before @tree)")
             if "note" in npc and npc["note"] not in notes:
                 E(at["npc", i, "note"], "no field note %r (data.NOTES)" % npc["note"])
             for it in npc.get("stock", ()):

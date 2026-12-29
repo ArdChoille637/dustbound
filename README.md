@@ -106,9 +106,10 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 ## Playing
 
 - Walking through **scrub** can start a wild battle. Weaken the critter, then use **BAG → Snare**.
-- Your party holds 6 critters. Catch a 7th and it goes to the **box**. The storage terminals, in the
-  corner of Doc's clinic and in Tinroof, show your party and the box (up to 20). There you can store
-  critters, take them out, read their summaries and release the ones you don't need.
+- Your party holds 6 critters. Catch a 7th and it goes to the **box**. The terminals, in the
+  corner of Doc's clinic and in Tinroof, open on **Critter storage**: your party and the box (up to
+  20). There you can store critters, take them out, read their summaries and release the ones you
+  don't need. Under it a terminal lists what its town has to say: notices, logs, a word from the office.
 - Trainers **spot you** when you walk into their line of sight, and they won't let you run. They pick
   their moves with care, and Boss Vex carries a Stim, Mayor Volta a Super Stim.
 - Wild fights you win pay a few caps, and trainers pay a prize.
@@ -121,16 +122,22 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 - Doc's clinic heals your team for free, and so does the medic in Tinroof. The Trading Post sells
   Snares, Stims, Super Stims and Antidotes, and buys items back at half price. Tinroof's trader also
   sells Pick-Me-Ups (revive a downed critter) and Trail Mix (10 AP back for every move).
-- **Field Notes** (Start → NOTES) collect the survival know-how people, signs and lost pages share
-  with you. A to turn a note's page.
+- **The dex** (Start → DEX) has four pages; Left and Right turn them. CRITTERS is what you've seen
+  and caught. MESSAGES holds the people who want a word, a boss after the fight for one: the top
+  bar counts the unread ones (`MSG 1`). JOBS is the work you've taken on. NOTES are your Field Notes.
+- **Field Notes** (Start → DEX → NOTES) collect the survival know-how people, signs and lost pages
+  share with you. A to turn a note's page.
 - After you beat Boss Vex, Doc finds homes for the starters you didn't pick (one per visit), and Vex's
   Clawmaw roams the scrub of Cactus Flats. Route 2's critters can be caught on the road north, so every
   critter can be caught.
 - If your whole team goes down, you lose half your caps and wake up in the last clinic you healed at
   (Dry Wells or Tinroof).
-- **Talking.** Some people answer with choices: Up/Down and A. Some choices only appear for a
-  courier with enough caps, karma or standing; checks in brackets can fail. Raiders may let you pay
-  your way past, or back down from a strong enough critter.
+- **Talking.** A person with more to say than a line or two says one thing on the road, and the
+  rest plays on a page of your dex: Up/Down and A to answer, **B to leave it for later**. They'll
+  wait; a small speech bubble over someone's head means they have something to say. Some choices
+  only appear for a courier with enough caps, karma or standing; checks in brackets can fail.
+  Raiders may let you pay your way past, or back down from a strong enough critter. A raider who
+  has stopped you wants an answer first.
 - **COURIER** (Start menu) shows your karma, your standing with each faction and the road so far.
 - **The ending** looks back on your run. Save it when asked, and the title screen offers
   **NEW GAME+**: a fresh start with critters 2 levels tougher per run, your Field Notes and critter
@@ -191,14 +198,16 @@ tools/check.sh
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
 - `tools/map_check.py` checks every map in `maps.txt` (run by `check.sh`), lists them and draws one
   in text.
-- `tools/talk_check.py` checks every dialogue tree and the ending (run by `check.sh`), and plays one
-  in the terminal with `--play NAME`.
+- `tools/talk_check.py` checks every dialogue tree, the lists of the dex and the terminals, and the
+  ending (run by `check.sh`), and plays one in the terminal with `--play NAME`.
+- `tests/test_sim_scripts.py` replays the simulator's scenarios on the host, key for key, so a
+  scenario that would fail in the simulator fails in the quick gate too.
 - `tools/art_tool.py` and `tools/sprite_editor.html` make hand-drawn portraits and character looks;
   `tools/rename.py` renames anything everywhere and keeps old saves loading. See
   [docs/AUTHORING.md](docs/AUTHORING.md).
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, aim, medic, trader, lose, shop,
-  party, oom, box, catch7, notes, sell, doc, talk, ngplus, continue). It reads the scenario name from
+  party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, continue). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page to the
   console.
 
@@ -220,7 +229,7 @@ package holds the rest:
 | `snd.py` | Audio |
 | `blackbox.py` | The diagnostic log on the SD card |
 | `notes.py`, `notes.txt` | Field Notes: the lesson text stays on the card and is read a note at a time |
-| `talk.py`, `converse.py` | Dialogue trees, conditions and effects (`talk.py`, host-testable) and the dialogue screen |
+| `talk.py`, `converse.py` | Dialogue trees, conditions and effects (`talk.py`, host-testable); the dex's conversation page, its MESSAGES and JOBS pages and the terminals (`converse.py`) |
 | `book.py` | Reads `talk.txt`, `ending.txt`, `portraits.txt` and `maps.txt` from the card one block at a time |
 | `talk.txt`, `ending.txt` | The dialogue trees and the ending slides ([docs/WRITING.md](docs/WRITING.md)) |
 | `portraits.txt` | Hand-drawn critter portraits and character looks ([docs/AUTHORING.md](docs/AUTHORING.md)) |

@@ -60,8 +60,8 @@ def parse_map(ls):
     """A map's block (book.py lines) -> the dict the game walks on: rows, rate, wild [(weight %,
     species, level)], warps {(x, y): (map, x, y, face(, needs, lines))}, npcs [dict], signs
     {(x, y): [lines]}, items {(x, y): item} and, when the block has them, music, border, indoor,
-    wild_post with its condition wild_if, and notes {(x, y): note id}. Raises on a line it doesn't
-    know (tools/map_check.py says which)."""
+    terminal, wild_post with its condition wild_if, and notes {(x, y): note id}. Raises on a line
+    it doesn't know (tools/map_check.py says which)."""
     m = {"rows": [], "rate": 0, "wild": [], "warps": {}, "npcs": [], "signs": {}, "items": {}}
     wild = m["wild"]
     cur = None                  # what the next indented lines add to: an npc (dict), a warp
@@ -89,7 +89,7 @@ def parse_map(ls):
         elif k == "wildif":                 # the wild lines after it replace the table when it holds
             m["wild_if"] = v
             wild = m["wild_post"] = []
-        elif k in ("music", "border"):
+        elif k in ("music", "border", "terminal"):  # terminal: the list in talk.txt its P tiles open
             m[k] = v
         elif k == "rate":
             m[k] = int(v)
@@ -105,10 +105,12 @@ def parse_map(ls):
             raise ValueError("not a map line: " + ln)
         elif k in ("sight", "reward"):
             cur[k] = int(v)
-        elif k in ("role", "flag", "won", "lost", "if", "note"):
+        elif k in ("role", "flag", "won", "lost", "if", "note", "mark"):
             cur[k] = v
         elif k in ("talk", "before", "after"):      # "@tree" in talk.txt, or plain lines
             cur[k] = v[1:] if v[:1] == "@" else _lines(v)
+        elif k == "bark":                           # the line said on the map before a tree opens
+            cur[k] = _lines(v)
         elif k == "team":
             cur.setdefault("team", []).append(
                 (_nm(a[0]), int(a[1])) + (([_nm(x) for x in a[2:]],) if a[2:] else ()))

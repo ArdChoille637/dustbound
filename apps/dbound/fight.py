@@ -152,6 +152,8 @@ class Fight:
         after = trainer.get("after") if r == "win" and trainer else None
         if isinstance(after, str):              # a dialogue tree after the fade (and any ending pages)
             items.append(("do", self.open_talk, after, trainer))
+        else:                                   # (a tree looks for new messages itself, at its end)
+            items.append(("do", self.check_mail))
         self.snd.music(w.m.get("music", "town"))
         self.front(items)
 

@@ -81,6 +81,9 @@ class App(Menus, Fight, Box, Converse):
         world.mount(vm.storage)     # maps.txt: the maps are read from the card, one at a time
         self.tk = None              # the conversation on screen (converse.py)
         self.tk_title = None
+        self.ix = ()                # the list on screen: the dex's messages or a terminal's
+        self.ix_id = None
+        self.mail = 0               # messages nobody has read (the map's top bar shows it)
         self.check_save()
         self.bright = 100
         self.sys_bright = None
@@ -283,7 +286,7 @@ class App(Menus, Fight, Box, Converse):
         return ""
 
     def hud_info(self):
-        return (self.clock(), self.batt)
+        return (self.clock(), self.batt, self.mail)
 
     def idle(self, now):
         if self.mode == "title":
@@ -460,6 +463,8 @@ class App(Menus, Fight, Box, Converse):
         self.low_saved = False
         self.snd.music(self.w.m.get("music", "town"))
         blackbox.mark("map " + self.w.map)
+        self.mail = 0
+        self.check_mail(False)          # (the top bar shows what waits; no chime for old news)
 
     # ================================================================ overworld
     def d_world(self):
@@ -510,16 +515,17 @@ class App(Menus, Fight, Box, Converse):
                 self.q.append(("do", self.open_starter))
             elif k == "heal":
                 self.q.append(("do", self.doc_heal, e[1]))
-            elif k == "box":
+            elif k == "box":                    # a terminal: its own list, and the critter storage
                 self.q.append(("sfx", "blip"))
-                self.say(["The storage terminal", "flickers to life."])
-                self.q.append(("do", self.open_box))
+                self.say(["The terminal flickers", "to life."])
+                self.q.append(("do", self.open_term))
             elif k == "shop":
                 self.say(["%s: Welcome!" % e[1]["name"], "Take a look around."])
                 self.q.append(("do", self.open_shop, e[1]))
             elif k == "note":
                 self.q.append(("do", self.got_note, e[1]))
-            elif k == "tree":
+            elif k == "tree":                   # their one line on the map, then the dex opens
+                self.say(e[2].get("bark", ()))
                 self.q.append(("do", self.open_talk, e[1], e[2]))
         self.run_q()
 
@@ -548,7 +554,7 @@ class App(Menus, Fight, Box, Converse):
     def trainer_talk(self, n):
         b = n.get("before", ["Let's battle!"])
         if isinstance(b, str):                  # a dialogue tree: it can end in a fight or not
-            self.front([("do", self.open_talk, b, n)])
+            self.front(self.pg(n.get("bark", ())) + [("do", self.open_talk, b, n)])
             return
         self.front(self.pg(b) + [("do", self.start_battle, self.w.trainer_team(n), n)])
 

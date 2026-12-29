@@ -3,6 +3,7 @@
 
     python3 tools/talk_check.py                   lint every tree; exit 1 on an error
     python3 tools/talk_check.py --play pip       play a tree in the terminal (type a choice's number)
+    python3 tools/talk_check.py --play inbox --flags beat:vex    what a list holds for that state
     python3 tools/talk_check.py --play vex_after --karma 5 --rep town=3 --choose 3
     python3 tools/talk_check.py --ending --flags vex_redeemed,wren_helped --karma 8
     python3 tools/talk_check.py --outline wren    a tree's map: nodes, conditions and where each goes
@@ -18,28 +19,42 @@ import argparse, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 APPS = os.path.join(ROOT, "apps")
 sys.path.insert(0, APPS)
-from dbound import data, talk, world                # noqa: E402
+from dbound import art, data, talk, world           # noqa: E402
 from dbound.book import Book, FileCard              # noqa: E402
 from dbound.ui import pages, LINE                   # noqa: E402
 from dbound.world import World                      # noqa: E402
 from dbound.mon import Mon                          # noqa: E402
 
-CARD = FileCard(APPS)
-world.mount(CARD)               # who says what: the people in apps/dbound/maps.txt
-MAPS = world.all_maps()
 BOOKS = {"talk.txt": Book("talk.txt"), "ending.txt": Book("ending.txt")}
-LABEL_MAX = 36                  # a choice label: the menu is 320 px wide at 8 px per character
+LABEL_MAX = 36                  # a choice label: the page is 320 px wide at 8 px per character
 CHOICES_MAX = 4
+WHO_MAX, ABOUT_MAX, ROW_MAX = 18, 27, 32    # a list entry: on the conversation page, and in its row
 NUMBERS = ("karma", "caps", "ng", "lead", "party", "dex", "notes")
 PAST = ("karma", "dex", "notes", "t", "win", "lose", "caught", "trainer", "wild")
 BUILTIN_FLAGS = ("starter", "boss", "end")          # the game sets these itself
 BUILTIN_PRE = ("beat:", "own:", "seen:", "note:", "item:", "echo:starter:", "echo:released:",
-               "past:starter:", "past:released:")
+               "past:starter:", "past:released:", "r:")
+NEEDS_SOMEONE = ("fight", "heal", "shop", "starter")    # effects only a person in front of you has
 WAV = os.path.join(APPS, "dbound", "wav")
+DIR = CARD = MAPS = None
+
+
+def use(apps=APPS):
+    """Check the text under this apps folder: the game's own, or a changed copy (the tests)."""
+    global DIR, CARD, MAPS
+    DIR = os.path.join(apps, "dbound")
+    CARD = FileCard(apps)
+    world.mount(CARD)           # who says what: the people in maps.txt
+    MAPS = world.all_maps()
+    for b in BOOKS.values():
+        b.forget()
+
+
+use()
 
 
 def path_of(book):
-    return os.path.join(APPS, "dbound", book)
+    return os.path.join(DIR, book)
 
 
 def blocks(book):
@@ -65,6 +80,27 @@ def trees_used():
                 if isinstance(n.get(key), str):
                     used.setdefault(n[key], []).append((n, key))
     return used
+
+
+def lists():
+    """The blocks of talk.txt that are lists, not trees: the dex's inbox and every terminal's."""
+    return {"inbox"} | {m["terminal"] for m in MAPS.values() if "terminal" in m}
+
+
+def list_entry(ln):
+    """A list line -> (condition, [fields])."""
+    cond, body = split_line(ln)
+    return cond, [f.strip() for f in body.split("|")]
+
+
+def trees_listed():
+    """Tree id -> [the lists that open it]."""
+    ls, out = lists(), {}
+    for tid, _, lines in blocks("talk.txt"):
+        if tid in ls:
+            for _, ln in lines:
+                out.setdefault(list_entry(ln)[1][0], []).append(tid)
+    return out
 
 
 def effects_set():
@@ -143,7 +179,9 @@ def flag_read(f, where, out, sets):
 def check_fx(t, where, out, tid):
     ok_ui = t in talk.UI_FX
     if ok_ui:
-        if t == "fight" and not any(k == "before" for _, k in trees_used().get(tid, ())):
+        if t in NEEDS_SOMEONE and tid in trees_listed():
+            out.append(("warn", where, "%s in a tree a list opens: nobody is there to do it" % t))
+        elif t == "fight" and not any(k == "before" for _, k in trees_used().get(tid, ())):
             out.append(("warn", where, "fight in a tree no trainer starts with (\"before\")"))
         return
     if t[:1] in "+-" and len(t) > 1:
@@ -239,6 +277,37 @@ def lint_block(book, tid, at, lines, out, sets):
             out.append(("warn", W(at), "node =%s can never be reached" % k))
 
 
+def lint_list(tid, at, lines, out, sets, trees):
+    """A list (the dex's inbox, a terminal's): every line names a tree, who it is from and what
+    it is about, in the room the list's row and the conversation page have for them."""
+    for n, ln in lines:
+        where = "talk.txt:%d (@%s)" % (n, tid)
+        if any(ord(c) > 126 or ord(c) < 32 for c in ln):
+            out.append(("error", where, "not plain ASCII (the game reads the file byte by byte)"))
+        cond, f = list_entry(ln)
+        for t in cond.split():
+            check_word(t, where, out, sets)
+        if len(f) not in (3, 4) or not all(f[:3]):
+            out.append(("error", where, "a list line is: [condition] tree | Who | About what | look"))
+            continue
+        tree, who, about = f[:3]
+        if tree in lists():
+            out.append(("error", where, "@%s lists @%s, which is a list itself" % (tid, tree)))
+        elif tree not in trees:
+            out.append(("error", where, "@%s lists @%s, which talk.txt doesn't have" % (tid, tree)))
+        if len(who) > WHO_MAX:
+            out.append(("error", where, "who is over %d characters (%d): %r" % (WHO_MAX, len(who), who)))
+        if len(about) > ABOUT_MAX:
+            out.append(("error", where, "about what is over %d characters (%d): %r" % (ABOUT_MAX, len(about), about)))
+        elif len(who) <= WHO_MAX and len(who) + len(about) > ROW_MAX:
+            out.append(("error", where, "%d characters of who and about what; a row of the list holds %d"
+                        % (len(who) + len(about), ROW_MAX)))
+        if len(f) == 4 and f[3] not in art.LOOKS:
+            out.append(("error", where, "no look %r (art.LOOKS: %s)" % (f[3], ", ".join(sorted(art.LOOKS)))))
+    if not lines:
+        out.append(("warn", "talk.txt:%d (@%s)" % (at, tid), "an empty list"))
+
+
 def lint():
     out = []
     sets = effects_set()
@@ -250,7 +319,10 @@ def lint():
             out.append(("error", book, "@%s is defined twice" % d))
         for tid, at, lines in bl:
             have[tid] = book
-            lint_block(book, tid, at, lines, out, sets)
+            if book == "talk.txt" and tid in lists():
+                lint_list(tid, at, lines, out, sets, set(ids))
+            else:
+                lint_block(book, tid, at, lines, out, sets)
             # the game's own reader must give back the same lines
             BOOKS[book].forget()
             got = BOOKS[book].block(CARD, tid)
@@ -260,9 +332,14 @@ def lint():
         if have.get(tid) != "talk.txt":
             for n, key in who:
                 out.append(("error", "maps.txt", "%s's %r names tree @%s, which talk.txt doesn't have" % (n["name"], key, tid)))
+    listed = trees_listed()
     for tid, book in have.items():
-        if book == "talk.txt" and tid not in trees_used():
-            out.append(("warn", "talk.txt", "@%s isn't used by anyone in maps.txt" % tid))
+        if book == "talk.txt" and tid not in trees_used() and tid not in listed and tid not in lists():
+            out.append(("warn", "talk.txt", "@%s isn't opened by anyone in maps.txt or by a list" % tid))
+    for name, m in MAPS.items():
+        if "terminal" in m and have.get(m["terminal"]) != "talk.txt":
+            out.append(("error", "maps.txt", "%s's terminal names the list @%s, which talk.txt doesn't have"
+                        % (name, m["terminal"])))
     if have.get("ending") != "ending.txt":
         out.append(("error", "ending.txt", "there is no @ending"))
     else:
@@ -301,7 +378,21 @@ def make_world(a):
     return w
 
 
+def show_list(tid, w, out=print):
+    """What a list holds for this state: each entry, and whether its condition lets it show."""
+    bl = {b[0]: b for b in blocks("talk.txt")}
+    out("@%s for this state:" % tid)
+    for _, ln in bl[tid][2]:
+        cond, f = list_entry(ln)
+        on = talk.test(w, cond)
+        out("  %-7s %-16s %s: %s%s" % ("shows" if on else "hidden", f[0], f[1] if len(f) > 1 else "?",
+                                      f[2] if len(f) > 2 else "?", "" if on else "   [%s]" % cond))
+    return 0
+
+
 def play(book, tid, w, answers=None, out=print):
+    if book == "talk.txt" and tid in lists() and tid in {b[0] for b in blocks(book)}:
+        return show_list(tid, w, out)
     BOOKS[book].forget()
     tk = talk.load(BOOKS[book], CARD, tid, w)
     if tk is None:
@@ -366,9 +457,14 @@ def script():
     L = ["# Dustbound: all the game's writing", "",
          "Generated by `tools/talk_check.py --script`. Edit the sources it names, not this file.", ""]
     L += ["## Dialogue trees (apps/dbound/talk.txt)", ""]
-    used = trees_used()
+    used, listed = trees_used(), trees_listed()
+    terminals = {m["terminal"]: name for name, m in MAPS.items() if "terminal" in m}
     for tid, at, lines in blocks("talk.txt"):
-        who = ", ".join("%s (%s)" % (n["name"], k) for n, k in used.get(tid, ())) or "nobody yet"
+        if tid in lists():
+            who = "a list: " + ("the terminal in %s" % terminals[tid] if tid in terminals else "MESSAGES on the dex")
+        else:
+            who = ", ".join(["%s (%s)" % (n["name"], k) for n, k in used.get(tid, ())]
+                            + ["the list @%s" % x for x in listed.get(tid, ())]) or "nobody yet"
         L += ["### @%s  - %s" % (tid, who), "", "```"] + [ln for _, ln in lines] + ["```", ""]
     L += ["## The ending (apps/dbound/ending.txt)", "", "```"]
     L += [ln for b in blocks("ending.txt") for _, ln in b[2]] + ["```", ""]
@@ -431,8 +527,9 @@ def main():
     for lv, where, msg in found:
         print("%-5s %s: %s" % (lv, where, msg))
     errs = sum(1 for f in found if f[0] == "error")
-    n = sum(len(blocks(b)) for b in BOOKS)
-    print("dialogue: %d trees, %d errors, %d warnings" % (n, errs, len(found) - errs))
+    ids = [b[0] for book in BOOKS for b in blocks(book)]
+    nl = sum(1 for i in ids if i in lists())
+    print("dialogue: %d trees, %d lists, %d errors, %d warnings" % (len(ids) - nl, nl, errs, len(found) - errs))
     return 1 if errs else 0
 
 

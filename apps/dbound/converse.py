@@ -1,25 +1,37 @@
-# dbound/converse.py - the dialogue screen (mixin for App): plays a tree from talk.txt or the
-# ending from ending.txt through talk.Talk. Text goes through the normal script queue (A turns
-# the page); choices are a menu over the text box, and the last line spoken stays in the box
-# while you choose. Screen effects ("fight", "note.heat", "title.Dry_Wells", ...) are run here.
-from dbound import talk, blackbox
+# dbound/converse.py - the dex and the terminals (mixin for App): the conversation page, the
+# dex's MESSAGES page and the lists both read from talk.txt. A tree from talk.txt or the ending
+# from ending.txt plays through talk.Talk. Nothing with choices is drawn over the map or a
+# battle: a tree has the screen to itself, with who is talking at the top, the choices under
+# them and the text in the usual box (A turns the page; the last line spoken stays while you
+# choose). B at a choice leaves a conversation for later, unless a trainer stopped you. Screen
+# effects ("fight", "note.heat", "title.Dry_Wells", ...) are run here.
+from dbound import talk, blackbox, art
 from dbound.book import Book
-from dbound.ui import S0, S2, S3, F_M, F_B, TEXT_Y
+from dbound.menus import window
+from dbound.ui import S0, S1, S2, S3, F_S, F_M, F_B
 
 TALK = Book("talk.txt")
 ENDING = Book("ending.txt")
-CHOICE_PITCH = 20
+CHOICE_PITCH = 22
+DEX_PAGES = ("dex", "msgs", "jobs", "notes")            # the dex's pages, as modes...
+DEX_NAMES = ("CRITTERS", "MESSAGES", "JOBS", "NOTES")   # ...and as their tabs say it
 
 
 class Converse:
-    def open_talk(self, tid, npc=None, done=None, book=TALK):
-        """Start tree tid. npc is who's talking (for "fight"); done() runs when it ends. A tree
-        the card can't give us falls back to a plain line, so the game always goes on."""
+    def open_talk(self, tid, npc=None, done=None, book=TALK, head=None):
+        """Start tree tid on the dex's conversation page. npc is who's talking (for "fight");
+        done() runs when it ends. head: (page title, who, about what) for a tree that isn't a
+        person in front of you. A tree the card can't give us falls back to a plain line, so the
+        game always goes on."""
         tk = talk.load(book, self.vm.storage, tid, self.w)
         self.tk = tk
         self.tk_npc, self.tk_done, self.tk_title, self.tk_sel = npc, done, None, 0
+        self.tk_head = head or ("DEX LINK", npc["name"] if npc else "", self.w.map, npc["look"] if npc else "")
+        # a trainer who stopped you wants an answer, and the ending is watched to its end
+        self.tk_free = book is TALK and not (npc is not None and "team" in npc and not self.w.beaten(npc))
         self.tk_prev = self.mode if self.mode not in ("talk", "yesno") else "world"
         self.mode = "talk"
+        self.last_page = None                   # (whatever was said on the map stays there)
         if tk is None:
             blackbox.line("talk %s unreadable" % tid)
             self.front(self.pg(["..."]) + [("do", self.talk_end)])
@@ -55,9 +67,10 @@ class Converse:
             if n is not None and "team" in n:
                 self.front([("do", self.start_battle, self.w.trainer_team(n), n)])
             return
-        if t == "heal":
+        if t == "heal":                         # (a list's tree has nobody there to do it)
             self.front(nxt)
-            self.doc_heal()
+            if self.tk_npc is not None:
+                self.doc_heal(self.tk_npc)
             return
         if t in ("shop", "starter", "ending", "end"):
             self.tk.node = None
@@ -91,6 +104,8 @@ class Converse:
         self.mode = self.tk_prev
         self.tk = None
         self.tk_title = None
+        if self.mode in ("msgs", "term"):       # back on a list: what it holds may have changed
+            self.ix_load()
 
     def talk_end(self):
         """The tree ran out. A trainer who spotted you and wasn't talked down still fights."""
@@ -99,8 +114,155 @@ class Converse:
         self.talk_close()
         if n is not None and "team" in n and not self.w.beaten(n) and not fought:
             self.front([("do", self.start_battle, self.w.trainer_team(n), n)])
-        elif done:
+            return
+        if done:
             self.front([("do", done)])
+        self.q.append(("do", self.check_mail))  # what was said may have made someone write
+
+    # ---- the dex's pages and the lists in talk.txt
+    def open_dex(self):
+        """START -> DEX: the critter list, or the messages when one is unread."""
+        self.dex_go("msgs" if self.mail else "dex")
+        self.redraw()
+
+    def dex_go(self, mode):
+        self.mode = mode
+        self.sel["dexpg"] = self.sel["notespg"] = 0
+        self.ix = ()
+        if mode == "msgs":
+            self.ix_load("inbox")
+
+    def dex_turn(self, k):
+        """Left / Right on a page of the dex: the page beside it, around the ends."""
+        self.snd.sfx("blip")
+        self.dex_go(DEX_PAGES[(DEX_PAGES.index(self.mode) + (1 if k == "right" else -1)) % len(DEX_PAGES)])
+
+    def dex_tabs(self, i):
+        """A clean screen with the dex's pages as tabs across the top; page i is the open one."""
+        g = self.g
+        g.clear(S0)
+        for j in range(len(DEX_NAMES)):
+            if j == i:
+                g.rect(j * 80, 0, 80, 24, S3)
+            g.center(6, DEX_NAMES[j], S0 if j == i else S2, F_M, j * 80, 80)
+        g.rect(0, 24, 320, 2, S3)
+
+    def ix_load(self, bid=None):
+        """Read a list from talk.txt (the dex's @inbox, a terminal's own): the entries whose
+        condition holds right now. It is kept only while its page is open."""
+        if bid is not None:
+            self.ix_id = bid
+        self.ix = talk.index(TALK.block(self.vm.storage, self.ix_id) or () if self.ix_id else (), self.w)
+        n = len(self.ix) + (self.mode == "term")        # (a terminal's first row is its storage)
+        self.sel["ix"] = max(0, min(self.sel.get("ix", 0), n - 1))
+        if self.ix_id == "inbox":
+            self.mail = sum(1 for e in self.ix if ("r:" + e[0]) not in self.w.flags)
+
+    def check_mail(self, chime=True):
+        """Count the messages nobody has read (the map's top bar shows the number), and say so
+        on the map when one has just come in."""
+        n = 0
+        for e in talk.index(TALK.block(self.vm.storage, "inbox") or (), self.w):
+            if ("r:" + e[0]) not in self.w.flags:
+                n += 1
+        new, self.mail = n > self.mail, n
+        if new and chime and self.mode == "world":
+            self.q += [("sfx", "item")] + self.pg(["Your dex chimes:", "a new message."])
+
+    def ix_rows(self, y0, rows, empty, first=""):
+        """The open list: a square marks what nobody has read, and who it is from stands right.
+        first: a row of its own above the list (a terminal's storage)."""
+        g, ix, read = self.g, self.ix, self.w.flags
+        k = 1 if first else 0
+        n = len(ix) + k
+        sel = self.sel.get("ix", 0)
+        top = window(sel, n, rows)
+        self.arrows(302, y0 - 4, y0 + rows * 20 - 10, top, n, rows)
+        for i in range(top, min(n, top + rows)):
+            y = y0 + (i - top) * 20
+            if i == sel:
+                g.cursor(10, y)
+            if i < k:
+                g.text(34, y, first, S3, F_M)
+                continue
+            e = ix[i - k]
+            if ("r:" + e[0]) not in read:
+                g.rect(22, y + 3, 6, 6, S3)
+            g.text(34, y, e[2], S3, F_M)
+            g.right(298, y, e[1], S2, F_M)
+        if not n:
+            g.center(y0 + 56, empty, S2, F_B)
+
+    def ix_open(self, title, k=0):
+        """Play the entry under the cursor on the conversation page, and mark it read."""
+        e = self.ix[self.sel.get("ix", 0) - k]
+        self.snd.sfx("blip")
+        self.w.flags.add("r:" + e[0])
+        self.open_talk(e[0], None, None, TALK, (title, e[1], e[2], e[3]))
+        self.run_q()
+
+    def d_msgs(self):
+        self.dex_tabs(1)
+        self.g.box(0, 26, 320, 198)
+        self.ix_rows(40, 8, "No messages.")
+        self.g.textbox(["A: read   B: close", "Left/Right: other pages"], more=False)
+
+    def k_msgs(self, k):
+        if k in ("left", "right"):
+            self.dex_turn(k)
+        elif k in ("up", "down") and self.ix:
+            self.cyc("ix", k, len(self.ix))
+        elif k == "b":
+            self.ix = ()
+            self.mode = "start"
+        elif k == "a" and self.ix:
+            return self.ix_open("MESSAGES")
+        self.redraw()
+
+    # ---- a terminal (the P tile): the critter storage, and the list its map names
+    def open_term(self):
+        """A terminal with nothing to read opens the storage at once, as it always did."""
+        self.mode = "term"
+        self.sel["ix"] = 0
+        self.ix_load(self.w.m.get("terminal", ""))
+        if not self.ix:
+            self.open_box()
+
+    def d_term(self):
+        g = self.g
+        self.dex_head("TERMINAL", "B: log off")
+        g.text(12, 40, self.w.map, S2, F_M)
+        g.rect(12, 58, 296, 2, S3)
+        self.ix_rows(68, 7, "", "Critter storage")
+        g.textbox(["A: open   B: log off"], more=False)
+
+    def k_term(self, k):
+        if k in ("up", "down"):
+            self.cyc("ix", k, len(self.ix) + 1)
+        elif k == "b":
+            self.snd.sfx("blip")
+            self.ix = ()
+            self.mode = "world"
+        elif k == "a":
+            if self.sel.get("ix", 0):
+                return self.ix_open("TERMINAL", 1)
+            self.snd.sfx("blip")
+            self.ix = ()
+            self.open_box()
+        self.redraw()
+
+    def d_jobs(self):
+        self.dex_tabs(2)
+        self.g.box(0, 26, 320, 198)
+        self.g.center(96, "No jobs yet.", S2, F_B)
+        self.g.textbox(["Left/Right: other pages", "B: close"], more=False)
+
+    def k_jobs(self, k):
+        if k in ("left", "right"):
+            self.dex_turn(k)
+        elif k == "b":
+            self.mode = "start"
+        self.redraw()
 
     # ---- the ending: epilogue slides from ending.txt
     def play_ending(self):
@@ -113,25 +275,53 @@ class Converse:
         self.ask(["Save your legacy for", "NEW GAME+?"], self.do_save)
 
     # ---- screen + input
+    def dex_head(self, title, hint=""):
+        """A dex or terminal page: a clean screen under a title bar."""
+        g = self.g
+        g.clear(S0)
+        g.rect(0, 0, 320, 32, S3)
+        g.rect(0, 30, 320, 2, S2)
+        g.text(10, 8, title, S0, F_B)
+        if hint:
+            g.right(312, 12, hint, S1, F_S)
+
     def d_talk(self):
         g = self.g
-        if self.tk_title:
+        tk = self.tk
+        pick = self.page is None and tk is not None and tk.shown
+        if self.tk_title and not pick:          # an ending slide: its title card
             g.clear(S3)
             g.rect(40, 96, 240, 2, S2)
             g.center(108, self.tk_title, S0, F_B)
             g.rect(40, 134, 240, 2, S2)
         else:
-            getattr(self, "d_" + self.tk_prev)()
-        tk = self.tk
-        if self.page is not None or tk is None or not tk.shown:
-            if self.page is None and self.last_page:
-                g.textbox(self.last_page, more=False)
+            head, who, about, look = self.tk_head
+            self.dex_head(head, "B: later" if pick and self.tk_free else "")
+            g.rect(12, 42, 72, 72, S3)
+            g.rect(14, 44, 68, 68, S1)
+            if look:                            # the person, at twice their size on the map
+                g.rects(art.sprite_runs(look, "down"), 16, 46, 4)
+            else:                               # nobody to show: a screen with lines on it
+                g.rect(24, 54, 48, 34, S3)
+                g.rect(28, 58, 40, 26, S0)
+                g.rect(32, 63, 24, 2, S3)
+                g.rect(32, 69, 32, 2, S3)
+                g.rect(32, 75, 16, 2, S3)
+                g.rect(40, 88, 16, 6, S3)
+                g.rect(30, 94, 36, 4, S3)
+            g.text(96, 50, who, S3, F_B)
+            g.text(96, 76, about, S2, F_M)
+            g.rect(12, 122, 296, 2, S3)
+        if self.page is not None:
             return
-        if self.last_page:
-            g.textbox(self.last_page, more=False)
-        labels = [c[2] for c in tk.shown]
-        h = 20 + CHOICE_PITCH * len(labels)
-        g.menu(0, TEXT_Y - h, 320, labels, self.tk_sel, F_M, CHOICE_PITCH)
+        if pick:
+            for i, c in enumerate(tk.shown):
+                y = 134 + i * CHOICE_PITCH
+                if i == self.tk_sel:
+                    g.cursor(12, y)
+                g.text(26, y, c[2], S3, F_M)
+        if pick or self.last_page:
+            g.textbox(self.last_page or (), more=False)
 
     def k_talk(self, k):
         tk = self.tk
@@ -147,4 +337,10 @@ class Converse:
             tk.pick(self.tk_sel)
             self.last_page = None
             self.talk_next()
+            self.run_q()
+        elif k == "b" and self.tk_free:         # not now: nothing was chosen, nothing changes
+            self.snd.sfx("blip")
+            self.talk_close()
+            self.last_page = None
+            self.check_mail()                   # (what was said before the choice may count)
             self.run_q()
