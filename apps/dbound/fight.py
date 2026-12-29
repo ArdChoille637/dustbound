@@ -13,10 +13,12 @@ class Fight:
         w.count("trainer" if trainer else "wild")
         self.dmon = [None, None]        # critter currently shown on each side
         self.disp = [0, 0]              # HP shown on each side's bar (animates)
+        self.dmax = [0, 0]              # and the maximum beside it (a level-up raises it on cue)
         self.hide = [True, True]
         self.sink = [0, 0]
         self.bsel = 0
         self.msel = 0
+        self.aim = 0                    # Drop A: 0 body, 1 head, 2 legs, 3 arms (after Wren's lesson)
         self.snared = False
         self.bstate = "events"
         self.snd.music("battle")
@@ -51,13 +53,13 @@ class Fight:
             elif k == "sfx":
                 items.append(("sfx", e[1]))
             elif k == "hp":
-                items.append(("anim", self.a_hp(e[1], e[2])))
+                items.append(("anim", self.a_hp(e[1], e[2], e[3])))
             elif k == "faint":
                 items.append(("anim", self.a_faint(e[1])))
                 if e[1] == ENEMY:
                     last_enemy_faint = len(items)
             elif k == "send":
-                items.append(("do", self.b_send, e[1]))
+                items.append(("do", self.b_send, e[1], e[2], e[3]))
         if bt.result == "win" and last_enemy_faint >= 0:
             items.insert(last_enemy_faint, ("jingle", "victory", ""))   # then silence
         items.append(("do", self.after_turn))
@@ -75,11 +77,12 @@ class Fight:
         self.snared = on
         self.hide[ENEMY] = on
 
-    def b_send(self, side):
+    def b_send(self, side, hp, mx):
         sd = self.bt.p if side == PLAYER else self.bt.e
         m = sd.mon
         self.dmon[side] = m
-        self.disp[side] = m.hp
+        self.disp[side] = hp            # (not m.hp: that is already the end of the turn)
+        self.dmax[side] = mx
         self.hide[side] = False
         self.sink[side] = 0
         if side == ENEMY:
@@ -106,8 +109,8 @@ class Fight:
         if r == "caught":
             m = bt.e.mon
             if w.add_caught(m) == "storage":
-                items += self.pg(["Your party is full, so", "%s went to the box." % m.species,
-                                  "Use the terminal in", "Doc's clinic to see it."])
+                items += self.pg(["Your party is full, so", "%s is in the box." % m.species,
+                                  "Use a storage terminal:", "Doc's clinic or Tinroof."])
             else:
                 items += self.pg(["%s joined your" % m.species, "party!"])
         elif r == "win" and bt.trainer:
@@ -119,10 +122,10 @@ class Fight:
         elif r == "win":
             w.caps += bt.caps_won
             w.count("wildcaps", bt.caps_won)    # (trainer prizes are known from the beat: flags)
-        items.append(("do", self.leave_battle, r, bool(bt.trainer and bt.trainer.get("boss"))))
+        items.append(("do", self.leave_battle, r, bt.trainer))
         self.front(items)
 
-    def leave_battle(self, r, boss):
+    def leave_battle(self, r, trainer):
         blackbox.mark("battle end " + r)    # before the portraits are dropped: battle-time heap
         self.bt = None
         self.dmon = [None, None]
@@ -132,20 +135,22 @@ class Fight:
         items = [("anim", self.a_fade())]
         if r == "lose":
             w.blackout()
+            self.evict_tiles()                  # a map change without a warp
             blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
-            items += self.pg(["...You wake up on a cot", "in the clinic."])
-            items += self.pg(["Doc: Found you out cold.", "Your critters are fine."])
+            who = next((n["name"] for n in w.npcs if n.get("role") == "doc"), "Doc")
+            items += self.pg(["...You wake up on a cot", "back in town."])   # Dry Wells or Tinroof
+            items += self.pg(["%s: Out cold, eh?" % who, "Your critters are fine."])
             items += self.pg(["Don't push so hard out", "there, courier."])
-        elif boss:
+        elif r == "win" and trainer and trainer.get("ending"):
             items += [("jingle", "victory"), ("wait", 2400)]
-            items += self.pg(["With Boss Vex beaten,", "the raiders scatter."])
-            items += self.pg(["Cactus Flats is safe", "again. Thanks, courier!"])
-            items += self.pg(["THE END ...of the road", "for now. Keep catching!"])
+            for page in trainer["ending"]:
+                items += self.pg(page)
         self.snd.music(w.m.get("music", "town"))
         self.front(items)
 
     # ---- animations
-    def a_hp(self, side, hp):
+    def a_hp(self, side, hp, mx):
+        self.dmax[side] = mx
         cur = self.disp[side]
         if self.dmon[side] is None or cur == hp:
             self.disp[side] = hp
@@ -173,7 +178,10 @@ class Fight:
         if self.bstate == "menu":
             self.bv.menu(self.bt.p.mon, self.bsel)
         elif self.bstate == "moves":
-            self.bv.moves(self.bt.p.mon, self.msel)
+            m = self.bt.p.mon
+            ok = "aim" in self.w.flags and self.msel < len(m.moves) and m.pp[self.msel] \
+                and data.MOVES[m.moves[self.msel]][1]
+            self.bv.moves(m, self.msel, self.aim if ok else None)
         elif self.last_page:
             self.g.textbox(self.last_page, more=False)
         else:
@@ -205,14 +213,25 @@ class Fight:
         elif self.bstate == "moves":
             m = bt.p.mon
             n = len(m.moves)
-            if k == "up":
-                self.msel = (self.msel - 1) % n
-            elif k == "down":
-                self.msel = (self.msel + 1) % n
+            mv = data.MOVES[m.moves[self.msel]]
+            if k in ("up", "down"):
+                self.msel = (self.msel + (1 if k == "down" else -1)) % n
+                self.aim = 0
+            elif k in ("left", "right") and "aim" in self.w.flags and mv[1] and m.pp[self.msel]:
+                d = 1 if k == "right" else 3
+                self.aim = (self.aim + d) % 4
+                if self.aim == 1 and mv[4] == "high_crit":     # it crits anyway: no head shot
+                    self.aim = (self.aim + d) % 4
             elif k == "b":
                 self.bstate = "menu"
+                self.aim = 0
             elif k == "a":
                 self.snd.sfx("blip")
-                self.act(bt.fight(self.msel))
+                a, self.aim = self.aim, 0
+                name = m.moves[self.msel]       # (a level-up in the turn can push it off the list)
+                ev = bt.fight(self.msel, a)
+                if a and ("text", "%s used %s!" % (m.species, name)) in ev:
+                    self.w.count("aim")         # counted when fired: not asleep, stunned or out first
+                self.act(ev)
                 return
             self.redraw()

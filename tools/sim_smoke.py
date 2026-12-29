@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simulator smoke run: plays every DbScene scenario headless in Picoware's desktop simulator.
+"""Simulator smoke run: plays every scenario headless in Picoware's desktop simulator.
 
     python3 tools/sim_smoke.py              # every scenario (a few minutes)
     python3 tools/sim_smoke.py box oom      # just these
@@ -8,40 +8,60 @@
 Each scenario starts the real game in a prepared state (tests/sim/DbScene.py) and presses the
 keys below. It passes when the simulator printed no traceback or error, every text page it
 expects appeared, and the black-box log on the simulated SD card holds the lines it expects.
+The game is opened the way a player opens it: it lies in picoware/apps/games on the card and
+the simulator picks it from Picoware's Games menu. "launch" opens the real entry
+(apps/Dustbound.py) that way, the others the test entry.
 The last frame of each run is saved as tests/sim/shots/<name>.png (not committed).
 The simulator is far bigger than the PicoCalc (64-bit, 16 MiB heap), so this proves the flows
 work, not that they fit in the device's memory.
+
+Every run builds its own simulated SD card in a temporary folder and removes it at the end. The
+card's three game entries are links to the checkout this script lives in, so a run always tests
+its own checkout's code (a worktree included), and runs side by side do not touch each other.
+Nothing is written into the Picoware checkout. PICOWARE=<dir> names one other than
+~/Claude/picoware.
 
 Exit code: 0 = all passed, 1 = a scenario failed, 2 = the simulator wasn't found.
 """
 import argparse
 import os
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PICOWARE = os.environ.get("PICOWARE", os.path.expanduser("~/Claude/picoware"))
 SIM = os.path.join(PICOWARE, "builds/MicroPython/desktop/micropython")
-SD = os.path.join(PICOWARE, "simulator/sdcard/picoware")
-GAME_SD = os.path.join(SD, "dustbound")
 SHOTS = os.path.join(ROOT, "tests/sim/shots")
 LINKS = {"DbScene.py": "tests/sim/DbScene.py", "Dustbound.py": "apps/Dustbound.py", "dbound": "apps/dbound"}
+APPS = "picoware/apps"      # Picoware looks for a module here first...
+GAMES = APPS + "/games"     # ...and then here, where the game lies (the Games menu lists this folder)
 GAP = 25                    # input polls between key presses (lets animations finish)
-# --app opens the game by walking Picoware's menus, which takes a varying number of polls, and a
+# --game opens the game by walking Picoware's menus, which takes a varying number of polls, and a
 # script's waits count from the simulator's start. Keys sent before the game is open land in the
 # menus and shift every later key by one, so every script first waits as long as the simulator
-# itself waits before --keys with --app (run.py: delayed_loops = 180).
+# itself waits before --keys with --game (run.py: delayed_loops = 180).
 LAUNCH = 180
 
 # name: (keys, text that must appear in the output, text that must appear in log.txt)
 # keys: wN = wait N polls; a key name (enter, down, right, back, ...) presses it; key*N repeats.
 # Text pages print as "line 1 / line 2", wrapped at 24 characters the way the game shows them.
 SCENARIOS = {
+    "launch": ("w40", [], ["title |"]),
     "wild": ("w60 enter*10", ["A Glowrat bursts out of / the scrub!"], ["battle wild Glowrat Lv3 |"]),
     "trainer": ("w40 down right enter*30", ["Drifter Sal squares up!"], ["battle sal "]),
     "boss": ("w60 enter*40", ["Boss Vex squares up!"], ["battle vex "]),
-    "bossend": ("w60 enter*80", ["THE END ...of the road"], ["battle end win |"]),
+    "bossend": ("w60 enter*100", ["Mayor Volta squares up!", "THE END ...of the road"], ["battle volta ", "battle end win |"]),
+    "vexend": ("w60 enter*80", ["The gate north of the / Flats swings open."], ["battle end win |"]),
+    "gate": ("w40 up enter", ["Vex: Nobody goes north!"], ["map Cactus Flats |"]),
+    "north": ("w40 up w20", [], ["map Cactus Flats |", "map Route 2 |"]),
+    "volta": ("w40 up enter*6", ["Mayor Volta squares up!"], ["battle volta "]),
+    "aim": ("w60 enter*3 right right enter enter*4", ["Wild Plodshell's AGI / fell!"], ["battle wild Plodshell Lv11 |"]),
+    "medic": ("w40 enter*4", ["Medic: Let me patch / up your critters.", "Medic: Good as new. / Come back any time."], []),
+    "trader": ("w40 enter*3 down*4 enter enter", ["Trader: Welcome! / Take a look around.", "[mode] shop",
+               "Pick-Me-Up x1. Thank / you!"], []),
     "lose": ("w60 enter*40", ["You wake up on a cot"], ["battle end lose |", "map Clinic |"]),
     "shop": ("w40 enter*2", ["Clerk: Welcome!"], []),
     "party": ("w40 enter", ["[mode] party"], []),
@@ -52,8 +72,8 @@ SCENARIOS = {
              "Burrowl went into / the box.", "[mode] yesno",
              "Rattler scampers off / into the scrub.", "[mode] world"], ["map Clinic |"]),
     "catch7": ("w60 enter*2 down enter*2 enter*8", ["Snared! Glowrat is / yours!",
-               "Your party is full, so / Glowrat went to the box.",
-               "Use the terminal in / Doc's clinic to see it."], ["battle end caught |"]),
+               "Your party is full, so / Glowrat is in the box.",
+               "Use a storage terminal: / Doc's clinic or Tinroof."], ["battle end caught |"]),
     "notes": ("w40 enter*7 tab down*3 enter enter", ["Hot skin and confused? / That's heatstroke.",
               "Added to your Field / Notes: Heatstroke.", "[mode] notes"], []),
     "sell": ("w40 enter*2 down enter enter enter", ["[mode] shopmenu", "Sold Snare x1 / for 50 caps.", "[mode] sell"], []),
@@ -66,6 +86,11 @@ SCENARIOS = {
 # Output lines with "Error" in them that a scenario causes on purpose
 NOISE = {"oom": ("simulated MemoryError",),
          "continue": ("Error deserializing file picoware/dustbound/save.json",)}
+# Scenarios that open the real entry instead of DbScene. They run with an empty dbound folder in
+# picoware/apps, which is what an install from before the game moved to games/ leaves behind once
+# its files are deleted: Picoware finds that folder first, and the entry must still load the game
+# that lies beside it.
+REAL = ("launch",)
 
 
 def script(spec):
@@ -84,40 +109,49 @@ def script(spec):
     return "\n".join(lines) + "\n", polls
 
 
-def link_game():
-    apps = os.path.join(SD, "apps")
+def make_card(tmp):
+    """This run's simulated SD card: tmp/sd, holding only links to this checkout's game. The
+    simulator adds what Picoware itself needs (settings, its bundled apps) when it starts."""
+    games = os.path.join(tmp, "sd", GAMES)
+    os.makedirs(games)
     for name, rel in LINKS.items():
-        p = os.path.join(apps, name)
-        if not os.path.lexists(p):
-            os.symlink(os.path.join(ROOT, rel), p)
+        os.symlink(os.path.join(ROOT, rel), os.path.join(games, name))
 
 
-def run(name, show=False, keys=None):
+def run(name, tmp, show=False, keys=None):
     spec, want_out, want_log = SCENARIOS[name]
     if keys:                            # --keys: other presses (for a screenshot); no checks
         spec, want_out, want_log = keys, [], []
     keys = spec
-    os.makedirs(GAME_SD, exist_ok=True)
-    with open(os.path.join(GAME_SD, "scenario.txt"), "w") as f:
+    card = os.path.join(tmp, "sd")
+    game = os.path.join(card, "picoware/dustbound")
+    shutil.rmtree(game, ignore_errors=True)     # no saves or log left by the scenario before
+    os.makedirs(game)
+    with open(os.path.join(game, "scenario.txt"), "w") as f:
         f.write(name)
-    log = os.path.join(GAME_SD, "log.txt")
-    if os.path.exists(log):
-        os.remove(log)
+    log = os.path.join(game, "log.txt")
     text, polls = script(keys)
-    os.makedirs(SHOTS, exist_ok=True)
-    spath = os.path.join(SHOTS, name + ".txt")
+    spath = os.path.join(tmp, name + ".txt")
     with open(spath, "w") as f:
         f.write(text)
-    bmp = os.path.join(SHOTS, name + ".bmp")
-    cmd = [SIM, "simulator/run.py", "--headless", "--board", "picocalc-pico2w", "--app", "DbScene",
-           "--audio", "silent", "--network", "offline", "--script", spath,
-           "--frames", str(polls + 20), "--screenshot", bmp]
+    bmp = os.path.join(tmp, name + ".bmp")
+    real = name in REAL
+    cmd = [SIM, "simulator/run.py", "--headless", "--board", "picocalc-pico2w", "--sd", card,
+           "--game", "Dustbound" if real else "DbScene", "--audio", "silent", "--network", "offline",
+           "--script", spath, "--frames", str(polls + 20), "--screenshot", bmp]
+    left = os.path.join(card, APPS, "dbound")
+    made = real and not os.path.lexists(left)   # (one already there is reported below)
+    if made:
+        os.makedirs(left)
     try:
         p = subprocess.run(cmd, cwd=PICOWARE, capture_output=True, text=True, timeout=900)
         out = p.stdout + p.stderr
     except subprocess.TimeoutExpired as e:
-        out = (e.stdout or "") + "\n(timed out)"
-    os.remove(spath)
+        got = e.stdout or ""            # bytes, even with text=True
+        out = (got.decode("utf-8", "replace") if isinstance(got, bytes) else got) + "\n(timed out)"
+    finally:
+        if made:                        # the scenarios of a run share its card
+            shutil.rmtree(left, ignore_errors=True)
     if show:
         print("\n".join(ln for ln in out.splitlines() if ln.startswith(("[page]", "[mode]", "[DbScene]"))))
     problems = []
@@ -132,9 +166,24 @@ def run(name, show=False, keys=None):
     for s in want_log:
         if s not in logtext:
             problems.append("log.txt lacks: " + s)
-    if os.path.exists(bmp) and shutil.which("sips"):
-        subprocess.run(["sips", "-s", "format", "png", bmp, "--out", bmp[:-4] + ".png"], capture_output=True)
-        os.remove(bmp)
+    if not real and "[DbScene] sound on" not in out:    # the game runs without its sound pack, silently
+        problems.append("the sound pack was not found where the game looks for it")
+    # The simulator re-points a card link when Picoware bundles an app of the same name, and a
+    # bundled copy in picoware/apps is found before the one in games/: either way this run did
+    # not test this checkout's code.
+    for link, rel in LINKS.items():
+        if os.path.realpath(os.path.join(card, GAMES, link)) != os.path.realpath(os.path.join(ROOT, rel)):
+            problems.append("the card's %s is not this checkout's %s" % (link, rel))
+        if os.path.lexists(os.path.join(card, APPS, link)) or \
+                os.path.lexists(os.path.join(card, APPS, link.replace(".py", ".mpy"))):
+            problems.append("the card has a %s in %s, which Picoware runs instead of this checkout's" % (link, APPS))
+    if os.path.exists(bmp):
+        os.makedirs(SHOTS, exist_ok=True)
+        if shutil.which("sips"):
+            subprocess.run(["sips", "-s", "format", "png", bmp, "--out", os.path.join(SHOTS, name + ".png")],
+                           capture_output=True)
+        else:
+            shutil.copyfile(bmp, os.path.join(SHOTS, name + ".bmp"))
     return problems, logtext
 
 
@@ -153,16 +202,21 @@ def main():
     if unknown:
         print("unknown scenario(s):", ", ".join(unknown), "- known:", ", ".join(SCENARIOS))
         return 2
-    link_game()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # killed: still clean up below
+    tmp = tempfile.mkdtemp(prefix="dustbound-sim-")
     failed = 0
-    for name in names:                  # one at a time: they share the simulated SD card
-        problems, logtext = run(name, a.show, a.keys)
-        if a.show and logtext:
-            print(logtext.rstrip())
-        print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
-        for s in problems:
-            print("          " + s)
-        failed += bool(problems)
+    try:
+        make_card(tmp)
+        for name in names:              # one at a time: the scenarios of a run share its card
+            problems, logtext = run(name, tmp, a.show, a.keys)
+            if a.show and logtext:
+                print(logtext.rstrip())
+            print("%-9s %s" % (name, "ok" if not problems else "FAILED"))
+            for s in problems:
+                print("          " + s)
+            failed += bool(problems)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     print("simulator smoke: %d of %d scenarios passed" % (len(names) - failed, len(names)))
     return 1 if failed else 0
 

@@ -64,6 +64,20 @@ class Mon:
         self.sleep = 0
         self.pp = [data.MOVES[m][3] for m in self.moves]
 
+    def revive(self, pct):
+        """Back from fainting with pct % of max HP (at least 1), no status."""
+        self.hp = max(1, self.maxhp * pct // 100)
+        self.status = None
+        self.sleep = 0
+
+    def restore_ap(self, n):
+        """Every move regains n uses, up to its maximum. False if none was missing."""
+        full = [data.MOVES[m][3] for m in self.moves]
+        if self.pp == full:
+            return False
+        self.pp = [min(f, p + n) for f, p in zip(full, self.pp)]
+        return True
+
     # ---- growth
     def gain_exp(self, n):
         """Add experience; returns messages for level-ups and new moves."""
@@ -97,10 +111,16 @@ class Mon:
 
     @classmethod
     def from_dict(cls, d):
-        m = cls(d["s"], d["l"], moves=d["m"], dvs=d["d"])
+        # A later version may have dropped a saved move or lowered a base stat: keep the moves
+        # that still exist (the level's own set if none do) and never more HP than the maximum.
+        mv = [x for x in d["m"] if x in data.MOVES]
+        m = cls(d["s"], d["l"], moves=mv or None, dvs=d["d"])
         m.exp = d["x"]
-        m.pp = list(d["p"])
-        m.hp = d["h"]
+        if len(mv) == len(d["m"]):
+            m.pp = list(d["p"])
+        elif mv:
+            m.pp = [p for x, p in zip(d["m"], d["p"]) if x in data.MOVES]
+        m.hp = max(0, min(d["h"], m.maxhp))
         m.status = d.get("st")
         m.sleep = d.get("sl", 0)
         return m
