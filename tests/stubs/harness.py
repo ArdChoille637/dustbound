@@ -18,6 +18,12 @@ if not hasattr(gc, "mem_free"):         # MicroPython's heap numbers, for blackb
     gc.mem_alloc = lambda: 250000
 import utime
 from picoware.system import buttons
+from dbound import world
+from dbound.book import FileCard
+
+# A World made before any App exists reads its maps straight from the repo; an App mounts its
+# own vm's card (FakeVM below carries the same maps.txt).
+world.mount(FileCard(os.path.normpath(os.path.join(HERE, "..", "..", "apps"))))
 
 KEY = {"up": buttons.BUTTON_UP, "down": buttons.BUTTON_DOWN, "left": buttons.BUTTON_LEFT,
        "right": buttons.BUTTON_RIGHT, "a": buttons.BUTTON_ENTER, "b": buttons.BUTTON_BACKSPACE,
@@ -134,7 +140,7 @@ class FakeVM:
         if sound:
             self.storage.files["picoware/apps/games/dbound/wav/town.wav"] = "RIFF"
         apps = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "dbound")
-        for name in ("talk.txt", "ending.txt", "portraits.txt"):    # the dialogue and art an install carries
+        for name in ("talk.txt", "ending.txt", "portraits.txt", "maps.txt"):    # the text an install carries
             with open(os.path.join(apps, name)) as f:
                 self.storage.files["picoware/apps/games/dbound/" + name] = f.read()
 

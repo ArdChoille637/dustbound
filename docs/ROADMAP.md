@@ -211,6 +211,13 @@ guide, and the decision of whether to share it publicly (D4).
 - **v1.3.0-alpha.1** (2026-12-29): Drop A and v1.2.0 joined into one build. Mayor Volta is the last
   boss: her tree (`volta_after`) ends in the ending, Vex's no longer does, and Tinroof is a third
   faction. The child in Dry Wells is now Pip (Scout Wren keeps her name).
+- **v1.3.0-alpha.2** (2026-12-29, the foundation for the expansion): the maps, their people and the
+  trainer teams left `data.py` for `apps/dbound/maps.txt`, read from the card one map at a time
+  (0.5's "maps as small files loaded on entry"; format in [AUTHORING.md](AUTHORING.md#maps)).
+  `data.py` is half as long, a map costs card space instead of heap, and a gate on a road can ask
+  for any condition the dialogue knows. A card without `maps.txt` says so on the title screen and
+  leaves the save alone. Not yet measured on the PicoCalc: the title logs how long the first read
+  of the maps took.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

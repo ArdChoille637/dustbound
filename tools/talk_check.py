@@ -18,13 +18,15 @@ import argparse, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 APPS = os.path.join(ROOT, "apps")
 sys.path.insert(0, APPS)
-from dbound import data, talk                       # noqa: E402
+from dbound import data, talk, world                # noqa: E402
 from dbound.book import Book, FileCard              # noqa: E402
 from dbound.ui import pages, LINE                   # noqa: E402
 from dbound.world import World                      # noqa: E402
 from dbound.mon import Mon                          # noqa: E402
 
 CARD = FileCard(APPS)
+world.mount(CARD)               # who says what: the people in apps/dbound/maps.txt
+MAPS = world.all_maps()
 BOOKS = {"talk.txt": Book("talk.txt"), "ending.txt": Book("ending.txt")}
 LABEL_MAX = 36                  # a choice label: the menu is 320 px wide at 8 px per character
 CHOICES_MAX = 4
@@ -55,9 +57,9 @@ def blocks(book):
 
 
 def trees_used():
-    """Tree id -> [(who, how)] for every tree data.MAPS names."""
+    """Tree id -> [(who, how)] for every tree maps.txt names."""
     used = {}
-    for mname, m in data.MAPS.items():
+    for mname, m in MAPS.items():
         for n in m["npcs"]:
             for key in ("talk", "before", "after"):
                 if isinstance(n.get(key), str):
@@ -255,22 +257,22 @@ def lint():
     for tid, who in trees_used().items():
         if have.get(tid) != "talk.txt":
             for n, key in who:
-                out.append(("error", "data.MAPS", "%s's %r names tree @%s, which talk.txt doesn't have" % (n["name"], key, tid)))
+                out.append(("error", "maps.txt", "%s's %r names tree @%s, which talk.txt doesn't have" % (n["name"], key, tid)))
     for tid, book in have.items():
         if book == "talk.txt" and tid not in trees_used():
-            out.append(("warn", "talk.txt", "@%s isn't used by anyone in data.MAPS" % tid))
+            out.append(("warn", "talk.txt", "@%s isn't used by anyone in maps.txt" % tid))
     if have.get("ending") != "ending.txt":
         out.append(("error", "ending.txt", "there is no @ending"))
     else:
         txt = " ".join(ln for b in blocks("ending.txt") if b[0] == "ending" for _, ln in b[2])
         if "legacy" not in txt.split():
             out.append(("error", "ending.txt", "@ending never runs 'legacy', so NEW GAME+ never unlocks"))
-    for n, key in ((n, k) for m in data.MAPS.values() for n in m["npcs"] for k in ("talk", "before", "after")):
+    for n, key in ((n, k) for m in MAPS.values() for n in m["npcs"] for k in ("talk", "before", "after")):
         v = n.get(key)
         if isinstance(v, list):
             for ln in v:
                 if len(ln) > LINE:
-                    out.append(("warn", "data.MAPS", "%s's %s line over %d characters: %r" % (n["name"], key, LINE, ln)))
+                    out.append(("warn", "maps.txt", "%s's %s line over %d characters: %r" % (n["name"], key, LINE, ln)))
     return out
 
 
@@ -368,14 +370,14 @@ def script():
         L += ["### @%s  - %s" % (tid, who), "", "```"] + [ln for _, ln in lines] + ["```", ""]
     L += ["## The ending (apps/dbound/ending.txt)", "", "```"]
     L += [ln for b in blocks("ending.txt") for _, ln in b[2]] + ["```", ""]
-    L += ["## People with fixed lines (apps/dbound/data.py, MAPS)", ""]
-    for mname, m in data.MAPS.items():
+    L += ["## People with fixed lines (apps/dbound/maps.txt)", ""]
+    for mname, m in MAPS.items():
         for n in m["npcs"]:
             for key in ("talk", "before", "after"):
                 if isinstance(n.get(key), list):
                     L.append("- **%s** (%s, %s): %s" % (n["name"], mname, key, " / ".join(n[key])))
-    L += ["", "## Signs (data.py, MAPS)", ""]
-    for mname, m in data.MAPS.items():
+    L += ["", "## Signs (maps.txt)", ""]
+    for mname, m in MAPS.items():
         for xy, s in m["signs"].items():
             L.append("- %s %s: %s" % (mname, xy, " / ".join(s)))
     L += ["", "## Critter log entries (data.py, SPECIES)", ""]

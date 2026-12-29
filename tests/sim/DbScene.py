@@ -59,8 +59,10 @@ def _start(vm):
     except Exception:
         pass
     print("[DbScene] scenario", sc)
+    from dbound import world
     from dbound.world import World
     from dbound.mon import Mon
+    world.mount(vm.storage)             # (a World made before the App exists needs the maps too)
     if sc == "continue":
         from json import dumps
         from dbound import savefile

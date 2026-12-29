@@ -1,8 +1,13 @@
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps"))
-from dbound import data
+from dbound import data, world
 from dbound.battle import Battle
+from dbound.book import FileCard
 from dbound.world import World, HEAL_SPOT, PARTY_MAX, BOX_MAX
+
+CARD = FileCard(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps"))
+world.mount(CARD)               # the maps come from apps/dbound/maps.txt, as on the device's card
+MAPS = world.all_maps()         # every map at once: only tests and tools do that
 
 
 def walk(w, d, n=1):
@@ -137,9 +142,9 @@ def test_clinic_heals_the_box_too():
 def test_a_gated_warp_needs_its_flag():
     w = World()
     w.give_starter("Gilla")
-    warps = data.MAPS["Dry Wells"]["warps"]
+    warps = w.m["warps"]                # (the map the game holds: put back below)
     old = dict(warps)
-    warps[(7, 0)] = ("Route 1", 6, 22, "up", "beat:vex", ["The road is shut."])
+    warps[(7, 0)] = ["Route 1", 6, 22, "up", "beat:vex", ["The road is shut."]]
     try:
         w.px, w.py, w.face = 7, 1, "up"
         assert w.press("up") == [("text", ["The road is shut."])]
@@ -173,14 +178,14 @@ def test_a_blackout_wakes_you_at_the_last_clinic():
 
 def test_beating_a_trainer_sets_its_own_flag():
     w = World()
-    vex = next(n for n in data.MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
-    sal = next(n for n in data.MAPS["Route 1"]["npcs"] if n["id"] == "sal")
+    vex = next(n for n in MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
+    sal = next(n for n in MAPS["Route 1"]["npcs"] if n["id"] == "sal")
     w.beat_trainer(sal, 0)
     assert "boss" not in w.flags and w.wild_table is not None
     w.beat_trainer(vex, 0)
     assert {"beat:vex", "boss"} <= w.flags      # "boss" still means Vex is beaten (old saves)
     w.load_map("Cactus Flats", 5, 6, "up")
-    assert w.wild_table() == data.MAPS["Cactus Flats"]["wild_post"]
+    assert w.wild_table() == MAPS["Cactus Flats"]["wild_post"]
 
 
 def test_shop_and_blackout():
@@ -330,7 +335,7 @@ def test_after_the_boss_clawmaw_roams_the_flats():
     w.flags.add("boss")
     seen = {w.pick_wild()[0] for _ in range(400)}
     assert "Clawmaw" in seen
-    assert sum(x for x, _, _ in data.MAPS["Cactus Flats"]["wild_post"]) == 100
+    assert sum(x for x, _, _ in MAPS["Cactus Flats"]["wild_post"]) == 100
 
 
 def test_doc_gives_the_other_starters_after_the_boss():
@@ -348,7 +353,7 @@ def test_doc_gives_the_other_starters_after_the_boss():
 
 def test_every_dex_entry_can_be_obtained():
     """1.5: wild (before or after the boss), the starter you pick, or Doc's gifts."""
-    wild = {sp for m in data.MAPS.values() for t in (m["wild"], m.get("wild_post", ())) for _, sp, _ in t}
+    wild = {sp for m in MAPS.values() for t in (m["wild"], m.get("wild_post", ())) for _, sp, _ in t}
     assert set(data.DEX) <= wild | set(data.STARTERS)
 
 
@@ -366,9 +371,10 @@ def strings(o):
 
 
 def test_drop_a_text_and_names_follow_the_rules():
-    for name in ("MOVES", "SPECIES", "ITEMS", "MAPS", "DEX", "BAG", "TILES"):
+    for name in ("MOVES", "SPECIES", "ITEMS", "DEX", "BAG", "TILES"):
         assert all(s.isascii() for s in strings(getattr(data, name))), name
-    for mname, m in data.MAPS.items():
+    assert all(s.isascii() for s in strings(MAPS))
+    for mname, m in MAPS.items():
         lines = [s for n in m["npcs"] for k in ("before", "after", "talk") for s in n.get(k, ())]
         lines += [s for t in m["signs"].values() for s in t]
         lines += [s for wp in m["warps"].values() if len(wp) > 4 for s in wp[5]]
@@ -383,7 +389,7 @@ def test_every_move_has_a_user_and_every_species_keeps_a_stab_attack():
     from dbound import art
     from dbound.mon import Mon
     used = {mv for s in data.SPECIES.values() for _, mv in s[4]}
-    used |= {mv for m in data.MAPS.values() for n in m["npcs"] for e in n.get("team", ()) for mv in e[2:3] and e[2]}
+    used |= {mv for m in MAPS.values() for n in m["npcs"] for e in n.get("team", ()) for mv in e[2:3] and e[2]}
     assert set(data.MOVES) <= used, set(data.MOVES) - used
     assert any(mv == "Gamma Burst" for s in data.SPECIES.values() for _, mv in s[4])
     for sp, s in data.SPECIES.items():
@@ -392,7 +398,7 @@ def test_every_move_has_a_user_and_every_species_keeps_a_stab_attack():
         # engine:R3: base AGI 64+ makes a high-crit move a sure crit; only Burrowl may have one
         if s[1][3] >= 64 and sp != "Burrowl":
             assert not any(data.MOVES[mv][4] == "high_crit" for _, mv in s[4]), sp
-    looks = {n["look"] for m in data.MAPS.values() for n in m["npcs"]}
+    looks = {n["look"] for m in MAPS.values() for n in m["npcs"]}
     assert looks <= set(art.LOOKS), looks - set(art.LOOKS)
 
 
@@ -406,7 +412,7 @@ def walkable(m, x, y):
 
 def reach(mname, start, avoid=()):
     """Every cell you can walk to from `start` (npcs, items and the `avoid` cells are in the way)."""
-    m = data.MAPS[mname]
+    m = MAPS[mname]
     solid = {(n["x"], n["y"]) for n in m["npcs"]} | set(m["items"]) | set(avoid)
     seen, todo = {start}, [start]
     while todo:
@@ -420,7 +426,7 @@ def reach(mname, start, avoid=()):
 
 
 def sight(mname, nid):
-    n = next(n for n in data.MAPS[mname]["npcs"] if n["id"] == nid)
+    n = next(n for n in MAPS[mname]["npcs"] if n["id"] == nid)
     dx, dy = DIRV[n["face"]]
     return {(n["x"] + dx * k, n["y"] + dy * k) for k in range(1, n.get("sight", 3) + 1)}
 
@@ -437,15 +443,15 @@ def near(seen, p, m=None):
 
 def entries(mname):
     """Where you can arrive on a map: every warp that leads there, and the start."""
-    out = {wp[1:3] for m in data.MAPS.values() for wp in m["warps"].values() if wp[0] == mname}
+    out = {wp[1:3] for m in MAPS.values() for wp in m["warps"].values() if wp[0] == mname}
     return out | ({data.START[1:3]} if data.START[0] == mname else set())
 
 
 def test_maps_connect_and_the_lesson_trainers_block_the_road():
-    for mname, m in data.MAPS.items():
+    for mname, m in MAPS.items():
         assert len(set("".join(m["rows"])) | {m.get("border", "T")}) <= 10, mname   # tile cache cap
         for wp in m["warps"].values():
-            assert any(back[0] == mname for back in data.MAPS[wp[0]]["warps"].values()), (mname, wp)
+            assert any(back[0] == mname for back in MAPS[wp[0]]["warps"].values()), (mname, wp)
     south, north = (6, 20), (6, 0)                # Route 2: in from the Flats, out to Tinroof
     assert north in reach("Route 2", south)
     for nid in ("wren", "ines"):                  # the lessons can't be walked around...
@@ -453,13 +459,13 @@ def test_maps_connect_and_the_lesson_trainers_block_the_road():
     assert north in reach("Route 2", south, sight("Route 2", "bo"))      # ...Bo can be
     town = reach("Tinroof", (6, 10), sight("Tinroof", "volta"))
     for nid in ("medic", "trader"):               # the clinic and the shop without meeting Volta
-        n = next(n for n in data.MAPS["Tinroof"]["npcs"] if n["id"] == nid)
+        n = next(n for n in MAPS["Tinroof"]["npcs"] if n["id"] == nid)
         assert near(town, (n["x"], n["y"])), nid
-    assert near(town, (3, 4)) and data.MAPS["Tinroof"]["rows"][4][3] == "P"   # the box terminal
+    assert near(town, (3, 4)) and MAPS["Tinroof"]["rows"][4][3] == "P"   # the box terminal
 
 
 def test_every_warp_npc_sign_terminal_and_item_can_be_reached():
-    for mname, m in data.MAPS.items():
+    for mname, m in MAPS.items():
         seen = set()
         for e in entries(mname):
             seen |= reach(mname, e)
@@ -476,7 +482,7 @@ def test_the_road_north_opens_after_vex():
     w = World(seed=3)
     w.give_starter("Gilla")
     w.load_map("Cactus Flats", 6, 1, "up")
-    assert walk(w, "up") == [("text", data.VEX_GATE)] and w.map == "Cactus Flats"
+    assert walk(w, "up") == [("text", ["Vex: Nobody goes north!"])] and w.map == "Cactus Flats"
     w.flags.add("beat:vex")
     walk(w, "up")
     assert (w.map, w.px, w.py) == ("Route 2", 6, 20)
@@ -489,7 +495,7 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
     """A beaten trainer stays where it walked to, so the cell it came from is free to stand on.
     Loading a map puts every NPC back: a save made on that cell opened with the two on one cell."""
     from dbound.world import DIRS
-    for mname, m in data.MAPS.items():
+    for mname, m in MAPS.items():
         for n0 in m["npcs"]:
             if "team" not in n0:
                 continue
@@ -505,18 +511,21 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
             assert (v.map, v.px, v.py) == (mname, x, y)
             assert v.npc_at(x, y) is None, (mname, n0["id"])
             assert v.npc_at(x + dx, y + dy)["id"] == n0["id"]           # where you last saw it
-            assert (n0["x"], n0["y"]) == (x, y) and len(v.npcs) == len(m["npcs"])   # (the map data is as it was)
-            m["npcs"].append({"id": "crate", "x": x + dx, "y": y + dy})     # with something on the
-            try:                                                            # cell ahead it stays put
+            held = world.get_map(mname)["npcs"]     # (the map the game holds is as it was)
+            assert held == m["npcs"] and len(v.npcs) == len(held)
+            real, crate = world.get_map, {"id": "crate", "x": x + dx, "y": y + dy}
+            world.get_map = lambda name: dict(real(name), npcs=real(name)["npcs"] + [crate]) \
+                if name == mname else real(name)    # with something on the cell ahead it stays put
+            try:
                 v = World.from_dict(json.loads(json.dumps(w.to_dict())))
             finally:
-                m["npcs"].pop()
+                world.get_map = real
             assert v.npc_at(x, y)["id"] == n0["id"] and v.npc_at(x + dx, y + dy)["id"] == "crate"
 
 
 def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():
     dirs = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
-    for mname, m in data.MAPS.items():
+    for mname, m in MAPS.items():
         r, npcs = m["rows"], {(n["x"], n["y"]) for n in m["npcs"]}
         for n in m["npcs"]:
             if "team" in n:                       # every cell a trainer watches can be stood on
@@ -527,6 +536,151 @@ def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():
                         and (x, y) not in npcs, (mname, n["id"], x, y)
     # engine:R3: at base AGI 64 a high-crit move is a sure crit; only the two shipped species are there
     assert {sp for sp, s in data.SPECIES.items() if s[1][3] >= 64} == {"Burrowl", "Yipper"}
+
+
+# ---- 1.3: maps live on the card (maps.txt), and the game holds one at a time
+BLOCK = """music route
+border o
+|o=o,
+|o.o,
+|oooo
+rate 26
+wild 60 Glowrat 3
+wild 40 Yipper 4
+wildif beat:vex
+wild 100 Clawmaw 12
+warp 1 0 Dry_Wells 7 1 down
+warp 3 0 Route_2 6 20 up
+  needs beat:vex tier.vex>=2
+  says The gate is chained.|Come back later.
+npc sal 1 1 left drifter Drifter Sal
+  sight 2
+  team Yipper 5
+  team Rattler 8 Venom_Fang Spit
+  heals Super_Stim 1
+  reward 30
+  boss
+  flag aim
+  won rep.town+1
+  lost rep.raiders+1
+  before Caps or critters!|Your pick.
+  after @sal_after
+npc clerk 2 2 down clerk Trail Clerk
+  role shop
+  stock Snare Super_Stim
+  if ng>=1
+  talk @clerk
+  note heat
+sign 0 1 ROUTE 9|Read before you go:
+  note water
+item 3 1 Super_Stim
+item 3 2 note:boil"""
+BLOCK = [ln.strip() for ln in BLOCK.split("\n")]      # (book.block hands the lines over stripped)
+
+
+def test_a_map_block_parses_into_the_map_the_game_walks_on():
+    m = world.parse_map(BLOCK)
+    assert m["rows"] == ["o=o,", "o.o,", "oooo"] and m["music"] == "route" and m["border"] == "o"
+    assert m["rate"] == 26 and "indoor" not in m
+    assert m["wild"] == [(60, "Glowrat", 3), (40, "Yipper", 4)]
+    assert m["wild_post"] == [(100, "Clawmaw", 12)] and m["wild_if"] == "beat:vex"
+    assert list(m["warps"][(1, 0)]) == ["Dry Wells", 7, 1, "down"]
+    assert list(m["warps"][(3, 0)]) == ["Route 2", 6, 20, "up", "beat:vex tier.vex>=2",
+                                         ["The gate is chained.", "Come back later."]]
+    sal, clerk = m["npcs"]
+    assert sal == {"id": "sal", "name": "Drifter Sal", "x": 1, "y": 1, "face": "left", "look": "drifter",
+                   "sight": 2, "team": [("Yipper", 5), ("Rattler", 8, ["Venom Fang", "Spit"])],
+                   "heals": ("Super Stim", 1), "reward": 30, "boss": True, "flag": "aim",
+                   "won": "rep.town+1", "lost": "rep.raiders+1",
+                   "before": ["Caps or critters!", "Your pick."], "after": "sal_after"}
+    assert clerk == {"id": "clerk", "name": "Trail Clerk", "x": 2, "y": 2, "face": "down", "look": "clerk",
+                     "role": "shop", "stock": ("Snare", "Super Stim"), "if": "ng>=1", "talk": "clerk",
+                     "note": "heat"}
+    assert m["signs"] == {(0, 1): ["ROUTE 9", "Read before you go:"]} and m["notes"] == {(0, 1): "water"}
+    assert m["items"] == {(3, 1): "Super Stim", (3, 2): "note:boil"}
+    indoor = world.parse_map(["indoor", "|__", "|__"])
+    assert indoor["indoor"] is True and indoor["rate"] == 0 and indoor["wild"] == [] and indoor["npcs"] == []
+    assert indoor["warps"] == {} and indoor["signs"] == {} and indoor["items"] == {}
+
+
+def test_a_line_the_map_format_does_not_know_is_an_error():
+    for bad in (["|..", "colour blue"], ["|..", "sight 3"], ["|..", "npc sal 1"], ["|..", "warp 1 1 Clinic"],
+                ["music town"]):                    # (no rows at all)
+        try:
+            world.parse_map(bad)
+        except (ValueError, IndexError, TypeError, KeyError):
+            continue
+        assert False, bad
+
+
+class Flaky:
+    """A card that can stop answering, the way Picoware's Storage does: a failed read is ""."""
+    def __init__(self):
+        self.dead = False
+        self.reads = 0
+
+    def read(self, path, mode="r", index=0, count=0):
+        self.reads += 1
+        return "" if self.dead else CARD.read(path, mode, index, count)
+
+
+def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that_one():
+    card = Flaky()
+    world.mount(card)
+    try:
+        assert not hasattr(data, "MAPS")            # no map is compiled into the game any more
+        w = World()
+        assert w.map == "Dry Wells" and w.rows[0] == "TTTTTTT==TTTTTTT" and world._held[0] == "Dry Wells"
+        n = card.reads
+        World()                                     # the map you're on is not read again
+        assert card.reads == n
+        w.px, w.py = 4, 5
+        assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
+        assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
+        assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 7
+    finally:
+        world.mount(CARD)
+
+
+def test_a_map_the_card_cannot_give_keeps_you_where_you_are():
+    card = Flaky()
+    world.mount(card)
+    try:
+        w = World()
+        w.give_starter("Gilla")
+        w.px, w.py = 4, 5
+        card.dead = True                            # the card stops answering
+        ev = walk(w, "up")                          # the clinic door
+        assert ev == [("text", world.NO_MAP)] and (w.map, w.px, w.py) == ("Dry Wells", 4, 5)
+        w.party[0].hp = 0
+        w.heal = ("Clinic", 4, 3, "up")
+        w.blackout()                                # no clinic map to wake up on: healed where you fell
+        assert (w.map, w.px, w.py) == ("Dry Wells", 4, 5) and w.party[0].hp == w.party[0].maxhp
+        card.dead = False
+        assert walk(w, "up")[-1] == ("warp", "Clinic")      # the next try reads it again
+        card.dead = True
+        world.mount(card)                           # (a fresh start with a dead card)
+        for make in (World, lambda: World.from_dict(json.loads(json.dumps(w.to_dict())))):
+            try:
+                make()
+            except ValueError as e:
+                assert "map" in str(e)
+            else:
+                assert False, "a world with no map"
+    finally:
+        world.mount(CARD)
+
+
+def test_a_gate_can_need_any_condition_the_dialogue_knows():
+    w = World()
+    w.m = dict(w.m, warps={(7, 0): ["Route 1", 6, 22, "up", "party>=1 beat:sal|karma>=3", ["Shut."]]})
+    w.px, w.py, w.face = 7, 1, "up"
+    assert w.press("up") == [("text", ["Shut."])]           # no critter
+    w.give_starter("Gilla")
+    assert w.press("up") == [("text", ["Shut."])]           # a critter, but neither of the other two
+    w.karma = 3
+    assert w.press("up")[-1] == ("warp", "Route 1")
 
 
 if __name__ == "__main__":

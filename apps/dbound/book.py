@@ -2,8 +2,8 @@
 # no heap: the game keeps only where each block starts. A book is a plain ASCII file of blocks,
 # each opened by a line "@<id>" and running to the next "@" line. Lines starting with "#" are
 # comments and blank lines are skipped. Used for dialogue trees (talk.txt), the ending
-# (ending.txt) and pixel portraits and sprites (portraits.txt). notes.txt keeps its older
-# one-line format (notes.py).
+# (ending.txt), pixel portraits and sprites (portraits.txt) and the maps (maps.txt, world.py).
+# notes.txt keeps its older one-line format (notes.py).
 CHUNK = 256
 ROOT = "picoware/apps/games/dbound/"            # storage path (no leading slash), beside the code
 
@@ -74,7 +74,10 @@ class Book:
 class FileCard:
     """Desktop stand-in for Picoware's Storage: reads the game's files from the repo (tools and
     tests). read(path, mode, index, count) like Storage.read; count 0 reads to the end."""
-    def __init__(self, apps_dir):
+    def __init__(self, apps_dir=None):
+        if apps_dir is None:                # the apps folder this module lies in
+            import os
+            apps_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.apps = apps_dir
 
     def read(self, path, mode="r", index=0, count=0):

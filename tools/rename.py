@@ -21,7 +21,11 @@ import os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps"))
-from dbound import data, art                        # noqa: E402
+from dbound import data, art, world                 # noqa: E402
+from dbound.book import FileCard                    # noqa: E402
+
+world.mount(FileCard())         # map and people names come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 
 DATA = os.path.join(ROOT, "apps", "dbound", "data.py")
 SKIP_DIRS = {"fixtures", "sim", "shots", "__pycache__", "wav"}
@@ -29,12 +33,12 @@ TEXT_EXT = (".py", ".txt", ".md", ".html", ".sh")
 
 
 def inventory():
-    npcs = [(n["name"], n["id"], m) for m, mp in data.MAPS.items() for n in mp["npcs"]]
+    npcs = [(n["name"], n["id"], m) for m, mp in MAPS.items() for n in mp["npcs"]]
     return [
         ("critters (saved)", list(data.DEX)),
         ("moves (saved)", sorted(data.MOVES)),
         ("items (saved)", list(data.ITEMS)),
-        ("maps (saved)", list(data.MAPS)),
+        ("maps (saved)", list(MAPS)),
         ("people", ["%s  (id %s, %s)" % n for n in npcs]),
         ("factions", ["%s  (key %s)" % (name, k) for k, name in data.FACTIONS]),
         ("karma titles", [t for _, t in data.KARMA_TITLES]),
@@ -45,12 +49,12 @@ def inventory():
     ]
 
 
-SAVED = lambda old: old in data.SPECIES or old in data.MOVES or old in data.ITEMS or old in data.MAPS  # noqa: E731
+SAVED = lambda old: old in data.SPECIES or old in data.MOVES or old in data.ITEMS or old in MAPS  # noqa: E731
 
 
 def known_names():
-    out = set(data.SPECIES) | set(data.MOVES) | set(data.ITEMS) | set(data.MAPS) | set(data.TYPES)
-    out |= {n["name"] for mp in data.MAPS.values() for n in mp["npcs"]}
+    out = set(data.SPECIES) | set(data.MOVES) | set(data.ITEMS) | set(MAPS) | set(data.TYPES)
+    out |= {n["name"] for mp in MAPS.values() for n in mp["npcs"]}
     out |= {name for _, name in data.FACTIONS} | {t for _, t in data.KARMA_TITLES}
     return out
 
@@ -115,8 +119,8 @@ def main(argv):
         return 2
     old, new = args
     apply, docs = "--apply" in argv, "--docs" in argv
-    if not new.strip() or new != new.strip() or any(c in new for c in '"\\|[]{}#@\n') or not new.isascii():
-        print("refused: %r isn't a usable name (plain ASCII, no quotes or | [ ] { } # @)" % new)
+    if not new.strip() or new != new.strip() or any(c in new for c in '"\\|[]{}#@_\n') or not new.isascii():
+        print("refused: %r isn't a usable name (plain ASCII, no quotes or | [ ] { } # @ _)" % new)
         return 2
     if new in known_names():
         print("refused: %r is already a name in the game" % new)

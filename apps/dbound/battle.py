@@ -54,7 +54,7 @@ class Battle:
         self.rnd = rnd                  # rnd(n) -> 0..n-1
         self.p = Side(player_party)
         self.e = Side(enemy_party)
-        self.trainer = trainer          # dict from data.MAPS npcs, or None for wild
+        self.trainer = trainer          # an npc dict from the map, or None for wild
         self.bag = bag if bag is not None else {}
         self.result = None              # None | "win" | "lose" | "run" | "caught"
         self.need_switch = False        # player must pick a replacement

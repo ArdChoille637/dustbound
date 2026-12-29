@@ -4,8 +4,10 @@ what the game gives back when it stops. tests/stubs/harness.py stands in for the
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stubs"))
 from harness import FakeVM, boot, new_game, press, tick, wait, settle, read_on, log_of
-from dbound import art, savefile
+from dbound import art, savefile, world
 from dbound.app import BATT_MS, LOW_BATT
+
+MAPS = world.all_maps()         # (the harness mounted the repo's maps.txt)
 
 
 # ---- where the game lies on the card
@@ -314,7 +316,7 @@ def after_battle(app, r, trainer):
 def test_only_a_trainer_with_ending_pages_plays_an_ending():
     from dbound import data
     app, vm = new_game()
-    npcs = {n["id"]: n for m in data.MAPS.values() for n in m["npcs"]}
+    npcs = {n["id"]: n for m in MAPS.values() for n in m["npcs"]}
     assert not any("THE END" in p for p in after_battle(app, "win", npcs["sal"]))
     app.w.flags.update(("beat:vex", "beat:volta"))        # (a trainer you haven't beaten fights)
     pages = after_battle(app, "win", npcs["vex"])         # Vex's tree: a choice, and no ending
@@ -329,25 +331,18 @@ def test_only_a_trainer_with_ending_pages_plays_an_ending():
 
 
 def test_a_blackout_wakes_you_where_you_last_healed():
-    from dbound import data
     app, vm = new_game()
-    doc = data.MAPS["Clinic"]["npcs"][0]
-    doc["name"] = "Medic"                       # (standing in for a second town's clinic)
-    try:
-        app.w.load_map("Clinic", 4, 3, "up")
-        app.w.rest_here()
-        app.w.load_map("Route 1", 6, 20, "up")
-        app.redraw()
-        from dbound import art
-        assert "o" in art._tile_cache               # the route's rocks
-        app.w.party[0].hp = 0
-        pages = after_battle(app, "lose", None)
-        assert (app.w.map, app.w.px, app.w.py) == ("Clinic", 4, 3)
-        assert "o" not in art._tile_cache           # waking up in the clinic drops them too
-        assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
-        assert "...You wake up on a cot / back in town." in pages
-    finally:
-        doc["name"] = "Doc"
+    app.w.load_map("Tinroof", 2, 6, "up")       # the second town's clinic: its Medic is at (2, 5)
+    app.w.rest_here()
+    app.w.load_map("Route 1", 6, 20, "up")
+    app.redraw()
+    assert "," in art._tile_cache               # the route's scrub
+    app.w.party[0].hp = 0
+    pages = after_battle(app, "lose", None)
+    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof", 2, 6)
+    assert "," not in art._tile_cache           # waking up in town drops the route's tiles too
+    assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
+    assert "...You wake up on a cot / back in town." in pages
 
 
 # ---- a warp forgets the tiles the new map never draws (runtime:R11)
@@ -362,7 +357,7 @@ def test_a_warp_drops_the_tiles_the_new_map_does_not_use():
     press(app, "up")
     settle(app)
     assert w.map == "Clinic"
-    inside = {ch for row in data.MAPS["Clinic"]["rows"] for ch in row}
+    inside = {ch for row in MAPS["Clinic"]["rows"] for ch in row}
     assert set(art._tile_cache) <= inside and "T" not in art._tile_cache, sorted(art._tile_cache)
     assert set(app.ow.crops) <= inside | {""}, sorted(app.ow.crops)
     assert "_" in art._tile_cache               # the clinic's own floor was drawn (and kept)
@@ -599,6 +594,43 @@ def test_a_level_up_raises_the_max_hp_on_screen_only_when_it_is_announced():
             break
         assert hp == "%d/%3d" % (old, old), shown
     assert "grew to" in page and hp == "%d/%3d" % (m.maxhp, m.maxhp), shown
+
+
+# ---- the maps on the card (maps.txt)
+def test_an_install_carries_the_maps_and_the_title_logs_how_long_they_took_to_read():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    import push
+    card = [push.DEST[len("/sd/"):] + "/" + rel for _, rel in push.collect()]      # an install's files
+    assert world.MAPBOOK.path in card
+    app, vm = boot()
+    press(app, "a")                                 # NEW GAME
+    assert app.w is not None and app.mode == "world"
+    assert "maps read in " in log_of(vm), log_of(vm)
+
+
+def test_a_card_without_its_maps_says_so_and_leaves_the_save_alone():
+    """maps.txt missing from the card (an install that copied only the code): CONTINUE and NEW GAME
+    both say so and start nothing. The save is fine, so it stays offered and is not written to."""
+    from dbound.book import FileCard
+    app, vm = new_game()
+    assert app.save()
+    saved = vm.storage.files[savefile.SAVE]
+    vm = FakeVM()
+    vm.storage.files[savefile.SAVE] = saved
+    del vm.storage.files[world.MAPBOOK.path]
+    try:
+        app, vm = boot(vm)
+        assert app.title_items() == ("CONTINUE", "NEW GAME")
+        press(app, "a")                             # CONTINUE
+        pages = read_on(app)
+        assert pages == ["The maps can't be read. / Install the game again."], pages
+        assert app.w is None and app.mode == "title" and app.title_items() == ("CONTINUE", "NEW GAME")
+        press(app, "down", "a")                     # NEW GAME
+        assert read_on(app) == pages and app.w is None and app.mode == "title"
+        assert vm.storage.files[savefile.SAVE] == saved and savefile.BAK not in vm.storage.files
+        assert "maps.txt can't be read" in log_of(vm), log_of(vm)
+    finally:
+        world.mount(FileCard())                     # (the next test's World reads the repo's maps)
 
 
 if __name__ == "__main__":

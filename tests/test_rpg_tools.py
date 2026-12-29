@@ -81,6 +81,8 @@ def test_rename_everywhere_keeps_every_test_and_save_working():
         tool = os.path.join("tools", "rename.py")
         rc, out = py(d, tool, "Glowrat", "Gilla")
         assert rc == 2 and "already a name" in out
+        rc, out = py(d, tool, "Glowrat", "Dim_mouse")       # maps.txt writes a space as "_"
+        assert rc == 2 and "isn't a usable name" in out, out
         rc, out = py(d, tool, "Glowrat", "Dimmouse")
         assert rc == 0 and "nothing written" in out
         for old, new in (("Glowrat", "Dimmouse"), ("Super Stim", "Big Stim"), ("Dry Wells", "Saltpan"),
@@ -90,6 +92,13 @@ def test_rename_everywhere_keeps_every_test_and_save_working():
         src = open(os.path.join(d, "apps", "dbound", "data.py")).read()
         assert '"Glowrat": "Dimmouse"' in src and '"Clawmaw"' in src and "Talonmaw" not in src
         assert "give.Big_Stim" in open(os.path.join(d, "apps", "dbound", "talk.txt")).read()
+        maps = open(os.path.join(d, "apps", "dbound", "maps.txt")).read()
+        assert "\n@Saltpan\n" in maps and "Dry Wells" not in maps and "Dry_Wells" not in maps
+        assert "wild 40 Dimmouse 3" in maps and "Warlord_Kess" not in maps and " Warlord Kess\n" in maps
+        rc, out = py(d, tool, "Trading Post", "Swap Shed", "--apply")
+        assert rc == 0, out
+        maps = open(os.path.join(d, "apps", "dbound", "maps.txt")).read()
+        assert "\n@Swap Shed\n" in maps and " Swap_Shed " in maps and "Trading" not in maps
         for t in ("test_save.py", "test_world.py", "test_talk.py", "test_battle.py", "test_notes.py"):
             rc, out = py(d, os.path.join("tests", t))
             assert rc == 0, (t, out[-800:])
