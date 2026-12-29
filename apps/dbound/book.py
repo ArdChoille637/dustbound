@@ -5,7 +5,7 @@
 # (ending.txt) and pixel portraits and sprites (portraits.txt). notes.txt keeps its older
 # one-line format (notes.py).
 CHUNK = 256
-ROOT = "picoware/apps/dbound/"              # storage path (no leading slash), beside the code
+ROOT = "picoware/apps/games/dbound/"            # storage path (no leading slash), beside the code
 
 
 class Book:
@@ -78,7 +78,8 @@ class FileCard:
         self.apps = apps_dir
 
     def read(self, path, mode="r", index=0, count=0):
-        p = self.apps + "/" + path[len("picoware/apps/"):] if path.startswith("picoware/apps/") else path
+        pre = "picoware/apps/games/"
+        p = self.apps + "/" + path[len(pre):] if path.startswith(pre) else path
         with open(p) as f:
             f.seek(index)
             return f.read() if count == 0 else f.read(count)

@@ -15,7 +15,7 @@
 # A node that runs out of lines without a goto or a choice ends the conversation.
 #
 # Conditions are words that must all hold; "a|b" holds when either does and "!a" when a doesn't:
-#   flag                      a flag is set (any name without a ".": met_wren, beat:sal, ...)
+#   flag                      a flag is set (any name without a ".": met_pip, beat:sal, ...)
 #   has.Stim                  a number word with no comparison: "more than 0"
 #   name>=3 (or > < <= = !=)  a number: karma, caps, ng, lead (lead critter's level), party, dex
 #                             (critters caught), notes (notes found), rep.<faction>, has.<item>,

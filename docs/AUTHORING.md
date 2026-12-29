@@ -26,7 +26,7 @@ The game has two kinds of character art, both in the PicoCalc's four green shade
 Built-in art is made from shapes in `art.py`. Hand-drawn art goes in `apps/dbound/portraits.txt`
 and replaces the built-in art for whatever it holds. The file is read from the SD card one block
 at a time, like the dialogue, so a hand-drawn character costs no memory until it's on screen.
-`@look:kid` (Wren) and `@look:stranger` are the first two.
+`@look:kid` (Pip) and `@look:stranger` are the first two.
 
 ### Drawing a new character, start to finish
 
@@ -68,7 +68,7 @@ and stay as they are. Rename one name at a time and run the checks after each.
 
 ```bash
 python3 tools/talk_check.py                         # check every tree (also run by check.sh)
-python3 tools/talk_check.py --play wren --caps 100  # play one in the terminal
+python3 tools/talk_check.py --play pip --caps 100  # play one in the terminal
 python3 tools/talk_check.py --play vex_after --karma 5 --rep town=3 --choose 4
 python3 tools/talk_check.py --ending --flags vex_robbed --karma -5   # preview an ending
 python3 tools/talk_check.py --outline vex_after     # every node, condition and link

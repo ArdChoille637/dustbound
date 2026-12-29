@@ -22,20 +22,23 @@ def write(st, d):
         st.mkdir(DIR)
     s = dumps(d)
     if st.exists(SAVE):
+        n = st.size(SAVE)
         old = st.read(SAVE)
-        if whole(old):
-            st.write(BAK, old)
+        if whole(old) and not (st.write(BAK, old) and st.size(BAK) == n):
+            return False                # the backup didn't land: save.json is still the good one
         old = None
-    return bool(st.write(SAVE, s)) and st.size(SAVE) == len(s)
+    return bool(st.write(SAVE, s)) and st.size(SAVE) == len(s.encode())     # size() is in bytes
 
 
 def ended(st):
     """Did the save on the card reach the ending (so NEW GAME+ can start from it)? A cheap look
-    at the text for the "end" flag; the full load happens when NEW GAME+ is picked."""
+    at the text for the "end" flag (or, in a save from before v1.3, the last boss's "beat:" flag,
+    as world.migrate does); the full load happens when NEW GAME+ is picked."""
     for path in (SAVE, BAK):
         try:
             if st.exists(path):
-                return '"end"' in st.read(path)
+                t = st.read(path)
+                return '"end"' in t or '"beat:volta"' in t
         except Exception:
             pass
     return False
@@ -55,7 +58,10 @@ def read(st, log=None):
             d = st.deserialize(path)         # {} when the file isn't valid JSON
             if not d:
                 raise ValueError("not a save file")
-            return World.from_dict(d), path == BAK
+            w = World.from_dict(d)
+            if w.moved and log:
+                log("load " + path, ValueError("position %s not on the map: moved to the clinic" % w.moved))
+            return w, path == BAK
         except Exception as e:
             if log:
                 log("load " + path, e)

@@ -68,7 +68,7 @@ class Overworld:
             if Y <= 0 or Y >= 320:
                 continue
             row = rows[ty] if 0 <= ty < H else None
-            for tx in range(cx - 5, cx + 6):
+            for tx in range(cx - 5, cx + 7):    # one more on the right: a step left shows it
                 X = (tx - cx + 4) * 32 + ox
                 if X <= -32 or X >= 320:
                     continue
@@ -145,7 +145,7 @@ class BattleView:
             g.text(16, 12, e.species, S3, F_B)
             g.text(56, 32, self.lv(e), S3, F_M)
             g.text(16, 49, "HP:", S3, F_S)
-            g.hpbar(40, 48, 128, f.disp[1], e.maxhp)
+            g.hpbar(40, 48, 128, f.disp[1], f.dmax[1])
             g.rect(10, 38, 2, 26, S3)
             g.rect(10, 62, 166, 2, S3)
             g.rect(172, 58, 4, 6, S3)
@@ -160,8 +160,8 @@ class BattleView:
             g.text(164, 132, p.species, S3, F_B)
             g.text(236, 152, self.lv(p), S3, F_M)
             g.text(164, 171, "HP:", S3, F_S)
-            g.hpbar(188, 170, 120, f.disp[0], p.maxhp)
-            g.right(308, 184, "%d/%3d" % (f.disp[0], p.maxhp), S3, F_B)
+            g.hpbar(188, 170, 120, f.disp[0], f.dmax[0])
+            g.right(308, 184, "%d/%3d" % (f.disp[0], f.dmax[0]), S3, F_B)
             g.rect(310, 160, 2, 46, S3)
             g.rect(152, 204, 160, 2, S3)
             g.rect(152, 200, 4, 6, S3)
@@ -179,7 +179,8 @@ class BattleView:
                 g.cursor(x - 14, y + 2)
             g.text(x, y, s, S3, F_B)
 
-    def moves(self, m, sel):
+    def moves(self, m, sel, aim=None):
+        """The FIGHT menu. aim: None (no aiming), else the part LEFT/RIGHT picked (0 = body)."""
         g = self.g
         g.box(0, TEXT_Y, 104, 96)
         g.box(100, TEXT_Y, 220, 96)
@@ -195,5 +196,7 @@ class BattleView:
             mv = data.MOVES[m.moves[sel]]
             g.text(14, TEXT_Y + 14, "TYPE/", S3, F_M)
             g.text(22, TEXT_Y + 32, mv[0], S3, F_M)
-            g.text(14, TEXT_Y + 54, "AP", S3, F_M)
+            g.text(14, TEXT_Y + 54, "AP -2" if aim else "AP", S3, F_M)
             g.right(92, TEXT_Y + 72, "%d/%d" % (m.pp[sel], mv[3]), S3, F_M)
+            if aim is not None:         # right of the longest name (11 x 12 px from x=124)
+                g.right(308, TEXT_Y + 14 + sel * 20, ("<AIM>", "<HEAD>", "<LEGS>", "<ARMS>")[aim], S2, F_M)

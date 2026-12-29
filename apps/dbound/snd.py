@@ -9,8 +9,8 @@
 from utime import ticks_ms, ticks_diff
 from dbound import sndinfo
 
-ROOT = "/picoware/apps/dbound/wav/"         # play_wav path (SD root)
-STORE = "picoware/apps/dbound/wav/"         # storage path (no leading slash)
+ROOT = "/picoware/apps/games/dbound/wav/"         # play_wav path (SD root)
+STORE = "picoware/apps/games/dbound/wav/"         # storage path (no leading slash)
 GUARD_MS = 35                               # restart a loop this early to hide the seam
 RETRY_MS = 120                              # mixer full -> retry soon instead of going silent
 
@@ -32,6 +32,11 @@ class Sound:
                 self.a = vm.audio
         except Exception:
             self.a = None
+        self.sys_vol = None             # the mixer's volume before the game set its own
+        try:
+            self.sys_vol = self.a.volume
+        except Exception:
+            pass
         self.set_volume(self.volume)    # without options.json the default must reach the mixer too
 
     def _at(self, ms):
@@ -121,4 +126,9 @@ class Sound:
     def stop(self):
         if self.a is not None:
             self._stop()
+            if self.sys_vol is not None:    # leaving the game: give the other apps theirs back
+                try:
+                    self.a.set_volume(self.sys_vol)
+                except Exception:
+                    pass
         self.cur = ""

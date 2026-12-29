@@ -2,7 +2,7 @@
 """Check, play and export Dustbound's dialogue (apps/dbound/talk.txt) and ending (ending.txt).
 
     python3 tools/talk_check.py                   lint every tree; exit 1 on an error
-    python3 tools/talk_check.py --play wren       play a tree in the terminal (type a choice's number)
+    python3 tools/talk_check.py --play pip       play a tree in the terminal (type a choice's number)
     python3 tools/talk_check.py --play vex_after --karma 5 --rep town=3 --choose 3
     python3 tools/talk_check.py --ending --flags vex_redeemed,wren_helped --karma 8
     python3 tools/talk_check.py --outline wren    a tree's map: nodes, conditions and where each goes

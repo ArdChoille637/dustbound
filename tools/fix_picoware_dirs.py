@@ -39,7 +39,10 @@ SECTOR = 512
 EOC = 0x0FFFFFF8
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BACKUPS = os.path.join(ROOT, "sd-backups")
-TARGETS = ("picoware/apps/dbound", "picoware/apps/dbound/wav")
+# The game's folders, and where an install from before the move to games/ put them: the Mac install
+# deletes those, which is only safe once they are repaired.
+TARGETS = ("picoware/apps/games/dbound", "picoware/apps/games/dbound/wav",
+           "picoware/apps/dbound", "picoware/apps/dbound/wav")
 SFN_OK = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !#$%&'()-@^_`{}~")
 
 
@@ -92,6 +95,7 @@ class Volume:
         self.fatsz = struct.unpack_from("<I", bs, 36)[0]
         self.root = struct.unpack_from("<I", bs, 44)[0]
         self.data = rsv + nfats * self.fatsz
+        self.serial = struct.unpack_from("<I", bs, 67)[0]       # the volume's ID: tells cards apart
 
     def read(self, sector, count):
         b = os.pread(self.fd, count * SECTOR, sector * SECTOR)
@@ -201,7 +205,7 @@ def inspect(vol, path):
         return r
     # FAT readers stop at the first slot whose first byte is 0x00, so only entries before it are
     # visible as files ("live"); anything after it is unreachable leftovers.
-    dropped, hidden, live = [], 0, True
+    dropped, unknown, hidden, live = [], [], 0, True
     for i in range(0, len(data), 32):
         e = data[i:i + 32]
         if e[0] == 0x00:
@@ -209,9 +213,12 @@ def inspect(vol, path):
         elif plausible(e):
             if live:
                 dropped.append((sfn(e), struct.unpack_from("<I", e, 28)[0]))
+                # It holds something if it has a size, is a folder, or points at a cluster.
+                if (dropped[-1][1] or e[11] & 0x10 or e[20:22] != b"\0\0" or e[26:28] != b"\0\0") \
+                        and not ours(dropped[-1][0]):
+                    unknown.append(dropped[-1])
             else:
                 hidden += 1
-    unknown = [d for d in dropped if d[1] > 0 and not ours(d[0])]
     r.update(chain=chain, region=region, dropped=dropped, hidden=hidden)
     if unknown:
         r["msg"] = "past the first sector there are entries with data under unknown names %s - not touching it" % (
@@ -229,17 +236,45 @@ def run(cmd):
 
 
 def resolve(volume):
-    """/Volumes/<volume> -> (diskXsY, raw device path, mount point). Refuses internal disks."""
-    code, out = run(["diskutil", "info", "-plist", "/Volumes/" + volume])
+    """/Volumes/<volume>, or a /dev/... path -> (diskXsY, raw device path, mount point). Refuses
+    internal disks and anything that is not a FAT volume."""
+    what = volume if volume.startswith("/dev/") else "/Volumes/" + volume
+    code, out = run(["diskutil", "info", "-plist", what])
     if code:
-        raise SystemExit("No volume /Volumes/%s - is the SD card in the Mac? (diskutil list external)" % volume)
+        raise SystemExit("No volume %s - is the SD card in the Mac? (diskutil list external)" % what)
     info = plistlib.loads(out.encode())
     if info.get("Internal", True) and not info.get("RemovableMediaOrExternalDevice", False):
-        raise SystemExit("/Volumes/%s is on an internal disk - refusing." % volume)
+        raise SystemExit("%s is on an internal disk - refusing." % what)
     if info.get("FilesystemType") != "msdos":
-        raise SystemExit("/Volumes/%s is not a FAT volume (%s) - refusing." % (volume, info.get("FilesystemType")))
+        raise SystemExit("%s is not a FAT volume (%s) - refusing." % (what, info.get("FilesystemType")))
     dev = info["DeviceIdentifier"]
     return dev, "/dev/r" + dev, info.get("MountPoint")
+
+
+def restore_refusal(vol, meta):
+    """Why a backup must not be written to this volume ("" = it may). A restore writes whole
+    clusters at fixed sectors, so it has to be the same card, laid out the same way, with the
+    same folder still in the same place."""
+    if meta["sectors_per_cluster"] != vol.spc:
+        return "the backup is from a card with %d sectors per cluster, this one has %d" % (
+            meta["sectors_per_cluster"], vol.spc)
+    if "serial" in meta and (meta["serial"] != vol.serial or meta.get("data_sector") != vol.data):
+        return "the backup is from a different card (volume ID %08X, this one is %08X)" % (
+            meta["serial"], vol.serial)
+    blob_len = os.path.getsize(meta["bin"]) if os.path.exists(meta["bin"]) else -1
+    if blob_len != len(meta["clusters"]) * vol.spc * SECTOR:
+        return "the backup's .bin file is missing or not the size the .json describes"
+    first = meta["clusters"][0]
+    if first["first_sector"] != vol.csec(first["cluster"]):
+        return "the backup's sector numbers don't fit this card's layout"
+    cl, _ = find_dir(vol, meta["path"])
+    if cl != first["cluster"]:
+        return "%s is no longer at cluster %d on this card" % (meta["path"], first["cluster"])
+    s0 = vol.read(vol.csec(cl), 1)
+    dot_cl = (struct.unpack_from("<H", s0, 20)[0] << 16) | struct.unpack_from("<H", s0, 26)[0]
+    if s0[0:11] != b".          " or dot_cl != cl:
+        return "cluster %d does not hold that folder any more" % cl
+    return ""
 
 
 def give_back(*paths):
@@ -272,24 +307,34 @@ def main():
 
     dev = mounted = None
     raw = a.device
-    if not raw:
-        dev, raw, mounted = resolve(a.volume)
+    if not raw or raw.startswith("/dev/"):      # a real disk, however it was named: same checks
+        dev, raw, mounted = resolve(raw or a.volume)
         code, out = run(["diskutil", "unmount", "/dev/" + dev])
-        if code:
+        if code and mounted:
             raise SystemExit("Couldn't unmount %s: %s" % (dev, out))
-        print("Unmounted %s (%s) while working on it." % (a.volume, dev))
+        print("Unmounted %s (%s) while working on it." % (a.device or a.volume, dev))
     try:
         if not os.access(raw, os.R_OK):
             raise SystemExit("Can't read %s - run with sudo." % raw)
         if a.restore:
             meta = json.load(open(a.restore))
             vol = Volume(raw, write=True)
+            why = restore_refusal(vol, meta)
+            if why:
+                print("NOT RESTORED: %s. Nothing was written." % why)
+                return 1
             blob = open(meta["bin"], "rb").read()
             n = meta["sectors_per_cluster"] * SECTOR
+            os.makedirs(BACKUPS, exist_ok=True)     # what is there now, in case this is a mistake
+            undo = os.path.join(BACKUPS, "%s-before-restore-%s.bin" % (
+                time.strftime("%Y%m%d-%H%M%S"), meta["path"].replace("/", "_")))
+            open(undo, "wb").write(b"".join(vol.read(p["first_sector"], vol.spc) for p in meta["clusters"]))
+            give_back(undo)
             for part in meta["clusters"]:
                 vol.write(part["first_sector"], blob[part["offset"]:part["offset"] + n])
             os.fsync(vol.fd)
-            print("Restored %d cluster(s) of %s." % (len(meta["clusters"]), meta["path"]))
+            print("Restored %d cluster(s) of %s (what was there is in %s)." % (
+                len(meta["clusters"]), meta["path"], undo))
             return 0
         vol = Volume(raw, write=a.apply)
         print("FAT32: %d sectors/cluster (%d KB clusters), root cluster %d" %
@@ -329,7 +374,8 @@ def main():
                 blob += vol.read(vol.csec(c), vol.spc)
             open(base + ".bin", "wb").write(blob)
             json.dump({"device": raw, "path": r["path"], "sectors_per_cluster": vol.spc, "clusters": parts,
-                       "bin": base + ".bin"}, open(base + ".json", "w"), indent=1)
+                       "bin": base + ".bin", "serial": vol.serial, "data_sector": vol.data},
+                      open(base + ".json", "w"), indent=1)
             give_back(base + ".bin", base + ".json")
             s0 = vol.read(vol.csec(r["cluster"]), 1)
             for sec, n in r["region"]:

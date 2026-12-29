@@ -16,9 +16,25 @@ def pad(s, n):
     return s + " " * max(1, n - len(s))
 
 
+def window(sel, n, rows):
+    """A list of n entries on a screen that fits `rows` of them: the first entry to draw, so
+    that the selected one is on screen (near the middle while there is more either way)."""
+    return max(0, min(sel - rows // 2, n - rows))
+
+
 class Menus:
     def set_mode(self, m):
         self.mode = m
+
+    def arrows(self, x, y0, y1, top, n, rows):
+        """Small arrows above / below a windowed list when entries are hidden that way."""
+        g = self.g
+        if top:
+            g.rect(x + 4, y0, 2, 2, S2)
+            g.rect(x + 2, y0 + 2, 6, 2, S2)
+            g.rect(x, y0 + 4, 10, 2, S2)
+        if top + rows < n:
+            g.more(x, y1)
 
     def cyc(self, name, k, n):
         """Up/Down cursor movement with wrap-around for menu `name` of n rows."""
@@ -260,7 +276,7 @@ class Menus:
 
     # ================================================================ bag
     def bag_rows(self):
-        return [it for it in data.SHOP if self.w.bag.get(it, 0) > 0]
+        return [it for it in data.BAG if self.w.bag.get(it, 0) > 0]
 
     def open_bag(self, ctx):
         self.bctx = ctx
@@ -277,7 +293,9 @@ class Menus:
         sel = min(self.sel.get("bag", 0), len(rows))
         self.sel["bag"] = sel
         names = [pad(it, 12) + "x%d" % self.w.bag[it] for it in rows] + ["CANCEL"]
-        self.g.menu(72, 36, 248, names, sel)
+        top = window(sel, len(names), 6)
+        self.g.menu(72, 36, 248, names[top:top + 6], sel - top)
+        self.arrows(300, 40, 36 + 24 * min(6, len(names)) + 10, top, len(names), 6)
         desc = data.ITEMS[rows[sel]][3] if sel < len(rows) else "Close the bag."
         self.g.textbox(pages(desc)[0], more=False)
 
@@ -328,6 +346,11 @@ class Menus:
         elif kind == "cure" and m.status == val:
             m.status = None
             msg = ["%s was cured!" % m.species]
+        elif kind == "revive" and m.fainted:
+            m.revive(val)
+            msg = ["%s is back on" % m.species, "its feet!"]
+        elif kind == "ap" and m.restore_ap(val):
+            msg = ["%s's moves are" % m.species, "rested."]
         if msg:
             w.bag[item] -= 1
             w.count("use:" + item)
@@ -337,10 +360,15 @@ class Menus:
         self.run_q()
 
     # ================================================================ shop
-    def open_shop(self):
+    def open_shop(self, n=None):
+        self.clerk = n or {"name": "Clerk"}
         self.sel["shop"] = 0
         self.sel["shopmenu"] = 0
         self.mode = "shopmenu"
+
+    def stock(self):
+        """What this shop sells: its npc's "stock", or the usual SHOP."""
+        return self.clerk.get("stock", data.SHOP)
 
     def d_caps(self):
         g = self.g
@@ -352,7 +380,7 @@ class Menus:
         self.d_world()
         self.d_caps()
         self.g.menu(12, 34, 140, SHOP_MENU, self.sel.get("shopmenu", 0))
-        self.g.textbox(["Clerk: What'll it be?"], more=False)
+        self.g.textbox(["%s: What'll it be?" % self.clerk["name"]], more=False)
 
     def k_shopmenu(self, k):
         if k in ("up", "down"):
@@ -366,7 +394,7 @@ class Menus:
                 self.mode = "sell"
         elif k in ("a", "b"):
             self.mode = "world"
-            self.say(["Clerk: Come again!"])
+            self.say(["%s: Come again!" % self.clerk["name"]])
             return self.run_q()
         self.redraw()
 
@@ -376,30 +404,34 @@ class Menus:
         self.d_caps()
         sel = self.sel.get("shop", 0)
         g.box(12, 86, 308, 136)
-        rows = list(data.SHOP) + ["CANCEL"]
-        for i, it in enumerate(rows):
-            y = 98 + i * 22
+        stock = self.stock()
+        rows = list(stock) + ["CANCEL"]
+        top = window(sel, len(rows), 5)
+        self.arrows(155, 90, 212, top, len(rows), 5)
+        for i in range(top, min(len(rows), top + 5)):
+            it = rows[i]
+            y = 98 + (i - top) * 22
             if i == sel:
                 g.cursor(24, y + 2)
             g.text(36, y, it, S3, F_B)
             if it in data.ITEMS:
                 g.right(304, y, "%dc" % data.ITEMS[it][0], S3, F_B)
         if self.mode == "qty":
-            it = data.SHOP[sel]
+            it = stock[sel]
             g.box(12, 34, 164, 50)          # beside CAPS, so no price in the list is covered
             g.text(26, 52, "x%02d" % self.qty, S3, F_B)
             g.right(162, 52, "%dc" % (self.qty * data.ITEMS[it][0]), S3, F_B)
             g.textbox(["How many?"], more=False)
         else:
-            desc = data.ITEMS[rows[sel]][3] if sel < len(data.SHOP) else "Done buying."
+            desc = data.ITEMS[rows[sel]][3] if sel < len(stock) else "Done buying."
             g.textbox(pages(desc)[0], more=False)
 
     def k_shop(self, k):
-        n = len(data.SHOP) + 1
+        stock = self.stock()
         if k in ("up", "down"):
-            self.cyc("shop", k, n)
-        elif k == "a" and self.sel.get("shop", 0) < len(data.SHOP):
-            it = data.SHOP[self.sel["shop"]]
+            self.cyc("shop", k, len(stock) + 1)
+        elif k == "a" and self.sel.get("shop", 0) < len(stock):
+            it = stock[self.sel["shop"]]
             if self.w.caps < data.ITEMS[it][0]:
                 self.say(["You don't have enough", "caps for that."])
                 return self.run_q()
@@ -414,7 +446,7 @@ class Menus:
         self.d_shop()
 
     def k_qty(self, k):
-        it = data.SHOP[self.sel["shop"]]
+        it = self.stock()[self.sel["shop"]]
         mx = max(1, min(99, self.w.caps // data.ITEMS[it][0]))
         if k == "up":
             self.qty = self.qty % mx + 1
@@ -436,7 +468,7 @@ class Menus:
 
     # ---- selling (1.4): anything in the bag, at half price
     def sell_rows(self):
-        return [it for it in data.SHOP if self.w.bag.get(it, 0) > 0]
+        return self.bag_rows()
 
     def d_sell(self):
         g = self.g
@@ -446,8 +478,11 @@ class Menus:
         sel = min(self.sel.get("sell", 0), len(rows) - 1)
         self.sel["sell"] = sel
         g.box(12, 86, 308, 136)
-        for i, it in enumerate(rows):
-            y = 98 + i * 22
+        top = window(sel, len(rows), 5)
+        self.arrows(155, 90, 212, top, len(rows), 5)
+        for i in range(top, min(len(rows), top + 5)):
+            it = rows[i]
+            y = 98 + (i - top) * 22
             if i == sel:
                 g.cursor(24, y + 2)
             g.text(36, y, it, S3, F_B)
@@ -461,7 +496,8 @@ class Menus:
             g.right(162, 52, "%dc" % (self.qty * self.w.sell_price(it)), S3, F_B)
             g.textbox(["How many?"], more=False)
         else:
-            g.textbox(["Clerk: What're you" if rows[sel] != "CANCEL" else "Clerk: Anything else?",
+            who = self.clerk["name"]
+            g.textbox(["%s: What're you" % who if rows[sel] != "CANCEL" else "%s: Anything else?" % who,
                        "selling?" if rows[sel] != "CANCEL" else ""], more=False)
 
     def k_sell(self, k):
@@ -558,8 +594,11 @@ class Menus:
         seen = sum(1 for sp in names if w.dex_state(sp))
         own = sum(1 for sp in names if w.dex_state(sp) == 2)
         g.box(0, 0, 196, 224)
-        for i, sp in enumerate(names):
-            y = 12 + i * 20
+        top = window(sel, len(names), 10)
+        self.arrows(180, 10, 210, top, len(names), 10)
+        for i in range(top, min(len(names), top + 10)):
+            sp = names[i]
+            y = 12 + (i - top) * 20
             st = w.dex_state(sp)
             if i == sel:
                 g.cursor(12, y)
@@ -607,8 +646,11 @@ class Menus:
         g.box(0, 0, 320, 224)
         g.text(16, 10, "FIELD NOTES", S3, F_B)
         g.right(304, 13, "%d/%d" % (found, len(data.NOTES)), S3, F_M)
-        for i, n in enumerate(data.NOTES):
-            y = 38 + i * 22
+        top = window(sel, len(data.NOTES), 8)
+        self.arrows(296, 36, 210, top, len(data.NOTES), 8)
+        for i in range(top, min(len(data.NOTES), top + 8)):
+            n = data.NOTES[i]
+            y = 38 + (i - top) * 22
             if i == sel:
                 g.cursor(16, y)
             g.text(30, y, n[1] if w.has_note(n[0]) else "-----------", S3, F_M)
