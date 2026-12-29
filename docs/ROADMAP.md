@@ -140,7 +140,7 @@ every placeholder name, line and picture. Design and formats: [WRITING.md](WRITI
 
 | # | Work | Size |
 |---|---|---|
-| 4.1 | **WiFi trades and battles** between two PicoCalcs. It closes the dex gap for good. The simulator can run two copies against each other on one machine, so most of it is testable without a second device | L |
+| 4.1 | **WiFi trades and battles.** Battles are built in v1.3.1, between a PicoCalc and another or a phone's browser ([LINK.md](LINK.md)). Trades, which would close the dex gap for good, are open | L |
 | 4.2 | Keyboard backlight (an option, or a pulse on an encounter) and a "save and power off" menu entry. Picoware has the calls (`picoware_southbridge`: `write_keyboard_backlight`, levels 0 and 32 to 224 in steps of 32; `write_power_off_delay`). Guard each one: older Picoware builds and the simulator lack the module | S |
 
 ## Phase 5: release
@@ -330,6 +330,16 @@ guide, and the decision of whether to share it publicly (D4).
   that, `evaluate_save.py` now counts a clean exit per session (the exit left over from a session
   the game trimmed away is not one), names the sessions that logged none, and compares no launch
   with one that logged no exit.
+- **v1.3.1-alpha.1** (2026-12-29): battles between two people over WiFi ([LINK.md](LINK.md)). A
+  pocket server runs the match with the game's own rules. It is one Python file for a phone or a
+  computer, or a folder for a small board that opens its own WiFi (`tools/make_server.py` packs
+  both). START has a new entry, LINK: a name from a list, up to three critters, everyone at level
+  20, a match against the next person or against the server's trainer. The same server hands a
+  page to any phone's browser, so the second player needs no PicoCalc. A lost connection picks up
+  where it stopped; 90 seconds of silence lose the match. Nothing of a match reaches the save, and
+  there is no text to type. `link.py` is loaded only while LINK is open: 13 KB on the 32-bit heap
+  model, given back on closing. New simulator scenario: link. No real PicoCalc, phone or board has
+  tried it yet.
 - **Next:** playtest 4 on the PicoCalc, the foundation release
   ([PLAYTEST-4-CHECKLIST.md](PLAYTEST-4-CHECKLIST.md)): what only the device can answer about
   v1.3, the memory numbers first. Then the first new areas. (Playtest 3 was the 12-28 run of

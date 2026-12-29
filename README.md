@@ -43,6 +43,12 @@ Route 2 north to the town of Tinroof and its mayor.
 | Left / Right in a move list | Aim the attack: HEAD, LEGS, ARMS (after Scout Wren's lesson) |
 | F1 | Screenshot (Picoware) |
 
+## Battles with a friend
+
+START, then **LINK**, fights another person over WiFi. They play on a PicoCalc of their own or in a
+phone's browser. A pocket server runs the battle: a phone, a computer or a small board such as a
+Raspberry Pi Pico W. How to set it up is in [docs/LINK.md](docs/LINK.md).
+
 ## Install
 
 **First install: from the Mac.** Put the PicoCalc's SD card in the Mac, then run:
@@ -176,6 +182,7 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
 - [docs/PLAYTEST-4-CHECKLIST.md](docs/PLAYTEST-4-CHECKLIST.md): what to check on the PicoCalc for v1.3.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
+- [docs/LINK.md](docs/LINK.md): battles over WiFi: the pocket server on a phone, a computer or a board.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
 - [docs/AUTHORING.md](docs/AUTHORING.md): the tools for drawing characters, renaming things and checking dialogue.
