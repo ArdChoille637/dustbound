@@ -107,8 +107,8 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 
 - Walking through **scrub** can start a wild battle. Weaken the critter, then use **BAG → Snare**.
 - Your party holds 6 critters. Catch a 7th and it goes to the **box**. The terminals, in the
-  corner of Doc's clinic and in Tinroof, open on **Critter storage**: your party and the box (up to
-  20). There you can store critters, take them out, read their summaries and release the ones you
+  corner of Doc's clinic, on Tinroof's street and in Tinroof's clinic, open on **Critter storage**:
+  your party and the box (up to 20). There you can store critters, take them out, read their summaries and release the ones you
   don't need. Under it a terminal lists what its town has to say: notices, logs, a word from the office.
 - Trainers **spot you** when you walk into their line of sight, and they won't let you run. They pick
   their moves with care, and Boss Vex carries a Stim, Mayor Volta a Super Stim.
@@ -122,9 +122,14 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 - **Rest spots.** The lean-to beside Route 2 is a rest spot: face it and press A, and the critters
   with you are healed, as often as you like. It doesn't see to the box, and a blackout still wakes
   you at the last clinic.
-- Doc's clinic heals your team for free, and so does the medic in Tinroof. The Trading Post sells
-  Snares, Stims, Super Stims and Antidotes, and buys items back at half price. Tinroof's trader also
-  sells Pick-Me-Ups (revive a downed critter) and Trail Mix (10 AP back for every move).
+- Doc's clinic heals your team for free, and so does the medic in Tinroof's clinic (the door on the
+  west side of the street). The Trading Post sells Snares, Stims, Super Stims and Antidotes, and buys
+  items back at half price. Tinroof's trader, in the store across the street, also sells Pick-Me-Ups
+  (revive a downed critter) and Trail Mix (10 AP back for every move).
+- **Doors.** Pip's house in Dry Wells and Tinroof's clinic and store can be walked into, and both
+  towns have people worth a word: some change what they say as the story moves. Route 2's trainers
+  and Mayor Volta talk before they fight; Mechanic Bo can be talked out of his fight by a courier who
+  has read enough Field Notes.
 - **The dex** (Start → DEX) has four pages; Left and Right turn them. CRITTERS is what you've seen
   and caught. MESSAGES holds the people who want a word, a boss after the fight for one: the top
   bar counts the unread ones (`MSG 1`). JOBS is the work you've taken on. NOTES are your Field Notes.
@@ -210,9 +215,9 @@ tools/check.sh
   `tools/rename.py` renames anything everywhere and keeps old saves loading. See
   [docs/AUTHORING.md](docs/AUTHORING.md).
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
-  state (wild, trainer, boss, vexend, bossend, gate, north, volta, aim, medic, trader, lose, shop,
-  party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, and rest, ledge,
-  lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
+  state (wild, trainer, boss, vexend, bossend, gate, north, volta, door, cole, wren, aim, medic, trader,
+  lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, and
+  rest, ledge, lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.
 

@@ -13,11 +13,11 @@ border T
 |T...=..==..=...T
 |T...========...T
 |T.....S==......T
-|T.oo...==...,,,T
-|T......==...,,,T
+|T.oo...==..RRR.T
+|T......==..RRR.T
+|T~~~...==..WDW.T
 |T~~~...==......T
-|T~~~...==..T...T
-|T......==......T
+|T......==....,,T
 |TTTTTTTTTTTTTTTT
 warp 7 0 Route_1 6 22 up
   needs party>=1
@@ -27,6 +27,7 @@ warp 8 0 Route_1 7 22 up
   says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
 warp 4 4 Clinic 4 5 up
 warp 11 4 Trading_Post 4 5 up
+warp 12 10 Pip's_House 3 4 up
 npc oldtimer 3 9 right elder Old-timer
   bark Old-timer: Got a minute,|courier?
   mark !met_oldtimer
@@ -35,6 +36,12 @@ npc pip 13 6 left kid Pip
   bark Pip: Hey, courier!
   mark !pip_helped !pip_refused
   talk @pip
+npc pupwell 14 6 left critter Pip's pup
+  if pip_helped
+  talk The pup drops a lizard|at your boots. A gift!
+npc hale2 4 11 left drifter Hauler Hale
+  if boss
+  talk Hale: Back on my feet.|With Vex gone I can|haul north again.
 npc stranger 12 12 left stranger Stranger
   if ng>=1
   bark Stranger: ...Courier.|A word.
@@ -58,6 +65,9 @@ warp 4 6 Dry_Wells 4 5 down
 warp 5 6 Dry_Wells 4 5 down
 npc doc 4 1 down doc Doc
   role doc
+npc hale 2 5 right drifter Hauler Hale
+  if !boss
+  talk Hale: Got dizzy on the|road. Doc put me in the|shade with water to sip.
 
 @Trading Post
 music town
@@ -74,6 +84,27 @@ warp 4 6 Dry_Wells 11 5 down
 warp 5 6 Dry_Wells 11 5 down
 npc clerk 4 1 down clerk Clerk
   role shop
+npc nell 7 4 left drifter Trapper Nell
+  talk Nell: Wear a critter|down before you throw.|A sleeping one's easy.
+
+@Pip's House
+music town
+indoor
+|########
+|#B____B#
+|#______#
+|#__CC__#
+|#______#
+|#__mm__#
+|########
+warp 3 5 Dry_Wells 12 11 down
+warp 4 5 Dry_Wells 12 11 down
+npc cole 3 2 down prospector Digger Cole
+  mark pip_helped !cole_thanked
+  talk @cole
+npc pup 6 4 left critter Pip's pup
+  if !pip_helped
+  talk The pup lifts its head|and whimpers. Its paw|is swollen.
 
 @Route 1
 music route
@@ -225,21 +256,25 @@ npc wren 7 17 left drifter Scout Wren
   team Plodshell 10
   reward 20
   flag aim
-  before Shells like mine shrug|off claws. Watch!
-  after Not bad! Try LEFT/RIGHT|on a move to aim (2 AP).|HEAD: crits more. LEGS:|slows. ARMS: weakens|FERAL/SCALE/GRIT hits.
+  won rep.tinroof+1
+  before @wren
+  after @wren_after
 npc bo 9 12 left prospector Mechanic Bo
   team Tinker 9
   team Tincrab 11
   reward 20
-  before Venom? Ha! My bots|don't even notice it.
-  after Glow eats wire, they|say. Should've listened.
+  won rep.tinroof+1
+  before @bo
+  after @bo_after
+  mark beat:bo !bo_told
 npc ines 7 5 left elder Hermit Ines
   team Glowrat 11
   team Sootwing 11
   team Glazard 12
   reward 20
-  before Shh. My glowing pets|will sing you to sleep.
-  after Rock beats glow. Every|hermit knows that.|Tinroof's mayor has a|Lv14 ace. Train up!
+  before @ines
+  after @ines_after
+  mark beat:ines !ines_told
 item 10 8 Trail_Mix
 item 1 11 Pick-Me-Up
 
@@ -251,20 +286,31 @@ terminal term_tinroof
 |T.....HH.....T
 |T.RRR.==.RRR.T
 |T.RRR.==.RRR.T
-|T.WPW.==.WWW.T
+|T.DPW.==.WDW.T
 |T.....==.....T
 |T..========..T
-|T.....==.....T
+|T....S==.....T
 |T.o...==...o.T
 |T.....==.....T
 |T.....==.....T
 |TTTTTT=TTTTTTT
 warp 6 11 Route_2 6 1 down
-npc medic 2 5 down doc Medic
-  role doc
-npc trader 10 5 down clerk Trader
-  role shop
-  stock Snare Stim Super_Stim Antidote Pick-Me-Up Trail_Mix
+warp 2 4 Tinroof_Clinic 4 5 up
+warp 10 4 Tinroof_Store 3 4 up
+sign 5 7 TINROOF|Clinic west, store east.|Mind the pump line.
+npc rusk 8 1 down prospector Pumphand Rusk
+  bark Rusk: Mind the handle,|courier.
+  mark !met_rusk
+  talk @rusk
+npc dot 3 8 right kid Dot
+  if !beat:volta
+  talk Dot: Two caps a cup! I|get one cup a day. Dad|gets two. He digs.
+npc dot2 3 8 right kid Dot
+  if beat:volta !volta_shaken
+  talk Dot: The taps are open!|I had four cups today.|FOUR.
+npc dot3 3 8 right kid Dot
+  if volta_shaken
+  talk Dot: Dad says you bill|us now. Are you the|mayor?
 npc volta 6 2 down mayor Mayor Volta
   team Ramshack 13
   team Scorpling 13 Neurotoxin Spit Claw Barb
@@ -275,6 +321,43 @@ npc volta 6 2 down mayor Mayor Volta
   boss
   won rep.tinroof+2
   lost rep.tinroof-1
-  before My Sparkjaw shrugs off|claws and venom. Only|glow and rock scare it!
+  before @volta
   after @volta_after
   mark beat:volta !volta_kept !volta_stepped !volta_shaken
+
+@Tinroof Clinic
+music town
+indoor
+terminal term_tinclinic
+|##########
+|#P______B#
+|#__CCCC__#
+|#________#
+|#B_______#
+|#B_______#
+|#___mm___#
+|##########
+warp 4 6 Tinroof 2 5 down
+warp 5 6 Tinroof 2 5 down
+npc medic 5 1 down doc Medic
+  role doc
+npc tully 7 4 left elder Gran Tully
+  talk Tully: I stood in the|pump line since dawn.|Then I woke up in here.
+
+@Tinroof Store
+music town
+indoor
+|########
+|#BB__BB#
+|#_CCCC_#
+|#______#
+|#______#
+|#__mm__#
+|########
+warp 3 5 Tinroof 10 5 down
+warp 4 5 Tinroof 10 5 down
+npc trader 3 1 down clerk Trader
+  role shop
+  stock Snare Stim Super_Stim Antidote Pick-Me-Up Trail_Mix
+npc brandt 6 3 left drifter Carter Brandt
+  talk Brandt: Vex's gate kept|my cart here a month.|Thanks for the road.

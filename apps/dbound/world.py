@@ -157,7 +157,10 @@ def migrate(d):
         d.setdefault("n", {})
     if d.get("v", 1) < 3 and "beat:volta" in d.get("flags", ()) and "end" not in d["flags"]:
         d["flags"] = list(d["flags"]) + ["end"]     # v2 (v1.1.2): beating Volta was the ending
-    return d
+    h = d.get("heal")
+    if d.get("v", 1) < 3 and type(h) is list and h[:1] == ["Tinroof"]:
+        d["heal"] = ["Tinroof Clinic", 5, 3, "up"]  # v2: Tinroof's medic healed in the street. The
+    return d                                        # clinic has a room now: such a save wakes in it
 
 
 class World:
@@ -672,6 +675,8 @@ class World:
                 dx, dy = DIRS[n["face"]]                # of you (also when it is back for more)
                 if not w.blocked(x + dx, y + dy):
                     n["x"], n["y"] = x + dx, y + dy
+            elif n and "team" not in n and "role" not in n:     # someone who moved in since the
+                w.npcs.remove(n)            # save was made is out this visit, not standing on you
         else:                       # a map that changed under the save: wake up at the clinic
             w.moved = "%s %s,%s" % (name, x, y)
             w.load_map(*w.heal)

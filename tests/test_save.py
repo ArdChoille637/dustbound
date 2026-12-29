@@ -516,7 +516,7 @@ def test_the_evaluator_only_lists_what_a_save_can_reach():
         w = World()
         w.flags, w.party = set(flags), [Mon("Gilla", 5)] if party else []
         return w
-    assert ev.reachable_maps(at((), False)) == {"Dry Wells", "Clinic", "Trading Post"}
+    assert ev.reachable_maps(at((), False)) == {"Dry Wells", "Clinic", "Trading Post", "Pip's House"}
     assert "Route 2" not in ev.reachable_maps(at({"starter"})) and "Tinroof" in ev.reachable_maps(at({"beat:vex"}))
     still = lambda d: next(ln for ln in ev.describe(d, ev.check_save(d)[1]) if "still catchable" in ln)
     assert "Plodshell" not in still(load2()) and "Plodshell" in still(load())   # playtest 2 / playtest 1
@@ -561,13 +561,13 @@ def test_a_save_from_the_road_north_loads_and_evaluates():
     """Drop A adds no save key: its state is flags, the `aim` counter and a heal spot in Tinroof."""
     d = v2_save()
     d["map"], d["x"], d["y"], d["f"] = "Tinroof", 6, 10, "up"
-    d["heal"] = ["Tinroof", 2, 6, "up"]
+    d["heal"] = ["Tinroof Clinic", 5, 3, "up"]
     d["flags"] = sorted(set(d["flags"]) | {"boss", "beat:vex", "aim", "beat:wren", "beat:bo", "beat:ines",
                                            "beat:volta", "end", "seen:Plodshell", "seen:Sparkjaw"})
     d["n"]["aim"] = 3
     findings, w = ev.check_save(d)
     assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
-    assert (w.map, w.heal, w.stats["aim"]) == ("Tinroof", ("Tinroof", 2, 6, "up"), 3) and ev.ending_reached(w)
+    assert (w.map, w.heal, w.stats["aim"]) == ("Tinroof", ("Tinroof Clinic", 5, 3, "up"), 3) and ev.ending_reached(w)
     assert World.from_dict(d).to_dict() == d
     d["n"]["aim"] = -1                                  # a counter can't go below zero
     assert levels(ev.check_save(d)[0], ev.ERR)

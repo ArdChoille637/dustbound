@@ -145,6 +145,41 @@ warp 11 5 Culvert 0 3 right           the sheltered road: three tries or more
   says Office: That road is|for couriers in trouble.
 ```
 
+**A room behind a door, and people who change with the story** (v1.3). The inside of a building
+is a map of its own, marked `indoor`. Put a door (`D`) in the building's wall and a `warp` on it
+that leads to the cell above the room's mat; the mat's cells (`m`) each get a `warp` back to the
+cell below the door. Someone behind a counter (`C`) is talked to across it, so a medic or a trader
+stands behind theirs:
+
+```
+warp 2 4 Tinroof_Clinic 4 5 up        in the town: the door at (2, 4) leads into the room
+warp 4 6 Tinroof 2 5 down             in the room: each cell of the mat leads back out
+warp 5 6 Tinroof 2 5 down
+npc medic 5 1 down doc Medic          behind the counter in row 2
+  role doc
+```
+
+A blackout wakes the courier on the cell where they were last healed, which is now a cell inside
+a room. Tinroof's clinic and store and Pip's house are built this way.
+
+A plain line that should change with the story is written as the same person twice on one cell,
+each with an `if` (the ids differ, and the check lets people with an `if` share a cell):
+
+```
+npc dot 3 8 right kid Dot             until the mayor is beaten
+  if !beat:volta
+  talk Dot: Two caps a cup!
+npc dot2 3 8 right kid Dot            after it: the same child with another line
+  if beat:volta
+  talk Dot: The taps are open!
+```
+
+Write the conditions so that only one of them holds at a time: the game talks to the first one
+it finds. Who is there is decided when the courier walks into the map, so someone who moves
+because of a choice (Pip's pup, Hauler Hale) has moved the next time the courier comes in. A save
+made on a cell where somebody stands after an update loads with that person left out for one
+visit, a medic or a trader excepted (`tools/evaluate_save.py` says so).
+
 **A wild critter on a tile, and who comes back** (v1.3). A `critter` line under an `npc` puts a
 wild critter on that tile instead of a person. It is in the way like anyone else, and it waits:
 face it and press A (a `sight` line makes it come at you like a trainer). The fight goes by wild

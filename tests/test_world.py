@@ -1,6 +1,6 @@
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps"))
-from dbound import data, world
+from dbound import data, talk, world
 from dbound.battle import Battle
 from dbound.book import FileCard
 from dbound.world import World, HEAL_SPOT, PARTY_MAX, BOX_MAX
@@ -458,9 +458,11 @@ def test_maps_connect_and_the_lesson_trainers_block_the_road():
         assert north not in reach("Route 2", south, sight("Route 2", nid)), nid
     assert north in reach("Route 2", south, sight("Route 2", "bo"))      # ...Bo can be
     town = reach("Tinroof", (6, 10), sight("Tinroof", "volta"))
-    for nid in ("medic", "trader"):               # the clinic and the shop without meeting Volta
-        n = next(n for n in MAPS["Tinroof"]["npcs"] if n["id"] == nid)
-        assert near(town, (n["x"], n["y"])), nid
+    for door, room, nid in (((2, 4), "Tinroof Clinic", "medic"), ((10, 4), "Tinroof Store", "trader")):
+        wp = MAPS["Tinroof"]["warps"][door]       # the clinic and the store without meeting Volta
+        assert door in town and wp[0] == room, room
+        n = next(n for n in MAPS[room]["npcs"] if n["id"] == nid)
+        assert near(reach(room, wp[1:3]), (n["x"], n["y"]), MAPS[room]), nid
     assert near(town, (3, 4)) and MAPS["Tinroof"]["rows"][4][3] == "P"   # the box terminal
 
 
@@ -512,7 +514,8 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
             assert v.npc_at(x, y) is None, (mname, n0["id"])
             assert v.npc_at(x + dx, y + dy)["id"] == n0["id"]           # where you last saw it
             held = world.get_map(mname)["npcs"]     # (the map the game holds is as it was)
-            assert held == m["npcs"] and len(v.npcs) == len(held)
+            assert held == m["npcs"]
+            assert len(v.npcs) == len([p for p in held if talk.test(v, p.get("if", ""))])   # who is in today
             real, crate = world.get_map, {"id": "crate", "x": x + dx, "y": y + dy}
             world.get_map = lambda name: dict(real(name), npcs=real(name)["npcs"] + [crate]) \
                 if name == mname else real(name)    # with something on the cell ahead it stays put
@@ -638,7 +641,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
         assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
         assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
         assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
-        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 7
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 10
     finally:
         world.mount(CARD)
 

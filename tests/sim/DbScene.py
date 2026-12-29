@@ -10,8 +10,12 @@
 #   north   - the same after Vex: through the gate to Route 2
 #   volta   - in Tinroof, one step below Mayor Volta's line of sight
 #   aim     - after Wren's lesson: a leg shot at a wild Plodshell on Route 2
-#   medic   - in Tinroof facing the Medic, the party hurt (the second clinic)
-#   trader  - in Tinroof facing the Trader: buy a Pick-Me-Up
+#   medic   - in Tinroof's clinic at the Medic's counter, the party hurt (the second clinic)
+#   trader  - in Tinroof's store at the Trader's counter: buy a Pick-Me-Up
+#   door    - in Tinroof below the clinic's door: a step up leads into the room behind it
+#   cole    - in Pip's house at Digger Cole's table: his dialogue tree, a question and goodbye
+#   wren    - on Route 2 one step outside Scout Wren's sight, with a Lv40 Clawmaw: her tree, a
+#             choice, the fight and the aim lesson after it
 #   shop    - facing the Trading Post clerk
 #   party   - start menu -> party, with a mixed team
 #   oom     - the first battle draw runs out of memory (must recover and log it)
@@ -135,6 +139,10 @@ def _start(vm):
         w.load_map("Trading Post", 4, 3, "up")
         a.enter_world()
         a.redraw()
+    elif sc == "cole":
+        w.load_map("Pip's House", 3, 4, "up")
+        a.enter_world()
+        a.redraw()
     elif sc == "talk":
         w.load_map("Dry Wells", 12, 6, "right")
         a.enter_world()
@@ -185,17 +193,20 @@ def _start(vm):
         n = next(n for n in w.npcs if n["id"] == ("volta" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
         a.run_q()
-    elif sc in ("gate", "north", "volta", "medic", "trader"):
+    elif sc in ("gate", "north", "volta", "medic", "trader", "door", "wren"):
         if sc != "gate":
             w.flags.update(("boss", "beat:vex"))
         if sc == "volta":
             w.party += [Mon("Ramshack", 13, w.rnd), Mon("Glazard", 13, w.rnd), Mon("Hornback", 13, w.rnd)]
+        if sc == "wren":                # one-shots her team: reaches the lesson quickly
+            w.party[0] = Mon("Clawmaw", 40, w.rnd)
         w.party[0].hp = 1
         if sc == "trader":
             w.caps = 1000               # (a Pick-Me-Up costs 500: not the whole starting purse)
         w.load_map(*{"gate": ("Cactus Flats", 6, 1, "up"), "north": ("Cactus Flats", 6, 1, "up"),
-                     "volta": ("Tinroof", 6, 6, "up"), "medic": ("Tinroof", 2, 6, "up"),
-                     "trader": ("Tinroof", 10, 6, "up")}[sc])
+                     "volta": ("Tinroof", 6, 6, "up"), "medic": ("Tinroof Clinic", 5, 3, "up"),
+                     "trader": ("Tinroof Store", 3, 3, "up"), "door": ("Tinroof", 2, 5, "up"),
+                     "wren": ("Route 2", 6, 18, "up")}[sc])
         a.enter_world()
         a.redraw()
     elif sc == "aim":
