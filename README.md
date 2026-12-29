@@ -174,6 +174,7 @@ and WiFi through Picoware's APIs. See [docs/HARDWARE.md](docs/HARDWARE.md) for t
 Where the project stands and where it goes next:
 - [docs/PLAYTEST-1.md](docs/PLAYTEST-1.md): what the first full run on a PicoCalc showed.
 - [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
+- [docs/PLAYTEST-4-CHECKLIST.md](docs/PLAYTEST-4-CHECKLIST.md): what to check on the PicoCalc for v1.3.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
@@ -190,7 +191,8 @@ tools/check.sh
 - `tools/evaluate_save.py` checks a save file (the card's by default) against the game's rules and
   summarises the run, the backup save and the black-box log beside it. Run it after every playtest.
   `tests/fixtures/save-playtest1.json` is a real save from the first full run, and every version must
-  keep loading it.
+  keep loading it; `tests/fixtures/playtest2/` and `playtest3/` are the card's whole folder (save,
+  backup, options and log) after the second and third.
 - `tools/balance_sim.py` plays the real battle engine thousands of times for win rates. Use it before and
   after every balance change. `--targets` checks the starter and boss balance targets (Boss Vex and
   Mayor Volta), `--economy` prints the caps ledger of an intended run and the road north, and `--aim`

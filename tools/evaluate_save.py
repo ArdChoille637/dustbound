@@ -377,9 +377,9 @@ def log_kind(event):
 def summarize_log(text):
     """The black-box log (log.txt beside the save) -> report lines: sessions, clean exits, errors,
     and the lowest heap numbers seen at each kind of event (the device's real memory headroom)."""
-    sessions = clean = cut = 0
+    sessions = cut = 0
     errors, low = [], {}
-    runs = []                   # one list per power-on: [seconds after power-on, {event: free}, last stamp]
+    runs = []       # one list per power-on: [seconds after power-on, {event: free}, last stamp, exit logged]
 
     def heap_of(nums):          # "free 1 used 2 big 3" -> {"free": 1, ...}; a line cut short raises
         p = nums.split()
@@ -396,8 +396,10 @@ def summarize_log(text):
             head, _, nums = ln.partition(" | ")
             t = int("".join(c for c in head.split(",")[-1].split("s after")[0] if c.isdigit()) or 0)
             # One power-on has one clock. A launch that started before the one ahead of it can have
-            # ended (its own start plus its last stamp) comes after a switch off and on.
-            if not runs or t < runs[-1][-1][0] + runs[-1][-1][2]:
+            # ended (its own start plus its last stamp) comes after a switch off and on. So does a
+            # launch after one that logged no exit: every ordinary way out of the game logs one, so
+            # that one was cut off by the power switch or a reset (or it hung).
+            if not runs or t < runs[-1][-1][0] + runs[-1][-1][2] or not runs[-1][-1][3]:
                 runs.append([])
             seen = {}
             if nums.strip():
@@ -405,7 +407,7 @@ def summarize_log(text):
                     seen["start"] = heap_of(nums)[0]
                 except (ValueError, KeyError):
                     cut += 1
-            runs[-1].append([t, seen, 0])
+            runs[-1].append([t, seen, 0, False])
             continue
         if ln.startswith("      "):                          # traceback of the error above
             continue
@@ -414,8 +416,8 @@ def summarize_log(text):
             continue
         if runs:
             runs[-1][-1][2] = max(runs[-1][-1][2], int(stamp))
-        if rest == "exit":
-            clean += 1
+        if rest == "exit" and runs:                         # (one above the first start line ended an
+            runs[-1][-1][3] = True                          # older session, trimmed away since)
         if rest.startswith("ERROR in "):
             errors.append(rest.split(" | ")[0][9:])
         event, _, nums = rest.partition(" | ")
@@ -431,7 +433,13 @@ def summarize_log(text):
             runs[-1][-1][1].setdefault(k, free)
         cur = low.setdefault(k, [free, big, 0])
         cur[0], cur[1], cur[2] = min(cur[0], free), min(cur[1], big), cur[2] + 1
-    L = ["LOG: %d session(s), %d ended with a clean exit, %d error(s)" % (sessions, clean, len(errors))]
+    ends = [(t, left) for run in runs for t, _, _, left in run]
+    L = ["LOG: %d session(s), %d ended with a clean exit, %d error(s)"
+         % (sessions, len([1 for _, left in ends if left]), len(errors))]
+    if not all(left for _, left in ends):
+        L.append("  no exit logged by the session(s) started %s after power-on: switched off or reset while the game "
+                 "ran (or it hung), so the launch after one counts as a new power-on"
+                 % ", ".join("%ds" % t for t, left in ends if not left))
     if cut:
         L.append("  %d line(s) could not be read (cut short, by a power loss perhaps) and are left out" % cut)
     if low:
@@ -445,12 +453,12 @@ def summarize_log(text):
         if len(run) < 2:
             continue
         L.append("  launches in one power-on (free bytes)   before loading   at the title   once unloaded   started")
-        for i, (t, m, _) in enumerate(run, 1):
+        for i, (t, m, _, _) in enumerate(run, 1):
             L.append("    launch %-2d %38s %14s %15s %8ds" % ((i,) + tuple(m.get(k, "-") for k in ("start", "title", "unloaded")) + (t,)))
         L.append("    (one power-on as far as the clock tells: each launch started, in seconds after power-on, once "
                  "the one before it had ended. Switched off and on in between, with a longer wait, looks the same)")
         for key, what in (("start", "before the game loads"), ("title", "at the title")):
-            got = [m[key] for _, m, _ in run if key in m]
+            got = [m[key] for _, m, _, _ in run if key in m]
             if len(got) > 1:
                 top, fall = got[0], 0           # the furthest a later launch fell below an earlier one
                 for g in got[1:]:
@@ -459,7 +467,7 @@ def summarize_log(text):
                          % (fall / 1000.0, what, "within" if fall <= 5000 else "over"))
                 break
         left = ["%.1f KB in launch %d" % ((m["start"] - m["unloaded"]) / 1000.0, i)
-                for i, (_, m, _) in enumerate(run, 1) if "start" in m and "unloaded" in m]
+                for i, (_, m, _, _) in enumerate(run, 1) if "start" in m and "unloaded" in m]
         if left:
             L.append("    the game left %s" % ", ".join(left).replace(" KB in", " KB behind in", 1))
     return L

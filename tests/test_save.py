@@ -187,6 +187,69 @@ def test_device_log_summary():
     assert row["battle end"] == ["62816", "22764", "(15)"]
 
 
+# ---- playtest 3: v1.1.2 on the PicoCalc, both bosses beaten (2026-12-28).
+# tests/fixtures/playtest3/ is the card's picoware/dustbound/ folder as it came back.
+PT3 = os.path.join(HERE, "fixtures", "playtest3")
+
+
+def raw3(name="save.json"):
+    return open(os.path.join(PT3, name)).read()
+
+
+def test_the_save_that_beat_the_last_boss_loads_and_keeps_every_value():
+    """Every future version must load the save v1.1.2 wrote after Mayor Volta fell. What a newer
+    format adds is added; nothing the player earned is changed."""
+    was = alias(json.loads(raw3()))
+    assert (was["v"], was["gv"], was["map"], was["x"], was["y"]) == (2, "v1.1.2", "Route 2", 5, 2)
+    card = FakeCard()
+    card.files[savefile.SAVE], card.files[savefile.BAK] = raw3(), raw3("save.bak")
+    w, from_backup = savefile.read(card)                # the way CONTINUE loads it
+    assert w is not None and not from_backup and not w.moved
+    now = w.to_dict()
+    same = [k for k in was if k not in ("v", "gv", "heal", "flags", "n")]
+    assert {k: now[k] for k in same} == {k: was[k] for k in same}
+    assert now["flags"] == sorted(was["flags"] + ["end"])                   # beating her was the ending then
+    assert now["n"] == dict(was["n"], **{"tier:vex": 3, "tier:volta": 3})   # (the test of old wins says why)
+    assert now["heal"] == ["Tinroof Clinic", 5, 3, "up"]                     # the medic has a room now
+    assert (w.map, w.px, w.py, w.face) == ("Route 2", 5, 2, "right")
+    assert [(m.species, m.level) for m in w.party] == [("Burrowl", 16), ("Scorpling", 13), ("Rattler", 14),
+                                                       ("Yipper", 14), ("Glowrat", 14), ("Tinker", 12)]
+    assert [(m.species, m.level) for m in w.storage] == [("Glowrat", 3), ("Gilla", 6)]
+    assert (w.caps, w.steps, w.play_ms) == (147, 2342, 4934000)
+    assert [w.stats[k] for k in ("wild", "trainer", "win", "lose", "run", "caught")] == [50, 10, 48, 3, 4, 5]
+
+
+def test_the_evaluator_accepts_the_save_and_the_backup_of_playtest_3():
+    for name, volta in (("save.json", True), ("save.bak", False)):      # (the backup: before her last fight)
+        findings, w = ev.check_save(alias(json.loads(raw3(name))))
+        assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), (name, findings)
+        assert (w.tier("vex"), w.tier("volta"), "end" in w.flags) == (3, 3 if volta else 0, volta), name
+
+
+def test_the_card_of_playtest_3_counts_as_finished():
+    """The title offers NEW GAME+ for it: beating Mayor Volta was the ending in v1.1.2."""
+    card = FakeCard()
+    card.files[savefile.SAVE] = raw3()
+    assert savefile.ended(card)
+    card.files[savefile.SAVE] = raw3("save.bak")        # she still stood when the backup was written
+    assert not savefile.ended(card)
+
+
+def test_the_log_of_playtest_3():
+    """Three launches, each after its own power-on: the first logged no exit (switched off at the
+    title), and the third began before the second had ended by the power-on clock. So no launch
+    is compared with another, and nothing counts as lost between launches."""
+    lines = ev.summarize_log(raw3("log.txt"))
+    assert lines[0] == "LOG: 3 session(s), 2 ended with a clean exit, 0 error(s)"      # (the exit of the
+    assert any("no exit" in ln and "10s after power-on" in ln for ln in lines), lines   # older session, cut
+    row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}   # off above, isn't one)
+    assert row["title"] == ["144688", "77387", "(3)"] and row["map"] == ["120432", "77199", "(102)"]
+    assert row["battle start"] == ["120704", "77188", "(50)"]
+    assert row["battle end"] == ["119744", "77199", "(50)"]
+    text = "\n".join(lines)
+    assert "launch 1" not in text and "lost between launches" not in text, text
+
+
 # ---- the evaluator must notice damage
 def broken(mutate):
     d = copy.deepcopy(load())
@@ -427,10 +490,38 @@ def test_log_summary_does_not_take_two_power_ons_for_one():
     assert "as far as the clock tells" in text                      # (a power cycle and a longer wait look the same)
 
 
+def test_log_summary_does_not_compare_with_a_launch_that_logged_no_exit():
+    """Leaving the game logs "exit" on every ordinary way out. A launch without one was cut off by
+    the power switch or a reset (or it hung), so the launch after it follows a new power-on as far
+    as the log tells, however late on the clock it began (playtest 3: switched off at the title).
+    And an exit above the first start line is the end of an older session the game has trimmed
+    away: it is not the clean exit of a session in the file."""
+    log = "\n".join([
+        "(older lines removed)",
+        " 2521 saved",
+        " 2530 exit",
+        "== start, 10s after power-on | free 230000 used 120000 big 200000",
+        "    3 v1.3.0 title | free 178000 used 172000 big 90000",
+        "== start, 430s after power-on | free 221000 used 129000 big 190000",
+        "    3 v1.3.0 title | free 169000 used 181000 big 80000",
+        "   26 exit",
+    ])
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(log)]
+    assert lines[0] == "LOG: 2 session(s), 1 ended with a clean exit, 0 error(s)"
+    assert [ln for ln in lines if ln.startswith("no exit logged")] and "10s after power-on" in lines[1], lines
+    assert not any(ln.startswith("launch ") for ln in lines) and "lost between launches" not in "\n".join(lines)
+    left = log.replace("== start, 430s", "    9 exit\n== start, 430s")      # the first one left the game
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(left)]
+    assert lines[0] == "LOG: 2 session(s), 2 ended with a clean exit, 0 error(s)"
+    assert not any(ln.startswith("no exit logged") for ln in lines)
+    assert "launch 1 230000 178000 - 10s" in lines and "launch 2 221000 169000 - 430s" in lines
+    assert "9.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)" in lines
+
+
 def test_log_summary_calls_only_a_fall_a_loss():
     def said(*free):
         log = "\n".join("== start, %ds after power-on | free %d used 9 big 9\n    0 v1.3.0 title | free 9 used 9 big 9"
-                        % (100 * i, f) for i, f in enumerate(free, 1))
+                        "\n    5 exit" % (100 * i, f) for i, f in enumerate(free, 1))
         return "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(log))
     assert "0.0 KB lost between launches before the game loads: within" in said(228000, 230000)     # it rose
     assert "38.0 KB lost between launches before the game loads: over" in said(150000, 178000, 140000)
@@ -442,6 +533,7 @@ def test_log_summary_reads_past_lines_a_power_loss_cut_short():
         "== start, 40s after power-on | free",                         # cut after the word
         "    0 v1.3.0 title | free 178000 used 172000 big 90000",
         "    9 map Route 1 | free 80000 used",                          # cut in the numbers
+        "   20 exit",
         "== start, 900s after power-on | free 229000 used 121000 big 190000",
         "    0 v1.3.0 title | free 177000 used 173000 big 90000",
         "   12 map Route 1 | free 8x000 used 160000 big 50000",        # not a number
@@ -451,11 +543,12 @@ def test_log_summary_reads_past_lines_a_power_loss_cut_short():
     ])
     lines = ev.summarize_log(log)
     text = "\n".join(" ".join(ln.split()) for ln in lines)
-    assert "LOG: 3 session(s), 1 ended with a clean exit, 0 error(s)" in text
+    assert "LOG: 3 session(s), 2 ended with a clean exit, 0 error(s)" in text
     assert "4 line(s) could not be read (cut short, by a power loss perhaps)" in text
     row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}
     assert row["title"] == ["176000", "90000", "(3)"] and "map" not in row
-    assert "launch 1 - 178000 - 40s" in text and "launch 3 228000 176000 - 1500s" in text
+    assert "launch 1 - 178000 - 40s" in text and "launch 2 229000 177000 - 900s" in text
+    assert "launch 3" not in text               # (the launch after the power loss: a new power-on)
 
 
 # ---- the difficulty simulator (structure only: balance numbers change on purpose)

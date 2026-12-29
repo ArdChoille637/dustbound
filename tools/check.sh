@@ -53,7 +53,7 @@ compiles() {    # compiles INTERPRETER LABEL FILE...: compile every file, writin
 for t in tests/test_*.py; do
     step "$t" python3 "$t"
 done
-for f in tests/fixtures/save-playtest1.json tests/fixtures/playtest2/save.json; do
+for f in tests/fixtures/save-playtest1.json tests/fixtures/playtest2/save.json tests/fixtures/playtest3/save.json; do
     step "evaluate_save $f" valid_save "$f"
 done
 step "map check" quiet python3 tools/map_check.py            # rows, ways out, people, reachability
