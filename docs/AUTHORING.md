@@ -105,6 +105,22 @@ Conditions (`needs`, `if`, `wildif`) are the ones dialogue uses: a flag (`beat:v
 `a|b` for either, and numbers such as `party>=1`, `karma>=3` or `n.lose<2`
 ([WRITING.md](WRITING.md) lists them all).
 
+**Roads by tier.** Where the courier may go after a boss depends on how many tries the boss took.
+`tier.vex` is 1 for a first-try win, 2 for a second and 3 for three or more, and it never changes
+after that win. A first-try courier gets the long road and the jobs along it; more tries open
+shorter ones:
+
+```
+warp 0 5 Old_Wash 11 5 left           the long road: open to everyone who beat Vex
+  needs beat:vex
+warp 6 0 Route_2 6 20 up              the main road: two tries or more
+  needs tier.vex>=2
+  says Office: Rated for the|long road, courier.
+warp 11 5 Culvert 0 3 right           the sheltered road: three tries or more
+  needs tier.vex>=3
+  says Office: That road is|for couriers in trouble.
+```
+
 ```bash
 python3 tools/map_check.py                    # check every map (also run by check.sh)
 python3 tools/map_check.py --list             # every map on one line: size, people, ways out

@@ -79,8 +79,21 @@ def test_conditions():
                        ("caps<50 met", True), ("caps<50 !met", False), ("rep.town=2", True),
                        ("rep.raiders<0", False), ("has.Super_Stim", True), ("has.Stim>=3", False),
                        ("n.lost:vex", True), ("nope|met", True), ("nope|karma<0", False), ("lead>=5", True),
-                       ("dex=1", True), ("ng=0", True), ("past.karma", False)):
+                       ("dex=1", True), ("ng=0", True), ("past.karma", False),
+                       ("tier.vex", False), ("tier.vex=0", True)):
         assert talk.test(w, cond) == want, cond
+    w.flags.add("beat:vex")                             # beaten on the second try (one loss counted)
+    for cond, want in (("tier.vex", True), ("tier.vex=2", True), ("tier.vex>=3", False), ("tier.volta", False)):
+        assert talk.test(w, cond) == want, cond
+
+
+def test_the_checker_knows_tiers_and_wants_a_real_trainer():
+    out = []
+    talk_check.check_word("tier.vex>=2", "here", out, (set(), set()))
+    talk_check.check_word("!tier.volta", "here", out, (set(), set()))
+    assert out == [], out
+    talk_check.check_word("tier.nobody>=2", "here", out, (set(), set()))
+    assert len(out) == 1 and out[0][0] == "error" and "nobody with a team has the id 'nobody'" in out[0][2], out
 
 
 def test_effects():

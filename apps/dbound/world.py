@@ -317,6 +317,8 @@ class World:
                     self.rnd)
 
     def beat_trainer(self, n, caps):
+        if n.get("boss") and not self.beaten(n):        # the tries a boss took, kept for good
+            self.stats["tier:" + n["id"]] = min(3, self.stats.get("lost:" + n["id"], 0) + 1)
         self.flags.add("beat:" + n["id"])
         self.caps += caps
         if n.get("flag"):               # e.g. Vex's "boss": the Flats change and Doc's gifts start
@@ -327,6 +329,14 @@ class World:
         """A trainer beat you: counted per trainer ("lost:<id>"), for the ending and New Game+."""
         self.count("lost:" + n["id"])
         talk.apply(self, n.get("lost", "").split())
+
+    def tier(self, tid):
+        """How many tries the first win over trainer tid took: 1, 2 or 3 (three or more), and 0
+        while they stand. The roads and messages after a boss open by it ("tier.vex>=2"). A win
+        from before tiers were kept has only its count of losses to go by."""
+        if ("beat:" + tid) not in self.flags:
+            return 0
+        return self.stats.get("tier:" + tid) or min(3, self.stats.get("lost:" + tid, 0) + 1)
 
     # ------------------------------------------------------------ karma, reputation, New Game+
     def karma_title(self):

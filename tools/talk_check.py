@@ -116,7 +116,9 @@ def check_word(t, where, out, sets):
                     out.append(("error", where, "%r: New Game+ keeps only %s" % (a, ", ".join(PAST))))
                 elif kind == "n":
                     pass                    # any counter (0 until counted)
-                elif kind not in ("rep", "has", "past"):
+                elif kind == "tier" and key not in {n["id"] for m in MAPS.values() for n in m["npcs"] if "team" in n}:
+                    out.append(("error", where, "%r: nobody with a team has the id %r" % (a, key)))
+                elif kind not in ("rep", "has", "past", "tier"):
                     out.append(("error", where, "%r: unknown number %r" % (a, name)))
                 break
         else:

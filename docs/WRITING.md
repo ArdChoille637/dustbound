@@ -120,6 +120,7 @@ node. Lines starting with `#` are comments.
 | `rep.town>=2` | standing with a faction from `data.FACTIONS` |
 | `has.Antidote`, `has.Super_Stim>=2` | items in the bag (a space in a name is written `_`) |
 | `n.lost:vex>=1`, `n.blackouts>=3`, `n.win>=10` | a counter from the save (`evaluate_save.py` lists them) |
+| `tier.vex`, `tier.vex>=2`, `tier.volta=1` | the tries a trainer's first defeat took: 1, 2, or 3 for three or more; 0 (so `tier.vex` alone is false) while they stand. Roads out of a boss's town open by it |
 | `past.karma>=4`, `past.lose>=3` | New Game+: the last run's karma, win, lose, caught, dex, notes, t (seconds) |
 | `past:helped_pip` | New Game+: the last run set `echo.helped_pip` |
 | `beat:sal`, `own:Gilla`, `seen:Rattler`, `note:heat`, `boss`, `end` | flags the game sets itself |

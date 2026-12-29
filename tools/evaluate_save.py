@@ -289,6 +289,11 @@ def check_counters(d, out):
     for k, c in n.items():
         if not isinstance(c, int) or c < 0:
             out.append((ERR, "counter %s = %r" % (k, c)))
+        elif k.startswith("tier:") and k[5:] in trainer_ids():      # the tries a boss took (1-3)
+            if not 1 <= c <= 3:
+                out.append((ERR, "counter %s = %r (a tier is 1 to 3)" % (k, c)))
+            elif "beat:" + k[5:] not in d["flags"]:
+                out.append((WARN, "counter %s without the flag beat:%s" % (k, k[5:])))
         elif k not in COUNTERS and not (k.startswith("use:") and k[4:] in data.ITEMS) \
                 and not (k.startswith("lost:") and k[5:] in trainer_ids()) and k not in story_counters():
             out.append((WARN, "counter %s: unknown" % k))
@@ -396,6 +401,10 @@ def describe(d, w):
     left = [n["name"] for m in MAPS.values() for n in m["npcs"] if "team" in n and not w.beaten(n)]
     L.append("STORY: trainers beaten: %s%s%s" % (", ".join(beaten) or "none", "; still to fight: " + ", ".join(left) if left else "",
                                                     "  -> ENDING REACHED" if ending_reached(w) else ""))
+    tiers = ["%s on try %d%s" % (n["name"], w.tier(n["id"]), "+" if w.tier(n["id"]) == 3 else "")
+             for m in MAPS.values() for n in m["npcs"] if n.get("boss") and w.beaten(n)]
+    if tiers:
+        L.append("       bosses beaten: %s (the roads after a boss open by this)" % ", ".join(tiers))
     owned = [sp for sp in data.DEX if "own:" + sp in w.flags]
     seen = [sp for sp in data.DEX if "seen:" + sp in w.flags]
     L.append("DEX: %d/%d caught, %d/%d seen" % (len(owned), len(data.DEX), len(seen), len(data.DEX)))
