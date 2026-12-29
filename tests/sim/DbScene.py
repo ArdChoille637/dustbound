@@ -41,6 +41,11 @@
 # A wild critter on its tile, on the same map:
 #   beast   - facing the Yipper: its line, the fight, and on across the tile it stood on
 #   back    - it was beaten before, and the hunt is posted again: it is back, and falls again
+# Storm season (v1.4), on the game's own maps:
+#   valve   - in the Waterworks at the green valve, the line primed: it drains the Deep Tank
+#   brine   - in the Deep Tank, still full, facing Old Brine with a Lv40 Clawmaw
+#   wash    - on Wash Road in a storm: the low ground runs, and going round is the way
+#   post    - in Mesa Camp at the terminal, the relay boxes mended: the courier post to Dry Wells
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -159,6 +164,21 @@ def _start(vm):
     elif sc == "msgs":
         w.flags.update(("boss", "beat:vex"))
         w.load_map("Cactus Flats", 5, 6, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc in ("valve", "brine", "wash", "post"):
+        w.flags.update(("boss", "beat:vex", "beat:volta"))
+        if sc == "valve":
+            w.flags.update(("v1", "v2"))
+        elif sc == "brine":
+            w.party[0] = Mon("Clawmaw", 40, w.rnd)
+        else:
+            w.flags.update(("beat:brine", "storms", "done:relayline"))
+        if sc == "wash":
+            w.bag["Radio"] = 1
+            w.steps = 60 * 6            # (the sixth turn of the weather: the storm)
+        w.load_map(*{"valve": ("Waterworks", 13, 14, "right"), "brine": ("Deep Tank", 6, 4, "up"),
+                     "wash": ("Wash Road", 5, 6, "right"), "post": ("Mesa Camp", 8, 5, "up")}[sc])
         a.enter_world()
         a.redraw()
     elif sc in ("term", "jobs"):

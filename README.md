@@ -175,6 +175,7 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-1.md](docs/PLAYTEST-1.md): what the first full run on a PicoCalc showed.
 - [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
 - [docs/PLAYTEST-4-CHECKLIST.md](docs/PLAYTEST-4-CHECKLIST.md): what to check on the PicoCalc for v1.3.
+- [docs/PLAYTEST-5-CHECKLIST.md](docs/PLAYTEST-5-CHECKLIST.md): the same for v1.4, Storm season.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.

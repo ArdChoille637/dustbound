@@ -88,12 +88,26 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 | Mechanic Bo | Route 2, trainer | `@bo`, `@bo_after` | `echo:outread_bo` (four Field Notes talk him out of the fight), `bo_told`, `pump_talk` |
 | Hermit Ines | Route 2, trainer | `@ines`, `@ines_after` | karma for manners, `ines_told`, `pump_talk`, `ines_fed` (`echo:fed_ines`) |
 
-**A thread left open on purpose: the pump bill.** Bo, Ines and Rusk each know a piece of how Volta
+Storm season (v1.4) added these. Their trees, jobs and flags:
+
+| Person | Where | Dialogue | Choices it records |
+|---|---|---|---|
+| Baker Bea, Tam | Dry Wells, Route 1 | `@bea`, `@tam` | the job `stayput`: `tam_spot`, `tam_found` or `tam_alone` |
+| Keeper Sol | Cistern | `@sol` | ends `waterrun`; gives the whistle if `stayput` failed |
+| Clerk Nettie, Farmer Teo | Town Hall | `@nettie`; a fixed line | the job `ledger`: `ledger_out`, `ledger_sold` or `ledger_burnt` |
+| Gatehand Odell, Line Rider Juno | East Fork, Spillway | `@odell`, `@juno` | nothing: they explain the three roads |
+| Lineman Hob, Linewoman Fern | Culvert, Linemen's Cut (the sheltered roads) | `@hob`, `@fern` and `_after` | `hob_gift`, `fern_gift` |
+| Pumphand Ada | Waterworks | `@ada`, the valves `@valve_*`, `@works_log` | `v1`, `v2`, `drained` |
+| Old Brine | Deep Tank, boss | `@brine` | `passed:brine` (`echo:freed_brine`), or a fight |
+| Driver Moss, Old Hatch, Birdie | Mesa Camp | `@moss`; fixed lines | |
+| Assistant Pell | Pell's Place | `@pell`, `@relay_ask` in MESSAGES | the radio; the job `relayline` |
+| Operator Quill | Relay Room, boss | `@quill`, `@quill_after` | `passed:quill` (`echo:freed_quill`), or a fight; then `quill_open`, `quill_left` or `quill_sold`, and the ending |
+
+**The pump bill.** Bo, Ines and Rusk each know a piece of how Volta
 prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
 before her fight ("Folks say the pumps are paid for."), which sets `volta_pressed` and changes one
-line of hers afterwards. Nothing more pays it off yet: the proof is meant for a job in the next
-release (the town hall's ledger), which can read `pump_talk`, `volta_pressed`, `bo_told` and
-`ines_told`. The terminals in Tinroof (`@pump_log`, `@tinclinic_log`) count the same cups.
+line of hers afterwards. The Well Ledger (Clerk Nettie, v1.4) pays it off: `pump_talk` opens the
+question, Ines hands over the book, and `bo_told` is the second witness. The terminals in Tinroof (`@pump_log`, `@tinclinic_log`) count the same cups.
 
 ## 4. Writing a conversation
 
@@ -258,8 +272,10 @@ Doc has your count on file.
 - See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
   `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
 
-Two small jobs are in the game today, to prove the system on the PicoCalc: Doc's Census (taken
-and reported at the Clinic's terminal) and Pup's Sting (Pip in Dry Wells; refusing her fails it).
+Twelve jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
+and Pup's Sting (Pip in Dry Wells; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
+Mess (Moe), Stay Put (Baker Bea), Loose Chain (Vex), Bo's Parts, Water Run (Doc), The Well Ledger
+(Clerk Nettie), Bounty Board (Tinroof's town hall), Sixteen Kinds (Doc) and Relay Line (Pell).
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 

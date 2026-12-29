@@ -159,17 +159,27 @@ These are fixed as the curriculum goes in:
 - **Drinking found water.** If found water ever becomes drinkable, it must be boiled first. The
   park service says desert springs are unreliable and any water you find needs treating.
 
+**Built in v1.4 (Prepare).** Seven notes: `kit` (Clerk Nettie, Tinroof's town hall), `store` (a page
+in the Cistern under Dry Wells), `plan` (Baker Bea, once her boy is home), `texts` (Assistant Pell's
+radio), `washes` (the signs on Wash Road and the Spillway), `dust` (Driver Moss) and `lightning`
+(Operator Quill). The nws.gov and azdot.gov pages behind `washes`, `dust` and `lightning` were read
+again on 2026-12-29 and match. The Ready.gov pages behind the other four could not be opened that
+day, so those rest on the check of 2026-11-28; read them again before the release is final.
+The same lessons are played, too: a boy who stopped where he was last seen (Stay Put), a shack to
+clean wet (Rat Mess), a cart that goes round the wash or through it (Water Run), and a storm that
+is won indoors. Not built: a dust storm as an event, and wildfire.
+
 ## New systems (track S)
 
 | # | Work | Size | Lands in | Done when |
 |---|---|---|---|---|
 | S.1 | **Field Notes.** A collection screen like the dex ("NOTES 3/40"). Notes come from signs, hidden spots, people and events. Reading one shows its pages. The first 8 notes go on today's maps | S-M | v1.1 | Each note has a checked source, and a test fails any note without one or with a line over 24 characters. A save keeps found notes. **Built in v1.1.1**: Start → NOTES. The text is `apps/dbound/notes.txt`, the table is `data.NOTES`, the source links are `tools/note_sources.py`, and `tests/test_notes.py` holds the rules. Where each note is: the old-timer (heat), Doc on your first visit (heat exhaustion), on a later visit (bleeding), and first of all once you've met a Rattler (snakebite, with the Antidote line), the Route 1 sign (water), a paper on a Route 1 cactus (lost), Prospector Moe once beaten (rat droppings), a page in Cactus Flats (safe water) |
 | S.2 | **Desert conditions.** A canteen of sips that drains in the open desert. At zero the party loses HP while walking, the way poison works in Gen 1. Shade and wells restore it | M | Drop A | In the simulator, playing it safe (sip, rest in shade, refill) costs less than pushing on |
-| S.3 | **The go-bag.** Kit items that each have a real use and a game use. The flashlight opens dark mines (the way Gen 1 needed Flash), the whistle signals for rescue, and the radio warns of events. The bag lists what's still missing | M | Drop A | A complete bag is the key to Drop B |
-| S.4 | **Hazard events.** Flash flood, dust storm and lightning (A). Earthquake, gas leak and radiation plume (B). The outage and its aftermath (C). Each is warned about first, and each is won by the safe move | L | A to C | Every event has a winning safe move and a soft, explained failure |
+| S.3 | **The go-bag.** Kit items that each have a real use and a game use. The flashlight opens dark mines (the way Gen 1 needed Flash), the whistle signals for rescue, and the radio warns of events. The bag lists what's still missing | M | Drop A | A complete bag is the key to Drop B. **Built in v1.4.0:** `World.kit`, the job The Go-Bag; the lamp opens dark floors, the radio warns of storms, three items halve what a hazard costs and four win Quill over |
+| S.4 | **Hazard events.** Flash flood, dust storm and lightning (A). Earthquake, gas leak and radiation plume (B). The outage and its aftermath (C). Each is warned about first, and each is won by the safe move | L | A to C | Every event has a winning safe move and a soft, explained failure. **Flash flood and lightning built in v1.4.0** (the washes flood with the weather; storm rule in Quill's fight) |
 | S.5 | **Helping others.** Bleeding control at the clinic, a heatstroke rescue, a generator in a garage, a family's meeting plan | M | B, C | Each one is won by doing what the source says |
 | S.6 | **The reveal.** After the ending, each note gets a real-world page with the official advice and who gives it. A last page lists 911, Poison Help (1-800-222-1222) and the Disaster Distress Helpline (call or text 1-800-985-5990) | S | C | Every page names its source |
-| S.7 | **Learning counters.** The save counts safe and unsafe choices per hazard (`flood:back`, `flood:swept`, ...). `evaluate_save.py` reports them, so each playtest shows what was learned | S | With S.4 | The report shows the counters |
+| S.7 | **Learning counters.** The save counts safe and unsafe choices per hazard (`flood:back`, `flood:swept`, ...). `evaluate_save.py` reports them, so each playtest shows what was learned | S | With S.4 | The report shows the counters. **`flood:back` and `flood:swept` are counted since v1.4.0** |
 
 ## Accuracy rules
 

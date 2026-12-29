@@ -39,7 +39,8 @@ Old-timer: One bag, by the door. Canteen, whistle, radio, med tin. Bring me thre
 -> ask
 =missing
 [!has.Canteen] Old-timer: No canteen yet. Doc wants water hauled to the Cistern. Haul it and she'll see you right.
-[!has.Whistle] Old-timer: No whistle. Baker Bea's boy has a drawer full of them.
+[!has.Whistle fail:stayput] Old-timer: No whistle. Keeper Sol has a spare, down in the Cistern.
+[!has.Whistle !fail:stayput] Old-timer: No whistle. Baker Bea's boy has a drawer full of them.
 [!has.Med_Tin] Old-timer: No med tin. Tinroof's town hall hands them out, if you ask.
 [!has.Radio] Old-timer: No radio. The folks who mind the weather tower would have one.
 -> ask
@@ -361,6 +362,7 @@ Mechanic Bo: When I'm not out here breaking bots, I keep Tinroof's pumps turning
 -> ask
 =ask
 > Are the pumps paid for? -> pumps
+> Need anything, Bo? -> later
 > Good luck with the bots. -> bye
 =pumps
 ! +pump_talk +bo_told

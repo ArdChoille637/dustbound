@@ -83,7 +83,9 @@ bug still wants a range check on `seq & 0x3F` (1..20) before it is used.
 
 ## Memory
 
-The MicroPython heap is tight. Picoware allocates the 320×320 framebuffer (100 KB) from it, and
+The MicroPython heap is tight. In the builds of November 2026 Picoware allocated the 320×320
+framebuffer (100 KB) from it (playtest 3 had 178 KB in use at the title with everything loaded, which
+leaves no room for it: the build on the card in December keeps it elsewhere), and
 compiling the game's `.py` source on the device (about 120 KB in v1.0.1, 166 KB in v1.1.2, 171 KB at
 HEAD before Drop A, 183 KB with it) leaves the rest fragmented. v1.0 built each battle portrait as a
 14 KB RGB332 buffer, and that ran out of memory at the first battle on real hardware.

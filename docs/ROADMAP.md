@@ -9,10 +9,10 @@ every phase ends in a build you can play and every step can be checked with numb
 
 | | Now | Target (proposed, see D1) |
 |---|---|---|
-| Maps | 7 (5 outdoor) | about 12 |
-| Critters | 16 (every type has at least two critters) | about 30, with evolutions |
-| Moves | 27 (Gamma Burst has four learners; moves are learned up to Lv21) | about 45 |
-| Trainers / bosses | 5 + 2 bosses | about 12 / 3 |
+| Maps | 31 (18 of them towns, rooms or underground) | about 60 |
+| Critters | 21 (every type has at least two critters) | about 30, with evolutions |
+| Moves | 32 | about 45 |
+| Trainers / bosses | 23 + 4 bosses | about 60 / 12 |
 | Items | 6 | about 10 |
 | Length | one short campaign (2,352 steps before Drop A, not re-counted) | 3-4 hours |
 
@@ -85,7 +85,7 @@ a real play session with a saved game that passes `evaluate_save.py`.
   **Built (not yet played on the device):** Vex's win opens the gate north; Route 2 (Wren, Bo, Ines;
   Wren teaches aimed shots) leads to Tinroof (medic, trader, box terminal) and Mayor Volta, whose
   ending now says THE END. 2 maps, 6 critters with their portraits, 4 trainers, Pick-Me-Up and
-  Trail Mix. The Prepare story and the track S items are not built.
+  Trail Mix. The Prepare story and the track S items came with v1.4 (Progress, below).
 - **Drop B, the underground.** A mine or ruin dungeon, about 3 maps, 6 critters, the first evolution lines
   and a second boss. Its story is **Respond**: an earthquake traps miners, with a gas leak, a radiation
   plume and bleeding control, and you run messages between the command post and the teams.
@@ -334,3 +334,20 @@ guide, and the decision of whether to share it publicly (D4).
   ([PLAYTEST-4-CHECKLIST.md](PLAYTEST-4-CHECKLIST.md)): what only the device can answer about
   v1.3, the memory numbers first. Then the first new areas. (Playtest 3 was the 12-28 run of
   v1.1.2: both bosses beaten in 1 h 22 min, no errors.)
+- **v1.4.0-alpha.1** (2026-12-29, "Storm season", chapters 3 and 4 of the expansion plan). 21 new
+  maps, five critters, two bosses and ten jobs, all placeholders in text and art. East of Tinroof
+  the road forks by how many tries Volta took (`tier.volta`): the long Old Flume for a first try,
+  the Pipe Road too for a second, the sheltered Culvert as well after that. The Waterworks holds
+  Old Brine, a wild boss whose shell hardens every turn while the tank is full; the valve puzzle
+  drains it, and a drained tank can also be settled without a fight. After it storm season begins:
+  the sky turns with the steps, low ground floods, the radio warns. The same three-way fork leads
+  to Mesa Camp and Radio Mesa, where Operator Quill has stopped the storm warnings. The fight is
+  under open sky (lightning stuns the quicker critter), and a packed go-bag talks Quill round.
+  Quill's question about the tower is now what ends the story, not Volta's. The go-bag is five
+  kept items (canteen, lamp, whistle, radio, med tin) that jobs hand out: three halve what a
+  hazard costs, five finish the job. Seven new Field Notes (S.3, S.4 and S.7 for this part:
+  [SURVIVAL.md](SURVIVAL.md)). `balance_sim.py --targets` holds the two bosses and all 18 road
+  fights to numbers, `tests/test_season.py` plays both chapters and every job on the real maps,
+  and four simulator scenes are new: valve, brine, wash, post. On the 32-bit heap model the title
+  has 114 KB free and play about 91 KB (largest block 22 KB) with the least heap playtest 3 saw;
+  the PicoCalc itself has not run it yet ([PLAYTEST-5-CHECKLIST.md](PLAYTEST-5-CHECKLIST.md)).
