@@ -118,7 +118,8 @@ def trees_listed():
 
 
 def effect_words():
-    """Every effect word any tree or the ending has."""
+    """Every effect word any tree or the ending has, or a fight's own line in maps.txt (won,
+    lost, caught)."""
     out = set()
     for book in BOOKS:
         for _, _, lines in blocks(book):
@@ -126,6 +127,10 @@ def effect_words():
                 body = ln[ln.find("]") + 1:].strip() if ln[:1] == "[" else ln
                 if body[:1] == "!":
                     out.update(body[1:].split())
+    for m in MAPS.values():
+        for n in m["npcs"]:
+            for k in ("won", "lost", "caught"):
+                out.update(n.get(k, "").split())
     return out
 
 

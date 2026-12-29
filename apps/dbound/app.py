@@ -557,7 +557,7 @@ class App(Menus, Fight, Box, Converse):
         blackbox.mark("map " + self.w.map)
 
     def trainer_talk(self, n):
-        b = n.get("before", ["Let's battle!"])
+        b = n.get("before", () if n.get("wild") else ["Let's battle!"])   # (a critter just fights)
         if isinstance(b, str):                  # a dialogue tree: it can end in a fight or not
             self.front(self.pg(n.get("bark", ())) + [("do", self.open_talk, b, n)])
             return

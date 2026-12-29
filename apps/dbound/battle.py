@@ -54,7 +54,9 @@ class Battle:
         self.rnd = rnd                  # rnd(n) -> 0..n-1
         self.p = Side(player_party)
         self.e = Side(enemy_party)
-        self.trainer = trainer          # an npc dict from the map, or None for wild
+        self.fixed = trainer if trainer and trainer.get("wild") else None  # a wild critter that stood
+        self.trainer = trainer = None if self.fixed else trainer            # on its tile: wild rules
+        # (trainer: an npc dict from the map, or None for wild)
         self.bag = bag if bag is not None else {}
         self.result = None              # None | "win" | "lose" | "run" | "caught"
         self.need_switch = False        # player must pick a replacement
@@ -87,7 +89,8 @@ class Battle:
             ev.append(("text", "%s lets %s loose!" % (self.trainer["name"], self.e.mon.species)))
         else:
             ev.append(self.sent(ENEMY))
-            ev.append(("text", "A %s bursts out of the scrub!" % self.e.mon.species))
+            ev.append(("text", ("The %s stands its ground!" if self.fixed else
+                                "A %s bursts out of the scrub!") % self.e.mon.species))
         ev.append(self.sent(PLAYER))
         ev.append(("text", "You're up, %s!" % self.p.mon.species))
         return ev
@@ -566,9 +569,9 @@ class Battle:
                     self.caps_won = self.trainer.get("reward", 20) * self.e.mon.level
                     ev.append(("text", "You beat %s!" % self.trainer["name"]))
                     ev.append(("text", "%s pays up: %d caps." % (self.trainer["name"], self.caps_won)))
-                else:                       # 1.4: wild fights pay a little, too
+                elif not self.fixed:        # 1.4: wild fights pay a little, too (a critter on its
                     self.caps_won = data.WILD_CAPS * self.e.mon.level
-                    ev.append(("text", "You found %d caps in the scrub." % self.caps_won))
+                    ev.append(("text", "You found %d caps in the scrub." % self.caps_won))  # tile: "won")
         if self.p.mon.fainted:
             stop = True
             ev.append(("sfx", "faint"))

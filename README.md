@@ -211,7 +211,7 @@ tools/check.sh
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, aim, medic, trader, lose, shop,
   party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, and rest, ledge,
-  lock, dark and flood on a small map of its own). It reads the scenario name from
+  lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.
 
@@ -222,7 +222,7 @@ package holds the rest:
 |---|---|
 | `battle.py` | Gen-1 battle engine |
 | `mon.py` | Critters, stats, EXP |
-| `world.py` | Maps, movement (ledges, locks, dark floors, floods), trainers, the box, save format |
+| `world.py` | Maps, movement (ledges, locks, dark floors, floods), trainers, wild critters on a tile and who comes back, the box, save format |
 | `savefile.py` | Saving and loading, with the backup |
 | `data.py` | Species, moves, items, version |
 | `maps.txt` | The maps, their people and trainer teams, read from the card one map at a time ([docs/AUTHORING.md](docs/AUTHORING.md)) |

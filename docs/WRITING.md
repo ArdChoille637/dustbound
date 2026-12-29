@@ -279,7 +279,11 @@ What feeds the ending today:
 **Adding an arc:** name the flag(s), decide where the player sets them, decide where they pay off
 before the ending (a line, a conversation), then add the lines to the right slide (or a new slide
 before `=fin`). Wins and losses count too: every trainer can have `won` and `lost` effects in
-`maps.txt`, and the save counts `lost:<trainer>` and `blackouts`.
+`maps.txt`, and the save counts `lost:<trainer>` and `blackouts`. A wild critter that stands on
+a tile has them as well, with `caught` for when it is snared. These lines can set and clear flags
+and move a job along (`done.<id>`), so a hunt or a rematch is posted by a tree (`+hunt`) and
+taken down by the fight (`-hunt`): [AUTHORING.md](AUTHORING.md#maps), "A wild critter on a tile,
+and who comes back". Whoever is posted is there the next time the courier walks into that map.
 
 ## 6. New Game+: what waits for the next run
 

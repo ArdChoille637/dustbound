@@ -117,6 +117,18 @@ def test_conditions():
         assert talk.test(w, cond) == want, cond
 
 
+def test_a_flag_that_a_fights_own_line_sets_counts_as_set():
+    """maps.txt: a won, lost or caught line can set a flag that a tree then reads."""
+    read = swap("Old-timer: Raiders sit on Route 1.", "[sal_down] Old-timer: Raiders sit on Route 1.")
+    assert told(lint_with(read), "warn", "flag 'sal_down' is read but no tree ever sets it")
+    for old, new in (("  won rep.raiders-1 rep.town+1", "  won +sal_down rep.raiders-1 rep.town+1"),
+                     ("  lost rep.raiders+1\n  before @sal", "  lost +sal_down rep.raiders+1\n  before @sal")):
+        assert not told(lint_with(read, swap(old, new)), "warn", "'sal_down'"), new
+    pest = swap("item 10 20 Stim\n", "item 10 20 Stim\nnpc pest 4 20 right critter Pest\n  critter Yipper 4\n"
+                "  caught +sal_down\n")
+    assert not told(lint_with(read, pest), "warn", "'sal_down'")
+
+
 def test_the_checker_knows_tiers_and_wants_a_real_trainer():
     out = []
     talk_check.check_word("tier.vex>=2", "here", out, (set(), set()))

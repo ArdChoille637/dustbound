@@ -46,7 +46,7 @@ def trainers():
     out = []
     for name in ("Route 1", "Cactus Flats", "Route 2", "Tinroof"):
         for n in MAPS[name]["npcs"]:
-            if "team" in n:
+            if "team" in n and not n.get("wild"):       # (a wild critter on a tile is no trainer)
                 out.append((name, n))
     return out
 

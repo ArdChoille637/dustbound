@@ -111,14 +111,17 @@ def parse_map(ls):
             raise ValueError("not a map line: " + ln)
         elif k in ("sight", "reward"):
             cur[k] = int(v)
-        elif k in ("role", "flag", "won", "lost", "if", "note", "mark"):
+        elif k in ("role", "flag", "won", "lost", "caught", "if", "note", "mark", "back"):
             cur[k] = v
         elif k in ("talk", "before", "after"):      # "@tree" in talk.txt, or plain lines
             cur[k] = v[1:] if v[:1] == "@" else _lines(v)
         elif k == "bark":                           # the line said on the map before a tree opens
             cur[k] = _lines(v)
-        elif k == "team":
-            cur.setdefault("team", []).append(
+        elif k in ("team", "critter"):              # after a "back" line: who they come back with
+            if k == "critter":                      # a wild critter stands here, not a person:
+                cur["wild"] = True                  # it waits to be faced unless it has a sight line
+                cur.setdefault("sight", 0)
+            cur.setdefault("team2" if "back" in cur else "team", []).append(
                 (_nm(a[0]), int(a[1])) + (([_nm(x) for x in a[2:]],) if a[2:] else ()))
         elif k == "heals":
             cur[k] = (_nm(a[0]), int(a[1]))
@@ -197,8 +200,14 @@ class World:
             # (not when you come to stand on it, in a save made down there: nobody loads into water)
         self.npcs = []
         for n in self.m["npcs"]:
-            if talk.test(self, n.get("if", "")):    # some people only show up later, or in NG+
-                self.npcs.append(dict(n))
+            if not talk.test(self, n.get("if", "")):    # some people only show up later, or in NG+
+                continue
+            n = dict(n)
+            if "back" in n and ("beat:" + n["id"]) in self.flags and talk.test(self, n["back"]):
+                n["again"] = True               # beaten, and back for one more fight this visit
+            if not ("wild" in n and (self.beaten(n) or (n["x"], n["y"]) == (x, y))):
+                self.npcs.append(n)             # (a wild critter that was beaten or snared is gone,
+                                                # and one that is back never lands on top of you)
 
     def tile(self, x, y):
         if x < 0 or y < 0 or x >= self.w or y >= self.h:
@@ -329,7 +338,9 @@ class World:
 
     # ------------------------------------------------------------ trainers
     def beaten(self, n):
-        return ("beat:" + n["id"]) in self.flags
+        """Beaten, and not back: someone whose "back" line held when you walked in fights once
+        more this visit (load_map marks them)."""
+        return ("beat:" + n["id"]) in self.flags and "again" not in n
 
     def spotted(self):
         for n in self.npcs:
@@ -353,22 +364,28 @@ class World:
 
     def trainer_team(self, n):
         b = self.ng_levels()
-        return team([(t[0], min(100, t[1] + b)) + tuple(t[2:]) for t in n["team"]] if b else n["team"],
-                    self.rnd)
+        t = n["team2"] if "team2" in n and ("beat:" + n["id"]) in self.flags else n["team"]  # back again
+        return team([(e[0], min(100, e[1] + b)) + tuple(e[2:]) for e in t] if b else t, self.rnd)
 
-    def beat_trainer(self, n, caps):
-        if n.get("boss") and not self.beaten(n):        # the tries a boss took, kept for good
-            self.stats["tier:" + n["id"]] = min(3, self.stats.get("lost:" + n["id"], 0) + 1)
+    def beat_trainer(self, n, caps, how="won"):
+        """You won, or (how="caught") snared the wild critter that stood there. -> what their
+        line asks of the screen: the jobs it moved along (talk.apply)."""
+        if n.get("boss") and ("beat:" + n["id"]) not in self.flags:     # the tries a boss took, kept
+            self.stats["tier:" + n["id"]] = min(3, self.stats.get("lost:" + n["id"], 0) + 1)   # for good
         self.flags.add("beat:" + n["id"])
         self.caps += caps
         if n.get("flag"):               # e.g. Vex's "boss": the Flats change and Doc's gifts start
             self.flags.add(n["flag"])
-        talk.apply(self, n.get("won", "").split())      # reputation for the win (maps.txt)
+        ui = talk.apply(self, n.get(how, n.get("won", "")).split())     # reputation for the win
+        n.pop("again", None)                                            # (maps.txt)
+        if n.get("wild") and n in self.npcs:
+            self.npcs.remove(n)         # a wild critter doesn't stay to talk
+        return ui
 
     def lost_to(self, n):
         """A trainer beat you: counted per trainer ("lost:<id>"), for the ending and New Game+."""
         self.count("lost:" + n["id"])
-        talk.apply(self, n.get("lost", "").split())
+        return talk.apply(self, n.get("lost", "").split())
 
     def tier(self, tid):
         """How many tries the first win over trainer tid took: 1, 2 or 3 (three or more), and 0
@@ -650,9 +667,9 @@ class World:
         name, x, y, f = d["map"], d["x"], d["y"], d["f"]
         if standable(name, x, y, f):
             w.load_map(name, x, y, f)
-            n = w.npc_at(x, y)      # saved on the cell a beaten trainer walked up from: it is put
-            if n and w.beaten(n):   # a step ahead, the way it went, not back on top of you
-                dx, dy = DIRS[n["face"]]
+            n = w.npc_at(x, y)      # saved on the cell a beaten trainer walked up from: it is put a
+            if n and ("beat:" + n["id"]) in w.flags:    # step ahead, the way it went, not back on top
+                dx, dy = DIRS[n["face"]]                # of you (also when it is back for more)
                 if not w.blocked(x + dx, y + dy):
                     n["x"], n["y"] = x + dx, y + dy
         else:                       # a map that changed under the save: wake up at the clinic

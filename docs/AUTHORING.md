@@ -97,6 +97,14 @@ npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the
   lost rep.raiders+1                  effects when they beat you
   before Vex: This is MY flat.        said as they walk up (or a tree: before @vex)
   after @vex_after                    said once beaten, and whenever you talk to them later
+  back rematch                        beaten, they fight once more when you walk in while this holds...
+  team Clawmaw 30                     ...with the team lines after it, if there are any
+npc chain 9 4 left critter Loose Clawmaw    a wild critter on a tile: the look "critter"
+  critter Clawmaw 14                  ...and this line: species, level and, when given, its moves
+  before It bares its teeth.          said before the fight (nothing without it)
+  won caps+150 -hunt                  effects when it is beaten
+  caught caps+300 -hunt               effects when it is snared (its won line without this one)
+  back hunt                           beaten or snared, it is there again when you walk in while this holds
 ```
 
 Rules of the format:
@@ -105,6 +113,8 @@ Rules of the format:
 - Inside a line, a name writes its spaces as `_` (`Route_2`, `Super_Stim`, `Dust_Cloud`). The
   map's own `@` line and a person's name at the end of an `npc` line are written as shown.
 - The indented lines belong to the `warp`, `lock`, `sign` or `npc` above them.
+- A wild critter standing on a tile is an `npc` with a `critter` line ("A wild critter on a tile"
+  below).
 - A line starting with `#` is a comment. Text is plain ASCII, 24 characters a line.
 - A map uses at most 10 kinds of tile, its border and what its locks open to included: the tile
   cache holds no more.
@@ -132,6 +142,35 @@ warp 11 5 Culvert 0 3 right           the sheltered road: three tries or more
   needs tier.vex>=3
   says Office: That road is|for couriers in trouble.
 ```
+
+**A wild critter on a tile, and who comes back** (v1.3). A `critter` line under an `npc` puts a
+wild critter on that tile instead of a person. It is in the way like anyone else, and it waits:
+face it and press A (a `sight` line makes it come at you like a trainer). The fight goes by wild
+rules, so it can be snared or run from, and it pays nothing by itself: put `caps+N` in its `won`
+line. Beaten or snared it is gone for good, `beat:<id>` is set as for a trainer, and its `won` or
+`caught` line runs. Run away or lose and it still stands there. With `boss` it has a tier like
+any boss (`tier.<id>`), so a road can open by how many tries it took. The look `critter` is one
+picture for every species; a critter that should have a picture of its own gets a look of its own
+(above, "A **new look**").
+
+`back <condition>` brings a beaten critter or trainer back. The game looks at the condition when
+you walk into the map (or load a save there): if it holds, they are there for one more fight.
+Win it and they are beaten again until you next come in, so nobody who is back can trap the
+courier, sight line or not. `beat:<id>` stays set all along, so a gate that needs it stays open,
+and a boss keeps the tier of its first defeat. A trainer returns with the `team` lines written
+after `back` (the first team without any), a critter with the `critter` line after it. The same
+`won`, `lost` and `caught` lines run every time. Three ways to use it:
+
+```
+  back hunt                           a hunt: posted on the board (a tree's +hunt)...
+  won caps+150 -hunt                  ...and taken down by the win
+  back end !sal_again                 a rematch: once more after the ending...
+  won +sal_again                      ...and never again
+  back end                            a wanderer: there again on every visit after the ending
+```
+
+A `won`, `lost` or `caught` line can also move a job along (`done.<id>`): the screen says so after
+the fight.
 
 **Ground with rules of its own** (v1.3). Most tiles are either floor or wall. These seven do
 more:
@@ -176,7 +215,10 @@ out, a way in that lands on a lock or on low ground, and a place that a flood cu
 says nothing, a flag that nothing sets, a bark longer than one page or without a tree, a list for
 a terminal on a map that has no terminal tile, a lock tile with no line, a ledge with no floor to
 start from or land on, dark floor while nothing in the game gives the lamp, a `flood` line on a
-map with no low ground, and someone standing on low ground.
+map with no low ground, and someone standing on low ground. For a wild critter it refuses a second
+critter or a team beside it and a `back` line with nobody to come back, and it warns about a
+`reward` or `heals` line under one and a `caught` line under a person. A critter in the way does
+not shut off what lies behind it: it can be beaten.
 
 ## Renaming
 
