@@ -509,6 +509,19 @@ def addresses():
     return out
 
 
+def show_here(url):
+    """An iPhone or iPad stops an app that is not on its screen, and this server with it. So the
+    page opens in the app that the server runs in: a-Shell has a browser of its own."""
+    try:
+        import os
+        import subprocess
+        if os.uname().machine[:2] == "iP":      # (iPhone15,2 or iPad13,4)
+            print("The page opens here as well. Swipe from the left edge to come back to this text.")
+            subprocess.Popen(["internalbrowser", url])
+    except Exception:                           # a board, Windows, or an a-Shell without it
+        pass
+
+
 def main(name, password, level):
     """Run the server until somebody stops it. On a board it has a WiFi network of its own; the
     port can be chosen on a phone's or a computer's command line."""
@@ -528,6 +541,7 @@ def main(name, password, level):
     print("On the PicoCalc: START, then LINK. In a phone's browser:")
     for a in where:
         print("  http://" + a + ("" if 80 in srv.ports else ":%d" % srv.ports[0]))
+    show_here("http://127.0.0.1:%d/" % srv.ports[0])
     try:
         while True:
             srv.step()

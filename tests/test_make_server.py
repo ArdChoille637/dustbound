@@ -123,6 +123,31 @@ def test_the_single_file_runs_from_an_empty_folder_and_cleans_up():
     assert max(len(x) for x in text.splitlines()) <= 100
 
 
+def test_on_an_iphone_the_page_opens_inside_the_app_that_runs_the_server():
+    # (iOS stops an app that is not on the screen, so a page in Safari would find no server)
+    make()
+    phone = """import os, runpy, sys, types
+os.uname = lambda: types.SimpleNamespace(machine="iPhone15,2")
+sys.argv[0] = "dustbound-server.py"
+runpy.run_path(sys.argv[0], run_name="__main__")"""
+    tool, note = os.path.join(OUT, "bin", "internalbrowser"), os.path.join(OUT, "opened")
+    os.makedirs(os.path.dirname(tool), exist_ok=True)
+    with open(tool, "w") as f:                          # a-Shell's command, as far as the server sees it
+        f.write('#!/bin/sh\necho "$@" > "%s"\n' % note)
+    os.chmod(tool, 0o755)
+    was = os.environ["PATH"]
+    out = runs([sys.executable, "-c", phone], OUT)      # an a-Shell too old for the command: no harm done
+    assert not os.path.exists(note) and "Swipe" in out, out
+    os.environ["PATH"] = os.path.dirname(tool) + ":" + was
+    try:
+        out = runs([sys.executable, "-c", phone], OUT)
+    finally:
+        os.environ["PATH"] = was
+    port = re.search(r"http://[0-9.]+:(\d+)", out).group(1)
+    assert read(note).decode() == "http://127.0.0.1:%s/\n" % port
+    os.remove(note)
+
+
 def test_the_same_sources_give_the_same_file():
     make()
     a = read(os.path.join(OUT, "dustbound-server.py"))
