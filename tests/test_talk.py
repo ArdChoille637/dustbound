@@ -159,6 +159,28 @@ def test_the_checker_reads_a_list_as_a_list():
     assert not told(talk_check.lint(), "warn", "isn't opened")
 
 
+def test_the_checker_knows_jobs():
+    assert "jobs" in talk_check.lists() and {"census", "pup"} <= set(talk_check.jobs())
+    for old, new, level, text in (
+            ("! job.census\n", "! job.cencus\n", "error", "'job.cencus': no job 'cencus' in the @jobs list"),
+            ("[fail:pup] -> failed\n", "[fail:pop] -> failed\n", "error", "'fail:pop': no job 'pop' in the @jobs list"),
+            ("pup | Pip | Pup's Sting | kid\n", "", "error", "'done.pup': no job 'pup' in the @jobs list"),
+            ("pup | Pip | Pup's Sting | kid\n", "pup | Pip | %s | kid\n" % ("T" * 25), "error",
+             "a job's name is over 24 characters (25)"),
+            ("! job.census\n", "", "warn", "no tree gives out the job 'census' (job.census)"),
+            ("! done.census give.Super_Stim give.Snare rep.town+1\n", "! give.Snare\n", "warn",
+             "the job 'census' can never be finished (no tree has done.census)")):
+        found = lint_with(swap(old, new))
+        assert told(found, level, text), (new, found)
+    # a job's own tree is opened by the list, like a message; a name of 24 characters fits
+    found = lint_with(swap("pup | Pip | Pup's Sting | kid\n", "pup | Pip | %s | kid\n" % ("T" * 24)))
+    assert not [f for f in found if f[0] == "error"], found
+    assert not told(talk_check.lint(), "warn", "isn't opened") and not told(talk_check.lint(), "warn", "is read but")
+    # the flags a job sets are flags a save can hold
+    flags = talk_check.effects_set()[0]
+    assert {"job:census", "done:census", "job:pup", "done:pup", "fail:pup"} <= flags and "fail:census" not in flags
+
+
 def test_effects():
     w = world()
     ui = talk.apply(w, "+a -starter karma+2 karma-5 rep.town+3 rep.raiders-1 caps-600 give.Super_Stim "
@@ -167,6 +189,20 @@ def test_effects():
     assert "a" in w.flags and "starter" not in w.flags and "echo:y" in w.flags
     assert (w.karma, w.rep, w.caps) == (-3, {"town": 3, "raiders": -1}, 0)  # caps never below 0
     assert w.bag["Super Stim"] == 1 and w.bag["Stim"] == 1 and w.stats["x"] == 1
+
+
+def test_job_effects_take_finish_and_fail_a_job():
+    w = world()
+    assert talk.job_state(w, "census") == 0
+    assert talk.apply(w, ["job.census"]) == ["job.census"] and talk.job_state(w, "census") == 1
+    assert talk.apply(w, ["job.census"]) == []                  # taken already: nothing to announce
+    assert talk.apply(w, ["karma+1", "done.census"]) == ["done.census"] and talk.job_state(w, "census") == 2
+    assert talk.apply(w, ["done.census", "fail.census", "job.census"]) == []    # finished stays finished
+    assert talk.job_state(w, "census") == 2
+    assert talk.apply(w, ["fail.pup"]) == ["fail.pup"]          # failed before it was taken: it is listed
+    assert talk.job_state(w, "pup") == 3 and "job:pup" in w.flags
+    assert talk.apply(w, ["done.pup"]) == [] and talk.job_state(w, "pup") == 3
+    assert talk.test(w, "job:census done:census !fail:census fail:pup !job:nothing")
 
 
 def test_choices_checks_and_gotos():

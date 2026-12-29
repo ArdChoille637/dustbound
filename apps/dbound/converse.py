@@ -91,6 +91,9 @@ class Converse:
         elif t[:5] == "note.":
             self.front([("do", self.got_note, t[5:])] + nxt)
             return
+        elif t[:4] == "job." or t[:5] in ("done.", "fail."):   # (talk.apply set the job's flags)
+            self.front(self.job_says(t) + nxt)
+            return
         elif t[:6] == "title.":
             self.tk_title = t[6:].replace("_", " ") or None
             self.last_page = None
@@ -104,7 +107,7 @@ class Converse:
         self.mode = self.tk_prev
         self.tk = None
         self.tk_title = None
-        if self.mode in ("msgs", "term"):       # back on a list: what it holds may have changed
+        if self.mode in ("msgs", "jobs", "term"):   # back on a list: what it holds may have changed
             self.ix_load()
 
     def talk_end(self):
@@ -129,8 +132,8 @@ class Converse:
         self.mode = mode
         self.sel["dexpg"] = self.sel["notespg"] = 0
         self.ix = ()
-        if mode == "msgs":
-            self.ix_load("inbox")
+        if mode in ("msgs", "jobs"):
+            self.ix_load("inbox" if mode == "msgs" else "jobs")
 
     def dex_turn(self, k):
         """Left / Right on a page of the dex: the page beside it, around the ends."""
@@ -148,11 +151,16 @@ class Converse:
         g.rect(0, 24, 320, 2, S3)
 
     def ix_load(self, bid=None):
-        """Read a list from talk.txt (the dex's @inbox, a terminal's own): the entries whose
-        condition holds right now. It is kept only while its page is open."""
+        """Read a list from talk.txt (the dex's @inbox and @jobs, a terminal's own): the entries
+        whose condition holds right now. It is kept only while its page is open."""
         if bid is not None:
             self.ix_id = bid
-        self.ix = talk.index(TALK.block(self.vm.storage, self.ix_id) or () if self.ix_id else (), self.w)
+        w = self.w
+        ix = talk.index(TALK.block(self.vm.storage, self.ix_id) or () if self.ix_id else (), w)
+        if self.ix_id == "jobs":                # the jobs taken: what is still open stands first
+            st = talk.job_state
+            ix = [e for e in ix if st(w, e[0]) == 1] + [e for e in ix if st(w, e[0]) > 1]
+        self.ix = ix
         n = len(self.ix) + (self.mode == "term")        # (a terminal's first row is its storage)
         self.sel["ix"] = max(0, min(self.sel.get("ix", 0), n - 1))
         if self.ix_id == "inbox":
@@ -171,8 +179,10 @@ class Converse:
 
     def ix_rows(self, y0, rows, empty, first=""):
         """The open list: a square marks what nobody has read, and who it is from stands right.
-        first: a row of its own above the list (a terminal's storage)."""
+        A job has how it stands there, and its square while it is open. first: a row of its own
+        above the list (a terminal's storage)."""
         g, ix, read = self.g, self.ix, self.w.flags
+        jobs = self.ix_id == "jobs"
         k = 1 if first else 0
         n = len(ix) + k
         sel = self.sel.get("ix", 0)
@@ -186,10 +196,11 @@ class Converse:
                 g.text(34, y, first, S3, F_M)
                 continue
             e = ix[i - k]
-            if ("r:" + e[0]) not in read:
+            st = talk.job_state(self.w, e[0]) if jobs else 0
+            if st == 1 or not jobs and ("r:" + e[0]) not in read:
                 g.rect(22, y + 3, 6, 6, S3)
             g.text(34, y, e[2], S3, F_M)
-            g.right(298, y, e[1], S2, F_M)
+            g.right(298, y, ("OPEN" if st == 1 else "DONE" if st == 2 else "FAILED") if jobs else e[1], S2, F_M)
         if not n:
             g.center(y0 + 56, empty, S2, F_B)
 
@@ -197,14 +208,17 @@ class Converse:
         """Play the entry under the cursor on the conversation page, and mark it read."""
         e = self.ix[self.sel.get("ix", 0) - k]
         self.snd.sfx("blip")
-        self.w.flags.add("r:" + e[0])
+        if self.ix_id != "jobs":                # (a job shows how it stands instead)
+            self.w.flags.add("r:" + e[0])
         self.open_talk(e[0], None, None, TALK, (title, e[1], e[2], e[3]))
         self.run_q()
 
     def d_msgs(self):
-        self.dex_tabs(1)
+        """The MESSAGES page, and the JOBS page: the same list with other words."""
+        jobs = self.mode == "jobs"
+        self.dex_tabs(2 if jobs else 1)
         self.g.box(0, 26, 320, 198)
-        self.ix_rows(40, 8, "No messages.")
+        self.ix_rows(40, 8, "No jobs yet." if jobs else "No messages.")
         self.g.textbox(["A: read   B: close", "Left/Right: other pages"], more=False)
 
     def k_msgs(self, k):
@@ -216,8 +230,23 @@ class Converse:
             self.ix = ()
             self.mode = "start"
         elif k == "a" and self.ix:
-            return self.ix_open("MESSAGES")
+            return self.ix_open("JOBS" if self.mode == "jobs" else "MESSAGES")
         self.redraw()
+
+    d_jobs = d_msgs
+    k_jobs = k_msgs
+
+    def job_says(self, t):
+        """A job was taken, finished or failed just now ("job.census", "done.census",
+        "fail.census"): a page that says so, with the job's name from the @jobs list."""
+        k, _, j = t.partition(".")
+        name = j
+        for e in talk.index(TALK.block(self.vm.storage, "jobs") or (), self.w):
+            if e[0] == j:
+                name = e[2]
+        return [("sfx", "item" if k == "job" else "levelup" if k == "done" else "bump")] + self.pg(
+            ["New job:" if k == "job" else "Job done:" if k == "done" else "Job failed:", name]
+        ) + [("do", setattr, self, "last_page", self.last_page)]    # (the line spoken stays in the box)
 
     # ---- a terminal (the P tile): the critter storage, and the list its map names
     def open_term(self):
@@ -249,19 +278,6 @@ class Converse:
             self.snd.sfx("blip")
             self.ix = ()
             self.open_box()
-        self.redraw()
-
-    def d_jobs(self):
-        self.dex_tabs(2)
-        self.g.box(0, 26, 320, 198)
-        self.g.center(96, "No jobs yet.", S2, F_B)
-        self.g.textbox(["Left/Right: other pages", "B: close"], more=False)
-
-    def k_jobs(self, k):
-        if k in ("left", "right"):
-            self.dex_turn(k)
-        elif k == "b":
-            self.mode = "start"
         self.redraw()
 
     # ---- the ending: epilogue slides from ending.txt

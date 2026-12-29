@@ -207,7 +207,7 @@ tools/check.sh
   [docs/AUTHORING.md](docs/AUTHORING.md).
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, aim, medic, trader, lose, shop,
-  party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, continue). It reads the scenario name from
+  party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page to the
   console.
 

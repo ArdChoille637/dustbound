@@ -214,8 +214,15 @@ def check_save(d):
         elif kind == "r":                           # a message or terminal entry that was read
             if rest not in listed_trees():
                 out.append((WARN, "flag %s: no list opens the tree %s" % (f, rest)))
+        elif kind in ("job", "done", "fail"):       # a job no tree can give out or end this way
+            out.append((WARN, "flag %s: no such job" % f if rest not in job_names() else
+                        "flag %s: no tree sets it" % f))
         elif f not in ("starter", "end") and f not in win_flags:
             out.append((WARN, "flag %s: unknown" % f))
+    for f in sorted(w.flags):                   # a job that ended was taken first
+        kind, _, rest = f.partition(":")
+        if kind in ("done", "fail") and "job:" + rest not in w.flags:
+            out.append((WARN, "flag %s without job:%s" % (f, rest)))
     for f, nid in sorted(win_flags.items()):    # a trainer's own flag goes with its "beat:" flag
         if (f in w.flags) != ("beat:" + nid in w.flags):
             out.append((ERR, "the '%s' flag and the 'beat:%s' flag disagree" % (f, nid)))
@@ -260,6 +267,12 @@ def listed_trees():
     """The trees the dex's inbox and the terminals' lists can open (talk.txt)."""
     from talk_check import trees_listed
     return trees_listed()
+
+
+def job_names():
+    """Job id -> its name, from the @jobs list (talk.txt)."""
+    from talk_check import jobs
+    return {j: v[2] for j, v in jobs().items()}
 
 
 def story_counters():
@@ -434,8 +447,12 @@ def describe(d, w):
             "  |  NEW GAME+ %d" % w.ng if w.ng else ""))
         echo = sorted(f[5:] for f in w.flags if f.startswith("echo:"))
         past = sorted(f[5:] for f in w.flags if f.startswith("past:"))
-        story = sorted(f for f in w.flags if f in story_flags() and f.split(":")[0] not in ("echo", "beat"))
+        story = sorted(f for f in w.flags if f in story_flags()
+                       and f.split(":")[0] not in ("echo", "beat", "job", "done", "fail"))
         L.append("CHOICES: %s" % (", ".join(story) or "none yet"))
+        jobs = ["%s (%s)" % (name, "done" if "done:" + j in w.flags else "failed" if "fail:" + j in w.flags else "open")
+                for j, name in job_names().items() if "job:" + j in w.flags]
+        L.append("JOBS: %s" % (", ".join(jobs) or "none taken"))
         L.append("LEGACY: remembered for New Game+: %s%s" % (", ".join(echo) or "nothing yet",
                  "  |  this run remembers: " + ", ".join(past) if past else ""))
         if "end" in w.flags:

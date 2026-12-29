@@ -29,6 +29,8 @@ BOOKS = {"talk.txt": Book("talk.txt"), "ending.txt": Book("ending.txt")}
 LABEL_MAX = 36                  # a choice label: the page is 320 px wide at 8 px per character
 CHOICES_MAX = 4
 WHO_MAX, ABOUT_MAX, ROW_MAX = 18, 27, 32    # a list entry: on the conversation page, and in its row
+JOB_MAX = 24                    # a job's name: one line of the text box ("New job:" / its name)
+JOB_FX = ("job", "done", "fail")            # job.<id> done.<id> fail.<id>, and the flags they set
 NUMBERS = ("karma", "caps", "ng", "lead", "party", "dex", "notes")
 PAST = ("karma", "dex", "notes", "t", "win", "lose", "caught", "trainer", "wild")
 BUILTIN_FLAGS = ("starter", "boss", "end")          # the game sets these itself
@@ -83,8 +85,20 @@ def trees_used():
 
 
 def lists():
-    """The blocks of talk.txt that are lists, not trees: the dex's inbox and every terminal's."""
-    return {"inbox"} | {m["terminal"] for m in MAPS.values() if "terminal" in m}
+    """The blocks of talk.txt that are lists, not trees: the dex's inbox and jobs, and every
+    terminal's."""
+    return {"inbox", "jobs"} | {m["terminal"] for m in MAPS.values() if "terminal" in m}
+
+
+def jobs():
+    """Job id -> (line number, who gave it, its name), from the @jobs list."""
+    out = {}
+    for tid, _, lines in blocks("talk.txt"):
+        if tid == "jobs":
+            for n, ln in lines:
+                f = list_entry(ln)[1]
+                out[f[0]] = (n, f[1] if len(f) > 1 else "", f[2] if len(f) > 2 else "")
+    return out
 
 
 def list_entry(ln):
@@ -103,22 +117,30 @@ def trees_listed():
     return out
 
 
-def effects_set():
-    """(flags any tree or the ending can set, counters they can count)."""
-    flags, counters = set(), set()
+def effect_words():
+    """Every effect word any tree or the ending has."""
+    out = set()
     for book in BOOKS:
         for _, _, lines in blocks(book):
             for _, ln in lines:
                 body = ln[ln.find("]") + 1:].strip() if ln[:1] == "[" else ln
-                if body[:1] != "!":
-                    continue
-                for t in body[1:].split():
-                    if t[:1] == "+":
-                        flags.add(t[1:])
-                    elif t[:5] == "echo.":
-                        flags.add("echo:" + t[5:])
-                    elif t[:6] == "count.":
-                        counters.add(t[6:])
+                if body[:1] == "!":
+                    out.update(body[1:].split())
+    return out
+
+
+def effects_set():
+    """(flags any tree or the ending can set, counters they can count)."""
+    flags, counters = set(), set()
+    for t in effect_words():
+        if t[:1] == "+":
+            flags.add(t[1:])
+        elif t[:5] == "echo.":
+            flags.add("echo:" + t[5:])
+        elif t[:6] == "count.":
+            counters.add(t[6:])
+        elif t.partition(".")[0] in JOB_FX:     # done.census: done:census, and job:census with it
+            flags.update((t.replace(".", ":", 1), "job:" + t.partition(".")[2]))
     return flags, counters
 
 
@@ -166,6 +188,9 @@ def check_word(t, where, out, sets):
 
 def flag_read(f, where, out, sets):
     flags = sets[0]
+    if f.partition(":")[0] in JOB_FX and f.partition(":")[2] not in jobs():
+        out.append(("error", where, "%r: no job %r in the @jobs list" % (f, f.partition(":")[2])))
+        return
     if f in flags or f in BUILTIN_FLAGS or f.startswith(BUILTIN_PRE):
         return
     if f.startswith("past:") and ("echo:" + f[5:]) in flags:
@@ -201,6 +226,9 @@ def check_fx(t, where, out, tid):
     elif kind in ("sfx", "jingle"):
         if not os.path.exists(os.path.join(WAV, key + ".wav")):
             out.append(("error", where, "%r: no sound %s.wav" % (t, key)))
+    elif kind in JOB_FX:
+        if key not in jobs():
+            out.append(("error", where, "%r: no job %r in the @jobs list" % (t, key)))
     elif kind in ("count", "echo", "title") and (key or kind == "title"):
         pass
     else:
@@ -297,7 +325,10 @@ def lint_list(tid, at, lines, out, sets, trees):
             out.append(("error", where, "@%s lists @%s, which talk.txt doesn't have" % (tid, tree)))
         if len(who) > WHO_MAX:
             out.append(("error", where, "who is over %d characters (%d): %r" % (WHO_MAX, len(who), who)))
-        if len(about) > ABOUT_MAX:
+        if tid == "jobs":                   # (its row shows how the job stands, not who gave it)
+            if len(about) > JOB_MAX:
+                out.append(("error", where, "a job's name is over %d characters (%d): %r" % (JOB_MAX, len(about), about)))
+        elif len(about) > ABOUT_MAX:
             out.append(("error", where, "about what is over %d characters (%d): %r" % (ABOUT_MAX, len(about), about)))
         elif len(who) <= WHO_MAX and len(who) + len(about) > ROW_MAX:
             out.append(("error", where, "%d characters of who and about what; a row of the list holds %d"
@@ -340,6 +371,13 @@ def lint():
         if "terminal" in m and have.get(m["terminal"]) != "talk.txt":
             out.append(("error", "maps.txt", "%s's terminal names the list @%s, which talk.txt doesn't have"
                         % (name, m["terminal"])))
+    words = effect_words()
+    for j, (n, _, _) in sorted(jobs().items()):         # a job somebody gives out and can finish
+        where = "talk.txt:%d (@jobs)" % n
+        if "job." + j not in words:
+            out.append(("warn", where, "no tree gives out the job %r (job.%s)" % (j, j)))
+        if "done." + j not in words:
+            out.append(("warn", where, "the job %r can never be finished (no tree has done.%s)" % (j, j)))
     if have.get("ending") != "ending.txt":
         out.append(("error", "ending.txt", "there is no @ending"))
     else:
@@ -379,13 +417,17 @@ def make_world(a):
 
 
 def show_list(tid, w, out=print):
-    """What a list holds for this state: each entry, and whether its condition lets it show."""
+    """What a list holds for this state: each entry, and whether its condition lets it show.
+    For @jobs: how each job stands."""
     bl = {b[0]: b for b in blocks("talk.txt")}
     out("@%s for this state:" % tid)
     for _, ln in bl[tid][2]:
         cond, f = list_entry(ln)
         on = talk.test(w, cond)
-        out("  %-7s %-16s %s: %s%s" % ("shows" if on else "hidden", f[0], f[1] if len(f) > 1 else "?",
+        how = "shows" if on else "hidden"
+        if on and tid == "jobs":
+            how = ("not taken", "open", "done", "failed")[talk.job_state(w, f[0])]
+        out("  %-9s %-16s %s: %s%s" % (how, f[0], f[1] if len(f) > 1 else "?",
                                       f[2] if len(f) > 2 else "?", "" if on else "   [%s]" % cond))
     return 0
 
@@ -461,7 +503,8 @@ def script():
     terminals = {m["terminal"]: name for name, m in MAPS.items() if "terminal" in m}
     for tid, at, lines in blocks("talk.txt"):
         if tid in lists():
-            who = "a list: " + ("the terminal in %s" % terminals[tid] if tid in terminals else "MESSAGES on the dex")
+            who = "a list: " + ("the terminal in %s" % terminals[tid] if tid in terminals
+                                else "JOBS on the dex" if tid == "jobs" else "MESSAGES on the dex")
         else:
             who = ", ".join(["%s (%s)" % (n["name"], k) for n, k in used.get(tid, ())]
                             + ["the list @%s" % x for x in listed.get(tid, ())]) or "nobody yet"

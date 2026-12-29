@@ -25,6 +25,8 @@
 #   +flag -flag  karma+2  rep.town-1  caps+50  give.Stim  take.Stim  count.<counter>
 #                             (an item name's spaces are written as _: give.Super_Stim, has.Super_Stim)
 #   echo.<name>               shorthand for +echo:<name>: remembered into New Game+ as past:<name>
+#   job.<id> done.<id> fail.<id>   a job of the @jobs list is taken, finished or failed: sets the
+#                             flags job:<id>, done:<id>, fail:<id>, and the screen says so once
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
 OPS = (">=", "<=", "!=", "=", ">", "<")
 UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end")
@@ -178,7 +180,20 @@ def apply(w, fx):
             w.count(t[6:])
         elif t[:5] == "echo.":
             w.flags.add("echo:" + t[5:])
+        elif t[:4] == "job." or t[:5] in ("done.", "fail."):
+            k, _, j = t.partition(".")          # a job is taken, finished or failed once: the
+            if job_state(w, j) < (1 if k == "job" else 2):      # screen is told only that time
+                w.flags.add("job:" + j)
+                if k != "job":
+                    w.flags.add(k + ":" + j)
+                ui.append(t)
     return ui
+
+
+def job_state(w, j):
+    """Job j (a line of the @jobs list): 0 not taken, 1 open, 2 done, 3 failed."""
+    f = w.flags
+    return 2 if "done:" + j in f else 3 if "fail:" + j in f else 1 if "job:" + j in f else 0
 
 
 # ---------------------------------------------------------------- a conversation

@@ -37,6 +37,7 @@ Old-timer: Keep your canteen full.
 [past:helped_pip] Pip: Have we met? You have a kind face.
 [past:refused_pip] Pip: Something about you makes me nervous.
 Pip: My Yipper pup got stung by a Scorpling. Doc's busy, and Antidotes cost caps I don't have.
+! job.pup
 -> ask
 =ask
 > [has.Antidote] Take my Antidote. -> give
@@ -44,19 +45,19 @@ Pip: My Yipper pup got stung by a Scorpling. Doc's busy, and Antidotes cost caps
 > {notes>=3} [Notes] Keep it still. I'll help. -> calm | nocalm
 > Sorry, kid. Not my problem. -> refuse
 =give
-! take.Antidote karma+2 rep.town+1 +pip_helped echo.helped_pip
+! take.Antidote karma+2 rep.town+1 +pip_helped echo.helped_pip done.pup
 Pip: Thank you! You're nothing like the couriers Dad warned me about.
 =pay
-! caps-80 karma+2 rep.town+1 +pip_helped echo.helped_pip
+! caps-80 karma+2 rep.town+1 +pip_helped echo.helped_pip done.pup
 Pip: I'll run to the Post right now! Thank you!
 =calm
-! karma+2 +pip_helped echo.helped_pip
+! karma+2 +pip_helped echo.helped_pip done.pup
 Pip: Still and calm... and get Doc to look at it. Okay. Okay! I can do that.
 =nocalm
 Pip: That's not helping! You don't know what you're doing!
 -> ask
 =refuse
-! karma-1 +pip_refused echo.refused_pip
+! karma-1 +pip_refused echo.refused_pip fail.pup
 Pip: ...Fine. Go on, then.
 =thanks
 Pip: Pup's chasing lizards again! Thanks, courier.
@@ -213,15 +214,24 @@ Mayor Volta: So the courier is just a raider with a mailbag. Take it.
 [!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.
 
 # ---------------------------------------------------------------- lists (docs/WRITING.md, "Lists")
-# Who wants a word on the dex (START > DEX > MESSAGES), and what each terminal keeps. One line
-# per entry: [condition] tree | Who | About what | look. The trees they open follow.
+# Who wants a word on the dex (START > DEX > MESSAGES), the jobs a courier can take on (JOBS) and
+# what each terminal keeps. One line per entry: [condition] tree | Who | About what | look. The
+# trees they open follow.
 
 @inbox
 [beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
 [beat:volta !volta_kept !volta_stepped !volta_shaken] volta_after | Mayor Volta | What does a mayor do? | mayor
+[job:census !done:census dex>=8] census_ready | Doc | Eight kinds! | doc
+
+# A job: its tree is what the JOBS page reads out, its second field who gave it, its third its
+# name. A tree takes it with job.<id>, finishes it with done.<id> or fails it with fail.<id>.
+@jobs
+census | Doc | Doc's Census | doc
+pup | Pip | Pup's Sting | kid
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
+census_desk | Doc | A count of critters | doc
 clinic_log | Clinic | Day 212
 
 @term_tinroof
@@ -244,6 +254,50 @@ Courier Office: Press B at a choice. Whoever it was will wait, on the road or un
 -> ask
 =bye
 Courier Office: Keep your critters fed and your canteen full.
+
+@census_desk
+[done:census] -> done
+[job:census dex>=8] -> report
+[job:census] -> wait
+Doc: Courier. I keep a record of every critter in this desert, and it has holes in it.
+Doc: Catch eight kinds and report here. I'll make it worth the walk.
+> I'll do it. -> take
+> Not now, Doc. -> no
+=take
+! job.census
+Doc: Good. Your dex counts what you own.
+=no
+Doc: The offer stands.
+=wait
+Doc: Not eight kinds yet. The road north has some you won't find around here.
+=report
+! done.census give.Super_Stim give.Snare rep.town+1
+Doc: Eight kinds! The best record this clinic ever had. Take these, with my thanks.
+=done
+Doc: Your count is on file. There are more kinds out there, further than this road goes.
+
+@census_ready
+Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
+
+@census
+[done:census] -> done
+[dex>=8] -> report
+Doc wants eight kinds of critter caught. Your dex counts them: CRITTERS, OWN.
+=report
+Eight kinds caught. Report it at the terminal in Doc's clinic.
+=done
+Doc has your count on file: eight kinds, caught and logged.
+
+@pup
+[done:pup] -> done
+[fail:pup] -> failed
+Pip's Yipper pup was stung by a Scorpling. She waits in Dry Wells.
+[has.Antidote] You carry an Antidote. That would do it.
+[!has.Antidote] An Antidote would do it. The Trading Post sells them.
+=done
+Pip's pup is back on its feet.
+=failed
+You told Pip her pup was not your problem.
 
 @clinic_log
 Clinic log, day 212. The well is low again. Three heatstrokes this week and one snakebite.
