@@ -30,6 +30,22 @@ def write(st, d):
     return bool(st.write(SAVE, s)) and st.size(SAVE) == len(s.encode())     # size() is in bytes
 
 
+def ended(st):
+    """Did the save on the card reach the ending (so NEW GAME+ can start from it)? A cheap look
+    at the text for the "end" flag. A save from before v1.3 (format 2) has none: beating the last
+    boss was the ending then, as world.migrate knows. Since v1.3 her question can be left for
+    later, so in a newer save her "beat:" flag alone says nothing. The full load happens when
+    NEW GAME+ is picked."""
+    for path in (SAVE, BAK):
+        try:
+            if st.exists(path):
+                t = st.read(path)
+                return '"end"' in t or ('"beat:volta"' in t and ('"v": 2' in t or '"v":2' in t))
+        except Exception:
+            pass
+    return False
+
+
 def exists(st):
     return bool(st.exists(SAVE) or st.exists(BAK))
 

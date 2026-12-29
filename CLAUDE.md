@@ -13,8 +13,9 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
 2. **`~/Claude/picoware` is read-only.** Nothing in this repo writes into it.
 3. **Do not push to origin, and do not delete branches or worktrees.** Commit locally. The owner
    pushes and cleans up.
-4. **Saves stay compatible.** `tests/fixtures/save-playtest1.json` (v1) and
-   `tests/fixtures/playtest2/save.json` (v2) must load. New save keys are optional with defaults in
+4. **Saves stay compatible.** `tests/fixtures/save-playtest1.json` (v1),
+   `tests/fixtures/playtest2/save.json` (v2) and `tests/fixtures/playtest3/save.json` (v2, both
+   bosses beaten) must load. New save keys are optional with defaults in
    `World.from_dict`; update `REQUIRED`, `V2_KEYS` and `COUNTERS` in `tools/evaluate_save.py` with them.
 5. **`picoware/dustbound/` holds exactly four files**: `save.json`, `save.bak`, `options.json`,
    `log.txt`. Never add a fifth, and never create a folder on the device.

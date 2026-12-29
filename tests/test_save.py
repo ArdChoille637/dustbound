@@ -2,17 +2,21 @@ import copy, json, os, sys
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from dbound import data, savefile
+from dbound import data, savefile, world
+from dbound.book import FileCard
 from dbound.mon import Mon
-from dbound.world import World, SAVE_V
+from dbound.world import World, SAVE_V, alias
 import evaluate_save as ev
 import balance_sim as bs
+
+world.mount(FileCard())         # the maps come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 
 FIXTURE = os.path.join(HERE, "fixtures", "save-playtest1.json")
 
 
 def load():
-    return json.load(open(FIXTURE))
+    return alias(json.load(open(FIXTURE)))     # (alias: as if written with today's names)
 
 
 def levels(findings, kind):
@@ -156,7 +160,7 @@ PT2 = os.path.join(HERE, "fixtures", "playtest2")
 
 
 def load2():
-    return json.load(open(os.path.join(PT2, "save.json")))
+    return alias(json.load(open(os.path.join(PT2, "save.json"))))
 
 
 def test_device_v2_save_loads_and_keeps_every_value():
@@ -181,6 +185,69 @@ def test_device_log_summary():
     assert row["title"] == ["101456", "56232", "(2)"] and row["map"] == ["66368", "45401", "(44)"]
     assert row["battle start"] == ["65344", "45378", "(15)"]
     assert row["battle end"] == ["62816", "22764", "(15)"]
+
+
+# ---- playtest 3: v1.1.2 on the PicoCalc, both bosses beaten (2026-12-28).
+# tests/fixtures/playtest3/ is the card's picoware/dustbound/ folder as it came back.
+PT3 = os.path.join(HERE, "fixtures", "playtest3")
+
+
+def raw3(name="save.json"):
+    return open(os.path.join(PT3, name)).read()
+
+
+def test_the_save_that_beat_the_last_boss_loads_and_keeps_every_value():
+    """Every future version must load the save v1.1.2 wrote after Mayor Volta fell. What a newer
+    format adds is added; nothing the player earned is changed."""
+    was = alias(json.loads(raw3()))
+    assert (was["v"], was["gv"], was["map"], was["x"], was["y"]) == (2, "v1.1.2", "Route 2", 5, 2)
+    card = FakeCard()
+    card.files[savefile.SAVE], card.files[savefile.BAK] = raw3(), raw3("save.bak")
+    w, from_backup = savefile.read(card)                # the way CONTINUE loads it
+    assert w is not None and not from_backup and not w.moved
+    now = w.to_dict()
+    same = [k for k in was if k not in ("v", "gv", "heal", "flags", "n")]
+    assert {k: now[k] for k in same} == {k: was[k] for k in same}
+    assert now["flags"] == sorted(was["flags"] + ["end"])                   # beating her was the ending then
+    assert now["n"] == dict(was["n"], **{"tier:vex": 3, "tier:volta": 3})   # (the test of old wins says why)
+    assert now["heal"] == ["Tinroof Clinic", 5, 3, "up"]                     # the medic has a room now
+    assert (w.map, w.px, w.py, w.face) == ("Route 2", 5, 2, "right")
+    assert [(m.species, m.level) for m in w.party] == [("Burrowl", 16), ("Scorpling", 13), ("Rattler", 14),
+                                                       ("Yipper", 14), ("Glowrat", 14), ("Tinker", 12)]
+    assert [(m.species, m.level) for m in w.storage] == [("Glowrat", 3), ("Gilla", 6)]
+    assert (w.caps, w.steps, w.play_ms) == (147, 2342, 4934000)
+    assert [w.stats[k] for k in ("wild", "trainer", "win", "lose", "run", "caught")] == [50, 10, 48, 3, 4, 5]
+
+
+def test_the_evaluator_accepts_the_save_and_the_backup_of_playtest_3():
+    for name, volta in (("save.json", True), ("save.bak", False)):      # (the backup: before her last fight)
+        findings, w = ev.check_save(alias(json.loads(raw3(name))))
+        assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), (name, findings)
+        assert (w.tier("vex"), w.tier("volta"), "end" in w.flags) == (3, 3 if volta else 0, volta), name
+
+
+def test_the_card_of_playtest_3_counts_as_finished():
+    """The title offers NEW GAME+ for it: beating Mayor Volta was the ending in v1.1.2."""
+    card = FakeCard()
+    card.files[savefile.SAVE] = raw3()
+    assert savefile.ended(card)
+    card.files[savefile.SAVE] = raw3("save.bak")        # she still stood when the backup was written
+    assert not savefile.ended(card)
+
+
+def test_the_log_of_playtest_3():
+    """Three launches, each after its own power-on: the first logged no exit (switched off at the
+    title), and the third began before the second had ended by the power-on clock. So no launch
+    is compared with another, and nothing counts as lost between launches."""
+    lines = ev.summarize_log(raw3("log.txt"))
+    assert lines[0] == "LOG: 3 session(s), 2 ended with a clean exit, 0 error(s)"      # (the exit of the
+    assert any("no exit" in ln and "10s after power-on" in ln for ln in lines), lines   # older session, cut
+    row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}   # off above, isn't one)
+    assert row["title"] == ["144688", "77387", "(3)"] and row["map"] == ["120432", "77199", "(102)"]
+    assert row["battle start"] == ["120704", "77188", "(50)"]
+    assert row["battle end"] == ["119744", "77199", "(50)"]
+    text = "\n".join(lines)
+    assert "launch 1" not in text and "lost between launches" not in text, text
 
 
 # ---- the evaluator must notice damage
@@ -252,6 +319,85 @@ def test_evaluator_reads_v2_saves():
     assert not levels(released, ev.WARN) and any("released" in t for t in levels(released, ev.OK))
 
 
+def test_the_evaluator_knows_the_tries_a_boss_took():
+    def v2(mutate):
+        d = v2_save()                           # playtest 2: Sal and Moe beaten, Vex not
+        d["flags"] = sorted(d["flags"] + ["beat:vex", "boss"])
+        mutate(d)
+        return d, ev.check_save(d)
+    d, (f, w) = v2(lambda d: d["n"].__setitem__("tier:vex", 2))
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert "Boss Vex on try 2" in "\n".join(ev.describe(d, w))
+    d, (f, w) = v2(lambda d: d["n"].__setitem__("lost:vex", 5))        # counted losses, no tier kept
+    assert "Boss Vex on try 3+" in "\n".join(ev.describe(d, w)) and not levels(f, ev.ERR)
+    def before_v13(d):                          # the same save as v1.1.2 wrote it: five fights with
+        d["v"] = 2                              # trainers, three of them beaten, no count per boss
+        for k in ("k", "rep", "ng", "pa"):
+            d.pop(k)
+        d["n"].update(trainer=5, win=6, lose=2)
+        d["flags"] = sorted(d["flags"] + ["beat:sal", "beat:moe"])
+    d, (f, w) = v2(before_v13)
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert any("Boss Vex was beaten before v1.3" in t and "treated as try 3+" in t for t in levels(f, ev.OK)), f
+    assert "Boss Vex treated as try 3+ (won before v1.3)" in "\n".join(ev.describe(d, w))
+    d, (f, w) = v2(lambda d: (before_v13(d), d["n"].update(trainer=3, win=4, lose=0)))     # no fight lost
+    assert "Boss Vex on try 1" in "\n".join(ev.describe(d, w)) and not any("treated" in t for t in levels(f, ev.OK))
+    d, (f, w) = v2(lambda d: (before_v13(d), d["n"].pop("trainer"), d["n"].update(wild=10)))    # no counter
+    assert "Boss Vex treated as try 1 (won before v1.3, tries unknown)" in "\n".join(ev.describe(d, w))
+    assert levels(v2(lambda d: d["n"].__setitem__("tier:vex", 7))[1][0], ev.ERR)
+    assert levels(v2(lambda d: d["n"].__setitem__("tier:volta", 1))[1][0], ev.WARN)     # not beaten
+    assert levels(v2(lambda d: d["n"].__setitem__("tier:nobody", 1))[1][0], ev.WARN)
+
+
+def test_the_evaluator_tells_a_trainer_talked_past_from_one_beaten():
+    """A tree can settle a trainer without a fight (Sal's toll, Bo's wiring): beat:<id> is set and
+    no prize is paid. The report must not count those as wins or as caps earned."""
+    def told(*flags):
+        d = v2_save()
+        d["flags"] = sorted(set(d["flags"]) | set(flags))
+        return "\n".join(ev.describe(d, ev.check_save(d)[1]))
+    moe = next(n for m in ev.MAPS.values() for n in m["npcs"] if n["id"] == "moe")
+    prize = moe.get("reward", 20) * moe["team"][-1][1]
+    t = told("beat:sal", "echo:paid_sal", "beat:moe", "boss", "beat:vex", "beat:bo", "echo:outread_bo")
+    assert "STORY: trainers beaten: Prospector Moe, Boss Vex; talked past: Drifter Sal, Mechanic Bo; still to fight:" in t, t
+    vex = next(n for m in ev.MAPS.values() for n in m["npcs"] if n["id"] == "vex")
+    assert "; %d earned from trainer prizes" % (prize + vex.get("reward", 20) * vex["team"][-1][1]) in t, t
+    t = told("beat:sal", "echo:scared_sal")                 # the other way past him
+    assert "trainers beaten: none; talked past: Drifter Sal; still to fight:" in t, t
+    sal = next(n for m in ev.MAPS.values() for n in m["npcs"] if n["id"] == "sal")
+    t = told("beat:sal", "beat:bo")                         # fought: no tree left its mark
+    assert "trainers beaten: Drifter Sal, Mechanic Bo; still to fight:" in t and "talked past" not in t, t
+    assert "; %d earned from trainer prizes" % (sal.get("reward", 20) * sal["team"][-1][1] + 20 * 11) in t, t
+
+
+def test_the_evaluator_knows_the_messages_that_were_read():
+    def check(*flags):
+        d = v2_save()
+        d["flags"] = sorted(d["flags"] + list(flags))
+        return ev.check_save(d)[0]
+    f = check("r:clinic_log", "r:vex_after")            # trees the terminal and the dex list
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert any("flag r:pip: no list opens the tree pip" in t for t in levels(check("r:pip"), ev.WARN))
+    assert any("flag r:nothing: no list opens the tree nothing" in t for t in levels(check("r:nothing"), ev.WARN))
+
+
+def test_the_evaluator_knows_jobs():
+    def check(*flags):
+        d = v2_save()
+        d["flags"] = sorted(d["flags"] + list(flags))
+        f, w = ev.check_save(d)
+        return f, "\n".join(ev.describe(d, w))
+    f, text = check("job:census", "job:pup", "done:pup")
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert "JOBS: Doc's Census (open), Pup's Sting (done)" in text
+    assert "job:census" not in text.split("CHOICES:")[1].split("\n")[0]       # jobs have their own line
+    f, text = check("job:pup", "fail:pup")
+    assert "JOBS: Pup's Sting (failed)" in text and not levels(f, ev.WARN)
+    assert "JOBS: none taken" in check()[1]
+    assert any("flag job:nothing: no such job" in t for t in levels(check("job:nothing")[0], ev.WARN))
+    assert any("flag done:census without job:census" in t for t in levels(check("done:census")[0], ev.WARN))
+
+
 def test_evaluator_knows_the_clinic_to_wake_up_in():
     d = v2_save()
     d["heal"] = ["Clinic", 4, 3, "up"]
@@ -285,6 +431,124 @@ def test_log_summary():
     assert row["title"] == ["85000", "55000", "(2)"] and row["map"] == ["80000", "50000", "(1)"]
     assert row["at an error"] == ["20000", "8000", "(1)"]
     assert "error: draw battle (recovered): MemoryError" in text and "allocating 9000 bytes" in text
+
+
+def test_log_summary_compares_the_launches_of_one_power_on():
+    log = "\n".join([
+        "== start, 40s after power-on | free 230000 used 120000 big 200000",
+        "    0 v1.3.0 title | free 178000 used 172000 big 90000",
+        "   80 exit",
+        "   80 unloaded | free 229000 used 121000 big 190000",
+        "== start, 200s after power-on | free 228000 used 122000 big 190000",
+        "    0 v1.3.0 title | free 169000 used 181000 big 80000",
+        "  300 exit",
+        "  300 unloaded | free 204000 used 146000 big 150000",
+        "== start, 600s after power-on | free 203000 used 147000 big 150000",
+        "    0 v1.3.0 title | free 144000 used 206000 big 70000",
+        "== start, 30s after power-on | free 231000 used 119000 big 200000",     # switched off and on
+        "    0 v1.3.0 title | free 179000 used 171000 big 90000",
+    ])
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(log)]
+    text = "\n".join(lines)
+    assert "LOG: 4 session(s), 2 ended with a clean exit, 0 error(s)" in text
+    assert "launch 1 230000 178000 229000 40s" in lines and "launch 2 228000 169000 204000 200s" in lines
+    assert "launch 3 203000 144000 - 600s" in lines             # (each with when it started)
+    assert len([ln for ln in lines if ln.startswith("launch ")]) == 3       # one launch: nothing to compare
+    assert "27.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)" in text
+    assert "the game left 1.0 KB behind in launch 1, 24.0 KB in launch 2" in text
+    ok = log.replace("free 204000", "free 227500").replace("free 203000", "free 227000")
+    text = "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(ok))
+    assert "3.0 KB lost between launches before the game loads: within the 5 KB target (ROADMAP G7)" in text
+    # a log from before the start line had numbers (playtest 3): the titles are what there is
+    old = "\n".join(ln.split(" | ")[0] if ln.startswith("==") else ln for ln in log.splitlines() if "unloaded" not in ln)
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(old)]
+    assert "launch 1 - 178000 - 40s" in lines and "launch 3 - 144000 - 600s" in lines
+    assert any(ln.startswith("34.0 KB lost between launches at the title") for ln in lines), lines
+    assert not any(ln.startswith("launch") for ln in ev.summarize_log("== start, 40s after power-on\n    0 v1 title | free 9 used 9 big 9"))
+
+
+def test_log_summary_does_not_take_two_power_ons_for_one():
+    """The first launch after a power-on has the cleanest heap, so launches of different
+    power-ons must not be compared: that would call the launch memory (ROADMAP G7) fine with
+    nothing relaunched. A launch belongs to the power-on of the one before it only if it started
+    after that one could have ended."""
+    def launches(log):
+        return [" ".join(ln.split()) for ln in ev.summarize_log(log) if ln.strip().startswith("launch ")]
+    log = "\n".join([
+        "== start, 20s after power-on | free 230000 used 120000 big 200000",
+        "    0 v1.3.0 title | free 178000 used 172000 big 90000",
+        "  300 exit",                                                           # played five minutes,
+        "== start, 45s after power-on | free 229500 used 120500 big 200000",   # ...switched off and on
+        "    0 v1.3.0 title | free 177500 used 172500 big 90000",
+    ])
+    assert launches(log) == []
+    assert "lost between launches" not in "\n".join(ev.summarize_log(log))
+    same = log.replace("45s after", "330s after")                   # after the first one ended: one power-on
+    assert launches(same) == ["launch 1 230000 178000 - 20s", "launch 2 229500 177500 - 330s"]
+    text = "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(same))
+    assert "0.5 KB lost between launches before the game loads: within the 5 KB target (ROADMAP G7)" in text
+    assert "as far as the clock tells" in text                      # (a power cycle and a longer wait look the same)
+
+
+def test_log_summary_does_not_compare_with_a_launch_that_logged_no_exit():
+    """Leaving the game logs "exit" on every ordinary way out. A launch without one was cut off by
+    the power switch or a reset (or it hung), so the launch after it follows a new power-on as far
+    as the log tells, however late on the clock it began (playtest 3: switched off at the title).
+    And an exit above the first start line is the end of an older session the game has trimmed
+    away: it is not the clean exit of a session in the file."""
+    log = "\n".join([
+        "(older lines removed)",
+        " 2521 saved",
+        " 2530 exit",
+        "== start, 10s after power-on | free 230000 used 120000 big 200000",
+        "    3 v1.3.0 title | free 178000 used 172000 big 90000",
+        "== start, 430s after power-on | free 221000 used 129000 big 190000",
+        "    3 v1.3.0 title | free 169000 used 181000 big 80000",
+        "   26 exit",
+    ])
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(log)]
+    assert lines[0] == "LOG: 2 session(s), 1 ended with a clean exit, 0 error(s)"
+    assert [ln for ln in lines if ln.startswith("no exit logged")] and "10s after power-on" in lines[1], lines
+    assert not any(ln.startswith("launch ") for ln in lines) and "lost between launches" not in "\n".join(lines)
+    left = log.replace("== start, 430s", "    9 exit\n== start, 430s")      # the first one left the game
+    lines = [" ".join(ln.split()) for ln in ev.summarize_log(left)]
+    assert lines[0] == "LOG: 2 session(s), 2 ended with a clean exit, 0 error(s)"
+    assert not any(ln.startswith("no exit logged") for ln in lines)
+    assert "launch 1 230000 178000 - 10s" in lines and "launch 2 221000 169000 - 430s" in lines
+    assert "9.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)" in lines
+
+
+def test_log_summary_calls_only_a_fall_a_loss():
+    def said(*free):
+        log = "\n".join("== start, %ds after power-on | free %d used 9 big 9\n    0 v1.3.0 title | free 9 used 9 big 9"
+                        "\n    5 exit" % (100 * i, f) for i, f in enumerate(free, 1))
+        return "\n".join(" ".join(ln.split()) for ln in ev.summarize_log(log))
+    assert "0.0 KB lost between launches before the game loads: within" in said(228000, 230000)     # it rose
+    assert "38.0 KB lost between launches before the game loads: over" in said(150000, 178000, 140000)
+    assert "6.0 KB lost between launches before the game loads: over" in said(230000, 224000, 229000)
+
+
+def test_log_summary_reads_past_lines_a_power_loss_cut_short():
+    log = "\n".join([
+        "== start, 40s after power-on | free",                         # cut after the word
+        "    0 v1.3.0 title | free 178000 used 172000 big 90000",
+        "    9 map Route 1 | free 80000 used",                          # cut in the numbers
+        "   20 exit",
+        "== start, 900s after power-on | free 229000 used 121000 big 190000",
+        "    0 v1.3.0 title | free 177000 used 173000 big 90000",
+        "   12 map Route 1 | free 8x000 used 160000 big 50000",        # not a number
+        "   30 battle wild Glowrat Lv3 | free 70000 us== start, 1500s after power-on | free 228000 used 9 big 9",
+        "    0 v1.3.0 title | free 176000 used 174000 big 90000",
+        "   50 exit",
+    ])
+    lines = ev.summarize_log(log)
+    text = "\n".join(" ".join(ln.split()) for ln in lines)
+    assert "LOG: 3 session(s), 2 ended with a clean exit, 0 error(s)" in text
+    assert "4 line(s) could not be read (cut short, by a power loss perhaps)" in text
+    row = {ln[4:26].strip(): ln.split()[-3:] for ln in lines if ln.startswith("    ")}
+    assert row["title"] == ["176000", "90000", "(3)"] and "map" not in row
+    assert "launch 1 - 178000 - 40s" in text and "launch 2 229000 177000 - 900s" in text
+    assert "launch 3" not in text               # (the launch after the power loss: a new power-on)
 
 
 # ---- the difficulty simulator (structure only: balance numbers change on purpose)
@@ -347,7 +611,7 @@ def test_game_data_is_ascii():
         elif isinstance(x, (list, tuple, set)):
             for v in x:
                 walk(v)
-    for table in (data.MOVES, data.SPECIES, data.ITEMS, data.MAPS, data.TILES, data.DEX, data.STARTERS):
+    for table in (data.MOVES, data.SPECIES, data.ITEMS, MAPS, data.TILES, data.DEX, data.STARTERS):
         walk(table)
 
 
@@ -392,7 +656,7 @@ def test_a_position_off_the_map_wakes_up_at_the_clinic():
         d = v2_save()
         d.update(change)
         if "map" not in change:
-            rows = data.MAPS[d["map"]]["rows"]
+            rows = MAPS[d["map"]]["rows"]
             inside = 0 <= d["y"] < len(rows) and 0 <= d["x"] < len(rows[0])
             assert "f" in change or not inside or not data.TILES[rows[d["y"]][d["x"]]][1], change
         w = World.from_dict(d)
@@ -430,8 +694,12 @@ def test_migrate_upgrades_a_v1_save_step_by_step():
 
 def test_the_evaluator_only_lists_what_a_save_can_reach():
     """Drop A: Route 2 sits behind Vex's gate, so a pre-Vex save can't catch its species yet."""
-    assert ev.reachable_maps(set(), False) == {"Dry Wells", "Clinic", "Trading Post"}
-    assert "Route 2" not in ev.reachable_maps({"starter"}) and "Tinroof" in ev.reachable_maps({"beat:vex"})
+    def at(flags, party=True):
+        w = World()
+        w.flags, w.party = set(flags), [Mon("Gilla", 5)] if party else []
+        return w
+    assert ev.reachable_maps(at((), False)) == {"Dry Wells", "Clinic", "Trading Post", "Pip's House"}
+    assert "Route 2" not in ev.reachable_maps(at({"starter"})) and "Tinroof" in ev.reachable_maps(at({"beat:vex"}))
     still = lambda d: next(ln for ln in ev.describe(d, ev.check_save(d)[1]) if "still catchable" in ln)
     assert "Plodshell" not in still(load2()) and "Plodshell" in still(load())   # playtest 2 / playtest 1
 
@@ -457,17 +725,31 @@ def test_the_evaluator_knows_what_lies_behind_the_gate():
     assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f      # ...and with Vex beaten, fine
 
 
+def test_a_v2_save_that_beat_volta_counts_as_finished():
+    """v1.1.2 had no "end" flag: beating Mayor Volta was the ending. Such a save gets the flag on
+    load, so the title offers NEW GAME+, and the evaluator doesn't call that a repair."""
+    d = v2_save()
+    d["v"] = 2
+    for k in ("k", "rep", "ng", "pa"):
+        d.pop(k, None)
+    d["flags"] = sorted(f for f in set(d["flags"]) | {"boss", "beat:vex", "beat:volta"} if f[:5] != "echo:")
+    findings, w = ev.check_save(json.loads(json.dumps(d)))
+    assert "end" in w.flags and ev.ending_reached(w) and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
+    d["flags"].remove("beat:volta")
+    assert "end" not in World.from_dict(json.loads(json.dumps(d))).flags
+
+
 def test_a_save_from_the_road_north_loads_and_evaluates():
     """Drop A adds no save key: its state is flags, the `aim` counter and a heal spot in Tinroof."""
     d = v2_save()
     d["map"], d["x"], d["y"], d["f"] = "Tinroof", 6, 10, "up"
-    d["heal"] = ["Tinroof", 2, 6, "up"]
+    d["heal"] = ["Tinroof Clinic", 5, 3, "up"]
     d["flags"] = sorted(set(d["flags"]) | {"boss", "beat:vex", "aim", "beat:wren", "beat:bo", "beat:ines",
-                                           "beat:volta", "seen:Plodshell", "seen:Sparkjaw"})
+                                           "beat:volta", "end", "seen:Plodshell", "seen:Sparkjaw"})
     d["n"]["aim"] = 3
     findings, w = ev.check_save(d)
     assert w is not None and not levels(findings, ev.ERR) and not levels(findings, ev.WARN), findings
-    assert (w.map, w.heal, w.stats["aim"]) == ("Tinroof", ("Tinroof", 2, 6, "up"), 3) and ev.ending_reached(w)
+    assert (w.map, w.heal, w.stats["aim"]) == ("Tinroof", ("Tinroof Clinic", 5, 3, "up"), 3) and ev.ending_reached(w)
     assert World.from_dict(d).to_dict() == d
     d["n"]["aim"] = -1                                  # a counter can't go below zero
     assert levels(ev.check_save(d)[0], ev.ERR)

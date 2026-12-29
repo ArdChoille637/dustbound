@@ -2,6 +2,7 @@
 # One command before every commit. It runs, in this order:
 #   - every host test (tests/test_*.py)
 #   - tools/evaluate_save.py on both playtest saves in tests/fixtures
+#   - the map, dialogue and art checks (tools/map_check.py, talk_check.py, art_tool.py check)
 #   - a CPython compile of the game code (in memory: no __pycache__ is written)
 #   - the same compile under MicroPython, when Picoware's desktop build of it exists (the device
 #     runs MicroPython, which rejects some syntax that CPython accepts)
@@ -33,6 +34,11 @@ valid_save() {  # valid_save FILE: quiet unless the save is not valid
     echo "playtest save valid: $1"
 }
 
+quiet() {       # quiet COMMAND [ARG...]: only its last line, unless it fails
+    out=$("$@" 2>&1) || { echo "$out"; return 1; }
+    echo "$out" | tail -1
+}
+
 compiles() {    # compiles INTERPRETER LABEL FILE...: compile every file, writing nothing
     py=$1
     label=$2
@@ -47,9 +53,12 @@ compiles() {    # compiles INTERPRETER LABEL FILE...: compile every file, writin
 for t in tests/test_*.py; do
     step "$t" python3 "$t"
 done
-for f in tests/fixtures/save-playtest1.json tests/fixtures/playtest2/save.json; do
+for f in tests/fixtures/save-playtest1.json tests/fixtures/playtest2/save.json tests/fixtures/playtest3/save.json; do
     step "evaluate_save $f" valid_save "$f"
 done
+step "map check" quiet python3 tools/map_check.py            # rows, ways out, people, reachability
+step "dialogue check" quiet python3 tools/talk_check.py     # links, conditions, effects, sizes
+step "art check" quiet python3 tools/art_tool.py check       # hand-drawn portraits and looks
 step "CPython compile" compiles python3 CPython "$@"
 if [ -x "$MPY" ]; then
     step "MicroPython compile" compiles "$MPY" MicroPython "$@"

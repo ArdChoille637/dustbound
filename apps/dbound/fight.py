@@ -10,7 +10,7 @@ class Fight:
     def start_battle(self, enemy_party, trainer):
         w = self.w
         self.bt = Battle(w.party, enemy_party, w.rnd, trainer=trainer, bag=w.bag)
-        w.count("trainer" if trainer else "wild")
+        w.count("trainer" if self.bt.trainer else "wild")   # (a critter that stood on its tile: wild)
         self.dmon = [None, None]        # critter currently shown on each side
         self.disp = [0, 0]              # HP shown on each side's bar (animates)
         self.dmax = [0, 0]              # and the maximum beside it (a level-up raises it on cue)
@@ -28,8 +28,8 @@ class Fight:
     def enter_battle(self):
         art.drop_portraits()
         bt = self.bt
-        blackbox.mark("battle %s %s Lv%d" % (bt.trainer["id"] if bt.trainer else "wild",
-                                              bt.e.mon.species, bt.e.mon.level))
+        n = bt.trainer or bt.fixed
+        blackbox.mark("battle %s %s Lv%d" % (n["id"] if n else "wild", bt.e.mon.species, bt.e.mon.level))
         self.mode = "battle"
         self.play(bt.start())
 
@@ -106,6 +106,8 @@ class Fight:
         for it, n in bt.used.items():
             w.count("use:" + it, n)
         items = []
+        n = bt.trainer or bt.fixed      # who stood there: a trainer, or a wild critter on its tile
+        told = ()                       # jobs their "won", "caught" or "lost" line moved along
         if r == "caught":
             m = bt.e.mon
             if w.add_caught(m) == "storage":
@@ -113,16 +115,23 @@ class Fight:
                                   "Use a storage terminal:", "Doc's clinic or Tinroof."])
             else:
                 items += self.pg(["%s joined your" % m.species, "party!"])
-        elif r == "win" and bt.trainer:
-            n = bt.trainer
-            w.beat_trainer(n, bt.caps_won)
-            items += self.pg(n.get("after", ["..."]))
-            if "note" in n:
-                items.append(("do", self.got_note, n["note"]))
+            if n:
+                told = w.beat_trainer(n, 0, "caught")
+        elif r == "win" and n:
+            told = w.beat_trainer(n, bt.caps_won)
+            after = n.get("after", () if bt.fixed else ["..."])
+            if not isinstance(after, str):      # (a dialogue tree plays after the fade instead)
+                items += self.pg(after)
+                if "note" in n:
+                    items.append(("do", self.got_note, n["note"]))
+        elif r == "lose" and n:
+            told = w.lost_to(n)
         elif r == "win":
             w.caps += bt.caps_won
             w.count("wildcaps", bt.caps_won)    # (trainer prizes are known from the beat: flags)
-        items.append(("do", self.leave_battle, r, bt.trainer))
+        for t in told:
+            items += self.job_says(t)
+        items.append(("do", self.leave_battle, r, n))
         self.front(items)
 
     def leave_battle(self, r, trainer):
@@ -141,10 +150,15 @@ class Fight:
             items += self.pg(["...You wake up on a cot", "back in town."])   # Dry Wells or Tinroof
             items += self.pg(["%s: Out cold, eh?" % who, "Your critters are fine."])
             items += self.pg(["Don't push so hard out", "there, courier."])
-        elif r == "win" and trainer and trainer.get("ending"):
+        elif r == "win" and trainer and (trainer.get("boss") or trainer.get("ending")):
             items += [("jingle", "victory"), ("wait", 2400)]
-            for page in trainer["ending"]:
+            for page in trainer.get("ending", ()):
                 items += self.pg(page)
+        after = trainer.get("after") if r == "win" and trainer else None
+        if isinstance(after, str):              # a dialogue tree after the fade (and any ending pages)
+            items.append(("do", self.open_talk, after, trainer))
+        else:                                   # (a tree looks for new messages itself, at its end)
+            items.append(("do", self.check_mail))
         self.snd.music(w.m.get("music", "town"))
         self.front(items)
 

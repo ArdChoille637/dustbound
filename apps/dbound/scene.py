@@ -57,7 +57,8 @@ class Overworld:
                 fr(x, y, w, h, P[rs[i + 4]])
 
     def draw(self, w, ox=0, oy=0, step=0, hud=None, bang=None):
-        """ox/oy: scroll offset in px (+-16 mid-step). bang: npc with a '!' over its head."""
+        """ox/oy: scroll offset in px (+-16 mid-step). bang: npc with a '!' over its head. Someone
+        whose "mark" condition holds has a speech bubble there: they have something to say."""
         g = self.g
         blit = g.blit
         cx, cy = w.px, w.py
@@ -93,16 +94,26 @@ class Overworld:
                 g.rect(X + 8, Y - 20, 16, 18, S0)
                 g.rect(X + 14, Y - 18, 4, 9, S3)
                 g.rect(X + 14, Y - 7, 4, 3, S3)
+            elif "mark" in n and 0 <= X <= 288 and Y > TOP + 14 and w.allows(n["mark"]):
+                g.rect(X + 9, Y - 13, 14, 10, S3)       # something to say: a small speech bubble
+                g.rect(X + 11, Y - 11, 10, 6, S0)
+                g.rect(X + 13, Y - 3, 4, 2, S3)
+                g.rect(X + 12, Y - 9, 2, 2, S3)
+                g.rect(X + 15, Y - 9, 2, 2, S3)
+                g.rect(X + 18, Y - 9, 2, 2, S3)
         self.runs(art.sprite_runs("player", w.face, step), PX, PY - LIFT)
         self.hud(w, hud)
 
     def hud(self, w, info):
-        """Top bar: map name | real-time clock (if set) | battery (southbridge) | caps."""
+        """Top bar: map name | real-time clock (if set) | battery (southbridge) | unread
+        messages on the dex | caps."""
         g = self.g
         g.rect(0, 0, 320, TOP, S3)
         g.rect(0, TOP - 2, 320, 2, S2)
         g.text(10, 8, w.map, S0, F_B)
-        clock, batt = info if info else ("", None)
+        clock, batt, mail = info if info else ("", None, 0)
+        if mail:
+            g.right(228, 18, "MSG %d" % mail, S1, F_M)
         if clock:
             g.right(246, 3, clock, S1, F_M)
         if batt is not None:

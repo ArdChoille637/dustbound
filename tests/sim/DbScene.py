@@ -10,20 +10,60 @@
 #   north   - the same after Vex: through the gate to Route 2
 #   volta   - in Tinroof, one step below Mayor Volta's line of sight
 #   aim     - after Wren's lesson: a leg shot at a wild Plodshell on Route 2
-#   medic   - in Tinroof facing the Medic, the party hurt (the second clinic)
-#   trader  - in Tinroof facing the Trader: buy a Pick-Me-Up
+#   medic   - in Tinroof's clinic at the Medic's counter, the party hurt (the second clinic)
+#   trader  - in Tinroof's store at the Trader's counter: buy a Pick-Me-Up
+#   door    - in Tinroof below the clinic's door: a step up leads into the room behind it
+#   cole    - in Pip's house at Digger Cole's table: his dialogue tree, a question and goodbye
+#   wren    - on Route 2 one step outside Scout Wren's sight, with a Lv40 Clawmaw: her tree, a
+#             choice, the fight and the aim lesson after it
 #   shop    - facing the Trading Post clerk
 #   party   - start menu -> party, with a mixed team
 #   oom     - the first battle draw runs out of memory (must recover and log it)
-#   box     - in the clinic facing the storage terminal: full party, 9 critters in the box
+#   box     - in the clinic facing the terminal: its list, then the storage (full party, 9 in the box)
 #   catch7  - full party vs a 1-HP wild Glowrat: the catch must go to the box
 #   continue - title screen with a damaged save.json and a good save.bak
-#   notes   - facing the old-timer: his Field Note, then START -> NOTES
+#   notes   - facing the old-timer: his Field Note, then START -> DEX -> its NOTES page
 #   sell    - facing the Trading Post clerk: SELL a Snare
 #   doc     - after the boss, having met a Rattler: Doc's heal, snakebite note and a starter gift
+#   talk    - facing Pip in Dry Wells: her dialogue tree, walking past her (a choice)
+#   ngplus  - title screen with a finished save: NEW GAME+, then talk to the Stranger who remembers
+#   msgs    - Vex beaten and left waiting: START -> DEX opens on MESSAGES, and he is answered there
+#   term    - in the clinic facing the terminal: its list, and the Courier Office's entry on it
+#   jobs    - the same terminal: take Doc's census, then read it under START -> DEX -> JOBS
+# New ground, on the Proving Ground below (a map of this entry's own, not one of the game's):
+#   rest    - facing the rest spot with a hurt critter: A heals it
+#   ledge   - a hop east, round and a hop west, then one down and on across the dry wash to the
+#             sign at its end
+#   lock    - with the lamp, facing the rusted lock: it stays shut; the one beside it opens, and
+#             the dark floor behind it is walked to the sign there
+#   dark    - no lamp, beside the dark floor: turned back, then on down the lit side
+#   flood   - the storm flag set, above the wash: it is water now and can't be crossed
+# A wild critter on its tile, on the same map:
+#   beast   - facing the Yipper: its line, the fight, and on across the tile it stood on
+#   back    - it was beaten before, and the hunt is posted again: it is back, and falls again
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
+GROUND = ("music route", "border o",
+          "|oooooooooo",
+          "|o..z.>.<.o",
+          "|o........o",
+          "|ovvvooLoLo",
+          "|o........o",
+          "|o...o.::.o",
+          "|owwwo.::.o",
+          "|o.....S..o",
+          "|ooSooooooo",
+          "lock 6 3", "needs party>=1", "open .",
+          "lock 8 3", "needs padlock", "says It's rusted shut.", "open .",
+          "flood storm",
+          "sign 2 8 The wash is dry today.",
+          "sign 6 7 Good thing you|brought a lamp.",
+          "npc chain 8 5 up critter Loose Yipper", "critter Yipper 2 Snarl",
+          "before The Yipper bares|its teeth.", "after It limps off into|the scrub.",
+          "back hunt", "won -hunt")
+GROUND_AT = {"rest": (3, 2, "up"), "ledge": (4, 1, "right"), "lock": (8, 2, "down"), "dark": (5, 5, "right"),
+             "flood": (2, 5, "down"), "beast": (8, 4, "down"), "back": (8, 4, "down")}
 
 
 def start(vm):
@@ -57,8 +97,10 @@ def _start(vm):
     except Exception:
         pass
     print("[DbScene] scenario", sc)
+    from dbound import world
     from dbound.world import World
     from dbound.mon import Mon
+    world.mount(vm.storage)             # (a World made before the App exists needs the maps too)
     if sc == "continue":
         from json import dumps
         from dbound import savefile
@@ -68,23 +110,41 @@ def _start(vm):
         w.stats = {"wild": 3, "win": 3}
         vm.storage.write(savefile.BAK, dumps(w.to_dict()))
         vm.storage.write(savefile.SAVE, '{"v": 2, "map": "Rou')     # cut off mid-write
+    if sc == "ngplus":                  # a save that reached the ending, with things to remember
+        from json import dumps
+        from dbound import savefile
+        w = World(seed=9)
+        w.give_starter("Gilla")
+        w.flags.update(("boss", "beat:vex", "end", "vex_redeemed", "echo:redeemed_vex", "pip_helped",
+                        "echo:helped_pip", "beat:volta"))
+        w.karma = 6
+        vm.storage.write(savefile.SAVE, dumps(w.to_dict()))
     from dbound.app import App
     a = App(vm)
     a.fast = True                   # script waits count input polls, not ms: no anim timing
     _app = a
     print("[DbScene] sound", "on" if a.snd.ok else "off")      # off: no sound pack where snd.py looks
-    if sc == "continue":
+    if sc in ("continue", "ngplus"):
         a.redraw()
         return True
     w = a.w = World(seed=7)
     w.give_starter("Burrowl")
-    w.party[0] = Mon("Burrowl", 8, w.rnd)
+    w.party[0] = Mon("Burrowl", 8, w.rnd, ["Claw", "Snarl", "Rake", "Dust Cloud"])  # (Claw first: the
+    # scripts in tools/sim_smoke.py press Enter on the first move, and "aim" needs one that hits)
     if sc == "trainer":
         w.load_map("Route 1", 4, 12, "down")
         a.enter_world()
         a.redraw()
     elif sc in ("shop", "sell"):
         w.load_map("Trading Post", 4, 3, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "cole":
+        w.load_map("Pip's House", 3, 4, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "talk":
+        w.load_map("Dry Wells", 12, 6, "right")
         a.enter_world()
         a.redraw()
     elif sc == "notes":
@@ -94,6 +154,27 @@ def _start(vm):
     elif sc == "doc":
         w.flags.update(("boss", "beat:vex", "seen:Rattler"))
         w.load_map("Clinic", 4, 3, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "msgs":
+        w.flags.update(("boss", "beat:vex"))
+        w.load_map("Cactus Flats", 5, 6, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc in ("term", "jobs"):
+        w.load_map("Clinic", 8, 2, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc in GROUND_AT:
+        if sc == "lock":
+            w.flags.add("lamp")
+        elif sc == "flood":
+            w.flags.add("storm")
+        elif sc == "back":
+            w.flags.update(("beat:chain", "hunt"))
+        w.party[0].hp = 1
+        world._held = ("Proving Ground", world.parse_map(GROUND))   # the one map the game holds
+        w.load_map("Proving Ground", *GROUND_AT[sc])
         a.enter_world()
         a.redraw()
     elif sc in ("boss", "bossend", "vexend", "lose"):
@@ -112,17 +193,20 @@ def _start(vm):
         n = next(n for n in w.npcs if n["id"] == ("volta" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
         a.run_q()
-    elif sc in ("gate", "north", "volta", "medic", "trader"):
+    elif sc in ("gate", "north", "volta", "medic", "trader", "door", "wren"):
         if sc != "gate":
             w.flags.update(("boss", "beat:vex"))
         if sc == "volta":
             w.party += [Mon("Ramshack", 13, w.rnd), Mon("Glazard", 13, w.rnd), Mon("Hornback", 13, w.rnd)]
+        if sc == "wren":                # one-shots her team: reaches the lesson quickly
+            w.party[0] = Mon("Clawmaw", 40, w.rnd)
         w.party[0].hp = 1
         if sc == "trader":
             w.caps = 1000               # (a Pick-Me-Up costs 500: not the whole starting purse)
         w.load_map(*{"gate": ("Cactus Flats", 6, 1, "up"), "north": ("Cactus Flats", 6, 1, "up"),
-                     "volta": ("Tinroof", 6, 6, "up"), "medic": ("Tinroof", 2, 6, "up"),
-                     "trader": ("Tinroof", 10, 6, "up")}[sc])
+                     "volta": ("Tinroof", 6, 6, "up"), "medic": ("Tinroof Clinic", 5, 3, "up"),
+                     "trader": ("Tinroof Store", 3, 3, "up"), "door": ("Tinroof", 2, 5, "up"),
+                     "wren": ("Route 2", 6, 18, "up")}[sc])
         a.enter_world()
         a.redraw()
     elif sc == "aim":
@@ -180,10 +264,11 @@ def _start(vm):
 
 
 _shown = None
+_at = None
 
 
 def run(vm):
-    global _shown
+    global _shown, _at
     if _app is not None:
         _app.tick()
         pg = (_app.mode, _app.page)     # transcript of every text page, for checking flows
@@ -194,6 +279,12 @@ def run(vm):
                 print("[page]", _app.mode, "|", " / ".join(_app.page), "| heap", mem_alloc())
             else:
                 print("[mode]", _app.mode)
+        w = _app.w                      # ...and of every cell stood on, for checking where a walk led
+        at = w and (w.map, w.px, w.py)
+        if at != _at:
+            _at = at
+            if at:
+                print("[at] %s %d,%d" % at)
 
 
 def stop(vm):

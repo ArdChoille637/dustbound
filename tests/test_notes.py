@@ -2,8 +2,12 @@ import os, sys
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from dbound import data, notes
+from dbound import data, notes, world
+from dbound.book import FileCard
 from dbound.world import World
+
+world.mount(FileCard())         # the maps come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 from dbound.mon import Mon
 from note_sources import SOURCES
 
@@ -75,10 +79,13 @@ def test_unreadable_card_gives_a_fallback_not_a_crash():
 def test_every_note_can_be_found_in_the_world():
     """Each note is handed out somewhere: a sign, a hidden spot, a pickup, a person or Doc."""
     placed = set(data.DOC_NOTES) | {"snakebite"}
-    for m in data.MAPS.values():
+    for m in MAPS.values():
         placed |= set(m.get("notes", {}).values())
         placed |= {it[5:] for it in m["items"].values() if it.startswith("note:")}
         placed |= {n["note"] for n in m["npcs"] if "note" in n}
+    for path in ("talk.txt", "ending.txt"):                # people who hand one out in a tree
+        for ln in open(os.path.join(HERE, "..", "apps", "dbound", path)):
+            placed |= {t[5:] for t in ln.split() if t.startswith("note.")}
     assert placed == {n[0] for n in data.NOTES}, placed ^ {n[0] for n in data.NOTES}
 
 
@@ -88,14 +95,19 @@ def test_old_timer_sign_and_hidden_note():
     w.load_map("Dry Wells", 4, 9, "left")                # the old-timer is at (3, 9)
     assert data.TILES[w.tile(4, 9)][1]                     # standing on something walkable
     ev = w.interact()
-    assert ("note", "heat") in ev
+    assert ev[0][:2] == ("tree", "oldtimer")               # his tree hands out the heat note
+    from dbound import talk
+    from dbound.book import Book, FileCard
+    tk = talk.load(Book("talk.txt"), FileCard(os.path.join(HERE, "..", "apps")), "oldtimer", w)
+    out = [tk.step() for _ in range(4)]
+    assert ("fx", "note.heat") in out, out
     w.load_map("Route 1", 8, 22, "up")                    # the sign at (8, 21)
     assert data.TILES[w.tile(8, 22)][1]
     ev = w.interact()
     assert ev[0][0] == "text" and ("note", "water") in ev
-    (x, y), nid = next(iter(data.MAPS["Route 1"]["notes"].items()))
+    (x, y), nid = next(iter(MAPS["Route 1"]["notes"].items()))
     if nid == "water":
-        (x, y), nid = list(data.MAPS["Route 1"]["notes"].items())[1]
+        (x, y), nid = list(MAPS["Route 1"]["notes"].items())[1]
     w.load_map("Route 1", x, y + 1, "up")
     assert data.TILES[w.tile(x, y + 1)][1]
     ev = w.interact()
@@ -111,7 +123,7 @@ def test_found_note_is_a_flag_and_survives_a_save():
 
 
 def test_note_pickup_goes_to_notes_not_the_bag():
-    (x, y), it = next((k, v) for k, v in data.MAPS["Cactus Flats"]["items"].items() if v.startswith("note:"))
+    (x, y), it = next((k, v) for k, v in MAPS["Cactus Flats"]["items"].items() if v.startswith("note:"))
     w = World(seed=3)
     w.give_starter("Gilla")
     w.load_map("Cactus Flats", x, y + 1, "up")

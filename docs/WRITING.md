@@ -1,0 +1,353 @@
+# Writing for Dustbound: a guided outline
+
+Every line of writing in the game today is a placeholder. This guide is how the real writing goes
+in: what to decide first, how each kind of text works, the limits the PicoCalc screen sets, and how
+to check your work before it reaches the device. Work through it in order the first time.
+
+The tools it mentions are described in [AUTHORING.md](AUTHORING.md).
+
+## 1. The limits (read these first)
+
+| What | Limit | Checked by |
+|---|---|---|
+| A line in the text box | 24 characters. Longer lines wrap at a space by themselves | `talk_check.py` warns about a single word over 24 |
+| A page | 2 lines. The player presses A for the next page | |
+| A dialogue line | Any length, but each line starts a new page. Aim for 1 or 2 pages (up to about 48 characters) | |
+| A choice label | 36 characters, 4 choices at most | `talk_check.py` (error) |
+| A bark (the one thing a person says on the map before the dex opens) | 1 page: 2 lines of 24 | `map_check.py` warns |
+| An entry of a list (MESSAGES on the dex, a terminal) | Who: 18 characters. About what: 27. Both together: 32 | `talk_check.py` (error) |
+| A job's name | 24 characters | `talk_check.py` (error) |
+| Fixed lines in `maps.txt` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
+| Critter log entry | About 96 characters (2 lines of 48 on the summary screen) | |
+| Field Note | 1 to 6 lines of 24, and a real public source | `tests/test_notes.py` |
+| Names | Critters up to 10 characters, items up to 12, people up to 14 fit every screen | |
+| Characters | Plain ASCII only: straight quotes `'` and `"`, three dots `...` not an ellipsis, no dashes longer than `-` | `talk_check.py` (error) |
+| Audience | About age 10 and up: no gore, and first aid only as far as the public is taught (ROADMAP D8) | review |
+
+## 2. Decide the world before the words
+
+Fill in this worksheet before writing a single line. Keep it in this file, under section 2, so
+every writer works from the same page.
+
+**Setting (placeholder today: the Mojave, years after a war, critters and couriers).**
+- Where and when is it? What happened to the world?
+- What does an ordinary day look like in a town? What is scarce?
+- What are critters to people: pets, tools, wildlife, danger?
+
+**Tone.** Pick three words and one sentence of example dialogue that sounds right. The placeholder
+tone is dry, sun-baked and kind under the surface: "Keep your canteen full."
+
+**Factions.** The game tracks standing with each faction in `data.FACTIONS`. Today: `town`
+(Dry Wells), `tinroof` and `raiders`. For each faction, write who they are, what they want from the courier,
+what pleases them and what angers them. A new faction is one line in `data.FACTIONS`.
+
+**Places.** One paragraph each for Dry Wells, Route 1, Cactus Flats, Route 2 and Tinroof (with the
+rooms behind their doors: the two clinics, the Trading Post, Tinroof's store and Pip's house), plus
+every place in the roadmap's drops (B: the underground, C: the raider fort).
+
+**Glossary.** Words the world uses (caps, Snare, Stim, courier, scrub...). Rename anything with
+`tools/rename.py` (see AUTHORING.md) so the change reaches every file and old saves keep loading.
+
+## 3. A sheet for every character
+
+Copy this for each person. The cast today is in the table below it.
+
+```
+NAME:            (14 characters or fewer)          ID: (lowercase, never shown, never renamed)
+WHERE:           map, and where they stand          LOOK: art.LOOKS name (AUTHORING.md for new ones)
+ROLE:            what they do in the story
+VOICE:           three words, and one sample line
+WANTS / FEARS:
+KNOWS:           what they can tell the courier
+KARMA:           how they treat a good courier (karma >= 4) and a bad one (karma <= -4)
+STANDING:        which faction they belong to, and how that colours what they say
+CONSEQUENCES:    the flags their choices set, and where those flags pay off later
+NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
+```
+
+| Person | Where | Dialogue | Choices it records |
+|---|---|---|---|
+| Old-timer | Dry Wells | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
+| Pip (a kid) | Dry Wells | `@pip` | `pip_helped` or `pip_refused` (and their echoes); the job `pup` |
+| Pip's pup | Pip's House, then beside Pip | a fixed line in each place | nothing: it is hurt until `pip_helped` |
+| Digger Cole (Pip's father) | Pip's House | `@cole` | `cole_thanked`, `echo:cole_thanks`; he reads `pip_helped` and `pip_refused` |
+| Hauler Hale | Clinic, then Dry Wells | a fixed line in each place | nothing: he is back on his feet once Vex is beaten |
+| Trapper Nell | Trading Post | a fixed line (how to snare) | |
+| Mayor Volta | Tinroof, boss | `@volta`, `@volta_after` | before the fight `volta_why` and `volta_pressed` (`echo:pressed_volta`); after it `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
+| Pumphand Rusk | Tinroof | `@rusk` | `met_rusk`, `pump_talk`; he reads how Volta's story ended |
+| Dot (a kid) | Tinroof | a fixed line that changes with Volta's story | |
+| Medic, Gran Tully | Tinroof Clinic | code as for Doc; a fixed line; `@tinclinic_log` on the terminal | |
+| Trader, Carter Brandt | Tinroof Store | code as for the Clerk; a fixed line | |
+| Stranger | Dry Wells, New Game+ only | `@stranger` | reads the last run's echoes |
+| Doc | Clinic | code: `app.py` (starter, heal, notes, gifts); `@census_desk` on the Clinic's terminal | the job `census` |
+| Clerk | Trading Post | code: `app.py`, `menus.py` | |
+| Drifter Sal | Route 1, trainer | `@sal`, `@sal_after` | `echo:paid_sal` or `echo:scared_sal`, or a fight |
+| Prospector Moe | Route 1, trainer | fixed `before` lines, `@moe_after` | `moe_helped` |
+| Boss Vex | Cactus Flats, boss | `@vex`, `@vex_after` | `vex_exiled`, `vex_robbed`, `vex_redeemed` or `vex_tried` |
+| Scout Wren | Route 2, trainer | `@wren`, `@wren_after` (the aimed-shot lesson) | nothing; beating her sets `aim` and raises Tinroof's standing |
+| Mechanic Bo | Route 2, trainer | `@bo`, `@bo_after` | `echo:outread_bo` (four Field Notes talk him out of the fight), `bo_told`, `pump_talk` |
+| Hermit Ines | Route 2, trainer | `@ines`, `@ines_after` | karma for manners, `ines_told`, `pump_talk`, `ines_fed` (`echo:fed_ines`) |
+
+**A thread left open on purpose: the pump bill.** Bo, Ines and Rusk each know a piece of how Volta
+prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
+before her fight ("Folks say the pumps are paid for."), which sets `volta_pressed` and changes one
+line of hers afterwards. Nothing more pays it off yet: the proof is meant for a job in the next
+release (the town hall's ledger), which can read `pump_talk`, `volta_pressed`, `bo_told` and
+`ines_told`. The terminals in Tinroof (`@pump_log`, `@tinclinic_log`) count the same cups.
+
+## 4. Writing a conversation
+
+### Where a conversation plays
+
+No conversation opens over the map or over a battle. Every tree plays on its own page of the dex:
+who is talking and their portrait at the top, the choices under them, the words in the text box.
+
+- **On the road** a person says one short thing on the map, their **bark** (`bark` in `maps.txt`),
+  and then the dex opens with their tree. A person with something new to say can carry a small
+  speech bubble over their head (`mark` in `maps.txt`).
+- **B at a choice leaves the conversation for later.** Nothing is lost: the person keeps waiting,
+  and the tree starts again from its first node next time. So write every tree to be safe to start
+  twice: put what must happen once behind a flag (`[met_pip] -> again`). A trainer who stopped the
+  courier wants an answer first, and so does the ending: B does nothing there.
+- **MESSAGES** is the dex page for people who want a word and aren't standing in front of the
+  courier: a boss after the fight, an office, a stranger. A new message chimes on the map and the
+  top bar counts the unread ones (`MSG 2`). It can be answered anywhere outside battle.
+- **Terminals** keep what a place has to say: notices, logs, the people of the town. A terminal
+  lists them under its first line, the critter storage.
+
+MESSAGES and every terminal are **lists** in `talk.txt` (below, "Lists").
+
+### The workflow
+
+1. **Outline the beats** in plain words: why the courier talks to them, what they want, the 2-4
+   ways the courier can answer, and what each answer changes.
+2. **Write the tree** in `apps/dbound/talk.txt` (format below). Start each line with the speaker,
+   `Pip: ...`, so pages stay clear when the speaker changes.
+3. **Check it**: `python3 tools/talk_check.py`. Fix every error; read every warning.
+4. **Play it in the terminal** with the state you want to test:
+   `python3 tools/talk_check.py --play pip --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
+5. **See its shape**: `python3 tools/talk_check.py --outline pip` lists every node, condition and link.
+6. **Hook it up**: in `maps.txt`, give the person `talk @<tree id>` (or `before` / `after` for a
+   trainer) and a `bark`. A person who should only appear later gets `if <condition>`
+   ([AUTHORING.md](AUTHORING.md), "Maps"). A tree nobody stands next to goes on a list instead:
+   `@inbox` for the dex, or a terminal's list.
+7. **Run `tools/check.sh`**, then play it on the PicoCalc.
+
+### The format
+
+```
+@pip                                  a tree; its id is what maps.txt names
+=start                                 a node (the first node is where it starts)
+[pip_helped] -> thanks                a goto, taken only when the condition holds
+Pip: My Yipper pup got stung.         a line of text
+[past:helped_pip] Pip: Have we met?  a line shown only when the condition holds
+-> ask
+=ask
+> [has.Antidote] Take my Antidote. -> give         a choice shown only when it holds
+> {notes>=3} [Notes] Keep it still. -> calm | nocalm   a check: always shown; pass | fail
+> Sorry, kid. Not my problem. -> refuse              a plain choice
+=give
+! take.Antidote karma+2 rep.town+1 +pip_helped echo.helped_pip   effects
+Pip: Thank you!
+```
+
+A node with no goto and no choices at its end finishes the conversation. Choices always end their
+node. Lines starting with `#` are comments.
+
+**Conditions** (all words must hold; `a|b` is either; `!a` is not):
+
+| Write | Holds when |
+|---|---|
+| `met_pip` | the flag is set. Flag names never contain a `.` |
+| `karma>=3`, `caps<50`, `lead>=8`, `party>=2`, `dex>=6`, `notes>=4`, `ng>=1` | the number compares (`> < >= <= = !=`) |
+| `rep.town>=2` | standing with a faction from `data.FACTIONS` |
+| `has.Antidote`, `has.Super_Stim>=2` | items in the bag (a space in a name is written `_`) |
+| `n.lost:vex>=1`, `n.blackouts>=3`, `n.win>=10` | a counter from the save (`evaluate_save.py` lists them) |
+| `tier.vex`, `tier.vex>=2`, `tier.volta=1` | the tries a trainer's first defeat took: 1, 2, or 3 for three or more; 0 (so `tier.vex` alone is false) while they stand. Roads out of a boss's town open by it |
+| `past.karma>=4`, `past.lose>=3` | New Game+: the last run's karma, win, lose, caught, dex, notes, t (seconds) |
+| `past:helped_pip` | New Game+: the last run set `echo.helped_pip` |
+| `beat:sal`, `own:Gilla`, `seen:Rattler`, `note:heat`, `boss`, `end` | flags the game sets itself |
+| `job:census`, `done:census`, `fail:census` | the job was taken, is finished, has failed ("Jobs", below) |
+
+**Effects:**
+
+| Write | Does |
+|---|---|
+| `+flag`, `-flag` | set or clear a flag. `+lamp` is the one the ground reads: with it the courier can walk on dark floors ([AUTHORING.md](AUTHORING.md#maps)) |
+| `karma+2`, `karma-1` | move karma |
+| `rep.town+1`, `rep.raiders-2` | move standing with a faction |
+| `caps+50`, `caps-30` | caps (never below 0) |
+| `give.Stim`, `take.Antidote` | an item in or out of the bag |
+| `count.<name>` | add 1 to a counter in the save |
+| `echo.<name>` | remember something for New Game+ (becomes `past:<name>`) |
+| `job.census`, `done.census`, `fail.census` | take, finish or fail a job of the `@jobs` list. The dex says so, once: "New job:", "Job done:", "Job failed:" and its name |
+| `note.heat` | hand over a Field Note (shows its lesson, adds it the first time) |
+| `fight` | the trainer who's talking starts the battle (trainer trees only) |
+| `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
+| `ending` | start the ending (ending.txt) |
+| `title.Dry_Wells`, `title.` | ending slides: a title card (`_` is a space), or back to the map |
+| `sfx.item`, `jingle.heal` | a sound from `apps/dbound/wav/` |
+| `legacy` | the run is finished: NEW GAME+ unlocks (the ending's last slide) |
+
+A trainer whose `before` tree ends without `fight`, and without setting `+beat:<id>` (paying them
+off, scaring them away), fights anyway, so a trainer can never be walked past by accident.
+
+### Lists: messages and terminals
+
+A list is a block of `talk.txt` whose lines each name a tree, who it is from and what it is about:
+
+```
+@inbox                                the dex's MESSAGES page (this name is fixed)
+[beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
+
+@term_clinic                          a terminal's list: the map names it, "terminal term_clinic"
+office_hello | Courier Office | Your dex and you
+clinic_log | Clinic | Day 212
+```
+
+- The line is `[condition] tree | Who | About what | look`. The condition and the look are
+  optional. Without a look the page shows a terminal instead of a portrait.
+- An entry shows while its condition holds. A message that should go away once it is answered
+  needs a condition that the answer ends, as Vex's does above. An entry with no condition stays.
+- An entry is marked unread until it is opened once (the game sets the flag `r:<tree>`).
+- A tree opened from a list has nobody standing there, so `fight`, `heal`, `shop` and `starter`
+  do nothing in it. The checker warns.
+- A map gets its terminal's list with one line, `terminal <list>`, and needs a terminal tile (`P`).
+  A terminal with nothing to read opens the critter storage directly.
+- See what a list shows for a given state: `python3 tools/talk_check.py --play inbox --flags beat:vex`.
+
+### Jobs
+
+A job is one line of the `@jobs` list and three effects. Everything else about it is ordinary
+dialogue, so a job is offered, moved along, finished and failed from `talk.txt` alone.
+
+```
+@jobs                                 the dex's JOBS page (this name is fixed)
+census | Doc | Doc's Census | doc     id | who gave it | its name | look
+
+@census                               the job's own tree: what JOBS reads out when it is opened
+[done:census] -> done
+[dex>=8] -> report
+Doc wants eight kinds of critter caught.
+=report
+Eight kinds caught. Report it at the terminal in Doc's clinic.
+=done
+Doc has your count on file.
+```
+
+- **Offer** it wherever a tree runs, with `! job.census`: a person on the road, a message, a
+  terminal entry. The dex says "New job:" and its name, and JOBS lists it as OPEN.
+- **Move it along** with what the game already keeps: flags, counters, items, the dex. The job's
+  own tree says where it stands (`[dex>=8] -> report`), and anyone's lines can read the same
+  conditions.
+- **Finish** it with `! done.census` beside its reward (`give.Super_Stim`, `caps+100`,
+  `karma+1`), or **fail** it with `! fail.census`. A job that has ended stays ended: a later
+  `done.` or `fail.` does nothing. The other effects on that line still run, so put a reward in a
+  node that a finished job can't reach again (`[done:census] -> done` at the top of the tree).
+- **Conditions:** `job:census` (taken), `done:census`, `fail:census`. `[!job:census]` hides an
+  offer once it is taken.
+- JOBS lists the jobs taken, what is still open first. A job nobody has given out isn't shown.
+- Give every job at least two ways to end, and leave a memory for New Game+ where it ends
+  (`echo.census_done`).
+- The checker stops on a job effect or flag whose id isn't in `@jobs`, and warns about a job that
+  no tree gives out or that can never be finished.
+- See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
+  `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
+
+Two small jobs are in the game today, to prove the system on the PicoCalc: Doc's Census (taken
+and reported at the Clinic's terminal) and Pup's Sting (Pip in Dry Wells; refusing her fails it).
+
+### Patterns that work (in the spirit of classic open-world RPG conversations)
+
+- **Hub and spokes.** Put the choices in their own node (`=ask`). Questions that only give
+  information go back to it (`-> ask`); choices that decide something leave it.
+- **Three kinds of answer.** Usually one generous, one neutral, one selfish or hostile. Give the
+  hostile one a cost the player can see coming, and the generous one a cost too (caps, an item).
+- **Checks, shown openly.** Put the requirement in the label, `[Lv7]`, `[Notes]`, `[Town]`, and
+  give the failure its own scene. A failure should teach or cost something, not just say "no".
+  Checks the game supports today: the lead critter's level, Field Notes found, karma, standing,
+  caps and items.
+- **Never a dead end.** Every conversation can be left, and nothing the player needs to finish
+  the game is locked behind a single choice.
+- **How big is a choice?** Karma: +-1 for a small kindness or meanness, +-2 for one that costs
+  something, +-3 for a defining act (what to do with Vex). Standing moves the same way; a boss win
+  is +3 for the town.
+- **Remember, then pay off.** Set a flag now (`+moe_helped`) and change a later line, a later
+  conversation or an ending slide because of it. The best consequences show up where the player
+  doesn't expect them.
+
+## 5. Consequences and the ending
+
+The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
+starts with `! title.Name` and picks its lines with conditions. After Boss Vex, `@vex_after` asks
+what to do with him and runs `ending`. The last slide runs `legacy`. Preview any outcome with
+`python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
+
+What feeds the ending today:
+
+| Arc | Decided by | Ending slide |
+|---|---|---|
+| Vex's fate | the `@vex_after` choice: exile, rob, redeem (karma 3+), trial (town standing 3+) | Boss Vex |
+| Dry Wells | town standing (wins over raiders, kindness), raider standing (paid tolls) | Dry Wells |
+| Pip | helped or walked past | Dry Wells |
+| Field Notes | how many were found | Field Notes |
+| Critters | critters caught; losing to Vex at least once; 3+ blackouts | Critters |
+| The courier | karma | The Courier |
+| A road walked before | New Game+ | The Courier |
+
+**Adding an arc:** name the flag(s), decide where the player sets them, decide where they pay off
+before the ending (a line, a conversation), then add the lines to the right slide (or a new slide
+before `=fin`). Wins and losses count too: every trainer can have `won` and `lost` effects in
+`maps.txt`, and the save counts `lost:<trainer>` and `blackouts`. A wild critter that stands on
+a tile has them as well, with `caught` for when it is snared. These lines can set and clear flags
+and move a job along (`done.<id>`), so a hunt or a rematch is posted by a tree (`+hunt`) and
+taken down by the fight (`-hunt`): [AUTHORING.md](AUTHORING.md#maps), "A wild critter on a tile,
+and who comes back". Whoever is posted is there the next time the courier walks into that map.
+
+## 6. New Game+: what waits for the next run
+
+When the ending is saved, the title screen offers NEW GAME+. The new run starts fresh (no
+critters, items or caps) with wild and trainer critters 2 levels higher per run (up to 6), and keeps:
+
+- every `echo:<x>` flag of the last run as `past:<x>` (and every older `past:` flag);
+- the last run's numbers as `past.karma`, `past.win`, `past.lose`, `past.caught`, `past.dex`,
+  `past.notes` and `past.t`;
+- Field Notes found and the critter log's "seen" marks.
+
+The game also echoes on its own: `echo:starter:<species>` (the first partner) and
+`echo:released:<species>` (critters let go at the terminal).
+
+**Writing for it.** Record more than you use. An `echo.` costs a few bytes and nothing on screen,
+so add one wherever a choice says something about the player, even when nothing reads it yet. Then
+pay it off in small ways: a line of deja vu (`@oldtimer`), a character who treats you differently
+(`@vex`), someone who only exists for returning players (`@stranger`, `if ng>=1`), a gift
+(`give.`). Ideas waiting for writers: critters you released turning up "oddly tame"; Sal
+remembering the toll you paid; Doc recognising a courier who was there for every Field Note.
+
+## 7. The other written pieces
+
+| Piece | Where | Notes |
+|---|---|---|
+| Signs | `maps.txt`, a map's `sign` lines | 3 lines of 24. A sign can hand out a Field Note (`note`) |
+| Plain NPC lines | `maps.txt`, `talk line\|line` | Fine for one-line townsfolk; anything with a choice is a tree |
+| Trainer lines | `maps.txt`, `before` / `after`: lines, or `@tree` | `before` plays as they walk up |
+| Critter log | `data.py`, `SPECIES`, last field | One or two short sentences; what a field guide would say |
+| Items | `data.py`, `ITEMS`, last field | What it does, in plain words |
+| Field Notes | `apps/dbound/notes.txt` and `data.NOTES` | Real lessons only, each from a checked public source in `tools/note_sources.py`; see [SURVIVAL.md](SURVIVAL.md) |
+| Story intro, Doc, the shop, battle messages | `app.py`, `menus.py`, `fight.py`, `battle.py` | In code today. A writer edits the quoted strings only |
+| Ending | `apps/dbound/ending.txt` | Section 5 |
+
+`python3 tools/talk_check.py --script > SCRIPT.md` writes every piece above into one file for
+reading, review or a table read. Edit the sources, not that file.
+
+## 8. Replacing the placeholders: a checklist
+
+- [ ] Section 2 filled in and agreed.
+- [ ] Names: run `tools/rename.py --list`, decide each real name, rename with `--apply`, run `tools/check.sh`.
+- [ ] A character sheet (section 3) for every person.
+- [ ] Every tree in `talk.txt` rewritten, checked and played in the terminal.
+- [ ] The ending's slides rewritten, and every arc previewed with `--ending`.
+- [ ] Signs, critter log, items and the code strings rewritten.
+- [ ] Field Notes checked against their sources again if their words changed.
+- [ ] `tools/check.sh` passes, and a play session on the PicoCalc passes `evaluate_save.py`.
+- [ ] The placeholder notice removed from README.md and the top of `talk.txt` and `ending.txt`.

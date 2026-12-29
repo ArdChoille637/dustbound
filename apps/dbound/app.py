@@ -15,7 +15,7 @@ from picoware.system.buttons import (
     BUTTON_W, BUTTON_A, BUTTON_S, BUTTON_D, BUTTON_ENTER, BUTTON_SPACE, BUTTON_Z, BUTTON_J,
     BUTTON_BACKSPACE, BUTTON_ESCAPE, BUTTON_X, BUTTON_K, BUTTON_M, BUTTON_TAB,
 )
-from dbound import data, art, blackbox, savefile, notes
+from dbound import data, art, blackbox, savefile, notes, world
 from dbound.ui import Gfx, pages, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
 from dbound.scene import Overworld, BattleView
 from dbound.world import World, DIRS
@@ -24,6 +24,8 @@ from dbound.snd import Sound
 from dbound.menus import Menus
 from dbound.fight import Fight
 from dbound.box import Box
+from dbound.converse import Converse
+from dbound.book import Book
 
 KEYS = {
     BUTTON_UP: "up", BUTTON_W: "up", BUTTON_DOWN: "down", BUTTON_S: "down",
@@ -38,6 +40,7 @@ FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
 BATT_MS = 30000          # read the gauge this often (the southbridge refreshes it every 20 s)
 VERSION = data.VERSION
+PORTRAITS = Book("portraits.txt")
 # What Doc says before and after handing over each Field Note (track S.1)
 DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
             "bleeding": ["Doc: One more thing", "every courier needs."],
@@ -45,7 +48,7 @@ DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
 DOC_AFTER = {"snakebite": ["Antidote's for critters.", "A bitten person needs a", "doctor, fast."]}
 
 
-class App(Menus, Fight, Box):
+class App(Menus, Fight, Box, Converse):
     def __init__(self, vm):
         self.vm = vm
         self.g = Gfx(vm.draw)
@@ -73,10 +76,15 @@ class App(Menus, Fight, Box):
         self.t_batt = self.t_idle   # its own timer: key presses must not put the reading off
         self.t_tick = self.t_idle   # play time: counted per frame while a game is loaded
         self.title_i = 0
-        try:
-            self.has_save = savefile.exists(vm.storage)
-        except Exception:
-            self.has_save = False
+        self.no_pix = set()         # portraits.txt keys it doesn't have (built-in art is used)
+        art.PIXELS = self.pixel_rows
+        world.mount(vm.storage)     # maps.txt: the maps are read from the card, one at a time
+        self.tk = None              # the conversation on screen (converse.py)
+        self.tk_title = None
+        self.ix = ()                # the list on screen: the dex's messages or a terminal's
+        self.ix_id = None
+        self.mail = 0               # messages nobody has read (the map's top bar shows it)
+        self.check_save()
         self.bright = 100
         self.sys_bright = None
         self.load_opts()
@@ -216,6 +224,14 @@ class App(Menus, Fight, Box):
                 self.free_memory()
                 blackbox.error("draw " + self.mode + " (recovered)", e)
 
+    def pixel_rows(self, key):
+        """art.PIXELS: hand-drawn rows for key from portraits.txt, or None (built-in art)."""
+        if key in self.no_pix:
+            return None
+        rows = PORTRAITS.block(self.vm.storage, key)
+        if rows is None and PORTRAITS.at is not None:   # (an unreadable card is tried again)
+            self.no_pix.add(key)
+        return rows
     def draw_world(self, ox=0, oy=0, step=0, bang=None, bars=0):
         """One overworld animation frame, with the same out-of-memory retry as _draw: a step is
         where a newly scrolled-in tile or a trainer's sprite is first built. bars: height of the
@@ -270,7 +286,7 @@ class App(Menus, Fight, Box):
         return ""
 
     def hud_info(self):
-        return (self.clock(), self.batt)
+        return (self.clock(), self.batt, self.mail)
 
     def idle(self, now):
         if self.mode == "title":
@@ -328,6 +344,7 @@ class App(Menus, Fight, Box):
             ok = False
         if ok:
             self.has_save = True
+            self.can_ngp = "end" in w.flags
         else:
             w.count("saves", -1)
         blackbox.line("saved" if ok else "save FAILED")
@@ -363,8 +380,17 @@ class App(Menus, Fight, Box):
             pass
 
     # ================================================================ title
+    def check_save(self):
+        try:
+            self.has_save = savefile.exists(self.vm.storage)
+            self.can_ngp = self.has_save and savefile.ended(self.vm.storage)
+        except Exception:
+            self.has_save = self.can_ngp = False
+
     def title_items(self):
-        return ("CONTINUE", "NEW GAME") if self.has_save else ("NEW GAME",)
+        if not self.has_save:
+            return ("NEW GAME",)
+        return ("CONTINUE", "NEW GAME+", "NEW GAME") if self.can_ngp else ("CONTINUE", "NEW GAME")
 
     def d_title(self):
         g = self.g
@@ -391,12 +417,28 @@ class App(Menus, Fight, Box):
             self.redraw()
         elif k == "a":
             self.snd.sfx("blip")
-            if items[sel] == "CONTINUE":
+            t = ticks_ms()              # the first read finds every map in maps.txt: log its cost
+            if world.get_map(data.START[0]) is None:    # the card has no maps: the save is fine,
+                blackbox.line("maps.txt can't be read")  # so it is neither loaded nor written off
+                self.say(["The maps can't be read.", "Install the game again."])
+                self.run_q()
+                return
+            blackbox.line("maps read in %d ms" % ticks_diff(ticks_ms(), t))
+            if items[sel] in ("CONTINUE", "NEW GAME+"):
                 w, bak = self.load()
                 if w is None:
                     self.has_save = False
                     self.sel["title"] = 0
                     self.say(["The save file could", "not be read."])
+                    self.run_q()
+                    return
+                if items[sel] == "NEW GAME+":
+                    self.w = w.new_game_plus(seed=ticks_ms() & 0xFFFFFF or 1)
+                    w = None
+                    blackbox.line("new game+ %d" % self.w.ng)
+                    self.enter_world()
+                    self.say(["The Mojave, again. The", "road looks the same, but", "it remembers you."])
+                    self.say(["Critters out there are", "tougher now. Doc is", "expecting you."])
                     self.run_q()
                     return
                 self.w = w
@@ -421,6 +463,8 @@ class App(Menus, Fight, Box):
         self.low_saved = False
         self.snd.music(self.w.m.get("music", "town"))
         blackbox.mark("map " + self.w.map)
+        self.mail = 0
+        self.check_mail(False)          # (the top bar shows what waits; no chime for old news)
 
     # ================================================================ overworld
     def d_world(self):
@@ -451,6 +495,9 @@ class App(Menus, Fight, Box):
             elif k == "moved" and not warped:
                 dx, dy = DIRS[self.w.face]
                 self.q.append(("anim", self.a_step(dx, dy)))
+            elif k == "hop" and not warped:     # over a ledge: two cells in one go
+                dx, dy = DIRS[e[1]]
+                self.q += [("sfx", "throw"), ("anim", self.a_step(dx, dy, 2))]
             elif k == "warp":
                 self.q.append(("do", self.on_warp))
             elif k == "poison":
@@ -471,15 +518,20 @@ class App(Menus, Fight, Box):
                 self.q.append(("do", self.open_starter))
             elif k == "heal":
                 self.q.append(("do", self.doc_heal, e[1]))
-            elif k == "box":
+            elif k == "rest":
+                self.q.append(("do", self.rest_spot))
+            elif k == "box":                    # a terminal: its own list, and the critter storage
                 self.q.append(("sfx", "blip"))
-                self.say(["The storage terminal", "flickers to life."])
-                self.q.append(("do", self.open_box))
+                self.say(["The terminal flickers", "to life."])
+                self.q.append(("do", self.open_term))
             elif k == "shop":
                 self.say(["%s: Welcome!" % e[1]["name"], "Take a look around."])
                 self.q.append(("do", self.open_shop, e[1]))
             elif k == "note":
                 self.q.append(("do", self.got_note, e[1]))
+            elif k == "tree":                   # their one line on the map, then the dex opens
+                self.say(e[2].get("bark", ()))
+                self.q.append(("do", self.open_talk, e[1], e[2]))
         self.run_q()
 
     def evict_tiles(self):
@@ -505,8 +557,11 @@ class App(Menus, Fight, Box):
         blackbox.mark("map " + self.w.map)
 
     def trainer_talk(self, n):
-        self.front(self.pg(n.get("before", ["Let's battle!"]))
-                   + [("do", self.start_battle, self.w.trainer_team(n), n)])
+        b = n.get("before", () if n.get("wild") else ["Let's battle!"])   # (a critter just fights)
+        if isinstance(b, str):                  # a dialogue tree: it can end in a fight or not
+            self.front(self.pg(n.get("bark", ())) + [("do", self.open_talk, b, n)])
+            return
+        self.front(self.pg(b) + [("do", self.start_battle, self.w.trainer_team(n), n)])
 
     def doc_heal(self, n):
         """Any clinic: heal everything you own and wake up here after a blackout. Dry Wells'
@@ -527,6 +582,15 @@ class App(Menus, Fight, Box):
             if gift:
                 items.append(("do", self.doc_give, gift))
         self.front(items)
+
+    def rest_spot(self):
+        """A rest spot on the road (tile "z"): the critters with you are healed."""
+        if not self.w.party:
+            self.front(self.pg(["A good spot to rest."]))
+            return
+        self.w.camp()
+        self.front(self.pg(["You rest in the shade", "for a while."]) + [("jingle", "heal"), ("wait", 1300)]
+                   + self.pg(["Your critters are", "rested and ready."]))
 
     def doc_give(self, sp):
         w = self.w
@@ -551,10 +615,12 @@ class App(Menus, Fight, Box):
         self.front(items)
 
     # ---- animations (generators: each yield shows one frame for N ms)
-    def a_step(self, dx, dy):
+    def a_step(self, dx, dy, far=1):
+        """A step's frame, half a cell back. far=2, a hop over a ledge: a cell back first."""
         self.foot = 3 - self.foot
-        self.draw_world(dx * 16, dy * 16, self.foot)
-        yield 60
+        for k in range(far, 0, -1):
+            self.draw_world(dx * 16 * k, dy * 16 * k, self.foot)
+            yield 60
 
     def a_fade(self):
         self.g.clear(S3)

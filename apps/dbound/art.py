@@ -19,6 +19,21 @@ def c565(r, g, b):
 P332 = tuple(c332(*s) for s in SHADES)
 P565 = tuple(c565(*s) for s in SHADES)
 
+# Hand-drawn pixel art from portraits.txt on the card (tools/art_tool.py, tools/sprite_editor.html)
+# replaces the built-in shapes for any critter ("@critter:<species>", 40 rows of 40) or overworld
+# look ("@look:<name>", 48 rows of 16: facing down, up, left) it holds. The app sets PIXELS to a
+# reader: key -> the block's rows, or None.
+PIXELS = None
+
+
+def pixels(key):
+    if PIXELS is None:
+        return None
+    try:
+        return PIXELS(key)
+    except Exception:
+        return None
+
 # ------------------------------------------------------------------ tiles (16x16, '0'..'3')
 TILE_ART = {
     ".": None,    # sand: generated
@@ -113,10 +128,10 @@ def _gen_tile(ch):
             g[y][x] = 0
         for (x, y) in ((8, 1), (2, 12), (12, 8)):
             g[y][x] = 2
-    elif ch == "_":
+    elif ch in "_:":                        # floor; ":" is the same floor with no light on it
         for y in range(16):
             for x in range(16):
-                g[y][x] = 1 if ((x // 4) + (y // 4)) % 2 else 0
+                g[y][x] = (ch == ":") * 2 + ((x // 4) + (y // 4)) % 2
     elif ch == "^":                         # canyon cliff: horizontal rock ledges with specks
         for y in range(16):
             for x in range(16):
@@ -131,6 +146,32 @@ def _gen_tile(ch):
                     g[y][x] = 0 if d > 11 else 3 if d > 9 or y in (3, 10) else 2 if y == 6 else 1
                 else:
                     g[y][x] = 3 if x in (4, 11) or (y == 13 and d < 8) else 0
+    elif ch == "z":                         # rest spot: a tarp on two poles over a bedroll
+        for y in range(1, 13):
+            for x in range(16):
+                d = abs(2 * x - 15)
+                if y < 6:
+                    g[y][x] = 0 if d > 2 * y + 5 else 3 if y in (1, 5) or d > 2 * y + 3 else 2
+                elif d == 13 or (8 < y < 12 and d < 9):
+                    g[y][x] = 1 if y == 10 and d < 7 else 3
+    elif ch in "v<>":                       # one-way ledge: a lip and its drop on the side you land
+        for i in range(16):
+            for k in range(9, 15):
+                c = (1, 1, 3, 2, 2, 3)[k - 9]
+                if ch == "v":
+                    g[k][i] = c
+                else:
+                    g[i][k if ch == ">" else 15 - k] = c
+    elif ch == "w":                         # low ground: the cracked bed of a dry wash
+        for y in range(16):
+            for x in range(16):
+                g[y][x] = 2 if (x + 2 * y) % 9 == 0 or (3 * x - y) % 13 == 0 else 1
+    elif ch == "L":                         # lock: a barred gate with a padlock
+        for y in range(16):
+            for x in range(16):
+                d = abs(2 * x - 15)
+                g[y][x] = 0 if y % 15 == 0 else 3 if y in (1, 14) or d in (5, 13) or (6 < y < 11 and d < 5) else 2
+        g[8][7] = g[8][8] = 0
     return g
 
 
@@ -200,7 +241,9 @@ SPR = {
 LOOKS = {   # (hat shade, body shade)
     "player": (1, 2), "doc": (3, 0), "clerk": (2, 1), "elder": (0, 1),
     "drifter": (2, 2), "prospector": (1, 1), "boss": (3, 2),
+    "kid": (1, 0), "stranger": (2, 2),          # hand-drawn in portraits.txt
     "mayor": (3, 1),
+    "critter": (1, 2),                          # a wild critter on its tile: hand-drawn, too
 }
 # walking frames: step 1 = left foot forward, step 2 = right foot forward
 FEET = {("v", 1): "....333.........", ("v", 2): ".........333....",
@@ -250,9 +293,13 @@ def sprite_runs(look, face, step=0):
         return s
     hat, body = LOOKS.get(look, LOOKS["player"])
     rows = SPR["left" if face in ("left", "right") else face]
+    px = pixels("look:" + look)
+    if px and len(px) >= 48:                    # a hand-drawn character (portraits.txt)
+        f = 2 if face in ("left", "right") else 1 if face == "up" else 0
+        rows = px[f * 16:f * 16 + 16]
     g = bytearray(256)
     for y in range(16):
-        row = rows[y]
+        row = (rows[y] + "." * 16)[:16]
         if step and y == 14:
             row = FEET[("h" if face in ("left", "right") else "v", step)]
         for x in range(16):
@@ -347,7 +394,12 @@ def _tri_in(px, py, x1, y1, x2, y2, x3, y3):
 def creature_grid(species):
     """40x40 shade grid (bytearray, T = transparent) with a dark outline round the silhouette."""
     g = bytearray(b"\xff" * (CW * CW))
-    for op in CREATURES.get(species, CREATURES["Glowrat"]).split():
+    px = pixels("critter:" + species)
+    if px and px[0] == "outline off":           # the artist drew the outline themselves
+        return pixel_grid(px[1:])
+    if px:
+        g = pixel_grid(px)
+    for op in (() if px else CREATURES.get(species, CREATURES["Glowrat"]).split()):
         k, a, n = chr(op[0]), [], 0
         for c in op:                            # the numbers, read without a string for each
             if c == 44:                         # ","
@@ -389,6 +441,16 @@ def creature_grid(species):
                         out[y * CW + x] = 3
                         break
     return out
+
+
+def pixel_grid(rows):
+    """40 rows of 40 characters, "." transparent and "0".."3" the shades -> a shade grid."""
+    g = bytearray(b"\xff" * (CW * CW))
+    for y, row in enumerate(rows[:CW]):
+        for x, ch in enumerate(row[:CW]):
+            if "0" <= ch <= "3":
+                g[y * CW + x] = ord(ch) - 48
+    return g
 
 
 _mon_cache = {}

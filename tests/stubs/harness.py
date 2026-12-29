@@ -1,3 +1,4 @@
+import os
 """Runs the real controller (dbound/app.py and its mixins) headless under CPython.
 
     from harness import boot, press, wait, FakeVM
@@ -17,6 +18,12 @@ if not hasattr(gc, "mem_free"):         # MicroPython's heap numbers, for blackb
     gc.mem_alloc = lambda: 250000
 import utime
 from picoware.system import buttons
+from dbound import world
+from dbound.book import FileCard
+
+# A World made before any App exists reads its maps straight from the repo; an App mounts its
+# own vm's card (FakeVM below carries the same maps.txt).
+world.mount(FileCard(os.path.normpath(os.path.join(HERE, "..", "..", "apps"))))
 
 KEY = {"up": buttons.BUTTON_UP, "down": buttons.BUTTON_DOWN, "left": buttons.BUTTON_LEFT,
        "right": buttons.BUTTON_RIGHT, "a": buttons.BUTTON_ENTER, "b": buttons.BUTTON_BACKSPACE,
@@ -29,11 +36,14 @@ class Draw:
         self.swaps = 0
         self.texts = []             # every string drawn since the last swap
         self.shown = []             # ... and the ones on the frame that was last shown
+        self.fills = []             # every filled rectangle (x, y, w, h) since the last swap
+        self.filled = []            # ... and the ones on the frame that was last shown
         self.brightness = []        # every value written to the backlight
         self.at = {}
 
     def _fill_rectangle(self, x, y, w, h, c):
         self.calls += 1
+        self.fills.append((x, y, w, h))
 
     def _text(self, x, y, s, c, f):
         assert 0 <= x < 320 and 0 <= y < 320, (x, y, s)
@@ -46,6 +56,7 @@ class Draw:
     def swap(self):
         self.swaps += 1
         self.shown, self.texts = self.texts, []
+        self.filled, self.fills = self.fills, []
 
     def set_brightness(self, v):
         self.brightness.append(v)
@@ -132,6 +143,10 @@ class FakeVM:
         self.backs = 0
         if sound:
             self.storage.files["picoware/apps/games/dbound/wav/town.wav"] = "RIFF"
+        apps = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "dbound")
+        for name in ("talk.txt", "ending.txt", "portraits.txt", "maps.txt"):    # the text an install carries
+            with open(os.path.join(apps, name)) as f:
+                self.storage.files["picoware/apps/games/dbound/" + name] = f.read()
 
     def back(self):
         self.backs += 1
