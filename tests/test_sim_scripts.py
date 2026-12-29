@@ -26,11 +26,35 @@ def scene():
     return mod
 
 
+class Wifi:
+    """The simulator's WiFi, as far as the link scene and LINK use it."""
+    def __init__(self):
+        self.wlan, self.net = self, None
+
+    def ifconfig(self, net=None):
+        self.net = net or self.net
+        return self.net
+
+    def connect(self, ssid):
+        pass
+
+    def is_connected(self):
+        return self.net is not None
+
+
 def replay(name, scenario=None):
     """Play one scenario -> (problems, everything printed, log.txt), problems worded as
     sim_smoke.run() words them."""
-    spec, want_out, want_log = scenario or sim_smoke.SCENARIOS[name]
+    if name in sim_smoke.SERVED:
+        with sim_smoke.pocket_server() as at:
+            return play(name + " " + at, scenario or sim_smoke.SCENARIOS[name])
+    return play(name, scenario or sim_smoke.SCENARIOS[name])
+
+
+def play(name, scenario):
+    spec, want_out, want_log = scenario
     sc, vm = scene(), FakeVM()
+    vm.wifi = Wifi()
     vm.storage.files["picoware/dustbound/scenario.txt"] = name
     with open(NOTES) as f:                      # (the harness's card carries no Field Notes)
         vm.storage.files["picoware/apps/games/dbound/notes.txt"] = f.read()
