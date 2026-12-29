@@ -16,7 +16,7 @@ from dbound.battle import Battle, STRUGGLE
 LINK = 1                # the version of what goes over the line: raise it when an old game can't follow
 MATCHES = 8             # matches at once
 LOG = 60                # the newest events of a match, kept for a player who was away
-GHOST = 20              # seconds without a word before a waiting player is forgotten,
+GHOST = 8               # seconds without a word before a waiting player is forgotten,
 AWAY = 10               # ... before the other player of a match is told,
 LOST = 90               # ... and before the match is theirs
 # Players go by one of these: nobody types a word that a stranger could read.
@@ -306,13 +306,14 @@ class Hub:
             return {"n": 0, "t": 0, "ask": "join", "ev": []}
         end = m.base + len(m.log)
         n = max(m.base, min(n, end))
-        me = d.side(s)
+        me, it = d.side(s), d.side(1 - s).mon
         r = {"n": end, "t": m.turn, "foe": m.names[1 - s],
              "ask": "over" if d.over is not None else "swap" if d.need[s] else
                     "wait" if d.need[1 - s] or m.acts[s] else "act",
              "ev": [view(e, s) for e in m.log[n - m.base:]],
              "me": [me.active, [c.hp for c in me.party], list(me.mon.pp)],
-             "st": [me.mon.status, d.side(1 - s).mon.status]}
+             "vs": [it.species, it.level, it.hp, it.maxhp],
+             "st": [me.mon.status, it.status]}
         if d.over is not None:
             r["win"] = 2 if d.over == 2 else int(d.over == s)
         elif not m.solo and self.now() - m.seen[1 - s] > AWAY:

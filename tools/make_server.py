@@ -6,17 +6,24 @@
 FOLDER then holds the same server twice:
   dustbound-server/     for a microcontroller board: copy what is inside to the board
   dustbound-server.py   for a phone or a computer, all in one file: python3 dustbound-server.py
-Both carry the game's own rules (dbound/data.py, mon.py, battle.py). Run this again after a change
-to those or to server/: a server and a game from different versions may not agree about a critter.
+Both carry the game's own rules (dbound/data.py, mon.py, battle.py), and their page for phone
+browsers its critters and moves. Run this again after a change to those or to server/: a server and
+a game from different versions may not agree about a critter.
 """
 import base64
 import io
+import json
 import os
+import re
 import shutil
 import sys
 import zipfile
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path[0:0] = [os.path.join(ROOT, "apps"), os.path.join(ROOT, "tools")]
+import art_tool                                         # noqa: E402
+from dbound import art, data                            # noqa: E402
+
 FILES = [("server", "main.py"), ("server", "dustlink.py"), ("server", "page.html"),
          ("apps", "dbound/__init__.py"), ("apps", "dbound/data.py"), ("apps", "dbound/mon.py"),
          ("apps", "dbound/battle.py")]
@@ -39,6 +46,24 @@ with tempfile.TemporaryDirectory() as d:
 '''
 
 
+def picture(sp):
+    """A critter's portrait as the page wants it: 40 rows of 40 shades, four to a byte."""
+    g = [v if v < 4 else 0 for v in art.creature_grid(sp)]
+    return base64.b64encode(bytes(g[i] << 6 | g[i + 1] << 4 | g[i + 2] << 2 | g[i + 3]
+                                  for i in range(0, 1600, 4))).decode()
+
+
+def page_data():
+    """The page's G: every critter and every move, straight from the game's tables."""
+    art.PIXELS = art_tool.rows_of                       # hand-drawn portraits count, as in the game
+    sp = {}
+    for k in data.DEX:
+        types, _, rate, _, learns, text = data.SPECIES[k]
+        sp[k] = {"t": types, "l": learns, "x": text, "w": int(rate > 25), "p": picture(k)}
+    mv = {k: [m[0], m[1], m[3], int(m[4] == "high_crit")] for k, m in data.MOVES.items()}
+    return json.dumps({"sp": sp, "mv": mv}, separators=(",", ":"))
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "dist")
     folder = os.path.join(out, "dustbound-server")
@@ -49,6 +74,8 @@ def main():
         for where, name in FILES:
             with open(os.path.join(ROOT, where, name), "rb") as f:
                 text = f.read()
+            if name == "page.html":
+                text = re.sub(rb"(/\*DATA\*/).*(/\*END\*/)", lambda m: m.group(1) + page_data().encode() + m.group(2), text)
             with open(os.path.join(folder, name), "wb") as f:
                 f.write(text)
             if name != "main.py":

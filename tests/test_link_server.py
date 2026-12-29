@@ -336,6 +336,18 @@ def test_a_lost_player_can_come_back_but_not_forever():
     assert r["ask"] == "over" and r["win"] == 1
 
 
+def test_someone_who_lost_the_thread_still_sees_who_is_out_there():
+    h, a, b = pair()                                # a reloaded page has no events to go by
+    for _ in range(3):
+        r = poll(h, a)
+        act(h, a, ["m", 0, 0], r["t"])
+        act(h, b, ["m", 0, 0], r["t"])
+    d = h.matches[0].duel
+    r = poll(h, b, 10 ** 6)
+    assert r["ev"] == [] and r["vs"] == [d.p.mon.species, d.p.mon.level, d.p.mon.hp, d.p.mon.maxhp]
+    assert r["me"][1][r["me"][0]] == d.e.mon.hp
+
+
 def test_a_ghost_in_the_queue_is_never_paired():
     h = hub()
     a = join(h, "COYOTE", mon("Gilla", 9))

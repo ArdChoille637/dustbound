@@ -1,8 +1,11 @@
 """tools/make_server.py: the pocket server as a folder for a board and as one file for a phone,
-each started on its own, away from this checkout."""
-import json, os, re, shutil, socket, subprocess, sys, tempfile, time
+each started on its own, away from this checkout; and the critters it puts into the page."""
+import base64, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path[0:0] = [os.path.join(ROOT, "apps"), os.path.join(ROOT, "tools")]
+from dbound import art, data                            # noqa: E402
 OUT = tempfile.mkdtemp(prefix="dbserver")
+PAGE = os.path.join(OUT, "dustbound-server", "page.html")
 
 
 def make():
@@ -50,7 +53,7 @@ def runs(cmd, cwd):
         assert r["ask"] == "act" and r["foe"] == "SPAR-9"
         with socket.create_connection(("127.0.0.1", port), 5) as c:
             c.sendall(b"GET / HTTP/1.1\r\n\r\n")
-            assert c.makefile("rb").read().endswith(read(os.path.join(ROOT, "server", "page.html")))
+            assert c.makefile("rb").read().endswith(read(PAGE))
     finally:
         p.send_signal(2)                # Ctrl-C
         out = p.communicate(timeout=10)[0]
@@ -66,8 +69,39 @@ def test_the_folder_for_a_board_holds_the_server_and_the_games_own_rules():
     assert got == ["dbound/__init__.py", "dbound/battle.py", "dbound/data.py", "dbound/mon.py",
                    "dustlink.py", "main.py", "page.html"], got
     for f in got:
-        src = os.path.join(ROOT, *(("apps", f) if f.startswith("dbound") else ("server", f)))
-        assert read(os.path.join(d, f)) == read(src), f
+        if f != "page.html":
+            src = os.path.join(ROOT, *(("apps", f) if f.startswith("dbound") else ("server", f)))
+            assert read(os.path.join(d, f)) == read(src), f
+
+
+def test_the_page_carries_every_critter_and_move_as_the_game_has_them():
+    make()
+    page, src = read(PAGE).decode("ascii"), read(os.path.join(ROOT, "server", "page.html")).decode("ascii")
+    cut = re.compile(r"/\*DATA\*/(.*)/\*END\*/")
+    assert cut.sub("", page) == cut.sub("", src)         # (nothing else in it changes)
+    g = json.loads(cut.search(page).group(1))
+    assert list(g["sp"]) == list(data.DEX) and sorted(g["mv"]) == sorted(data.MOVES)
+    for sp, (types, _, rate, _, learns, text) in data.SPECIES.items():
+        x = g["sp"][sp]
+        assert (x["t"], x["l"], x["x"]) == (list(types), [list(m) for m in learns], text), sp
+        assert x["w"] == (rate > 25), sp                # the bosses' own can't be picked
+        b, grid = base64.b64decode(x["p"]), art.creature_grid(sp)
+        assert len(b) == 400
+        assert [b[i // 4] >> (6 - 2 * (i % 4)) & 3 for i in range(1600)] == [v if v < 4 else 0 for v in grid], sp
+    for mv, (t, power, _, ap, eff, _) in data.MOVES.items():
+        assert g["mv"][mv] == [t, power, ap, int(eff == "high_crit")], mv
+    assert len(page) < 48000 and not re.search(r"https?://|src=|url\(", page)      # one file, no network but the server
+
+
+def test_every_letter_of_the_page_has_its_eight_rows():
+    font = re.search(r'const FONT = "(\w+)"', read(os.path.join(ROOT, "server", "page.html")).decode()).group(1)
+    g = {chr(32 + i // 8): font[i:i + 8] for i in range(0, len(font), 8)}
+    assert len(font) == 8 * 91 and list(g)[-1] == "z" and set(font) <= set("0123456789abcdefghijklmnopqrstuv")
+    # (a capital stands on the line; only these reach below it, and so must end in a drawn row)
+    assert all(g[c][7] == "0" for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefhiklmnorstuvwxz")
+    assert all(g[c][7] != "0" for c in "gjpqy,;")
+    said = set("".join(x[5] for x in data.SPECIES.values()) + "".join(data.SPECIES) + "".join(data.MOVES))
+    assert not [c for c in said if c != " " and g.get(c, "00000000") == "00000000"]
 
 
 def test_the_folder_runs_on_its_own():

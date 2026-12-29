@@ -6,6 +6,7 @@ both have. Client and server share one thread: the client speaks, step() lets th
 import sys
 HERE = __file__.rsplit("/", 1)[0] if "/" in __file__ else "."
 sys.path[0:0] = [HERE + "/../apps", HERE + "/../server"]
+import errno
 import json
 import socket
 import dustlink
@@ -46,22 +47,25 @@ def dial():
     return c
 
 
-def hear(srv, c):
-    """Everything the server says on c until it hangs up."""
-    for _ in range(4):
-        srv.step(20)
-    c.settimeout(2)
-    out = b""
-    while True:
+def bits(srv, c):
+    """What the server says on c until it hangs up, bit by bit: it sends a long answer that way."""
+    c.setblocking(False)
+    for _ in range(2000):               # (two seconds, if it never does)
+        srv.step(1)
         try:
             b = c.recv(4096)
-        except OSError:                 # (a dropped connection may read as a reset)
-            break
+        except OSError as e:
+            if e.errno == errno.EAGAIN:
+                continue
+            break                       # (a dropped connection may read as a reset)
         if not b:
             break
-        out += b
+        yield b
     c.close()
-    return out
+
+
+def hear(srv, c):
+    return b"".join(bits(srv, c))
 
 
 def say(srv, *parts):
@@ -122,12 +126,20 @@ def test_a_connection_that_says_nothing_holds_nobody_up():
 
 def test_a_browser_gets_the_page_and_nothing_else():
     srv = serve()
-    with open(PAGE, "rb") as f:
-        page = f.read()
-    out = say(srv, b"GET / HTTP/1.1\r\nHost: 192.168.4.1\r\nUser-Agent: " + b"x" * 700 + b"\r\n\r\n")
-    head, body = out.split(b"\r\n\r\n", 1)
-    assert head.startswith(b"HTTP/1.0 200 OK\r\n") and b"text/html" in head and body == page
-    assert b"Content-Length: %d" % len(page) in head
+    c = dial()
+    c.send(b"GET / HTTP/1.1\r\nHost: 192.168.4.1\r\nUser-Agent: " + b"x" * 700 + b"\r\n\r\n")
+    head, got = b"", bits(srv, c)
+    while b"\r\n\r\n" not in head:
+        head += next(got)
+    head, b = head.split(b"\r\n\r\n", 1)
+    with open(PAGE, "rb") as f:         # (compared bit by bit: a board has no room for all of it)
+        while b is not None:
+            assert b == f.read(len(b))
+            b = next(got, None)
+        n = f.tell()
+        assert f.read(1) == b"" and n > 1000
+    assert head.startswith(b"HTTP/1.0 200 OK\r\n") and b"text/html" in head
+    assert b"Content-Length: %d" % n in head
     out = say(srv, b"GET /favicon.ico HTTP/1.1\r\n\r\n")
     assert out.startswith(b"HTTP/1.0 404 ")
     assert say(srv, b"GET /../dustlink.py HTTP/1.1\r\n\r\n").startswith(b"HTTP/1.0 404 ")
