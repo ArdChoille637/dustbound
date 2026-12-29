@@ -5,6 +5,7 @@
     python3 tools/map_check.py --list            every map on one line: size, people, ways out
     python3 tools/map_check.py --show "Route 2"  draw one map with its people, ways out and things
     python3 tools/map_check.py other.txt         check another maps file (add --list or --show)
+    python3 tools/map_check.py --painter         bring tools/map_painter.html up to date with the tiles
 
 The check reads each block the way the game does and then looks at what the game can't notice
 until someone walks there: rows of different lengths, tiles that don't exist, more than 10 kinds
@@ -12,8 +13,11 @@ of tile, ways out that land in a wall or lead nowhere, people, critters, moves, 
 notes that don't exist, wild tables that don't add up, conditions that can never hold, places
 nobody can reach, locks without a line, ledges that drop you where there is no way back, and
 ground a flood cuts off. Every finding names its line. The format is in docs/AUTHORING.md ("Maps").
+
+tools/map_painter.html paints maps in a browser. It carries its own copy of the game's tiles, and
+--painter writes that copy again after a tile is added or redrawn (tests/test_painter.py says when).
 """
-import os, sys
+import json, os, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 APPS = os.path.join(ROOT, "apps")
@@ -25,6 +29,9 @@ from dbound.ui import LINE                          # noqa: E402
 from dbound.sndinfo import LOOPING                  # noqa: E402
 
 MAPS_TXT = os.path.join(APPS, "dbound", "maps.txt")
+PAINTER = os.path.join(ROOT, "tools", "map_painter.html")
+PAINTER_OPEN = '<script id="game" type="application/json">\n'      # the painter's copy of the game's
+PAINTER_CLOSE = "\n</script>"                                       # tiles is the one line between these
 TILE_KINDS = 10                 # the tile cache holds one map's tiles: at most this many kinds
 BLOCK_MAX = 4096                # the game reads a block in one piece
 NAME_MAX = LINE - 1             # "You're in <map>." is one line of the text box
@@ -716,9 +723,36 @@ def show(name, path=MAPS_TXT):
     return "\n".join(L + key)
 
 
+def painter_data():
+    """What the painter holds of the game, as one line of JSON: every tile in the legend's order
+    (name, walkable, its 16x16 picture as 256 shades), the four shades, and the limits this check
+    holds a map to."""
+    tiles = {ch: [name, int(walk), "".join(str(v) for row in art._gen_tile(ch) for v in row)]
+             for ch, (name, walk) in data.TILES.items()}
+    return json.dumps({"shades": ["#%02x%02x%02x" % s for s in art.SHADES], "kinds": TILE_KINDS,
+                       "block": BLOCK_MAX, "name": NAME_MAX, "tiles": tiles},
+                      separators=(",", ":")).replace("<", "\\u003c")     # (no "<" inside a script)
+
+
+def write_painter(path=PAINTER):
+    """Bring the painter's copy of the tiles up to date. -> whether the file had to change."""
+    html = open(path).read()
+    a = html.index(PAINTER_OPEN) + len(PAINTER_OPEN)
+    b = html.index(PAINTER_CLOSE, a)
+    if html[a:b] == painter_data():
+        return False
+    with open(path, "w") as f:
+        f.write(html[:a] + painter_data() + html[b:])
+    return True
+
+
 def main(argv):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__)
+        return 0
+    if argv == ["--painter"]:
+        print("tools/map_painter.html: its tiles are %s" % (
+            "brought up to date with the game" if write_painter() else "up to date"))
         return 0
     args, name = list(argv), None
     if "--show" in args:
@@ -727,7 +761,7 @@ def main(argv):
         del args[i:i + 2]
     files = [a for a in args if not a.startswith("--")]
     if len(files) > 1 or any(a not in ("--list",) for a in args if a.startswith("--")):
-        print("usage: map_check.py [maps file] [--list | --show \"Map Name\"]")
+        print("usage: map_check.py [maps file] [--list | --show \"Map Name\"], or map_check.py --painter")
         return 2
     path = files[0] if files else MAPS_TXT
     if not os.path.isfile(path):

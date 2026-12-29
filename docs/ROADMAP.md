@@ -276,6 +276,13 @@ guide, and the decision of whether to share it publicly (D4).
   `critter`, stands for any species on the map. Nothing in the game's own maps uses these yet:
   the wild bosses, bounties and rematches come with their maps. New simulator scenarios: beast,
   back.
+- **Map painter** (2026-12-29, a tool: the game is unchanged): `tools/map_painter.html`, a page
+  for the browser beside the sprite editor ([AUTHORING.md](AUTHORING.md#maps), "Painting a map").
+  It paints with the game's own tiles, opens `maps.txt` and lists its maps, marks where people,
+  critters, ways out, items, signs and locks stand, writes a first line for a clicked cell,
+  counts tile kinds and block size by the check's rules, and saves one block or the whole file,
+  an untouched map exactly as it was written. `map_check.py --painter` keeps its copy of the
+  tiles in step with the game. Its tests drive the page in a real browser where one can be had.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

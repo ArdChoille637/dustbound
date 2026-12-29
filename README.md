@@ -200,7 +200,8 @@ tools/check.sh
   bass above the speakers' cutoff and stops if music plus the loudest effect could clip.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
 - `tools/map_check.py` checks every map in `maps.txt` (run by `check.sh`), lists them and draws one
-  in text.
+  in text. `tools/map_painter.html` paints a map in the browser with the game's own tiles and
+  writes its block ([docs/AUTHORING.md](docs/AUTHORING.md), "Painting a map").
 - `tools/talk_check.py` checks every dialogue tree, the lists of the dex and the terminals, and the
   ending (run by `check.sh`), and plays one in the terminal with `--play NAME`.
 - `tests/test_sim_scripts.py` replays the simulator's scenarios on the host, key for key, so a
