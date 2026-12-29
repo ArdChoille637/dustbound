@@ -3,7 +3,7 @@ both chapters by fight and by talk, and all ten jobs with their endings."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from test_rpg_app import new_app, start, tick, drive, text
+from test_rpg_app import busy, new_app, start, tick, drive, text
 from dbound import data, talk
 from dbound.mon import Mon
 
@@ -250,7 +250,7 @@ def test_bo_pays_for_three_parts_from_wild_machines():
     a, w = game("beat:vex", "beat:wren", "beat:bo", "echo:outread_bo")
     meet(a, "Route 2", "bo", "Need anything", "Deal")
     assert "job:boparts" in w.flags
-    for i in range(3):
+    for i in range(4):                                  # (the fourth drops nothing)
         a.start_battle([Mon("Tincrab", 5, w.rnd)], None)
         a.run_q()
         drive(a)
@@ -276,16 +276,34 @@ def test_a_bounty_pays_once_for_each_poster_taken():
         assert not [n for n in w.npcs if n["id"] == who], who
     board()
     assert "done:bounty" in w.flags
+    board("Greenback")                                  # and again, snared this time
+    w.load_map("Old Flume", 1, 13, "up")
+    n = next(n for n in w.npcs if n["id"] == "greenback")
+    a.start_battle(w.trainer_team(n), n)
+    a.run_q()
+    while a.mode != "battle" or a.bstate != "menu" or busy(a):
+        tick(a, "a" if a.page is not None else None)
+    caps = w.caps
+    a.bt.e.mon.hp = 1
+    a.bt.e.mon.status = "sleep"
+    a.bt.rnd = lambda k: 0
+    w.bag["Snare"] = 1
+    a.bt.use_item("Snare")
+    assert a.bt.result == "caught"
+    a.end_battle()
+    a.run_q()
+    drive(a)
+    assert w.caps == caps + 300 and "hunt_b" not in w.flags
 
 
 def test_the_second_census_waits_for_sixteen_kinds():
     a, w = game("beat:vex", "done:census")
     read(a, "term_clinic", "census_desk", "Sixteen it is")
-    assert "job:census2" in w.flags and "census_ready" not in listed(a, "inbox")
+    assert "job:census2" in w.flags and "census_more" not in listed(a, "inbox")
     w.flags.update("own:" + sp for sp in data.DEX[:16])
-    assert "census_ready" in listed(a, "inbox")
+    assert "census_more" in listed(a, "inbox")
     read(a, "term_clinic", "census_desk")
-    assert "done:census2" in w.flags and "census_ready" not in listed(a, "inbox")
+    assert "done:census2" in w.flags and "census_more" not in listed(a, "inbox")
 
 
 def test_three_relay_boxes_bring_back_the_courier_post():
@@ -301,6 +319,86 @@ def test_three_relay_boxes_bring_back_the_courier_post():
                              ("term_mesa", "Mesa Camp", "Mesa Camp")):
         read(a, term, "post", pick)
         assert w.map == town and not w.blocked(w.px, w.py)
+
+
+def test_no_trainer_who_walks_up_to_you_shuts_a_way_out():
+    """A beaten trainer stays where they stopped until you leave: wherever that is, every exit that
+    was open must stay open from where you stand."""
+    from dbound.world import DIRS, World, all_maps
+    a, _ = game()
+    for name, m in all_maps().items():
+        for wet in (False, True) if "flood" in m else (False,):
+            w = World(seed=5)
+            w.load_map(name, 0, 0, "up")
+            w.npcs = [dict(n) for n in m["npcs"]]
+            w.lay(wet)
+
+            def reach(x, y):
+                seen, todo = {(x, y)}, [(x, y)]
+                while todo:
+                    cx, cy = todo.pop()
+                    for d, (dx, dy) in DIRS.items():
+                        nx, ny = cx + dx, cy + dy
+                        if w.tile(nx, ny) == " v<>"["udlr".find(d[0])]:
+                            nx, ny = nx + dx, ny + dy
+                        t = w.tile(nx, ny)
+                        if (nx, ny) not in seen and (t == "L" or data.TILES[t][1] and not w.npc_at(nx, ny)):
+                            seen.add((nx, ny))
+                            todo.append((nx, ny))
+                return seen
+            for n in [n for n in w.npcs if "team" in n]:
+                dx, dy = DIRS[n["face"]]
+                ox, oy = n["x"], n["y"]
+                for k in range(1, n.get("sight", 3) + 1):
+                    x, y = ox + dx * k, oy + dy * k
+                    if not data.TILES[w.tile(x, y)][1] or w.npc_at(x, y):
+                        break
+                    before = reach(x, y)
+                    n["x"], n["y"] = x - dx, y - dy
+                    cut = {e for e in m["warps"] if e in before} - reach(x, y)
+                    n["x"], n["y"] = ox, oy
+                    assert not cut, (name, wet, n["id"], (x, y), cut)
+
+
+def test_pells_radio_can_be_had_before_the_tower_and_after_it():
+    a, w = game("beat:volta", "beat:brine", "storms")
+    meet(a, "Pell's Place", "pell", "Do you have a radio", "I'll talk to him")
+    assert w.bag["Radio"] == 1 and w.has_note("texts")
+    meet(a, "Pell's Place", "pell", "I'll talk to him")
+    assert "Do you have a radio?" not in text(a)
+    a.open_talk("pell", None, None, head=("", "", "", ""))
+    a.run_q()
+    while a.page is not None or a.q:
+        tick(a, "a")
+    assert not [c for c in a.tk.shown if "radio?" in c[2]]              # one a courier
+    a, w = game("beat:volta", "beat:brine", "storms", "beat:quill", "quill_left", "met_pell")
+    meet(a, "Pell's Place", "pell")
+    assert w.bag["Radio"] == 1
+    meet(a, "Pell's Place", "pell")
+    assert w.bag["Radio"] == 1
+
+
+def test_tam_answers_once():
+    for pick, flag, karma in (("Off you go", "tam_alone", -1), ("Walk with me", "tam_found", 0)):
+        a, w = game("job:stayput")
+        w.load_map("Route 1", 2, 13, "left")
+        a.enter_world()
+        for picks in ((pick,), (), ()):
+            tick(a, "a")
+            assert drive(a, picks) == []
+        assert w.karma == karma and flag in w.flags and len({"tam_alone", "tam_found"} & w.flags) == 1
+
+
+def test_sixteen_kinds_is_a_new_message_even_to_someone_who_read_the_first():
+    a, w = game("beat:vex", "job:census")
+    w.flags.update("own:" + sp for sp in data.DEX[:8])
+    read(a, "inbox", "census_ready")
+    w.flags.update(("done:census", "job:census2"))
+    a.check_mail(False)
+    before = a.mail
+    w.flags.update("own:" + sp for sp in data.DEX[:16])
+    a.check_mail(False)
+    assert a.mail == before + 1
 
 
 def test_every_job_has_a_line_for_each_state():

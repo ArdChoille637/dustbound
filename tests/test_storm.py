@@ -129,6 +129,15 @@ def test_a_storm_is_announced_by_the_radio_or_where_the_wash_can_be_seen():
     assert all(len(ln) <= 24 for ln in world.STORM_RADIO + world.STORM_SIGNS)
 
 
+def test_the_warning_is_not_lost_when_the_weather_turns_at_a_map_edge():
+    a = ["|....", "|....", "warp 3 0 Spillway 7 6 down"]
+    w = on(a, 2, 0, "right", flags=("storms",))
+    w.bag["Radio"] = 1
+    w.steps = 60 * 5 - 1
+    ev = w.press("right")
+    assert ("warp", "Spillway") in ev and ("text", world.STORM_RADIO) in ev
+
+
 def test_a_packed_go_bag_halves_what_a_hazard_costs():
     w = on(["|...."], 0, 0)
     m = w.party[0]

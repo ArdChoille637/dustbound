@@ -351,3 +351,8 @@ guide, and the decision of whether to share it publicly (D4).
   and four simulator scenes are new: valve, brine, wash, post. On the 32-bit heap model the title
   has 114 KB free and play about 91 KB (largest block 22 KB) with the least heap playtest 3 saw;
   the PicoCalc itself has not run it yet ([PLAYTEST-5-CHECKLIST.md](PLAYTEST-5-CHECKLIST.md)).
+  A fresh review of the whole release found no crash, lost save or broken job. Fixed from it, each
+  with a test that failed first: Rigger Lux could stop in the only gap to the Relay Room, a storm
+  warning was lost when the sky turned on a map edge, Doc's second census message counted as read,
+  Tam could be sent home again and again, and two lines gave poor advice in a storm and about
+  fouled water.

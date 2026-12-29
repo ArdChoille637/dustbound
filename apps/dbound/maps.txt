@@ -1080,6 +1080,7 @@ npc voss 7 11 down prospector Signalman Voss
   before Voss: Operator says no|visitors. He says a lot,|up there alone.
   after Voss: Two weeks since he|let me in. Tell him the|soup's getting cold.
 npc lux 10 7 left drifter Rigger Lux
+  sight 2
   team Sootwing 15
   team Murkbat 16
   team Glazard 14

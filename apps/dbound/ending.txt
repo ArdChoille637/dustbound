@@ -53,7 +53,7 @@ With Mayor Volta beaten, Tinroof's water flows.
 [ledger_burnt] Someone burned a ledger. Someone always kept the ash.
 [passed:brine] The tank ran clean, and far out on the flats an old shell was seen now and then, walking.
 [beat:brine !passed:brine drained] The tank ran clean by the end of the season.
-[beat:brine !passed:brine !drained] The tank ran foul for a season. Tinroof boiled every cup, and learned to wait for it.
+[beat:brine !passed:brine !drained] The tank ran foul for a season. Tinroof hauled every cup, and learned to wait for it.
 -> mesa
 =mesa
 ! title.Radio_Mesa

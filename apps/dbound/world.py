@@ -367,14 +367,12 @@ class World:
         if warp:
             self.load_map(*warp[:4])
             ev.append(("warp", warp[0]))
-            return ev
+            return ev + self.storm_warning()
         ev += self.poison_steps()
         if self.weather():
             ev.append(("swept",))
             return ev
-        if self.steps % SKY_STEPS == 0 and self.sky() == 1 and self.steps // SKY_STEPS % 8 == 5 \
-                and ("flood" in self.m or self.bag.get("Radio", 0)):
-            ev += [("sfx", "poison"), ("text", STORM_RADIO if self.bag.get("Radio", 0) else STORM_SIGNS)]
+        ev += self.storm_warning()
         spot = self.spotted()
         if spot:
             ev.append(spot)
@@ -383,6 +381,14 @@ class World:
             sp, lv = self.pick_wild()
             ev.append(("wild", sp, lv + self.ng_levels()))
         return ev
+
+    def storm_warning(self):
+        """What the step that turned the sky brings: the radio's word, or what the wash shows."""
+        radio = self.bag.get("Radio", 0)
+        if self.steps % SKY_STEPS == 0 and self.sky() == 1 and self.steps // SKY_STEPS % 8 == 5 \
+                and ("flood" in self.m or radio):
+            return [("sfx", "poison"), ("text", STORM_RADIO if radio else STORM_SIGNS)]
+        return []
 
     def allows(self, needs):
         """A gated warp's requirement: any condition the dialogue knows (talk.py), such as

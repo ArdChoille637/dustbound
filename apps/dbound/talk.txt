@@ -538,7 +538,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
 [beat:volta !volta_kept !volta_stepped !volta_shaken] volta_after | Mayor Volta | What does a mayor do? | mayor
 [job:census !done:census dex>=8] census_ready | Doc | Eight kinds! | doc
-[job:census2 !done:census2 dex>=16] census_ready | Doc | Sixteen kinds! | doc
+[job:census2 !done:census2 dex>=16] census_more | Doc | Sixteen kinds! | doc
 [beat:vex vex_exiled|vex_robbed|vex_redeemed|vex_tried !done:chain] chain_ask | Boss Vex | My Clawmaw's loose | boss
 [beat:volta !beat:brine] brown_water | Town Hall | The taps run brown | clerk
 [beat:volta !done:waterrun] well_low | Doc | The well is low | doc
@@ -633,8 +633,10 @@ Doc: Sixteen. I ran out of page. A Field Kit and three Wire Snares, and my name 
 Doc: Sixteen kinds on file. The next page is ruled and waiting.
 
 @census_ready
-[!done:census] Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
-[done:census] Doc: Sixteen kinds! Come by the clinic. I want to see it with my own eyes.
+Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
+
+@census_more
+Doc: Sixteen kinds! Come by the clinic. I want to see it with my own eyes.
 
 @census
 [done:census] -> done
@@ -734,6 +736,7 @@ Baker Bea: We have a plan now, Tam and me. Two places to meet, and we both know 
 
 @tam
 =start
+[tam_found|tam_alone] -> gone
 Tam: I got lost. So I stopped. Mom says stop, stay put, and blow three times. My lips hurt.
 [!tam_spot] Tam: I heard you go past twice! Didn't you ask Mom where I was?
 > You did it right. Walk with me. -> with
@@ -745,6 +748,9 @@ Tam runs ahead to the gate. His mother is in Dry Wells.
 =alone
 ! +tam_alone karma-1
 Tam: By myself? ...Okay. It's... that way? Okay.
+=gone
+[tam_found] Tam: Race you to the gate!
+[tam_alone] Tam: That way. I think.
 
 @stayput
 [done:stayput] -> done
@@ -860,7 +866,7 @@ Town Hall: Clear water in every tap. Tinroof remembers.
 ! +tank_paid caps+300 rep.tinroof+2 sfx.item
 [passed:brine] Town Hall: The taps ran clear by supper, and the crew swears nobody threw a punch. 300 caps, with thanks.
 [!passed:brine drained] Town Hall: The tank's empty and the thing in it is gone. 300 caps, with thanks.
-[!passed:brine !drained] Town Hall: It's gone. The fight stirred up a lot of mud, so we'll boil for a month. 300 caps, with thanks.
+[!passed:brine !drained] Town Hall: It's gone. The fight stirred up a lot of mud, so we'll haul clean water for a month. 300 caps, with thanks.
 
 @tower_quiet
 Town Hall: One more thing. It's storm season, and Radio Mesa hasn't sent a warning in a month.
@@ -1156,7 +1162,7 @@ Line Rider Juno: That's the mesa, out there, with the tower on it. Three roads.
 =sky
 [sky=0] Line Rider Juno: Clear for now. It turns fast this time of year.
 [sky=1] Line Rider Juno: Hear that? That's a warning. Keep off the low ground.
-[sky=2] Line Rider Juno: It's here. The wash is running. High ground, or stay put.
+[sky=2] Line Rider Juno: It's here. The wash is running. Off the low ground, and under a real roof.
 [!has.Radio] Line Rider Juno: Get yourself a radio. The camp has them.
 -> ask
 =tower
