@@ -1,0 +1,600 @@
+#!/usr/bin/env python3
+"""Check, list and draw Dustbound's maps (apps/dbound/maps.txt), before they reach the card.
+
+    python3 tools/map_check.py                   check every map (tools/check.sh runs this)
+    python3 tools/map_check.py --list            every map on one line: size, people, ways out
+    python3 tools/map_check.py --show "Route 2"  draw one map with its people, ways out and things
+    python3 tools/map_check.py other.txt         check another maps file (add --list or --show)
+
+The check reads each block the way the game does and then looks at what the game can't notice
+until someone walks there: rows of different lengths, tiles that don't exist, more than 10 kinds
+of tile, ways out that land in a wall or lead nowhere, people, critters, moves, items, looks and
+notes that don't exist, wild tables that don't add up, conditions that can never hold, and places
+nobody can reach. Every finding names its line. The format is in docs/AUTHORING.md ("Maps").
+"""
+import os, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+APPS = os.path.join(ROOT, "apps")
+sys.path.insert(0, APPS)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from dbound import data, art, talk, world           # noqa: E402
+from dbound.book import Book                        # noqa: E402
+from dbound.ui import LINE                          # noqa: E402
+from dbound.sndinfo import LOOPING                  # noqa: E402
+
+MAPS_TXT = os.path.join(APPS, "dbound", "maps.txt")
+TILE_KINDS = 10                 # the tile cache holds one map's tiles: at most this many kinds
+BLOCK_MAX = 4096                # the game reads a block in one piece
+NAME_MAX = LINE - 1             # "You're in <map>." is one line of the text box
+FACES = ("up", "down", "left", "right")
+ROLES = ("doc", "shop")
+DIRV = ((0, -1), (0, 1), (-1, 0), (1, 0))
+# What follows each word that can open a line, and where its whole numbers are.
+USAGE = {
+    "music": ("track", 1, 1, ()), "border": ("tile", 1, 1, ()), "indoor": ("", 0, 0, ()),
+    "rate": ("0 to 255", 1, 1, (0,)), "wild": ("weight Species level", 3, 3, (0, 2)),
+    "wildif": ("condition", 1, 99, ()), "warp": ("x y Map x y facing", 6, 6, (0, 1, 3, 4)),
+    "sign": ("x y line|line", 3, 99, (0, 1)), "item": ("x y Item_Name", 3, 3, (0, 1)),
+    "npc": ("id x y facing look Name", 6, 99, (1, 2)),
+    "needs": ("condition", 1, 99, ()), "says": ("line|line", 1, 99, ()), "note": ("note id", 1, 1, ()),
+    "role": ("doc or shop", 1, 1, ()), "if": ("condition", 1, 99, ()), "talk": ("@tree or line|line", 1, 99, ()),
+    "before": ("@tree or line|line", 1, 99, ()), "after": ("@tree or line|line", 1, 99, ()),
+    "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)),
+    "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
+    "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
+    "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
+}
+TOP = ("music", "border", "indoor", "rate", "wild", "wildif", "warp", "sign", "item", "npc")
+UNDER = {"needs": "warp", "says": "warp", "note": "sign or an npc"}       # the rest: under an npc
+TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after")
+
+
+def nm(s):
+    return s.replace("_", " ")
+
+
+class OneFile:
+    """A card that holds just this maps file, for the game's own reader (book.py)."""
+    def __init__(self, path):
+        self.path = path
+
+    def read(self, path, mode="r", index=0, count=0):
+        with open(self.path, encoding="latin-1") as f:
+            f.seek(index)
+            return f.read() if count == 0 else f.read(count)
+
+
+def blocks(path):
+    """[(map name, line number of its "@", [(line number, line)])], straight from the file so a
+    finding can say where."""
+    out, cur = [], None
+    for i, raw in enumerate(open(path, encoding="latin-1"), 1):
+        ln = raw.rstrip("\n").strip()
+        if ln[:1] == "@":
+            cur = (ln[1:].strip(), i, [])
+            out.append(cur)
+        elif cur is not None and ln and ln[0] != "#":
+            cur[2].append((i, ln))
+    return out
+
+
+def scan(name, lines, E):
+    """Check each line's shape and note where everything is. -> {what: line number}, or None when
+    a line is one the game would not read. E(line number, message) records an error."""
+    at, ok = {}, True
+    under = None                # what indented lines belong to: ("warp" | "sign", cell), ("npc", i)
+    inpc, nrow, nteam, post, nwild = -1, 0, 0, False, 0
+    for n, ln in lines:
+        if ln[:1] == "|":
+            at["row", nrow] = n
+            nrow += 1
+            under = None
+            continue
+        k, _, v = ln.partition(" ")
+        a = v.split()
+        if k not in USAGE:
+            E(n, "not a map line: %r" % ln)
+            ok = False
+            continue
+        use, lo, hi, ints = USAGE[k]
+        if not lo <= len(a) <= hi:
+            E(n, "%s needs: %s" % (k, use) if use else "%s stands alone on its line" % k)
+            ok = False
+            continue
+        bad = [a[i] for i in ints if not a[i].lstrip("-").isdigit()]
+        if bad:
+            E(n, "%r is not a whole number (%s %s)" % (bad[0], k, use))
+            ok = False
+            continue
+        if k in TOP:
+            under = None
+        if k == "npc":
+            inpc += 1
+            nteam = 0
+            under = ("npc", inpc)
+            at[under] = n
+        elif k in ("warp", "sign", "item"):
+            p = (int(a[0]), int(a[1]))
+            if (k, p) in at:
+                E(n, "two %ss at %s (the other: line %d)" % (k, p, at[k, p]))
+            at[k, p] = n
+            under = (k, p) if k != "item" else None
+        elif k == "wild":
+            at["post" if post else "wild", nwild] = n
+            nwild += 1
+        elif k == "wildif":
+            at["wildif"] = n
+            post, nwild = True, 0
+        elif k in TOP:
+            at[k] = n
+        elif under and under[0] == "warp" and k in ("needs", "says"):
+            at[k, under[1]] = n
+        elif under and under[0] == "sign" and k == "note":
+            at["signnote", under[1]] = n
+        elif under and under[0] == "npc" and k not in ("needs", "says"):
+            if k == "team":
+                at["team", inpc, nteam] = n
+                nteam += 1
+            else:
+                at["npc", inpc, k] = n
+        else:
+            E(n, "%s belongs under %s" % (k, "a " + UNDER[k] if k in UNDER else "an npc"))
+            ok = False
+    return at if ok else None
+
+
+def walkable(m, x, y):
+    r = m["rows"]
+    return 0 <= y < len(r) and 0 <= x < len(r[0]) and data.TILES.get(r[y][x], ("", False))[1]
+
+
+def on_map(m, x, y):
+    return 0 <= y < len(m["rows"]) and 0 <= x < len(m["rows"][0])
+
+
+def reach(m, starts):
+    """Every cell you can walk to from the cells in starts. People are in the way; a thing on the
+    ground is too, until you have reached it and picked it up."""
+    solid = {(n["x"], n["y"]) for n in m["npcs"]}
+    items = set(m["items"])
+    seen = set(starts)
+    while True:
+        todo = list(seen)
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in DIRV:
+                p = (x + dx, y + dy)
+                if p not in seen and walkable(m, *p) and p not in solid and p not in items:
+                    seen.add(p)
+                    todo.append(p)
+        got = {p for p in items if near(seen, p)}
+        if not got:
+            return seen
+        items -= got
+        seen |= {p for p in got if walkable(m, *p)}
+
+
+def near(seen, p, m=None):
+    """Can you stand in seen and face p, or face it across one counter tile?"""
+    for dx, dy in DIRV:
+        if (p[0] + dx, p[1] + dy) in seen:
+            return True
+        if m is not None and on_map(m, p[0] + dx, p[1] + dy) and m["rows"][p[1] + dy][p[0] + dx] == "C" \
+                and (p[0] + 2 * dx, p[1] + 2 * dy) in seen:
+            return True
+    return False
+
+
+def atoms(cond):
+    """The single tests of a condition: its words without "!" and split at "|"."""
+    for t in cond.split():
+        for a in t.lstrip("!").split("|"):
+            if a:
+                yield a
+
+
+def lint(path=MAPS_TXT):
+    """-> [("error" | "warn", "maps.txt:<line> (@<map>)", message)] in file order."""
+    out = []
+    book = os.path.basename(path)
+    bl = blocks(path)
+    raw = open(path, encoding="latin-1").read()
+    ascii_ok = True
+    for i, ln in enumerate(raw.split("\n"), 1):
+        if any(ord(c) > 126 or (ord(c) < 32 and c != "\r") for c in ln):
+            out.append(("error", "%s:%d" % (book, i), "not plain ASCII (the game reads the file byte by byte)"))
+            ascii_ok = False
+    if not bl:
+        out.append(("error", book, "no maps in this file (a map opens with @ and its name)"))
+        return out
+    seen_names, maps = {}, {}
+    names = [b[0] for b in bl]
+    reader = Book("maps.txt")
+    card = OneFile(path)
+    for name, at0, lines in bl:
+        def W(n, name=name):
+            return "%s:%d (@%s)" % (book, n, name)
+
+        def E(n, msg, W=W):
+            out.append(("error", W(n), msg))
+        if name in seen_names:
+            E(at0, "@%s is there twice (the other: line %d)" % (name, seen_names[name]))
+            continue
+        seen_names[name] = at0
+        if not name or "_" in name:
+            E(at0, "a map's name can't hold _ (a line writes a space that way) or be empty")
+        elif len(name) > NAME_MAX:
+            E(at0, "a map's name over %d characters (%d)" % (NAME_MAX, len(name)))
+        size = sum(len(ln) + 1 for _, ln in lines)
+        if size > BLOCK_MAX:
+            out.append(("warn", W(at0), "this map is %d bytes; the game reads a map in one piece, so keep it under %d"
+                        % (size, BLOCK_MAX)))
+        at = scan(name, lines, E)
+        if at is None:
+            continue
+        try:
+            m = world.parse_map([ln for _, ln in lines])
+        except Exception as e:
+            E(at0, str(e))
+            continue
+        if ascii_ok and names.count(name) == 1 and reader.block(card, name) != [ln for _, ln in lines]:
+            reader.forget()
+            if reader.block(card, name) != [ln for _, ln in lines]:
+                E(at0, "the game reads this map differently from this check")
+        maps[name] = (m, at, at0, W)
+    try:
+        import talk_check as tc                 # the condition and effect rules live there
+    except Exception:                           # (it reads the game's own maps: broken ones stop it)
+        tc = None
+    trainers = {n["id"] for m, _, _, _ in maps.values() for n in m["npcs"] if "team" in n}
+    set_flags = {n["flag"] for m, _, _, _ in maps.values() for n in m["npcs"] if n.get("flag")}
+    set_flags |= {t[1:] for m, _, _, _ in maps.values() for n in m["npcs"]
+                  for k in ("won", "lost") for t in n.get(k, "").split() if t[:1] == "+"}
+    if tc:
+        set_flags |= tc.effects_set()[0]
+
+    def cond(c, where):
+        for a in atoms(c):
+            if any(op in a for op in talk.OPS) or "." in a:
+                if tc:
+                    tc.check_word(a, where, out, (set_flags, ()))
+            elif a.startswith("beat:"):
+                if a[5:] not in trainers:
+                    out.append(("error", where, "%r: nobody with a team has the id %r" % (a, a[5:])))
+            elif a in set_flags or (tc and (a in tc.BUILTIN_FLAGS or a.startswith(tc.BUILTIN_PRE))):
+                pass
+            elif a.startswith("past:"):
+                if "echo:" + a[5:] not in set_flags:
+                    out.append(("warn", where, "%r: nothing ever sets echo.%s, so New Game+ never has it" % (a, a[5:])))
+            else:
+                out.append(("warn", where, "flag %r is read but nothing ever sets it" % a))
+
+    notes = {n[0] for n in data.NOTES}
+    looks = set(art.LOOKS)
+    ids = {}
+    for name, (m, at, at0, W) in maps.items():
+        def E(n, msg, W=W):
+            out.append(("error", W(n), msg))
+
+        def Wn(n, msg, W=W):
+            out.append(("warn", W(n), msg))
+        rows = m["rows"]
+        w, h = len(rows[0]), len(rows)
+        flat = True
+        for y, r in enumerate(rows):
+            if len(r) != w:
+                E(at["row", y], "this row is %d tiles wide, the first row is %d" % (len(r), w))
+                flat = False
+            for ch in sorted(set(r)):
+                if ch not in data.TILES:
+                    E(at["row", y], "tile %r isn't in data.TILES" % ch)
+                    flat = False
+        if "border" in m and m["border"] not in data.TILES:
+            E(at["border"], "tile %r isn't in data.TILES" % m["border"])
+        kinds = set("".join(rows)) | ({m["border"]} if "border" in m else set())
+        if len(kinds) > TILE_KINDS:
+            E(at0, "%d kinds of tile%s; the game draws at most %d on one map"
+              % (len(kinds), " with the border" if "border" in m else "", TILE_KINDS))
+        if "music" in m and m["music"] not in LOOPING:
+            E(at["music"], "no music %r (%s)" % (m["music"], ", ".join(LOOPING)))
+        if not flat:
+            continue                            # positions can't be trusted on a ragged map
+        # ---- wild critters
+        for key, table in (("wild", m["wild"]), ("post", m.get("wild_post", []))):
+            for i, (wt, sp, lv) in enumerate(table):
+                n = at[key, i]
+                if sp not in data.SPECIES:
+                    E(n, "no critter %r (data.SPECIES)" % sp)
+                if not 1 <= lv <= 100:
+                    E(n, "level %d (1 to 100)" % lv)
+            if table and sum(t[0] for t in table) != 100:
+                E(at[key, 0], "wild weights add up to %d, not 100" % sum(t[0] for t in table))
+        if "wild_if" in m:
+            cond(m["wild_if"], W(at["wildif"]))
+            if not m["wild_post"]:
+                E(at["wildif"], "wildif with no wild lines after it")
+        if not 0 <= m["rate"] <= 255:
+            E(at["rate"], "rate %d (0 to 255: the chance per step, out of 256)" % m["rate"])
+        elif m["rate"] and not m["wild"]:
+            E(at["rate"], "rate %d but no wild lines" % m["rate"])
+        elif m["rate"] and "," not in kinds:
+            Wn(at["rate"], "wild critters but no scrub (,) to meet them in")
+        elif m["wild"] and not m["rate"]:
+            Wn(at["wild", 0], "wild lines but no rate, so nothing is ever met")
+        # ---- what stands where
+        taken = {}
+
+        def place(p, what, n):
+            if not on_map(m, *p):
+                E(n, "%s at %s is off the map (%d x %d)" % (what, p, w, h))
+                return False
+            if p in taken:
+                E(n, "two things at %s (the other: line %d)" % (p, taken[p]))
+            taken[p] = n
+            return True
+        for p, wp in m["warps"].items():
+            n = at["warp", p]
+            if not on_map(m, *p):
+                E(n, "the warp at %s is off the map (%d x %d)" % (p, w, h))
+            elif not walkable(m, *p):
+                E(n, "the warp at %s is on a tile nobody can step on (%s)" % (p, rows[p[1]][p[0]]))
+            taken[p] = n
+            if wp[3] not in FACES:
+                E(n, "%r is not a facing (%s)" % (wp[3], ", ".join(FACES)))
+            if len(wp) > 4:
+                if ("needs", p) in at:
+                    cond(wp[4], W(at["needs", p]))
+                if ("says", p) not in at:
+                    Wn(n, "a gate without says: a closed road shows only '...'")
+                for ln in wp[5]:
+                    if len(ln) > LINE:
+                        Wn(at.get(("says", p), n), "line over %d characters (%d): %r" % (LINE, len(ln), ln))
+                if ("needs", p) not in at:
+                    Wn(n, "says without needs: this road is never closed")
+            if wp[0] not in maps:
+                if wp[0] not in seen_names:
+                    E(n, "no map %r" % wp[0])
+                continue
+            d = maps[wp[0]][0]
+            q = (wp[1], wp[2])
+            if not on_map(d, *q):
+                E(n, "%s is off %s (%d x %d)" % (q, wp[0], len(d["rows"][0]), len(d["rows"])))
+            elif not walkable(d, *q):
+                E(n, "the warp lands on a tile nobody can stand on: %s %s (%s)" % (wp[0], q, d["rows"][q[1]][q[0]]))
+            elif q in d["warps"]:
+                E(n, "the warp lands on another warp: %s %s" % (wp[0], q))
+            elif any((x["x"], x["y"]) == q and "if" not in x for x in d["npcs"]) or q in d["items"]:
+                E(n, "the warp lands on someone or something: %s %s" % (wp[0], q))
+            if not any(back[0] == name for back in d["warps"].values()):
+                Wn(n, "nothing in %s leads back to %s" % (wp[0], name))
+        for i, npc in enumerate(m["npcs"]):
+            n = at["npc", i]
+            p = (npc["x"], npc["y"])
+            who = npc["name"]
+            if npc["id"] in ids:
+                E(n, "the id %r is used twice (the other: %s)" % (npc["id"], ids[npc["id"]]))
+            ids[npc["id"]] = W(n).split(" ")[0]
+            if npc["face"] not in FACES:
+                E(n, "%r is not a facing (%s)" % (npc["face"], ", ".join(FACES)))
+            if npc["look"] not in looks:
+                E(n, "no look %r (art.LOOKS: %s)" % (npc["look"], ", ".join(sorted(looks))))
+            if len(who) > LINE - 2:
+                Wn(n, "a name over %d characters leaves no room for what they say" % (LINE - 2))
+            if on_map(m, *p) and not walkable(m, *p):
+                E(n, "%s stands on a tile nobody can stand on (%s)" % (who, rows[p[1]][p[0]]))
+            elif "if" in npc:                   # someone who is only sometimes there shares a cell
+                if not on_map(m, *p):
+                    E(n, "%s at %s is off the map (%d x %d)" % (who, p, w, h))
+            else:
+                place(p, who, n)
+            if "role" in npc and npc["role"] not in ROLES:
+                E(at["npc", i, "role"], "no role %r (%s)" % (npc["role"], ", ".join(ROLES)))
+            if "if" in npc:
+                cond(npc["if"], W(at["npc", i, "if"]))
+            if "note" in npc and npc["note"] not in notes:
+                E(at["npc", i, "note"], "no field note %r (data.NOTES)" % npc["note"])
+            for it in npc.get("stock", ()):
+                if it not in data.ITEMS:
+                    E(at["npc", i, "stock"], "no item %r (data.ITEMS)" % it)
+            if "team" not in npc:
+                for k in TRAINER_ONLY:
+                    if k in npc:
+                        Wn(at["npc", i, k], "%s without a team: only a trainer uses it" % k)
+                continue
+            team = npc["team"]
+            for j, t in enumerate(team):
+                tn = at["team", i, j]
+                if t[0] not in data.SPECIES:
+                    E(tn, "no critter %r (data.SPECIES)" % t[0])
+                if not 1 <= t[1] <= 100:
+                    E(tn, "level %d (1 to 100)" % t[1])
+                for mv in (t[2] if len(t) > 2 else ()):
+                    if mv not in data.MOVES:
+                        E(tn, "no move %r (data.MOVES)" % mv)
+                if len(t) > 2 and len(t[2]) > 4:
+                    E(tn, "%d moves (a critter knows at most 4)" % len(t[2]))
+                if j == 6:
+                    E(tn, "a team of %d (at most 6)" % len(team))
+            if "heals" in npc:
+                it, cnt = npc["heals"]
+                if it not in data.ITEMS:
+                    E(at["npc", i, "heals"], "no item %r (data.ITEMS)" % it)
+                elif data.ITEMS[it][1] != "heal":
+                    E(at["npc", i, "heals"], "%r doesn't heal (a trainer can only use a healing item)" % it)
+            if npc.get("sight", 3) < 0 or npc.get("reward", 20) < 0:
+                E(n, "sight and reward can't be less than 0")
+            for k in ("won", "lost"):
+                for t in npc.get(k, "").split():
+                    if t in talk.UI_FX or t.startswith(talk.UI_PRE):
+                        E(at["npc", i, k], "%r can't follow a battle: only a conversation can do that" % t)
+                    elif tc:
+                        tc.check_fx(t, W(at["npc", i, k]), out, None)
+        for p, lines_ in m["signs"].items():
+            n = at["sign", p]
+            if place(p, "the sign", n) and walkable(m, *p):
+                Wn(n, "a sign on a tile you can walk on (%s): you would stand on it" % rows[p[1]][p[0]])
+            for ln in lines_:
+                if len(ln) > LINE:
+                    Wn(n, "line over %d characters (%d): %r" % (LINE, len(ln), ln))
+        for p, nid in m.get("notes", {}).items():
+            if nid not in notes:
+                E(at["signnote", p], "no field note %r (data.NOTES)" % nid)
+        for p, it in m["items"].items():
+            n = at["item", p]
+            if it.startswith("note:"):
+                if it[5:] not in notes:
+                    E(n, "no field note %r (data.NOTES)" % it[5:])
+            elif it not in data.ITEMS:
+                E(n, "no item %r (data.ITEMS)" % it)
+            if place(p, "the " + it, n) and not walkable(m, *p):
+                E(n, "the %s lies on a tile nobody can stand on (%s)" % (it, rows[p[1]][p[0]]))
+    # ---- the roads between the maps, and what can be reached on each
+    start = data.START[0]
+    if start not in maps:
+        if start not in seen_names:
+            out.append(("error", book, "the game starts in %r (data.START), which isn't a map here" % start))
+        return out
+    m = maps[start][0]
+    if not walkable(m, data.START[1], data.START[2]):
+        out.append(("error", maps[start][3](maps[start][2]), "the game starts at %s, where nobody can stand"
+                    % (data.START[1:3],)))
+    ways = {name: set() for name in maps}       # map -> the cells you can arrive on
+    ways[start].add(tuple(data.START[1:3]))
+    for name, (m, at, at0, W) in maps.items():
+        for wp in m["warps"].values():
+            if wp[0] in maps and on_map(maps[wp[0]][0], wp[1], wp[2]):
+                ways[wp[0]].add((wp[1], wp[2]))
+    linked, todo = {start}, [start]
+    while todo:
+        for wp in maps[todo.pop()][0]["warps"].values():
+            if wp[0] in maps and wp[0] not in linked:
+                linked.add(wp[0])
+                todo.append(wp[0])
+    for name, (m, at, at0, W) in maps.items():
+        if any(len(r) != len(m["rows"][0]) or any(ch not in data.TILES for ch in r) for r in m["rows"]):
+            continue
+        if not ways[name]:
+            out.append(("error", W(at0), "nothing leads to %s" % name))
+            continue
+        if name not in linked:
+            out.append(("error", W(at0), "no road from %s reaches %s" % (start, name)))
+        seen = reach(m, ways[name])
+        things = [("the way out at", p, at["warp", p]) for p in m["warps"] if p not in seen]
+        things += [(n["name"], (n["x"], n["y"]), at["npc", i]) for i, n in enumerate(m["npcs"])
+                   if not near(seen, (n["x"], n["y"]), m)]
+        things += [("the sign at", p, at["sign", p]) for p in m["signs"] if on_map(m, *p) and not near(seen, p, m)]
+        things += [("the " + it, p, at["item", p]) for p, it in m["items"].items() if not near(seen, p, m)]
+        things += [("the terminal at", (x, y), at["row", y]) for y, r in enumerate(m["rows"])
+                   for x, ch in enumerate(r) if ch == "P" and not near(seen, (x, y), m)]
+        for what, p, n in things:
+            out.append(("error", W(n), "%s %s can't be reached from any way in" % (what, p)))
+    out.sort(key=lambda f: int(f[1].split(":")[1].split(" ")[0]) if ":" in f[1] else 0)
+    return out
+
+
+# ---------------------------------------------------------------- list and show
+def read_maps(path):
+    """{name: map dict} for the maps that parse (list and show work on a file with mistakes)."""
+    out = {}
+    for name, _, lines in blocks(path):
+        try:
+            out.setdefault(name, world.parse_map([ln for _, ln in lines]))
+        except Exception:
+            pass
+    return out
+
+
+def listing(path=MAPS_TXT):
+    L = []
+    for name, m in read_maps(path).items():
+        kinds = set("".join(m["rows"])) | ({m["border"]} if "border" in m else set())
+        tr = [n for n in m["npcs"] if "team" in n]
+        lv = [t[2] for t in m["wild"] + m.get("wild_post", [])]
+        out = sorted({wp[0] + (" (gated)" if len(wp) > 4 else "") for wp in m["warps"].values()})
+        L.append("%-22s %2dx%-2d  tiles %2d  people %2d  trainers %d%s  wild %s  to: %s" % (
+            name, len(m["rows"][0]), len(m["rows"]), len(kinds), len(m["npcs"]), len(tr),
+            " (top Lv%d)" % max(t[1] for n in tr for t in n["team"]) if tr else "",
+            "Lv%d-%d" % (min(lv), max(lv)) if lv else "none", ", ".join(out) or "nowhere"))
+    return "\n".join(L)
+
+
+def show(name, path=MAPS_TXT):
+    """One map drawn in text: ways out as 1-9, people as a-z, things on the ground as *."""
+    m = read_maps(path).get(name)
+    if m is None:
+        return None
+    g = [list(r) for r in m["rows"]]
+    L, key = [], []
+
+    def put(p, ch):
+        if 0 <= p[1] < len(g) and 0 <= p[0] < len(g[p[1]]):
+            g[p[1]][p[0]] = ch
+    for i, (p, wp) in enumerate(m["warps"].items()):
+        ch = "123456789"[i] if i < 9 else "+"
+        put(p, ch)
+        key.append("%s  %s to %s %s, facing %s%s" % (ch, p, wp[0], (wp[1], wp[2]), wp[3],
+                                                        ", needs " + wp[4] if len(wp) > 4 else ""))
+    for i, n in enumerate(m["npcs"]):
+        ch = "abcdefghijklmnopqrstuvwxyz"[i % 26]
+        put((n["x"], n["y"]), ch)
+        what = "team " + ", ".join("%s %d" % t[:2] for t in n["team"]) if "team" in n else n.get("role", "")
+        key.append("%s  %s (%s) at %s%s%s" % (ch, n["name"], n["id"], (n["x"], n["y"]),
+                                              ": " + what if what else "", ", if " + n["if"] if "if" in n else ""))
+    for p, it in m["items"].items():
+        put(p, "*")
+        key.append("*  %s at %s" % (it, p))
+    for p, lines in m["signs"].items():
+        key.append("sign at %s: %s" % (p, " / ".join(lines)))
+    w = len(g[0])
+    L.append("%s  (%d x %d, music %s, border %s)" % (name, w, len(g), m.get("music", "town"), m.get("border", "none")))
+    L.append("    " + "".join(str(x // 10) if x % 10 == 0 else " " for x in range(w)))
+    L.append("    " + "".join(str(x % 10) for x in range(w)))
+    for y, r in enumerate(g):
+        L.append("%3d %s" % (y, "".join(r)))
+    if m["wild"]:
+        L.append("wild (rate %d/256): %s" % (m["rate"], ", ".join("%s Lv%d %d%%" % (sp, lv, wt) for wt, sp, lv in m["wild"])))
+    if "wild_post" in m:
+        L.append("once %s: %s" % (m["wild_if"], ", ".join("%s Lv%d %d%%" % (sp, lv, wt) for wt, sp, lv in m["wild_post"])))
+    return "\n".join(L + key)
+
+
+def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    args, name = list(argv), None
+    if "--show" in args:
+        i = args.index("--show")
+        name = args[i + 1] if i + 1 < len(args) else ""
+        del args[i:i + 2]
+    files = [a for a in args if not a.startswith("--")]
+    if len(files) > 1 or any(a not in ("--list",) for a in args if a.startswith("--")):
+        print("usage: map_check.py [maps file] [--list | --show \"Map Name\"]")
+        return 2
+    path = files[0] if files else MAPS_TXT
+    if not os.path.isfile(path):
+        print("no file %r" % path)
+        return 2
+    if "--list" in args:
+        print(listing(path))
+        return 0
+    if name is not None:
+        s = show(name, path)
+        if s is None:
+            print("no map %r (try --list)" % name)
+            return 2
+        print(s)
+        return 0
+    found = lint(path)
+    for lv, where, msg in found:
+        print("%-5s %s: %s" % (lv, where, msg))
+    ne = sum(1 for f in found if f[0] == "error")
+    nw = len(found) - ne
+    print("maps: %d maps, %d error%s, %d warning%s" % (len(blocks(path)), ne, "" if ne == 1 else "s",
+                                                      nw, "" if nw == 1 else "s"))
+    return 1 if ne else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

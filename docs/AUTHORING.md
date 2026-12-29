@@ -8,6 +8,7 @@ folder. `tools/check.sh` runs the checks of all of them, so a broken file never 
 |---|---|
 | `tools/sprite_editor.html` | Drawing critter portraits and character looks in the browser |
 | `tools/art_tool.py` | Bringing art in and out of the game (text blocks and PNGs), checking it, a contact sheet |
+| `tools/map_check.py` | Checking, listing and drawing the maps |
 | `tools/rename.py` | Renaming any critter, move, item, map, person or term everywhere at once |
 | `tools/talk_check.py` | Checking, playing, mapping and exporting dialogue and the ending |
 | `tools/evaluate_save.py` | Reading a save: karma, standing, the choices made, what New Game+ will remember |
@@ -98,11 +99,26 @@ Rules of the format:
 - The indented lines belong to the `warp`, `sign` or `npc` above them.
 - A line starting with `#` is a comment. Text is plain ASCII, 24 characters a line.
 - A map uses at most 10 kinds of tile, its border included: the tile cache holds no more.
-- A line the game doesn't know stops the map from loading, and `tools/check.sh` says which.
+- A line the game doesn't know stops the map from loading. The check below says which.
 
 Conditions (`needs`, `if`, `wildif`) are the ones dialogue uses: a flag (`beat:vex`), `!` for not,
 `a|b` for either, and numbers such as `party>=1`, `karma>=3` or `n.lose<2`
 ([WRITING.md](WRITING.md) lists them all).
+
+```bash
+python3 tools/map_check.py                    # check every map (also run by check.sh)
+python3 tools/map_check.py --list             # every map on one line: size, people, ways out
+python3 tools/map_check.py --show "Route 2"   # one map drawn in text, with its people and ways out
+python3 tools/map_check.py draft.txt          # check a maps file that isn't in the game yet
+```
+
+The check names the line of every mistake it finds: rows of different lengths, tiles that don't
+exist, an 11th kind of tile, a way out that lands in a wall, on a person or on another way out, a
+map nothing leads to, people, critters, moves, items, looks and Field Notes that don't exist, wild
+weights that don't add up to 100, a condition that names a number, faction or trainer the game
+doesn't have, and anything on a map that can't be walked to from its ways in. Warnings (the check
+still passes) are for lines over 24 characters, a road with no way back, a gate that says nothing
+and a flag that nothing sets.
 
 ## Renaming
 

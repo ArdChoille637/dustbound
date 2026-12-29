@@ -189,6 +189,8 @@ tools/check.sh
 - `tools/make_audio.py` regenerates the music and sound effects in `apps/dbound/wav/`. It keeps the
   bass above the speakers' cutoff and stops if music plus the loudest effect could clip.
 - `tools/preview_art.py` renders a sheet of every tile, sprite and critter.
+- `tools/map_check.py` checks every map in `maps.txt` (run by `check.sh`), lists them and draws one
+  in text.
 - `tools/talk_check.py` checks every dialogue tree and the ending (run by `check.sh`), and plays one
   in the terminal with `--play NAME`.
 - `tools/art_tool.py` and `tools/sprite_editor.html` make hand-drawn portraits and character looks;

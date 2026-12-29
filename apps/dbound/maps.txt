@@ -1,5 +1,5 @@
 # Dustbound maps: one block per map, read from the card when you walk in (world.py).
-# PLACEHOLDER WRITING, like talk.txt. Format: docs/AUTHORING.md ("Maps"). Check: tools/check.sh
+# PLACEHOLDER WRITING, like talk.txt. Format: docs/AUTHORING.md ("Maps"). Check: python3 tools/map_check.py
 # Plain ASCII only. Names inside a line write a space as _ (Route_1, Super_Stim).
 
 @Dry Wells
