@@ -148,7 +148,7 @@ There were no errors.
   lever was a tile cache that holds only the current map's tiles, and a warp now does that. It caps
   the cache at the busiest map's tile count however many maps there are: 10 KB, for Dry Wells.
 
-### Drop A device check (to do)
+### Drop A device check (passed in playtest 3)
 
 Drop A is built and tested on the desktop only. To check it on the PicoCalc, install it from the
 Mac (`tools/install-to-sd.sh`; it puts the game in `picoware/apps/games/` and removes the copy in
@@ -170,13 +170,27 @@ If the title check fails, the levers in order are `.mpy` for `data.py` (roadmap 
 not stay beside it), shorter dex texts, one Route 2 trainer less. Write the numbers into this
 section.
 
+Result, from the log of playtest 3 (2026-12-28, `tests/fixtures/playtest3/log.txt`: Route 2, all
+three of its trainers, Tinroof and Mayor Volta three times): it started every time, and there
+is no error line in what the log still holds (the game had trimmed its oldest part). Title:
+largest block 77,387 bytes at the lowest of three launches (119,578 at the highest), free
+144,688. Battle end: largest block 77,199 at the lowest of 50, free 119,744. Every line of the
+pass list holds with room to spare.
+
 ### Launch memory check (v1.3, to do)
 
-Playtest 3 found the free heap at the title falling from launch to launch in one power-on (178.6,
-169.5, 144.7 KB) without saying where it went. Since v1.3.0-alpha.5 the log can tell: open the
-game three times without switching the PicoCalc off (leave it with QUIT or BACK each time, and
-play a few minutes in between), then run `tools/evaluate_save.py` on the card. Its report has a
-table of the launches:
+Playtest 3's log has three launches with 178.6, 169.5 and 144.7 KB free at the title. That was
+first read as memory lost from launch to launch in one power-on. It is not: each launch followed
+its own power-on. The first logged no `exit` (the PicoCalc was switched off or reset at the
+title), and the third began 447 s after power-on, before the second (begun at 430 s and left 26 s
+later) had ended. What the numbers do show is that the heap the game finds depends on what the
+PicoCalc did since it was switched on: about 34 KB less after seven minutes than after ten
+seconds (free plus used also adds up to less: 357,440, 356,928 and 352,192 bytes). Whether a
+relaunch itself loses memory has not been measured yet.
+
+Since v1.3.0-alpha.5 the log can tell both: open the game three times without switching the
+PicoCalc off (leave it with QUIT or BACK each time, and play a few minutes in between), then run
+`tools/evaluate_save.py` on the card. Its report has a table of the launches:
 
 ```
   launches in one power-on (free bytes)   before loading   at the title   once unloaded   started
@@ -190,11 +204,16 @@ table of the launches:
 How to read it:
 - **`started`** is when the launch began, in seconds after power-on. The table only compares
   launches of one power-on, and the clock is all it has to tell them apart: a launch counts as the
-  same power-on when it began after the one before it had ended. The first launch after a power-on
+  same power-on when it began after the one before it had ended, and that one logged its `exit`
+  (one without was cut off by the power switch or a reset, and the report names it under the
+  `LOG:` line). The first launch after a power-on
   always has the cleanest heap, so if the PicoCalc was switched off between two rows (and left
   off for longer than the first launch lasted, which the clock can't show), ignore the comparison.
   "Lost" is how far a later launch fell below an earlier one; a launch with more free memory than
   the one before is not a loss.
+- **`before loading` of launch 1** is what Picoware hands the game in that power-on. Playtest 3
+  saw the title differ by 34 KB between power-ons, so note what ran on the PicoCalc before the
+  game (other apps, Wi-Fi) when this number is low.
 - **"the game left N KB behind"** is `before loading` minus `once unloaded` of the same launch.
   More than a kilobyte or two means something of the game survives its unload: look for what
   Picoware still holds (a view, a callback, a sound buffer).

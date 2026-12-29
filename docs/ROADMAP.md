@@ -36,7 +36,8 @@ What playtest 1 found, and where each stands:
 - **The device is the only judge of memory.** The simulator has far more RAM, so v1.0 passed every
   simulator test and then crashed at the first battle. Each phase ends with a real play session
   and `python3 tools/evaluate_save.py`.
-- **Never break the playtest-1 save.** `tests/fixtures/save-playtest1.json` must load in every future version.
+- **Never break a playtest save.** `tests/fixtures/save-playtest1.json`, `playtest2/save.json` and
+  `playtest3/save.json` must load in every future version.
 - **Balance changes come with numbers** from `python3 tools/balance_sim.py`, before and after.
 - **Run `tools/check.sh` before every commit.** Commit and push at each milestone.
 - **Everything stays original.** No names, art, music or lines from the inspirations.
@@ -204,10 +205,12 @@ guide, and the decision of whether to share it publicly (D4).
   memory: compiled with mpy-cross, the new code is about 10 KB of bytecode (talk, converse and
   book 6.7 KB, the rest in app, menus and world) against the 62.8 KB lowest free heap of playtest 2,
   while the text and pixel art stay on the card.
-- **Playtest 3** (2026-12-28, v1.1.2 with Drop A on the PicoCalc): 1 h 22 min, 60 battles, Vex beaten
-  on the second try and Volta on the third, three clean exits and no errors. Lowest free heap in play
-  about 120 KB. Free heap at the title fell across three launches in one power-on (178.6, 169.5,
-  144.7 KB), which still needs explaining. Burrowl Lv16 carried the run.
+- **Playtest 3** (2026-12-28, v1.1.2 with Drop A on the PicoCalc; the card's folder is kept as
+  `tests/fixtures/playtest3/`): 1 h 22 min, 60 battles, Vex beaten on the second try and Volta on
+  the third, no errors. Lowest free heap in play about 120 KB. The log's three launches had 178.6,
+  169.5 and 144.7 KB free at the title. That was first read as memory lost between launches of one
+  power-on; they were three power-ons (see the test save's entry below), so what differs is the
+  heap Picoware leaves the game. Burrowl Lv16 carried the run.
 - **v1.3.0-alpha.1** (2026-12-29): Drop A and v1.2.0 joined into one build. Mayor Volta is the last
   boss: her tree (`volta_after`) ends in the ending, Vex's no longer does, and Tinroof is a third
   faction. The child in Dry Wells is now Pip (Scout Wren keeps her name).
@@ -249,7 +252,8 @@ guide, and the decision of whether to share it publicly (D4).
   imported, and a clean exit ends with `unloaded` and the heap once the game is gone.
   `tools/evaluate_save.py` puts the launches of one power-on side by side and says whether they
   stay within 5 KB ([HARDWARE.md](HARDWARE.md#launch-memory-check-v13-to-do)). Nothing was changed
-  to fix the drop yet: the numbers from the PicoCalc decide what to fix.
+  to fix the drop yet: the numbers from the PicoCalc decide what to fix. (The drop itself turned
+  out to be three power-ons: the playtest 3 entry above.)
 - **v1.3.0-alpha.6** (2026-12-29): new ground, seven tiles with rules of their own
   ([AUTHORING.md](AUTHORING.md#maps), "Ground with rules of its own"). A rest spot (`z`) heals
   the critters with you; one-way ledges (`v`, `<`, `>`) are hopped the way they point; a lock
@@ -316,6 +320,17 @@ guide, and the decision of whether to share it publicly (D4).
   memory fine with nothing relaunched), shows when each launch started, calls only a fall a
   loss, and reads past lines a power loss cut short; and a trainer talked past (Sal's toll,
   Bo's wiring) is no longer listed as beaten or counted as a prize earned.
-- **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
-  0.5 and Drop B; Drop A waits for the device check in
-  [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).
+- **Playtest 3's card as a test save** (2026-12-29; tools, tests and docs only, the game is
+  unchanged at alpha.9): `tests/fixtures/playtest3/` holds the save, backup, options and log of
+  the 12-28 run byte for byte, and `tools/check.sh` evaluates it with the other two. Tests pin
+  that it loads through the game's own loader with every value kept, wakes in Tinroof's clinic,
+  counts as finished and has both bosses at three tries. Its log corrected a finding: the three
+  launches were three power-ons (the first logged no exit, the third began before the second
+  had ended on the power-on clock), so nothing in it shows memory lost between launches. For
+  that, `evaluate_save.py` now counts a clean exit per session (the exit left over from a session
+  the game trimmed away is not one), names the sessions that logged none, and compares no launch
+  with one that logged no exit.
+- **Next:** playtest 4 on the PicoCalc, the foundation release
+  ([PLAYTEST-4-CHECKLIST.md](PLAYTEST-4-CHECKLIST.md)): what only the device can answer about
+  v1.3, the memory numbers first. Then the first new areas. (Playtest 3 was the 12-28 run of
+  v1.1.2: both bosses beaten in 1 h 22 min, no errors.)
