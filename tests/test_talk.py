@@ -1,5 +1,5 @@
 # Dialogue trees, conditions, effects, karma and reputation, the ending, New Game+ and save v3.
-import json, os, sys
+import json, os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
@@ -45,6 +45,36 @@ def world():
     w = World(seed=2)
     w.give_starter("Gilla")
     return w
+
+
+def lint_with(talk_txt=None, maps_txt=None):
+    """talk_check.lint() on a copy of the game's text with talk.txt and maps.txt run through
+    these functions (text -> text)."""
+    d = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(d, "dbound"))
+        for name, change in (("talk.txt", talk_txt), ("ending.txt", None), ("maps.txt", maps_txt)):
+            with open(os.path.join(HERE, "..", "apps", "dbound", name)) as f:
+                t = f.read()
+            with open(os.path.join(d, "dbound", name), "w") as f:
+                f.write(change(t) if change else t)
+        talk_check.use(d)
+        return talk_check.lint()
+    finally:
+        talk_check.use()
+        shutil.rmtree(d)
+
+
+def swap(old, new):
+    """A change for lint_with: the one place `old` stands becomes `new`."""
+    def change(t):
+        assert t.count(old) == 1, (old, t.count(old))
+        return t.replace(old, new)
+    return change
+
+
+def told(found, level, text):
+    return any(lv == level and text in msg for lv, where, msg in found)
 
 
 def test_book_reads_one_block_at_a_time():
@@ -94,6 +124,39 @@ def test_the_checker_knows_tiers_and_wants_a_real_trainer():
     assert out == [], out
     talk_check.check_word("tier.nobody>=2", "here", out, (set(), set()))
     assert len(out) == 1 and out[0][0] == "error" and "nobody with a team has the id 'nobody'" in out[0][2], out
+
+
+def test_a_list_gives_the_entries_whose_condition_holds():
+    w = world()
+    ls = ["[karma>=2] thanks | Dry Wells | Thank you", "hello | Doc | Welcome, courier | doc",
+          "[!starter] early | Doc | Before your first critter", "not a list line", "a | b"]
+    assert talk.index(ls, w) == [("hello", "Doc", "Welcome, courier", "doc")]
+    w.karma = 2
+    assert talk.index(ls, w) == [("thanks", "Dry Wells", "Thank you", ""), ("hello", "Doc", "Welcome, courier", "doc")]
+    assert talk.index([], w) == [] and talk.index((), w) == []
+
+
+def test_the_checker_reads_a_list_as_a_list():
+    line = "clinic_log | Clinic | Day 212\n"
+    for new, level, text in (
+            ("no_such_tree | Clinic | Day 212\n", "error", "@term_clinic lists @no_such_tree, which talk.txt doesn't have"),
+            ("inbox | Clinic | Day 212\n", "error", "@term_clinic lists @inbox, which is a list itself"),
+            ("clinic_log | Clinic\n", "error", "a list line is: [condition] tree | Who | About what | look"),
+            ("clinic_log | %s | Day 212\n" % ("W" * 19), "error", "who is over 18 characters (19)"),
+            ("clinic_log | Clinic | %s\n" % ("A" * 28), "error", "about what is over 27 characters (28)"),
+            ("clinic_log | %s | %s\n" % ("W" * 16, "A" * 17), "error",
+             "33 characters of who and about what; a row of the list holds 32"),
+            ("clinic_log | Clinic | Day 212 | wizard\n", "error", "no look 'wizard'"),
+            ("[karma>=lots] clinic_log | Clinic | Day 212\n", "error", "'lots' is not a whole number"),
+            ("", "warn", "@clinic_log isn't opened by anyone in maps.txt or by a list")):
+        found = lint_with(swap(line, new))
+        assert told(found, level, text), (new, found)
+    assert told(lint_with(swap("=bye\nCourier Office: Keep your", "=bye\n! heal\nCourier Office: Keep your")),
+                "warn", "heal in a tree a list opens: nobody is there to do it")
+    # a list no terminal names is an unused block; one a terminal names is not
+    found = lint_with(maps_txt=swap("terminal term_tinroof\n", ""))
+    assert told(found, "warn", "@term_tinroof isn't opened by anyone in maps.txt or by a list"), found
+    assert not told(talk_check.lint(), "warn", "isn't opened")
 
 
 def test_effects():

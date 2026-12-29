@@ -28,17 +28,24 @@ warp 8 0 Route_1 7 22 up
 warp 4 4 Clinic 4 5 up
 warp 11 4 Trading_Post 4 5 up
 npc oldtimer 3 9 right elder Old-timer
+  bark Old-timer: Got a minute,|courier?
+  mark !met_oldtimer
   talk @oldtimer
 npc pip 13 6 left kid Pip
+  bark Pip: Hey, courier!
+  mark !pip_helped !pip_refused
   talk @pip
 npc stranger 12 12 left stranger Stranger
   if ng>=1
+  bark Stranger: ...Courier.|A word.
+  mark !stranger_gift
   talk @stranger
 sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.
 
 @Clinic
 music town
 indoor
+terminal term_clinic
 |##########
 |#B______P#
 |#__CCCC__#
@@ -120,6 +127,7 @@ npc moe 10 3 left prospector Prospector Moe
   reward 35
   before My claim! My rocks!|Get offa my claim!
   after @moe_after
+  mark beat:moe !moe_helped
 sign 8 16 A scrap of paper is|caught on the spines.
   note lost
 sign 8 21 ROUTE 1|Dry Wells <> the Flats|Read before you go:
@@ -172,6 +180,7 @@ npc vex 5 2 down boss Boss Vex
   lost rep.raiders+1
   before @vex
   after @vex_after
+  mark beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried
 item 10 2 Super_Stim
 item 1 3 note:boil
 
@@ -237,6 +246,7 @@ item 1 11 Pick-Me-Up
 @Tinroof
 music town
 border T
+terminal term_tinroof
 |TTTTTTTTTTTTTT
 |T.....HH.....T
 |T.RRR.==.RRR.T
@@ -267,3 +277,4 @@ npc volta 6 2 down mayor Mayor Volta
   lost rep.tinroof-1
   before My Sparkjaw shrugs off|claws and venom. Only|glow and rock scare it!
   after @volta_after
+  mark beat:volta !volta_kept !volta_stepped !volta_shaken

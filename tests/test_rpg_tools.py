@@ -117,6 +117,20 @@ def test_talk_check_plays_and_exports():
     assert rc == 0 and "=refuse" in out
 
 
+def test_talk_check_knows_the_lists():
+    tc = os.path.join("tools", "talk_check.py")
+    rc, out = py(ROOT, tc)
+    assert rc == 0 and " trees, 3 lists, 0 errors, 0 warnings" in out.splitlines()[-1], out
+    rc, out = py(ROOT, tc, "--play", "inbox", "--flags", "beat:vex")     # what the dex would list
+    lines = [" ".join(ln.split()) for ln in out.splitlines()]
+    assert rc == 0 and "shows vex_after Boss Vex: What now, courier?" in lines, out
+    assert any(ln.startswith("hidden volta_after Mayor Volta: What does a mayor do? [beat:volta") for ln in lines), out
+    rc, out = py(ROOT, tc, "--script")
+    assert rc == 0 and "### @inbox  - a list: MESSAGES on the dex" in out, out
+    assert "### @term_clinic  - a list: the terminal in Clinic" in out
+    assert "### @clinic_log  - the list @term_clinic" in out
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

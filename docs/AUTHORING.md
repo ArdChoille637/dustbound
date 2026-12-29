@@ -60,6 +60,7 @@ block.
 @Cactus Flats                         the map's name, as the game shows it
 music route                           its track (town, route, ...)
 border T                              the tile drawn beyond the edges (none: black)
+terminal term_clinic                  what the map's terminals (tile "P") list: a list in talk.txt
 |TTTTTT==TTTTTT                       a row of tiles, one character each, behind a "|"
 |T,,,,,==,,,,,T                       (the legend is data.TILES: "," scrub, "=" path, ...)
 rate 26                               chance of a wild critter per step in scrub, out of 256
@@ -75,6 +76,8 @@ item 3 4 Super_Stim                   something to pick up (item 3 4 note:boil i
 npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the name
   if !vex_redeemed                    only there while this holds
   talk @pip                           what they say: a tree in talk.txt, or line|line
+  bark Pip: Hey, courier!             said on the map before the tree opens on the dex (one page)
+  mark !pip_helped !pip_refused       a speech bubble over their head while this holds
   role shop                           doc heals and hands out starters, shop trades
   stock Stim Snare                    what this shop sells (without it: data.SHOP)
   note heat                           the Field Note they hand out
@@ -100,6 +103,9 @@ Rules of the format:
 - A line starting with `#` is a comment. Text is plain ASCII, 24 characters a line.
 - A map uses at most 10 kinds of tile, its border included: the tile cache holds no more.
 - A line the game doesn't know stops the map from loading. The check below says which.
+- A tree never plays over the map: the person says their `bark`, then the dex opens with the tree
+  ([WRITING.md](WRITING.md), "Where a conversation plays"). A bark goes with `talk @tree` or
+  `before @tree`; plain `line|line` talk needs none.
 
 Conditions (`needs`, `if`, `wildif`) are the ones dialogue uses: a flag (`beat:vex`), `!` for not,
 `a|b` for either, and numbers such as `party>=1`, `karma>=3` or `n.lose<2`
@@ -132,9 +138,11 @@ The check names the line of every mistake it finds: rows of different lengths, t
 exist, an 11th kind of tile, a way out that lands in a wall, on a person or on another way out, a
 map nothing leads to, people, critters, moves, items, looks and Field Notes that don't exist, wild
 weights that don't add up to 100, a condition that names a number, faction or trainer the game
-doesn't have, and anything on a map that can't be walked to from its ways in. Warnings (the check
-still passes) are for lines over 24 characters, a road with no way back, a gate that says nothing
-and a flag that nothing sets.
+doesn't have, a line written twice under one person, a terminal's list that `talk.txt` doesn't
+have, and anything on a map that can't be walked to from its ways in. Warnings (the check still
+passes) are for lines over 24 characters, a road with no way back, a gate that says nothing, a
+flag that nothing sets, a bark longer than one page or without a tree, and a list for a terminal
+on a map that has no terminal tile.
 
 ## Renaming
 
@@ -159,6 +167,7 @@ a `_`: `maps.txt` writes a space that way.
 python3 tools/talk_check.py                         # check every tree (also run by check.sh)
 python3 tools/talk_check.py --play pip --caps 100  # play one in the terminal
 python3 tools/talk_check.py --play vex_after --karma 5 --rep town=3 --choose 4
+python3 tools/talk_check.py --play inbox --flags beat:vex   # a list: what shows, what is hidden
 python3 tools/talk_check.py --ending --flags vex_robbed --karma -5   # preview an ending
 python3 tools/talk_check.py --outline vex_after     # every node, condition and link
 python3 tools/talk_check.py --script > SCRIPT.md    # all the game's writing in one file
@@ -167,8 +176,10 @@ python3 tools/talk_check.py --script > SCRIPT.md    # all the game's writing in 
 The check finds: broken links and unreachable nodes, choice labels that don't fit, too many
 choices, unknown items, factions, notes, sounds and effects, flags that are read but never set,
 New Game+ memories nothing records, non-ASCII text, trees nobody uses, people who name a tree that
-doesn't exist, and an ending that never unlocks New Game+. It also reads each block back the way
-the game does, so what you check is what the PicoCalc reads.
+doesn't exist, and an ending that never unlocks New Game+. In a list (the dex's `@inbox`, a
+terminal's) it finds entries that name no tree or another list, a who or an about-what too long
+for its row, and a look that doesn't exist. It also reads each block back the way the game does,
+so what you check is what the PicoCalc reads.
 
 State for `--play` and `--ending`: `--flags a,b --karma N --caps N --ng N --lead LV
 --rep town=3,raiders=-2 --items Stim=2 --counters lose=3,lost:vex=1 --past karma=5`.

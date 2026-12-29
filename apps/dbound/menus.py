@@ -1,11 +1,12 @@
 # dbound/menus.py - every non-battle menu (mixin for App): START menu, party + summary,
-# bag, shop (buy and sell), options, critter dex, field notes, starter pick, YES/NO prompt.
+# bag, shop (buy and sell), options, the dex's critter and field-note pages (its other pages
+# are in converse.py), starter pick, YES/NO prompt.
 from dbound import art, data, notes
 from dbound.mon import exp_for
 from dbound.ui import pages, wrap, S0, S1, S2, S3, F_S, F_M, F_B, TEXT_Y
 from dbound.scene import STATUS
 
-START_ITEMS = ("CRITTERS", "BAG", "DEX", "NOTES", "COURIER", "SAVE", "OPTIONS", "QUIT")
+START_ITEMS = ("CRITTERS", "BAG", "DEX", "COURIER", "SAVE", "OPTIONS", "QUIT")
 SHOP_MENU = ("BUY", "SELL", "CANCEL")
 BRIGHT = (100, 80, 60, 40)
 PARTY_MSG = {"view": "Choose a critter.", "battle": "Bring out which one?",
@@ -95,12 +96,9 @@ class Menus:
                 return self.open_party("view")
             if it == "BAG":
                 return self.open_bag("world")
-            if it == "DEX":
-                self.mode = "dex"
-            elif it == "NOTES":
-                self.sel["notespg"] = 0
-                self.mode = "notes"
-            elif it == "COURIER":
+            if it == "DEX":                     # critters, messages, jobs and notes (converse.py)
+                return self.open_dex()
+            if it == "COURIER":
                 self.mode = "courier"
             elif it == "SAVE":
                 return self.ask(["Save your progress?"], self.do_save)
@@ -588,17 +586,17 @@ class Menus:
     def d_dex(self):
         g = self.g
         w = self.w
-        g.clear(S0)
+        self.dex_tabs(0)
         names = data.DEX
         sel = self.sel.get("dex", 0)
         seen = sum(1 for sp in names if w.dex_state(sp))
         own = sum(1 for sp in names if w.dex_state(sp) == 2)
-        g.box(0, 0, 196, 224)
+        g.box(0, 26, 196, 198)
         top = window(sel, len(names), 10)
-        self.arrows(180, 10, 210, top, len(names), 10)
+        self.arrows(180, 34, 210, top, len(names), 10)
         for i in range(top, min(len(names), top + 10)):
             sp = names[i]
-            y = 12 + (i - top) * 20
+            y = 36 + (i - top) * 18
             st = w.dex_state(sp)
             if i == sel:
                 g.cursor(12, y)
@@ -606,13 +604,13 @@ class Menus:
             if st == 2:
                 g.rect(56, y + 3, 6, 6, S3)
             g.text(68, y, sp if st else "----------", S3, F_M)
-        g.text(206, 8, "SEEN %d" % seen, S3, F_M)
-        g.text(206, 24, "OWN  %d" % own, S3, F_M)
+        g.text(206, 32, "SEEN %d" % seen, S3, F_M)
+        g.text(206, 46, "OWN  %d" % own, S3, F_M)
         sp = names[sel]
         st = w.dex_state(sp)
         if st:
-            g.portrait(art.creature(sp), 220, 56)
-            g.text(206, 146, "/".join(data.SPECIES[sp][0]), S2, F_M)
+            g.portrait(art.creature(sp), 220, 64)
+            g.text(206, 150, "/".join(data.SPECIES[sp][0]), S2, F_M)
         pg = pages(data.SPECIES[sp][5] if st == 2 else ("Seen, not caught yet." if st else "No data."))
         i = self.sel.get("dexpg", 0) % len(pg)
         g.textbox(pg[i], more=i < len(pg) - 1)     # A turns the entry's page (Gen-1 style)
@@ -623,6 +621,8 @@ class Menus:
             self.sel["dexpg"] = 0
         elif k == "a":
             self.sel["dexpg"] = self.sel.get("dexpg", 0) + 1
+        elif k in ("left", "right"):
+            self.dex_turn(k)
         elif k == "b":
             self.sel["dexpg"] = 0
             self.mode = "start"
@@ -640,17 +640,16 @@ class Menus:
     def d_notes(self):
         g = self.g
         w = self.w
-        g.clear(S0)
+        self.dex_tabs(3)
         sel = self.sel.get("notes", 0)
         found = sum(1 for n in data.NOTES if w.has_note(n[0]))
-        g.box(0, 0, 320, 224)
-        g.text(16, 10, "FIELD NOTES", S3, F_B)
-        g.right(304, 13, "%d/%d" % (found, len(data.NOTES)), S3, F_M)
+        g.box(0, 26, 320, 198)
+        g.right(292, 36, "FOUND %d/%d" % (found, len(data.NOTES)), S2, F_M)
         top = window(sel, len(data.NOTES), 8)
         self.arrows(296, 36, 210, top, len(data.NOTES), 8)
         for i in range(top, min(len(data.NOTES), top + 8)):
             n = data.NOTES[i]
-            y = 38 + (i - top) * 22
+            y = 52 + (i - top) * 20
             if i == sel:
                 g.cursor(16, y)
             g.text(30, y, n[1] if w.has_note(n[0]) else "-----------", S3, F_M)
@@ -665,6 +664,8 @@ class Menus:
             self.sel["notespg"] = 0
         elif k == "a":
             self.sel["notespg"] = self.sel.get("notespg", 0) + 1
+        elif k in ("left", "right"):
+            self.dex_turn(k)
         elif k == "b":
             self.sel["notespg"] = 0
             self._note = None

@@ -15,14 +15,16 @@
 #   shop    - facing the Trading Post clerk
 #   party   - start menu -> party, with a mixed team
 #   oom     - the first battle draw runs out of memory (must recover and log it)
-#   box     - in the clinic facing the storage terminal: full party, 9 critters in the box
+#   box     - in the clinic facing the terminal: its list, then the storage (full party, 9 in the box)
 #   catch7  - full party vs a 1-HP wild Glowrat: the catch must go to the box
 #   continue - title screen with a damaged save.json and a good save.bak
-#   notes   - facing the old-timer: his Field Note, then START -> NOTES
+#   notes   - facing the old-timer: his Field Note, then START -> DEX -> its NOTES page
 #   sell    - facing the Trading Post clerk: SELL a Snare
 #   doc     - after the boss, having met a Rattler: Doc's heal, snakebite note and a starter gift
 #   talk    - facing Pip in Dry Wells: her dialogue tree, walking past her (a choice)
 #   ngplus  - title screen with a finished save: NEW GAME+, then talk to the Stranger who remembers
+#   msgs    - Vex beaten and left waiting: START -> DEX opens on MESSAGES, and he is answered there
+#   term    - in the clinic facing the terminal: its list, and the Courier Office's entry on it
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -112,6 +114,15 @@ def _start(vm):
     elif sc == "doc":
         w.flags.update(("boss", "beat:vex", "seen:Rattler"))
         w.load_map("Clinic", 4, 3, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "msgs":
+        w.flags.update(("boss", "beat:vex"))
+        w.load_map("Cactus Flats", 5, 6, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "term":
+        w.load_map("Clinic", 8, 2, "up")
         a.enter_world()
         a.redraw()
     elif sc in ("boss", "bossend", "vexend", "lose"):

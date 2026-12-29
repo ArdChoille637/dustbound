@@ -36,11 +36,14 @@ class Draw:
         self.swaps = 0
         self.texts = []             # every string drawn since the last swap
         self.shown = []             # ... and the ones on the frame that was last shown
+        self.fills = []             # every filled rectangle (x, y, w, h) since the last swap
+        self.filled = []            # ... and the ones on the frame that was last shown
         self.brightness = []        # every value written to the backlight
         self.at = {}
 
     def _fill_rectangle(self, x, y, w, h, c):
         self.calls += 1
+        self.fills.append((x, y, w, h))
 
     def _text(self, x, y, s, c, f):
         assert 0 <= x < 320 and 0 <= y < 320, (x, y, s)
@@ -53,6 +56,7 @@ class Draw:
     def swap(self):
         self.swaps += 1
         self.shown, self.texts = self.texts, []
+        self.filled, self.fills = self.fills, []
 
     def set_brightness(self, v):
         self.brightness.append(v)

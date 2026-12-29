@@ -211,6 +211,9 @@ def check_save(d):
                     out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, mapname)))
             except (ValueError, KeyError):
                 out.append((ERR, "flag %s: malformed" % f))
+        elif kind == "r":                           # a message or terminal entry that was read
+            if rest not in listed_trees():
+                out.append((WARN, "flag %s: no list opens the tree %s" % (f, rest)))
         elif f not in ("starter", "end") and f not in win_flags:
             out.append((WARN, "flag %s: unknown" % f))
     for f, nid in sorted(win_flags.items()):    # a trainer's own flag goes with its "beat:" flag
@@ -251,6 +254,12 @@ def story_flags():
     """Every flag the dialogue and the ending can set (talk.txt, ending.txt)."""
     from talk_check import effects_set
     return effects_set()[0]
+
+
+def listed_trees():
+    """The trees the dex's inbox and the terminals' lists can open (talk.txt)."""
+    from talk_check import trees_listed
+    return trees_listed()
 
 
 def story_counters():

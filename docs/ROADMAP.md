@@ -222,6 +222,19 @@ guide, and the decision of whether to share it publicly (D4).
   with the same sure crit (65 power, never misses). With Lunge alone a Burrowl party beat Vex 33%
   of the time against the 60-75% target; with Rake it stays at 66%, and a lone Lv11 Burrowl beats
   Vex 12% of the time instead of 20% (Gilla 26%, Tinker 27%).
+- **v1.3.0-alpha.3** (2026-12-29): dialogue left the map. A tree plays on its own page of the dex,
+  after a one-line bark on the road, and B at a choice leaves it for later (a trainer who stopped
+  you and the ending want an answer). The dex has four pages, CRITTERS, MESSAGES, JOBS and NOTES
+  (NOTES moved there from the Start menu). MESSAGES holds the people who want a word, a boss after
+  the fight among them; a new one chimes on the map and the top bar counts the unread. A terminal
+  lists what its town keeps on it under the critter storage. Both are lists in `talk.txt`
+  ([WRITING.md](WRITING.md), "Lists"). A boss remembers how many tries the first win took
+  (`tier.vex`), and a road can open by it ([AUTHORING.md](AUTHORING.md#maps), "Roads by tier"); a
+  win from before this has only its count of losses to go by, so a v1.1.2 save reads as a first
+  try. People with something to say carry a speech bubble. The simulator's scenarios are replayed key for key in the host tests
+  (`tests/test_sim_scripts.py`), with two new ones: msgs and term. JOBS is an empty page until the
+  job files land. The dialogue code is still loaded with the game rather than only while the dex
+  is open: the PicoCalc's memory log decides whether that needs to change.
 - **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
   0.5 and Drop B; Drop A waits for the device check in
   [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).

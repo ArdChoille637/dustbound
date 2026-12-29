@@ -211,3 +211,44 @@ Mayor Volta: So the courier is just a raider with a mailbag. Take it.
 =later
 [volta_stepped] Mayor Volta: Not mayor today. Ask me after the count.
 [!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.
+
+# ---------------------------------------------------------------- lists (docs/WRITING.md, "Lists")
+# Who wants a word on the dex (START > DEX > MESSAGES), and what each terminal keeps. One line
+# per entry: [condition] tree | Who | About what | look. The trees they open follow.
+
+@inbox
+[beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
+[beat:volta !volta_kept !volta_stepped !volta_shaken] volta_after | Mayor Volta | What does a mayor do? | mayor
+
+@term_clinic
+office_hello | Courier Office | Your dex and you
+clinic_log | Clinic | Day 212
+
+@term_tinroof
+tinroof_notice | Town Hall | Water notice
+
+@office_hello
+=start
+Courier Office: Welcome to the road, courier. Your dex keeps your critters, your messages, your jobs and your notes.
+Courier Office: People who want a word reach you there. A terminal like this one keeps what its town has to say.
+-> ask
+=ask
+> How do I answer a message? -> how
+> What if I can't talk right now? -> later
+> Understood. -> bye
+=how
+Courier Office: Press START and open the DEX. Left and Right turn its pages.
+-> ask
+=later
+Courier Office: Press B at a choice. Whoever it was will wait, on the road or under MESSAGES.
+-> ask
+=bye
+Courier Office: Keep your critters fed and your canteen full.
+
+@clinic_log
+Clinic log, day 212. The well is low again. Three heatstrokes this week and one snakebite.
+I told them all the same thing. Shade, rest, and water before you are thirsty.
+
+@tinroof_notice
+Town Hall: By order of Mayor Volta, water is two caps a cup until the pumps are paid for.
+[beat:volta] Somebody has crossed out the price and written FREE under it.

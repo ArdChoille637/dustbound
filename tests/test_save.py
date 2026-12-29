@@ -272,6 +272,17 @@ def test_the_evaluator_knows_the_tries_a_boss_took():
     assert levels(v2(lambda d: d["n"].__setitem__("tier:nobody", 1))[1][0], ev.WARN)
 
 
+def test_the_evaluator_knows_the_messages_that_were_read():
+    def check(*flags):
+        d = v2_save()
+        d["flags"] = sorted(d["flags"] + list(flags))
+        return ev.check_save(d)[0]
+    f = check("r:clinic_log", "r:vex_after")            # trees the terminal and the dex list
+    assert not levels(f, ev.ERR) and not levels(f, ev.WARN), f
+    assert any("flag r:pip: no list opens the tree pip" in t for t in levels(check("r:pip"), ev.WARN))
+    assert any("flag r:nothing: no list opens the tree nothing" in t for t in levels(check("r:nothing"), ev.WARN))
+
+
 def test_evaluator_knows_the_clinic_to_wake_up_in():
     d = v2_save()
     d["heal"] = ["Clinic", 4, 3, "up"]

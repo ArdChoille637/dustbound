@@ -244,6 +244,23 @@ class Talk:
         self.go(c[3] if not c[4] or test(self.w, c[4]) else c[5])
 
 
+# ---------------------------------------------------------------- lists (the dex, the terminals)
+def index(lines, w):
+    """A list block (the dex's @inbox, a terminal's own list) -> [(tree, who, about what, look)]
+    for the lines whose condition holds. A line: [condition] tree | Who | About what | look
+    (the look, a person's picture from art.LOOKS, can be left out)."""
+    out = []
+    for ln in lines:
+        cond = ""
+        if ln[:1] == "[":
+            j = ln.find("]")
+            cond, ln = ln[1:j], ln[j + 1:]
+        a = ln.split("|")
+        if len(a) in (3, 4) and test(w, cond):
+            out.append((a[0].strip(), a[1].strip(), a[2].strip(), a[3].strip() if len(a) > 3 else ""))
+    return out
+
+
 def load(book, storage, tid, w):
     """A Talk for tree tid, or None if it can't be read (the card misread, or no such tree)."""
     ls = book.block(storage, tid)
