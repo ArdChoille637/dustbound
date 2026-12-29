@@ -1,12 +1,12 @@
 # dbound/menus.py - every non-battle menu (mixin for App): START menu, party + summary,
 # bag, shop (buy and sell), options, the dex's critter and field-note pages (its other pages
 # are in converse.py), starter pick, YES/NO prompt.
-from dbound import art, data, notes
+from dbound import art, blackbox, data, notes
 from dbound.mon import exp_for
 from dbound.ui import pages, wrap, S0, S1, S2, S3, F_S, F_M, F_B, TEXT_Y
 from dbound.scene import STATUS
 
-START_ITEMS = ("CRITTERS", "BAG", "DEX", "COURIER", "SAVE", "OPTIONS", "QUIT")
+START_ITEMS = ("CRITTERS", "BAG", "DEX", "COURIER", "SAVE", "OPTIONS", "LINK", "QUIT")
 SHOP_MENU = ("BUY", "SELL", "CANCEL")
 BRIGHT = (100, 80, 60, 40)
 PARTY_MSG = {"view": "Choose a critter.", "battle": "Bring out which one?",
@@ -104,6 +104,8 @@ class Menus:
                 return self.ask(["Save your progress?"], self.do_save)
             elif it == "OPTIONS":
                 self.mode = "options"
+            elif it == "LINK":
+                return self.open_link()
             elif it == "QUIT":
                 return self.ask(["Quit to the title?", "Unsaved progress is lost."], self.do_quit)
         self.redraw()
@@ -118,6 +120,20 @@ class Menus:
         else:
             self.say(["Save failed! Is the", "SD card in?"])
         self.run_q()
+
+    def open_link(self):
+        """Battles over WiFi. Their module is loaded here and unloads itself when LINK closes."""
+        if not self.w.party:
+            self.say(["You need a critter for", "that."])
+            return self.run_q()
+        self.free_memory()
+        try:
+            from dbound.link import Link
+            Link(self)
+        except MemoryError as e:
+            blackbox.error("link", e)
+            self.say(["Not enough memory. Save,", "then switch off and on."])
+            self.run_q()
 
     def do_quit(self):
         self.w = None

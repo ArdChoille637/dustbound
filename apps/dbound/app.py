@@ -87,6 +87,7 @@ class App(Menus, Fight, Box, Converse):
         self.check_save()
         self.bright = 100
         self.sys_bright = None
+        self.opts = {}              # options.json as it was read: LINK keeps its own part there
         self.load_opts()
         self.read_battery()
         self.snd.music("town")
@@ -360,6 +361,7 @@ class App(Menus, Fight, Box, Converse):
         try:
             if self._exists(OPTS):
                 o = self.vm.storage.deserialize(OPTS) or {}
+                self.opts.update(o)
                 self.snd.music_on = bool(o.get("music", True))
                 self.snd.sfx_on = bool(o.get("sfx", True))
                 self.snd.set_volume(int(o.get("vol", 60)))
@@ -374,8 +376,9 @@ class App(Menus, Fight, Box, Converse):
         try:
             if not st.exists(SAVE_DIR):
                 st.mkdir(SAVE_DIR)
-            st.serialize({"music": self.snd.music_on, "sfx": self.snd.sfx_on,
-                          "vol": self.snd.volume, "bright": self.bright}, OPTS)
+            self.opts.update({"music": self.snd.music_on, "sfx": self.snd.sfx_on,
+                              "vol": self.snd.volume, "bright": self.bright})
+            st.serialize(self.opts, OPTS)
         except Exception:
             pass
 
