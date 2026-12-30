@@ -115,9 +115,9 @@ def test_route_2_has_a_rest_spot_beside_the_road_between_wren_and_bo():
     world.mount(REPO)                           # the game's own maps
     w = World(seed=5)
     w.give_starter("Gilla")
-    w.load_map("Route 2", 5, 11, "left")        # on the road, Wren four rows south, Bo a row north
+    w.load_map("Route 73", 5, 11, "left")        # on the road, Wren four rows south, Bo a row north
     assert w.interact() == [("rest",)]
-    m = world.get_map("Route 2")
+    m = world.get_map("Route 73")
     assert [n["y"] for n in m["npcs"] if n["id"] in ("wren", "bo")] == [17, 12]
 
 
@@ -164,8 +164,8 @@ def test_a_hop_counts_as_a_step_on_the_cell_it_lands_on():
     w = on(["rate 255", "wild 100 Glowrat 3", "|.", "|v", "|,"], 0, 0, "down")
     ev = w.press("down")
     assert ev[0] == ("hop", "down") and ev[-1][:2] == ("wild", "Glowrat"), ev   # scrub under the ledge
-    w = on(["|.", "|v", "|=", "warp 0 2 Dry_Wells 7 1 down"], 0, 0, "down")
-    assert w.press("down") == [("hop", "down"), ("warp", "Dry Wells")] and w.map == "Dry Wells"
+    w = on(["|.", "|v", "|=", "warp 0 2 Peebles 7 1 down"], 0, 0, "down")
+    assert w.press("down") == [("hop", "down"), ("warp", "Peebles")] and w.map == "Peebles"
     w = on(["|..", "|v.", "|..", "npc sal 1 2 left drifter Sal", "team Glowrat 3"], 0, 0, "down")
     ev = w.press("down")
     assert ev[0] == ("hop", "down") and ev[-1][0] == "trainer", ev          # into a trainer's sight
@@ -375,7 +375,7 @@ def test_the_save_checker_knows_opened_locks_rests_and_the_lamp():
     import evaluate_save as ev
     import talk_check                           # (it mounts the game's own card when first loaded)
     lines = [ln.replace("needs key", "needs starter") for ln in LOCK]
-    card = Plus(lines)                          # (with a road to it from Dry Wells: saves say where they are)
+    card = Plus(lines)                          # (with a road to it from Peebles: saves say where they are)
     door = "warp 4 4 Clinic 4 5 up\n"
     assert card.maps.count(door) == 1
     card.maps = card.maps.replace(door, door + "warp 1 1 Proving_Ground 2 2 up\n")

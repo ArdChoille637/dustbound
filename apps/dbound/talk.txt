@@ -6,7 +6,7 @@
 @oldtimer
 =start
 [past:redeemed_vex] -> deja
-Old-timer: Dry Wells ain't much, but the Doc's clinic patches critters free.
+Old-timer: Peebles ain't much, but the Doc's clinic patches critters free.
 -> heat
 =deja
 Old-timer: Funny. I'd swear I told you all this before. In a dream, maybe.
@@ -21,7 +21,7 @@ Old-timer: Heat's what kills folks out here. Listen close.
 > What should a courier pack? -> pack
 > Thanks. I'll be careful. -> bye
 =more
-Old-timer: Raiders sit on Route 1. Some want a fight. Some just want your caps.
+Old-timer: Raiders sit on Route 41. Some want a fight. Some just want your caps.
 Old-timer: Folks here remember who paid up and who stood up.
 -> ask
 =gift
@@ -41,7 +41,7 @@ Old-timer: One bag, by the door. Canteen, whistle, radio, med tin. Bring me thre
 [!has.Canteen] Old-timer: No canteen yet. Doc wants water hauled to the Cistern. Haul it and she'll see you right.
 [!has.Whistle fail:stayput] Old-timer: No whistle. Keeper Sol has a spare, down in the Cistern.
 [!has.Whistle !fail:stayput] Old-timer: No whistle. Baker Bea's boy has a drawer full of them.
-[!has.Med_Tin] Old-timer: No med tin. Tinroof's town hall hands them out, if you ask.
+[!has.Med_Tin] Old-timer: No med tin. Hillsboro's town hall hands them out, if you ask.
 [!has.Radio] Old-timer: No radio. The folks who mind the weather tower would have one.
 -> ask
 =lamp
@@ -122,7 +122,7 @@ Stranger: Nothing. Take this. Everything's tougher this time around.
 -> ask
 =mail
 Stranger: Letters. Four. The last courier on this road wrote them, and never posted one. I've carried them a long way.
-Stranger: Dry Wells, Tinroof, Mesa Camp, Barter Row. There's a slot in every terminal. Whether you read them first is your business.
+Stranger: Peebles, Hillsboro, Hilltop Camp, Barter Row. There's a slot in every terminal. Whether you read them first is your business.
 ! job.mail
 -> ask
 =bye
@@ -214,7 +214,7 @@ Boss Vex: So what now, courier?
 > Walk away, Vex. Don't come back. -> exile
 > I'll take your stash. -> rob
 > [karma>=3] Doc could use a hand. Go help. -> redeem
-> {rep.town>=3} [Town] Let Dry Wells decide. -> trial | notrial
+> {rep.town>=3} [Town] Let Peebles decide. -> trial | notrial
 =exile
 ! +vex_exiled echo.exiled_vex rep.town+1
 Boss Vex: Fine. The Mojave's big. You won't see me again.
@@ -279,13 +279,13 @@ Mayor Volta: My Sparkjaw shrugs off claws and venom. Only glow and rock scare it
 [volta_again volta_steps] -> vote
 [volta_again] -> soon
 [volta_kept|volta_stepped|volta_shaken] -> later
-Mayor Volta: Fine. Tinroof's water is yours again.
+Mayor Volta: Fine. Hillsboro's water is yours again.
 Mayor Volta: You beat my Sparkjaw. So tell me, courier: what does a mayor do now?
 [volta_pressed] Mayor Volta: And before you ask again: the books stay shut.
 -> ask
 =ask
 > Keep your chair. Keep the taps open. -> keep
-> Step down. Let Tinroof choose. -> step
+> Step down. Let Hillsboro choose. -> step
 > [karma<=-3] The water's mine now. Pay me. -> shake
 =keep
 ! +volta_kept echo.kept_volta karma+1 rep.tinroof+1
@@ -293,7 +293,7 @@ Mayor Volta: Open taps, fair price. ...I can live with that.
 -> done
 =step
 ! +volta_stepped echo.stepped_volta rep.tinroof+3
-Mayor Volta: An election. In Tinroof. Ha! ...Fine. Count the votes yourself.
+Mayor Volta: An election. In Hillsboro. Ha! ...Fine. Count the votes yourself.
 -> done
 =shake
 ! +volta_shaken echo.shook_volta caps+300 karma-3 rep.tinroof-3
@@ -315,15 +315,15 @@ Mayor Volta: Won by nine. Nine! I know all nine of them by name now. I used to k
 [volta_stepped] Mayor Volta: Not mayor today. Ask me after the count.
 [!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.
 
-# ---------------------------------------------------------------- the road to Tinroof
+# ---------------------------------------------------------------- the road to Hillsboro
 @wren
 =start
 [n.lost:wren>=1] -> again
-Scout Wren: Hold it. This is Tinroof's road, and I watch it.
+Scout Wren: Hold it. This is Hillsboro's road, and I watch it.
 [tier.vex=1] Scout Wren: Word came up the road. Vex went down in one go. Show me how.
 [tier.vex>=2] Scout Wren: Word came up the road. Vex put you down, and you came back. Good.
 > I'm only carrying mail. -> mail
-> What's Tinroof like? -> town
+> What's Hillsboro like? -> town
 =mail
 Scout Wren: They all say that. Then a tap runs dry. Guard up.
 -> go
@@ -383,7 +383,7 @@ Mechanic Bo: Venom? Ha! My bots don't even notice it.
 [bo_told] -> later
 [echo:outread_bo] Mechanic Bo: Still sore about the wire thing. Don't tell Wren.
 [!echo:outread_bo] Mechanic Bo: Glow eats wire, they say. Should've listened.
-Mechanic Bo: When I'm not out here breaking bots, I keep Tinroof's pumps turning.
+Mechanic Bo: When I'm not out here breaking bots, I keep Hillsboro's pumps turning.
 -> ask
 =ask
 > Are the pumps paid for? -> pumps
@@ -407,7 +407,7 @@ Mechanic Bo: Say, wild machines drop good scrap. Bring me three parts and I'll m
 ! job.boparts
 Mechanic Bo: Tincrabs, Volticks, anything that rattles. Beat it, don't snare it. I need the bits that fall off.
 =wait
-Mechanic Bo: Not three yet. Tincrabs on this road, Volticks out east of Tinroof.
+Mechanic Bo: Not three yet. Tincrabs on this road, Volticks out east of Hillsboro.
 =three
 Mechanic Bo: One, two, three! Look at that bearing. Caps, or something off my bench?
 > Caps, please. -> caps
@@ -421,7 +421,7 @@ Mechanic Bo: Three-fifty. Don't tell the mayor I have it.
 Mechanic Bo: A Field Kit and two Wire Snares. I bent the wire myself. It holds.
 =gift
 ! done.boparts karma+2 rep.tinroof+2 echo.gave_parts
-Mechanic Bo: ...For the pumps? Nobody's ever... I'll fit them tonight. Tinroof will hear who from.
+Mechanic Bo: ...For the pumps? Nobody's ever... I'll fit them tonight. Hillsboro will hear who from.
 =built
 Mechanic Bo: Your three parts are turning right now. Go listen to pump two. It purrs.
 
@@ -453,7 +453,7 @@ Hermit Ines: Shh. My glowing pets will sing you to sleep.
 @ines_after
 =start
 Hermit Ines: Rock beats glow. Every hermit knows that.
-Hermit Ines: Tinroof's mayor keeps a Lv14 ace. Train up before you knock.
+Hermit Ines: Hillsboro's mayor keeps a Lv14 ace. Train up before you knock.
 -> ask
 =ask
 > Why live out here? -> why
@@ -462,7 +462,7 @@ Hermit Ines: Tinroof's mayor keeps a Lv14 ace. Train up before you knock.
 > Sleep well, Ines. -> bye
 =why
 ! +pump_talk +ines_told
-Hermit Ines: I kept Tinroof's water ledger for thirty years. Then the new mayor wanted the sums done her way.
+Hermit Ines: I kept Hillsboro's water ledger for thirty years. Then the new mayor wanted the sums done her way.
 -> ask
 =mix
 ! take.Trail_Mix karma+1 +ines_fed echo.fed_ines
@@ -534,7 +534,7 @@ Pumphand Rusk: Never stops.
 ! +rusk_clear
 Pumphand Rusk: Clear water! I drank a cup, and then I drank yours. Whatever you did down there, thanks.
 =run
-Pumphand Rusk: Water for Dry Wells? Four cans, filled from the deep pump. Hale's cart leaves in a minute.
+Pumphand Rusk: Water for Peebles? Four cans, filled from the deep pump. Hale's cart leaves in a minute.
 Pumphand Rusk: He can cut through the old wash, or go round by the road. That's thunder in the hills, mind.
 > Take the wash. It's quicker. -> wash2
 > Take the road. It's dry. -> road
@@ -544,9 +544,9 @@ Halfway over, the wash comes alive. The cart rolls. The cans go. Hale drags you 
 Pumphand Rusk: ...All four cans? Thunder in the hills means water in the wash. Come back when you're dry.
 =road
 ! +cans count.flood:back
-Pumphand Rusk: Slow and dry. Four cans aboard. Pour them in the Cistern, under Dry Wells.
+Pumphand Rusk: Slow and dry. Four cans aboard. Pour them in the Cistern, under Peebles.
 Hale's cart takes the long road round. Behind you, the wash roars.
-! go.Dry_Wells:7:9:up
+! go.Peebles:7:9:up
 =voted
 Pumphand Rusk: A vote. I never voted on anything bigger than supper.
 =billed
@@ -684,7 +684,7 @@ Doc: Eight kinds! The best record this clinic ever had. Take these, with my than
 [done:census2] -> done2
 [job:census2 dex>=16] -> report2
 [job:census2] -> wait2
-Doc: Your count is on file. There are more kinds out there, east of Tinroof.
+Doc: Your count is on file. There are more kinds out there, east of Hillsboro.
 Doc: Sixteen kinds, courier. Nobody's ever logged sixteen.
 > Sixteen it is. -> take2
 > Not now, Doc. -> no
@@ -749,7 +749,7 @@ Doc has your count on file: eight kinds, caught and logged.
 @pup
 [done:pup] -> done
 [fail:pup] -> failed
-Pip's Yipper pup was stung by a Scorpling. She waits in Dry Wells.
+Pip's Yipper pup was stung by a Scorpling. She waits in Peebles.
 [has.Antidote] You carry an Antidote. That would do it.
 [!has.Antidote] An Antidote would do it. The Trading Post sells them.
 =done
@@ -784,11 +784,11 @@ hall_minutes | Town Hall | Last meeting
 works_log | Waterworks | Valve log
 
 @term_mesa
-camp_board | Mesa Camp | Storm rules
+camp_board | Hilltop Camp | Storm rules
 [job:mail !mail_c] mail_c | Old Mail | For the operator | prop
 [done:relayline] post | Courier Post | Ride along
 
-# ---------------------------------------------------------------- Dry Wells and Route 1
+# ---------------------------------------------------------------- Peebles and Route 41
 @bea
 =start
 [done:stayput] -> thanks
@@ -796,7 +796,7 @@ camp_board | Mesa Camp | Storm rules
 [tam_found] -> home
 [tam_alone] -> lost
 [job:stayput] -> wait
-Baker Bea: My boy Tam went out on Route 1 for prickly pears. That was this morning.
+Baker Bea: My boy Tam went out on Route 41 for prickly pears. That was this morning.
 ! job.stayput
 -> ask
 =ask
@@ -844,7 +844,7 @@ Tam: I got lost. So I stopped. Mom says stop, stay put, and blow three times. My
 =with
 ! +tam_found
 Tam: Can I hold your critter's leash? Is there a leash? There should be a leash.
-Tam runs ahead to the gate. His mother is in Dry Wells.
+Tam runs ahead to the gate. His mother is in Peebles.
 =alone
 ! +tam_alone karma-1
 Tam: By myself? ...Okay. It's... that way? Okay.
@@ -856,11 +856,11 @@ Tam: By myself? ...Okay. It's... that way? Okay.
 [done:stayput] -> done
 [fail:stayput] -> failed
 [tam_found] -> back
-Baker Bea's boy Tam is lost on Route 1.
+Baker Bea's boy Tam is lost on Route 41.
 [tam_spot] She last saw him by the lone cactus, south of the pond.
 [!tam_spot] Bea knows where he was last seen. It would save a lot of walking.
 =back
-Tam is safe. Tell his mother in Dry Wells.
+Tam is safe. Tell his mother in Peebles.
 =done
 Tam stopped, stayed put and blew three times. You found him where he was last seen.
 =failed
@@ -881,7 +881,7 @@ Your go-bag is packed. Trouble costs you half.
 
 @ratmess
 [done:ratmess] -> done
-Prospector Moe's shack is full of rat mess. He's on Route 1.
+Prospector Moe's shack is full of rat mess. He's on Route 41.
 =done
 [echo:moe_wet] Bleach water first, gloves on. Moe's shack is clean, and his claim is open to you.
 [echo:moe_dry] You swept it dry, and your lead critter paid for it. Moe's claim is open to you.
@@ -908,7 +908,7 @@ Raisin by raisin, she follows you west. Someone whistles. She goes to him like a
 
 @chain
 [done:chain] -> done
-Boss Vex's Clawmaw is loose on Cactus Flats. Beat it, snare it, or lead it home with Trail Mix.
+Boss Vex's Clawmaw is loose on Brush Creek. Beat it, snare it, or lead it home with Trail Mix.
 =done
 [passed:maw] The Clawmaw is back with Vex. The raiders say you're all right.
 [echo:caught_chain] The Clawmaw walks with you now. No chain.
@@ -917,14 +917,14 @@ Boss Vex's Clawmaw is loose on Cactus Flats. Beat it, snare it, or lead it home 
 @well_low
 =start
 [job:waterrun] -> how
-Doc: The well's down to mud, and the Cistern under town is half empty. Tinroof has water to spare now.
+Doc: The well's down to mud, and the Cistern under town is half empty. Hillsboro has water to spare now.
 > I'll haul some. -> take
 > Not now, Doc. -> no
 =take
 ! job.waterrun
 -> how
 =how
-[!cans] Doc: Ask Rusk at the Tinroof pumps. He'll fill the cans and find you a cart.
+[!cans] Doc: Ask Rusk at the Hillsboro pumps. He'll fill the cans and find you a cart.
 [cans] Doc: You have the cans! Down to the Cistern with them. The door by the pond.
 =no
 Doc: It will keep. A little while.
@@ -932,9 +932,9 @@ Doc: It will keep. A little while.
 @waterrun
 [done:waterrun] -> done
 [cans] -> pour
-Doc wants water hauled from Tinroof to the Cistern under Dry Wells. Rusk works the Tinroof pumps.
+Doc wants water hauled from Hillsboro to the Cistern under Peebles. Rusk works the Hillsboro pumps.
 =pour
-Four full cans. Pour them into the Cistern. Its door is by the pond in Dry Wells.
+Four full cans. Pour them into the Cistern. Its door is by the pond in Peebles.
 =done
 The Cistern is full. You took the long road, and nothing spilled.
 
@@ -943,7 +943,7 @@ The Cistern is full. You took the long road, and nothing spilled.
 [cans !done:waterrun] -> pour
 [fail:stayput !sol_whistle] -> whistle
 [done:waterrun] Keeper Sol: Full to the ring. Listen to it. That's what a good night's sleep sounds like.
-[!done:waterrun] Keeper Sol: This is what keeps Dry Wells wet when the wells aren't. It's lower than I like.
+[!done:waterrun] Keeper Sol: This is what keeps Peebles wet when the wells aren't. It's lower than I like.
 Keeper Sol: Folks ask how much is enough. I left the sum on a page in the corner.
 =pour
 Keeper Sol: Four cans, not a drop lost. You came by the long road, then. Smart.
@@ -953,15 +953,15 @@ Keeper Sol: Doc said to give you this canteen. Fill it before you're thirsty.
 Keeper Sol: I heard about Bea's boy. You'd better have this whistle. Learn what it's for.
 ! +sol_whistle give.Whistle sfx.item
 
-# ---------------------------------------------------------------- Tinroof's town hall
+# ---------------------------------------------------------------- Hillsboro's town hall
 @brown_water
 Town Hall: Courier, the taps run brown. Whatever is fouling them sits in the Waterworks, past the east gate.
-Town Hall: Ask Odell at the fork which road to take. Whoever clears that tank has Tinroof's thanks.
+Town Hall: Ask Odell at the fork which road to take. Whoever clears that tank has Hillsboro's thanks.
 
 @tank_news
 =start
 [!tank_paid] -> pay
-Town Hall: Clear water in every tap. Tinroof remembers.
+Town Hall: Clear water in every tap. Hillsboro remembers.
 =pay
 ! +tank_paid caps+300 rep.tinroof+2 sfx.item
 [passed:brine] Town Hall: The taps ran clear by supper, and the crew swears nobody threw a punch. 300 caps, with thanks.
@@ -969,7 +969,7 @@ Town Hall: Clear water in every tap. Tinroof remembers.
 [!passed:brine !drained] Town Hall: It's gone. The fight stirred up a lot of mud, so we'll haul clean water for a month. 300 caps, with thanks.
 
 @tower_quiet
-Town Hall: One more thing. It's storm season, and Radio Mesa hasn't sent a warning in a month.
+Town Hall: One more thing. It's storm season, and Radio Hill hasn't sent a warning in a month.
 Town Hall: Operator Quill used to call every storm. Go east from the spillway and find out why he stopped.
 
 @nettie
@@ -1005,8 +1005,8 @@ Clerk Nettie: Bring me proof. The old ledger, and someone who knows what the pum
 ! job.ledger
 -> ask
 =need
-[!ledger_book] Clerk Nettie: I need the old water ledger. Its keeper went to live on Route 2, with her pets.
-[!bo_told] Clerk Nettie: I need someone who bought the pump parts. Try the mechanic on Route 2.
+[!ledger_book] Clerk Nettie: I need the old water ledger. Its keeper went to live on Route 73, with her pets.
+[!bo_told] Clerk Nettie: I need someone who bought the pump parts. Try the mechanic on Route 73.
 -> ask
 =proof
 Clerk Nettie: Paid off two summers back. And two caps a cup ever since. ...What do we do with this?
@@ -1027,13 +1027,13 @@ Clerk Nettie: Mind the buckets. That one's for the drip. That one's for the othe
 
 @ledger
 [done:ledger] -> done
-Find out how Mayor Volta priced Tinroof's water, and bring the proof to Clerk Nettie.
+Find out how Mayor Volta priced Hillsboro's water, and bring the proof to Clerk Nettie.
 [ledger_book] You have the old water ledger.
-[!ledger_book] Hermit Ines kept the ledger for thirty years. She lives on Route 2.
+[!ledger_book] Hermit Ines kept the ledger for thirty years. She lives on Route 73.
 [bo_told] Mechanic Bo says the pump parts were paid off two summers ago.
-[!bo_told] Someone who works on the pumps would know what the parts cost. Bo is on Route 2.
+[!bo_told] Someone who works on the pumps would know what the parts cost. Bo is on Route 73.
 =done
-[ledger_out] The ledger hangs on Tinroof's town hall door.
+[ledger_out] The ledger hangs on Hillsboro's town hall door.
 [ledger_sold] You sold the ledger back to the mayor.
 [ledger_burnt] The ledger is ash.
 
@@ -1049,9 +1049,9 @@ Bounty board. Beaten: 150 caps. Snared alive: 300. Posters come down once the jo
 ! job.bounty
 -> ask
 =ask
-> [!hunt_a] Old Grudge, Route 2 -> a
+> [!hunt_a] Old Grudge, Route 73 -> a
 > [!hunt_b] Greenback, Old Flume -> b
-> [!hunt_c beat:brine] The Undertow, Wash Road -> c
+> [!hunt_c beat:brine] The Undertow, Bottom Road -> c
 > Step away. -> bye
 =a
 ! +hunt_a
@@ -1074,10 +1074,10 @@ The posters flap in the draft.
 
 @bounty
 [done:bounty] -> done
-Wanted critters, posted at Tinroof's town hall. Beat one or snare it alive.
-[hunt_a] Old Grudge: Route 2, the west side near the south end.
+Wanted critters, posted at Hillsboro's town hall. Beat one or snare it alive.
+[hunt_a] Old Grudge: Route 73, the west side near the south end.
 [hunt_b] Greenback: the Old Flume, near the rest spot.
-[hunt_c] The Undertow: Wash Road, on the south bank.
+[hunt_c] The Undertow: Bottom Road, on the south bank.
 [!hunt_a !hunt_b !hunt_c] No poster taken. The board is in the town hall.
 =done
 Every poster has come down once. The board keeps finding new ones, and it still pays.
@@ -1085,7 +1085,7 @@ Every poster has come down once. The board keeps finding new ones, and it still 
 @boparts
 [done:boparts] -> done
 Mechanic Bo wants three scrap parts. Wild machine critters drop them when they are beaten.
-[n.parts>=3] That's three. Bo is on Route 2.
+[n.parts>=3] That's three. Bo is on Route 73.
 [n.parts=2] Two so far.
 [n.parts=1] One so far.
 =done
@@ -1094,7 +1094,7 @@ Bo has his three parts.
 @census2
 [done:census2] -> done
 [dex>=16] -> report
-Doc wants sixteen kinds of critter caught. East of Tinroof there are some she has never seen.
+Doc wants sixteen kinds of critter caught. East of Hillsboro there are some she has never seen.
 =report
 Sixteen kinds caught. Report it at the terminal in Doc's clinic.
 =done
@@ -1252,7 +1252,7 @@ It came back to the dark. It knows you. It lowers its head, and it waits.
 [beat:quill] -> clear
 Line Rider Juno: That's the mesa, out there, with the tower on it. Three roads.
 [tier.brine=1] Line Rider Juno: Word is Old Brine never put you down once. High Trail, then. Long, and all yours.
-[tier.brine=2] Line Rider Juno: Old Brine put you down once. High Trail's long. Wash Road's short, while it's dry.
+[tier.brine=2] Line Rider Juno: Old Brine put you down once. High Trail's long. Bottom Road's short, while it's dry.
 [tier.brine>=3] Line Rider Juno: Old Brine gave you a beating. Take any road. The Linemen's Cut has shade, and Fern.
 -> ask
 =ask
@@ -1301,7 +1301,7 @@ Driver Moss: Twenty years I've driven through dust. I'll tell you how you drive 
 Driver Moss: Lights off, because folks steer for lights. Then sit there, and be bored, and be alive.
 
 @camp_board
-Mesa Camp storm rules. One: thunder means indoors. Tents don't count. Two: stay in till it's been quiet half an hour.
+Hilltop Camp storm rules. One: thunder means indoors. Tents don't count. Two: stay in till it's been quiet half an hour.
 Three: nobody crosses the wash to save a hat.
 
 @pell
@@ -1369,7 +1369,7 @@ Operator Quill: With what? A canteen and good wishes? Come back with a proper ba
 > Open the door, Quill. -> go
 =pack
 Operator Quill: Bring a lamp. It's dark behind the relay.
-! go.Radio_Mesa:8:3:down
+! go.Radio_Hill:8:3:down
 =again
 Operator Quill: Still here? So's the storm.
 > {kit>=4} [Go-bag] Let me fix the relay. -> fix | nofix2
@@ -1427,7 +1427,7 @@ Assistant Pell: The tower's up, but three relay boxes on the road are dead. Brin
 =where
 [!relay_a] Assistant Pell: One's at the East Fork, by the rocks in the north corner.
 [!relay_b] Assistant Pell: One's at the Spillway, near the pond.
-[!relay_c] Assistant Pell: One's way back on Route 2, by the south end.
+[!relay_c] Assistant Pell: One's way back on Route 73, by the south end.
 Assistant Pell: Knock the dust out and press the switch. That's most of the job, honestly.
 =bye
 Assistant Pell: They'll still be dead tomorrow.
@@ -1440,7 +1440,7 @@ You brush off the dust and press the switch. A small green light comes on.
 [relay_b relay_c] -> all
 =all
 ! done.relayline rep.mesa+1 rep.town+1 rep.tinroof+1 echo.relay_line
-The third light! The courier post runs again. Find it on the terminals in Dry Wells, Tinroof and Mesa Camp.
+The third light! The courier post runs again. Find it on the terminals in Peebles, Hillsboro and Hilltop Camp.
 =on
 A small green light.
 =off
@@ -1454,7 +1454,7 @@ You prop the door shut and press the switch. A small green light comes on.
 [relay_a relay_c] -> all
 =all
 ! done.relayline rep.mesa+1 rep.town+1 rep.tinroof+1 echo.relay_line
-The third light! The courier post runs again. Find it on the terminals in Dry Wells, Tinroof and Mesa Camp.
+The third light! The courier post runs again. Find it on the terminals in Peebles, Hillsboro and Hilltop Camp.
 =on
 A small green light.
 =off
@@ -1468,7 +1468,7 @@ A Glowrat has nested in it. You move the nest, gloves on, and press the switch. 
 [relay_a relay_b] -> all
 =all
 ! done.relayline rep.mesa+1 rep.town+1 rep.tinroof+1 echo.relay_line
-The third light! The courier post runs again. Find it on the terminals in Dry Wells, Tinroof and Mesa Camp.
+The third light! The courier post runs again. Find it on the terminals in Peebles, Hillsboro and Hilltop Camp.
 =on
 A small green light.
 =off
@@ -1476,29 +1476,29 @@ Dead. No light, no hum. Someone at the tower would know about it.
 
 @relayline
 [done:relayline] -> done
-Three relay boxes to bring back: East Fork, the Spillway and Route 2.
+Three relay boxes to bring back: East Fork, the Spillway and Route 73.
 [relay_a] East Fork: running.
 [relay_b] Spillway: running.
-[relay_c] Route 2: running.
+[relay_c] Route 73: running.
 =done
-The courier post runs between Dry Wells, Tinroof and Mesa Camp. Ask any of their terminals.
+The courier post runs between Peebles, Hillsboro and Hilltop Camp. Ask any of their terminals.
 
 @post
 Courier Post: The mail cart leaves when you do. Where to?
-> Dry Wells -> wells
-> Tinroof -> tin
+> Peebles -> wells
+> Hillsboro -> tin
 > Further out -> far
 > Stay here. -> stay
 =far
 Courier Post: East or west?
-> Mesa Camp -> mesa
+> Hilltop Camp -> mesa
 > [beat:sura] East, over the pan -> east
 > [beat:ash] West, past the burn -> west
 > Stay here. -> stay
 =east
 Courier Post: How far east?
 > Caravan Ring -> ring
-> [beat:dell] Glasswater -> glass
+> [beat:dell] Felicity -> glass
 > [crater_seen] Crater Camp -> crater
 > Stay here. -> stay
 =west
@@ -1508,15 +1508,15 @@ Courier Post: How far west?
 > [gate_seen] Gate Camp -> gate
 > Stay here. -> stay
 =wells
-! go.Dry_Wells:7:9:up
+! go.Peebles:7:9:up
 =tin
-! go.Tinroof:6:9:up
+! go.Hillsboro:6:9:up
 =mesa
-! go.Mesa_Camp:5:7:up
+! go.Hilltop_Camp:5:7:up
 =ring
 ! go.Caravan_Ring:9:4:up
 =glass
-! go.Glasswater:10:4:up
+! go.Felicity:10:4:up
 =crater
 ! go.Crater_Camp:4:3:up
 =green
@@ -1534,7 +1534,7 @@ ring_log | Caravan Ring | The water count
 [done:relayline] post | Courier Post | Ride along
 
 @term_glass
-glass_board | Glasswater | Who's where
+glass_board | Felicity | Who's where
 [done:relayline] post | Courier Post | Ride along
 
 @term_post
@@ -1558,7 +1558,7 @@ Caravan Ring. Cups in, cups out. A cup each every quarter hour on the road, and 
 [beat:sura] Forecast from the mesa: read out at supper. We still carry double.
 
 @glass_board
-Glasswater. If you're reading this, chalk your name here so nobody digs for you.
+Felicity. If you're reading this, chalk your name here so nobody digs for you.
 [done:doors] Marit, Wen, Ode: all seen, all fine.
 [!done:doors] Marit, Wen, Ode: has anybody seen them?
 [done:below] Ansel, Bettany, Cobb: HOME. Somebody drew three suns.
@@ -1592,7 +1592,7 @@ Operator Quill: I will. When I can stand on that road without hearing the kettle
 @letter
 [done:letter] -> done
 Quill's letter to Caravan Master Sura is in your bag, sealed with tape.
-[!dace_safe] They say her runner, Dace, is still out on Bone Flats, north of Pan's Edge.
+[!dace_safe] They say her runner, Dace, is still out on Bone Lick, north of River's Edge.
 [done:pan] She'll have heard who brought Dace in.
 =done
 [echo:sura_letter] Sura read it twice and folded it small. She put it with the kettle.
@@ -1612,8 +1612,8 @@ Wayfinder Nim: Mesa behind you, pan in front. Out there the ground's flat, the s
 > Who's past the pan? -> who
 > I'm ready. -> bye
 =roads
-Wayfinder Nim: Long Pan's open to anyone. The Trade Road's for couriers who took a few tries at the mesa.
-[tier.quill>=3] Wayfinder Nim: And you look like you've earned the Shade Walk. South. Nobody will laugh.
+Wayfinder Nim: Mudflat's open to anyone. The Trade Road's for couriers who took a few tries at the mesa.
+[tier.quill>=3] Wayfinder Nim: And you look like you've earned the Towpath. South. Nobody will laugh.
 [tier.quill=2] Wayfinder Nim: That's you. East, and keep to the right of the carts.
 [tier.quill=1] Wayfinder Nim: You walked right through it, I heard. North, then. There's a runner overdue up there.
 -> ask
@@ -1667,7 +1667,7 @@ You walk on. Behind you, a long while later, riders find him. They also find you
 @pan
 [done:pan] -> done
 [fail:pan] -> failed
-Runner Dace is down with heatstroke on Bone Flats. Shade first. Cool him. No long drinks.
+Runner Dace is down with heatstroke on Bone Lick. Shade first. Cool him. No long drinks.
 =done
 Dace is sitting up at the Caravan Ring, asking what day it is.
 =failed
@@ -1779,15 +1779,15 @@ Caravan Master Sura: Eyes, then. We'll post two on every rise. It's more work. I
 Caravan Master Sura: Ha. A fee. All right. That, I understand.
 -> done
 =done
-Caravan Master Sura: Go east, to Glasswater. The ground dropped out from under them, and they've stopped answering.
+Caravan Master Sura: Go east, to Felicity. The ground dropped out from under them, and they've stopped answering.
 =later
 [sura_both] Caravan Master Sura: The mesa said rain. We listened. We carried double. It rained. The children danced in it.
 [sura_eyes] Caravan Master Sura: Two on every rise. They wave at each other. It's the best idea we ever had.
 [sura_paid] Caravan Master Sura: Your fee's in the tin, courier. Count it if you like. I did.
 
-# ---------------------------------------------------------------- chapter 6: Glasswater
+# ---------------------------------------------------------------- chapter 6: Felicity
 @glass_call
-Chief Marrow: Anyone on this band. This is Glasswater. We've had a big shake, and we need hands.
+Chief Marrow: Anyone on this band. This is Felicity. We've had a big shake, and we need hands.
 Chief Marrow: Come by the Glass Gate, past the Caravan Ring. Boots, gloves, water. Don't come hungry.
 
 @una
@@ -1798,7 +1798,7 @@ Glazier Una: There. That was a little one. This whole country melted once and se
 -> ask
 =ask
 > Which road is mine? -> roads
-> What happened to Glasswater? -> town
+> What happened to Felicity? -> town
 > What do I do if it shakes? -> shake
 > Thanks. -> bye
 =roads
@@ -1925,7 +1925,7 @@ Lampmaker Orla: Let it air a while yet. And no, I'm not lighting anything.
 
 @gasleak
 [done:gasleak] -> done
-Lampmaker Orla's house in Glasswater smells of gas, and Orla wants to strike a match.
+Lampmaker Orla's house in Felicity smells of gas, and Orla wants to strike a match.
 =done
 Out first, no sparks, then call. Orla's house is still a house.
 
@@ -2081,9 +2081,9 @@ An empty crate. The air past it still doesn't move.
 [bird_free] -> freed
 Linnet's bat Peep is somewhere on Mine Level 1. When she goes quiet, the air's bad.
 =have
-Peep is riding on your collar. Linnet is in Glasswater.
+Peep is riding on your collar. Linnet is in Felicity.
 =freed
-You let Peep go with the wild ones. Linnet in Glasswater should hear it from you.
+You let Peep go with the wild ones. Linnet in Felicity should hear it from you.
 =done
 [!echo:freed_peep] Peep is home. She's loud.
 [echo:freed_peep] Peep lives in the roof of Level One now. She's loud.
@@ -2299,7 +2299,7 @@ Driller Ansel: I had a scarf over my mouth and a wrench for the pipe. My gran ta
 Ansel is on his feet, with a crew all round him and a blanket on. He taps you on the arm. Three times.
 =all
 ! done.below rep.glass+3 karma+1 give.Field_Kit give.Super_Stim echo.three_out
-That's the third. All three are out, and up in Glasswater someone starts ringing the bell.
+That's the third. All three are out, and up in Felicity someone starts ringing the bell.
 
 @bettany
 =start
@@ -2337,7 +2337,7 @@ Driller Bettany: You talk to yourself when you count. Did you know? Give me your
 Driller Bettany: Go on. I'm only getting my breath. I'm still pressing, see?
 =all
 ! done.below rep.glass+3 karma+1 give.Field_Kit give.Super_Stim echo.three_out
-That's the third. All three are out, and up in Glasswater someone starts ringing the bell.
+That's the third. All three are out, and up in Felicity someone starts ringing the bell.
 
 @cobb
 =start
@@ -2374,7 +2374,7 @@ Driller Cobb: I was comfortable! ...I was, wasn't I. That's not good, is it. I'v
 Driller Cobb: Everything's so loud out here. Good loud. I'm going up.
 =all
 ! done.below rep.glass+3 karma+1 give.Field_Kit give.Super_Stim echo.three_out
-That's the third. All three are out, and up in Glasswater someone starts ringing the bell.
+That's the third. All three are out, and up in Felicity someone starts ringing the bell.
 
 @below
 [done:below] -> done
@@ -2501,7 +2501,7 @@ Twenty-four kinds on file, on two pages taped together.
 
 # ---------------------------------------------------------------- chapter 8: the Burn Line
 @green_call
-Teacher Amity: To any courier on the road. I teach at Lastgreen, west of Cactus Flats. There's smoke on the ridge again.
+Teacher Amity: To any courier on the road. I teach at Lastgreen, west of Brush Creek. There's smoke on the ridge again.
 Teacher Amity: Nobody here will pack until somebody makes them. Would you be somebody?
 
 @alda
@@ -2581,7 +2581,7 @@ Old Hand Lorne: Ninety-five in a hundred or better, or don't swing it in smoke.
 [job:raise raise_clear !raise_hands] -> raise
 -> usual
 =raise
-Teacher Amity: Dry Wells? A whole house, in one night? What do they need?
+Teacher Amity: Peebles? A whole house, in one night? What do they need?
 > {done:early} [Nine minutes] Everyone you've got. -> come | early2
 > [has.Trail_Mix>=2] Two Trail Mix, for the walk. -> feed
 > [caps>=200] 200 caps, for the cart. -> cart
@@ -2906,9 +2906,9 @@ Drifter Sal owes the Scrapyard six hundred caps. He's hiding behind the south wa
 Collector Grice is looking for him, twenty steps away, in the wrong direction.
 =done
 One line in Collector Grice's book is crossed out: Drifter Sal, six hundred.
-[echo:paid_debt] You paid it. Sal is back on Route 1, charging tolls, but smaller ones.
-[echo:fought_sal] Grice went home without it. Sal is back on Route 1 and keeps looking behind him.
-[echo:sold_sal] You pointed. Grice nodded. Nobody has seen Sal on Route 1 since.
+[echo:paid_debt] You paid it. Sal is back on Route 41, charging tolls, but smaller ones.
+[echo:fought_sal] Grice went home without it. Sal is back on Route 41 and keeps looking behind him.
+[echo:sold_sal] You pointed. Grice nodded. Nobody has seen Sal on Route 41 since.
 
 @sal_debt
 =start
@@ -3303,10 +3303,10 @@ Mason Reed: Take it. Look at the corners, though. They're lovely corners.
 [done:proof] Mason Reed: It's out. Everyone knows. I feel about ten years lighter. Eleven.
 -> ask
 =soon
-Mason Reed: For Dry Wells? Clear the ground first. Safely, mind. I don't build on nails.
+Mason Reed: For Peebles? Clear the ground first. Safely, mind. I don't build on nails.
 -> ask
 =hub2
-Mason Reed: I heard about Dry Wells. That was his last order. The last thing that wall ever cost.
+Mason Reed: I heard about Peebles. That was his last order. The last thing that wall ever cost.
 > {done:proof} [Proof] Come and build something. -> come | unsure
 > [caps>=300] I can pay. 300 caps. -> pay
 > [!p_wall !done:proof] About that drawing... -> wall
@@ -3724,7 +3724,7 @@ Baker Osric: In, hit, hit, out.
 =start
 [p_cellar] -> done
 Shelves to the ceiling. Tins, grain, blankets, eleven years of it. The tins at the back have swollen up like footballs.
-The grain has a floor of its own, and the floor is moving. The mice have eaten better than anyone in Dry Wells.
+The grain has a floor of its own, and the floor is moving. The mice have eaten better than anyone in Peebles.
 -> ask
 =ask
 > Write down what's here. -> write
@@ -3806,10 +3806,10 @@ Marshal Cinder: There are four hundred people in this fort and I'm not fit to le
 > Send them home. All of them. -> broken
 > {rep.raiders>=2|echo:cold_box|echo:hung_papers} [Raiders] Share it. All of it. -> peace | notyet
 > [karma<=-3] They follow me now. -> led
-> Dry Wells first. Then I'll say. -> wait
+> Peebles first. Then I'll say. -> wait
 =wait
 [job:raise !done:raise] Marshal Cinder: Yes. That was my order. The last one I gave. Go and mend it, if it mends. The question will keep.
-[!job:raise] Marshal Cinder: Dry Wells. Have you heard from them? ...Read your messages, courier. I gave an order. I can't take it back.
+[!job:raise] Marshal Cinder: Peebles. Have you heard from them? ...Read your messages, courier. I gave an order. I can't take it back.
 [done:raise] Marshal Cinder: I heard you raised it again. In a day! ...Go on, then. Walk round it once more. The question will keep.
 =notyet
 Marshal Cinder: With whom? Raiders share with people they trust. They look at you and count their knives. I would know.
@@ -3860,11 +3860,11 @@ Old-timer: Nobody was in it. They'd gone when they smelled the smoke. Somebody t
 
 @raise
 [done:raise] -> done
-Riders burned a house in Dry Wells, by the south road, the night you were at the fort. It wants raising again.
+Riders burned a house in Peebles, by the south road, the night you were at the fort. It wants raising again.
 [!raise_clear] First somebody has to clear the ruin, and not get hurt doing it.
 [raise_clear] The ground is clear.
 [raise_clear !raise_reed] A builder: Mason Reed, at Gate Camp.
-[raise_clear !raise_wen] Timber: Joiner Wen, in Glasswater.
+[raise_clear !raise_wen] Timber: Joiner Wen, in Felicity.
 [raise_clear !raise_hands] Hands: Teacher Amity, in Lastgreen, knows how to get people out of bed.
 [raise_reed raise_wen raise_hands] Everyone's here! Go and look at the ruin.
 =done
@@ -3902,7 +3902,7 @@ Old-timer: Clear, and nobody bled. Now we need a builder, timber and hands. You 
 =wait
 A clean, square patch of ground.
 [!raise_reed] A builder: Mason Reed, at Gate Camp.
-[!raise_wen] Timber: Joiner Wen, in Glasswater.
+[!raise_wen] Timber: Joiner Wen, in Felicity.
 [!raise_hands] Hands: Teacher Amity, in Lastgreen.
 =all
 They've all come. Reed has string. Wen has a cart of timber. Half of Lastgreen is asking where the kettle is.
@@ -3924,7 +3924,7 @@ It'll keep, a little while.
 # ================================================================ the crater (v1.8)
 @crater_call
 Picturist Fay: To the courier who ended the Marshal's orders: the south gate's open, and so is the road to the crater. I'm on it.
-Picturist Fay: There's a camp on the edge, north of Bone Flats. I want one good picture. I need someone who can stand very still.
+Picturist Fay: There's a camp on the edge, north of Bone Lick. I want one good picture. I need someone who can stand very still.
 
 @volta_call
 Mayor Volta: Courier. I kept my chair because you said so. That's no way to keep a chair.
@@ -3932,7 +3932,7 @@ Mayor Volta: Courier. I kept my chair because you said so. That's no way to keep
 > You're doing fine. -> no
 =yes
 ! +volta_again
-Mayor Volta: I was hoping you'd say that. The steps, in Tinroof. Same critters. They've grown. So have I.
+Mayor Volta: I was hoping you'd say that. The steps, in Hillsboro. Same critters. They've grown. So have I.
 =no
 Mayor Volta: Fine isn't elected. ...The offer stands. I'll be on the steps.
 
@@ -3998,7 +3998,7 @@ Picturist Fay: Hang it where people can see it. So they don't need to go and loo
 -> ask
 =got
 Picturist Fay: Oh. Oh, look at her. She doesn't know you're there. She's just... getting on with it.
-> Hang it up in Dry Wells. -> keep
+> Hang it up in Peebles. -> keep
 > [karma<=0] Hunters pay more. 900 caps. -> sell
 > Let me look at it again. -> ask
 =keep
@@ -4194,7 +4194,7 @@ Last Courier: Back again. I'd have come back, too.
 -> ask
 =bye
 Last Courier: You will. I'm never far behind.
-! go.Dry_Wells:7:9:up
+! go.Peebles:7:9:up
 =go
 ! fight
 
@@ -4211,9 +4211,9 @@ Last Courier: I'm going to sit here a bit. It's a nice gate. I never once sat do
 @mail
 [done:mail] -> done
 Four letters the last courier never posted. Every slot is in a town's terminal.
-[!mail_a] For Pip: Dry Wells, the clinic.
-[!mail_b] For the mayor: Tinroof.
-[!mail_c] For the operator: Mesa Camp.
+[!mail_a] For Pip: Peebles, the clinic.
+[!mail_b] For the mayor: Hillsboro.
+[!mail_c] For the operator: Hilltop Camp.
 [!mail_d] For the book: Barter Row.
 =done
 [echo:mail_sealed] Four letters, posted, unread.

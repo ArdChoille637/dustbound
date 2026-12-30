@@ -253,11 +253,11 @@ def test_the_marshal_can_be_fought_and_there_are_three_ways_to_end_it():
 
 def test_a_shared_table_needs_the_raiders_trust_and_the_question_keeps():
     a, w = game(*DONE)
-    t = read(a, "inbox", "cinder_after", "[Raiders]", "Dry Wells first")
+    t = read(a, "inbox", "cinder_after", "[Raiders]", "Peebles first")
     assert "count their knives" in t and "Read your messages" in t and "end" not in w.flags
     assert "cinder_after" in listed(a, "inbox") and "raise_call" in listed(a, "inbox")
     w.flags.update(("job:raise", "done:raise", "raise_open"))
-    assert "raised it again" in read(a, "inbox", "cinder_after", "Dry Wells first")
+    assert "raised it again" in read(a, "inbox", "cinder_after", "Peebles first")
     t = read(a, "inbox", "cinder_after", "Send them home")
     assert "key outside" in t and "end" in w.flags
 
@@ -265,13 +265,13 @@ def test_a_shared_table_needs_the_raiders_trust_and_the_question_keeps():
 def test_a_courier_who_fought_every_raider_can_still_earn_the_shared_table():
     a, w = game(*DONE)
     w.rep["raiders"] = -20
-    assert "The cook" in read(a, "inbox", "cinder_after", "[Raiders]", "Dry Wells first")
+    assert "The cook" in read(a, "inbox", "cinder_after", "[Raiders]", "Peebles first")
     meet(a, "Mess Hall", "barnaby", "Leave it shut", "Out. Don't")
     read(a, "inbox", "cinder_after", "[Raiders]")
     assert {"cinder_peace", "end"} <= w.flags
     a, w = game(*DONE + ("done:cold", "echo:bad_soup"))
     w.rep["raiders"] = -20
-    assert "a nail on a board" in read(a, "inbox", "cinder_after", "[Raiders]", "Dry Wells first")
+    assert "a nail on a board" in read(a, "inbox", "cinder_after", "[Raiders]", "Peebles first")
 
 
 def test_people_know_when_the_marshal_is_beaten():
@@ -383,12 +383,12 @@ def test_thirty_kinds_and_something_that_marches():
 
 def ruin(*more):
     a, w = game(*DONE + more)
-    w.load_map("Dry Wells", 1, 1, "down")
+    w.load_map("Peebles", 1, 1, "down")
     assert any(n["id"] == "ruin" for n in w.npcs)
     read(a, "inbox", "raise_call")
     assert "job:raise" in w.flags and "raise_call" not in listed(a, "inbox")
     hp = w.party[0].hp
-    meet(a, "Dry Wells", "ruin", "Dive in", "Dry it", "Gear on")
+    meet(a, "Peebles", "ruin", "Dive in", "Dry it", "Gear on")
     assert w.party[0].hp < hp and "raise_clear" in w.flags and w.has_note("cleanup")
     return a, w
 
@@ -397,14 +397,14 @@ def test_friends_raise_a_house_again():
     a, w = ruin("door_wen", "done:early", "done:proof", "job:proof", "job:early", "met_marrow")
     c = w.caps
     meet(a, "Gate Camp", "reed", "[Proof]")
-    meet(a, "Glasswater", "wen", "[Friend]")
+    meet(a, "Felicity", "wen", "[Friend]")
     meet(a, "Schoolhouse", "amity", "[Nine minutes]")
     assert w.caps == c and w.stats["hands"] == 3
     assert "It's out" in meet(a, "Gate Camp", "reed", "the rest be", "See you")
-    assert "SEE IT RING" in meet(a, "Glasswater", "wen")
-    meet(a, "Dry Wells", "ruin", "whoever needs it")
+    assert "SEE IT RING" in meet(a, "Felicity", "wen")
+    meet(a, "Peebles", "ruin", "whoever needs it")
     assert {"done:raise", "raise_open"} <= w.flags
-    w.load_map("Dry Wells", 1, 1, "down")
+    w.load_map("Peebles", 1, 1, "down")
     ids = {n["id"] for n in w.npcs}
     assert "ruin" not in ids and "newroof" in ids
 
@@ -413,16 +413,16 @@ def test_strangers_can_be_paid_to_help():
     a, w = ruin("met_marrow")
     w.caps = 750
     assert "really for" in meet(a, "Gate Camp", "reed", "[Proof]", "I can pay") and "job:proof" in w.flags
-    meet(a, "Glasswater", "wen", "[Friend]", "Timber")
+    meet(a, "Felicity", "wen", "[Friend]", "Timber")
     meet(a, "Schoolhouse", "amity", "[Nine", "for the cart")
     assert w.caps == 0
-    meet(a, "Dry Wells", "ruin", "same house")
+    meet(a, "Peebles", "ruin", "same house")
     assert {"done:raise", "raise_same"} <= w.flags and w.caps == 300
 
 
 def test_the_same_people_can_still_be_asked_about_their_own_troubles():
     a, w = ruin("met_marrow", "job:doors")
-    meet(a, "Glasswater", "wen", "Never mind", "Face Wen")
+    meet(a, "Felicity", "wen", "Never mind", "Face Wen")
     assert "door_wen" in w.flags
     meet(a, "Schoolhouse", "amity", "Something else", "I'll be back")
     assert "job:early" in w.flags

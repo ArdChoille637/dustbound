@@ -87,7 +87,7 @@ def test_a_canteen_makes_it_last_three_times_as_long():
 def test_water_is_nobodys_business_on_other_maps():
     w = on(PAN, 0, 0, "right")
     walk(w, 30)
-    w.load_map("Dry Wells", 7, 9, "up")
+    w.load_map("Peebles", 7, 9, "up")
     assert w.water() is None and "water" not in w.stats
 
 

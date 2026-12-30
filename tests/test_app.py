@@ -142,7 +142,7 @@ def test_a_step_frame_recovers_from_out_of_memory():
 
 def spot_setup():
     app, vm = new_game()
-    app.w.load_map("Route 1", 5, 14, "up")
+    app.w.load_map("Route 41", 5, 14, "up")
     sal = next(n for n in app.w.npcs if n["id"] == "sal")
     assert (sal["x"], sal["y"], sal["face"]) == (8, 13, "left")
     app.fast = False                            # real frame times: every frame can be looked at
@@ -198,7 +198,7 @@ def test_a_draw_that_fails_twice_still_leaves_the_trainer_beside_you():
 def test_stepping_left_draws_the_column_scrolling_in_on_the_right():
     """runtime:R8: mid-step left, the screen's last 16 px belong to a 12th column."""
     app, vm = new_game()
-    app.w.load_map("Route 1", 5, 14, "left")
+    app.w.load_map("Route 41", 5, 14, "left")
     xs = []
     real = app.g.blit
     app.ow.g.blit = lambda x, y, w, h, buf, *a: xs.append((x, w)) or real(x, y, w, h, buf, *a)
@@ -325,21 +325,21 @@ def test_only_a_trainer_with_ending_pages_plays_an_ending():
     app.talk_close()
     vm.audio.played[:] = []
     pages = after_battle(app, "win", npcs["volta"])       # the last boss: her tree leads to the ending
-    assert any("Tinroof's water" in p for p in pages) and "victory" in vm.audio.played, pages
+    assert any("Hillsboro's water" in p for p in pages) and "victory" in vm.audio.played, pages
     assert app.mode == "talk" and app.tk.shown
     app.talk_close()
 
 
 def test_a_blackout_wakes_you_where_you_last_healed():
     app, vm = new_game()
-    app.w.load_map("Tinroof Clinic", 5, 3, "up")    # the second town's clinic: at its Medic's counter
+    app.w.load_map("Hillsboro Clinic", 5, 3, "up")    # the second town's clinic: at its Medic's counter
     app.w.rest_here()
-    app.w.load_map("Route 1", 6, 20, "up")
+    app.w.load_map("Route 41", 6, 20, "up")
     app.redraw()
     assert "," in art._tile_cache               # the route's scrub
     app.w.party[0].hp = 0
     pages = after_battle(app, "lose", None)
-    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof Clinic", 5, 3)
+    assert (app.w.map, app.w.px, app.w.py) == ("Hillsboro Clinic", 5, 3)
     assert "," not in art._tile_cache           # waking up in town drops the route's tiles too
     assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
     assert "...You wake up on a cot / back in town." in pages
@@ -353,7 +353,7 @@ def test_a_warp_drops_the_tiles_the_new_map_does_not_use():
     w.px, w.py, w.face = 4, 5, "up"             # below the clinic door
     app.redraw()
     app.ow.crops["T"] = bytearray(512)          # (a left-edge crop, as a step left makes)
-    assert "T" in art._tile_cache               # Dry Wells has cactus all round
+    assert "T" in art._tile_cache               # Peebles has cactus all round
     press(app, "up")
     settle(app)
     assert w.map == "Clinic"
@@ -363,7 +363,7 @@ def test_a_warp_drops_the_tiles_the_new_map_does_not_use():
     assert "_" in art._tile_cache               # the clinic's own floor was drawn (and kept)
     press(app, "down")                          # back out: the town's tiles come back as drawn
     settle(app)
-    assert w.map == "Dry Wells" and "T" in art._tile_cache and "_" not in art._tile_cache
+    assert w.map == "Peebles" and "T" in art._tile_cache and "_" not in art._tile_cache
 
 
 # ---- the simulator's test entry (runtime:R14)
@@ -414,10 +414,10 @@ def test_the_title_screen_only_cycles_through_species_with_a_portrait():
 def test_the_new_simulator_scenarios_start_where_they_say():
     import contextlib, io
     from dbound import data
-    where = {"gate": ("Cactus Flats", None), "north": ("Cactus Flats", None), "volta": ("Tinroof", None),
-             "medic": ("Tinroof Clinic", "medic"), "trader": ("Tinroof Store", "trader"),
-             "vexend": ("Cactus Flats", "vex"), "bossend": ("War Room", "cinder"), "aim": ("Route 2", "Plodshell"),
-             "door": ("Tinroof", None), "cole": ("Pip's House", "cole"), "wren": ("Route 2", None)}
+    where = {"gate": ("Brush Creek", None), "north": ("Brush Creek", None), "volta": ("Hillsboro", None),
+             "medic": ("Hillsboro Clinic", "medic"), "trader": ("Hillsboro Store", "trader"),
+             "vexend": ("Brush Creek", "vex"), "bossend": ("War Room", "cinder"), "aim": ("Route 73", "Plodshell"),
+             "door": ("Hillsboro", None), "cole": ("Pip's House", "cole"), "wren": ("Route 73", None)}
     for name, (mapname, who) in where.items():
         sc, vm = scene(), FakeVM()
         vm.storage.files["picoware/dustbound/scenario.txt"] = name
@@ -538,14 +538,14 @@ def test_backing_out_drops_the_aim_and_a_high_crit_move_has_no_head_shot():
 def test_a_blackout_after_the_tinroof_medic_wakes_you_in_tinroof():
     app, vm = new_game()
     app.w.flags.add("beat:vex")
-    app.w.load_map("Tinroof Clinic", 5, 3, "up")
+    app.w.load_map("Hillsboro Clinic", 5, 3, "up")
     ev = app.w.interact()                       # the Medic is a doc: she heals and becomes home
     assert ev[0][0] == "heal" and ev[0][1]["id"] == "medic"
     app.w.rest_here()
-    app.w.load_map("Route 2", 6, 20, "up")
+    app.w.load_map("Route 73", 6, 20, "up")
     app.w.party[0].hp = 0
     pages = after_battle(app, "lose", None)
-    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof Clinic", 5, 3)
+    assert (app.w.map, app.w.px, app.w.py) == ("Hillsboro Clinic", 5, 3)
     assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
 
 
@@ -568,7 +568,7 @@ def healed_battle():
     for m in w.party:
         m.hp = 1
     w.heal_all()
-    w.load_map("Route 1", 6, 20, "up")
+    w.load_map("Route 41", 6, 20, "up")
     app.enter_world()
     app.start_battle([Mon("Glowrat", 3)], None)
     app.run_q()

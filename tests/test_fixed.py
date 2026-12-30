@@ -441,7 +441,7 @@ def test_the_save_checker_tells_a_critter_on_a_tile_from_a_trainer():
     import evaluate_save as ev
     import talk_check                           # (it mounts the game's own card when first loaded)
     card = Plus(YARD + ["  won +yard_clear", "  caught +kept", "  lost +bitten", "  boss"])
-    door = "warp 4 4 Clinic 4 5 up\n"           # (with a road to it from Dry Wells: saves say where they are)
+    door = "warp 4 4 Clinic 4 5 up\n"           # (with a road to it from Peebles: saves say where they are)
     assert card.maps.count(door) == 1
     card.maps = card.maps.replace(door, door + "warp 1 1 Proving_Ground 2 2 up\n")
     world.mount(card)
@@ -511,9 +511,9 @@ def test_the_balance_tool_does_not_take_a_wild_critter_for_a_trainer():
     import balance_sim as bs
     real = bs.MAPS
     try:
-        m = dict(real["Route 1"])
-        m["npcs"] = real["Route 1"]["npcs"] + parsed(YARD)["npcs"]
-        bs.MAPS = dict(real, **{"Route 1": m})
+        m = dict(real["Route 41"])
+        m["npcs"] = real["Route 41"]["npcs"] + parsed(YARD)["npcs"]
+        bs.MAPS = dict(real, **{"Route 41": m})
         assert [n["id"] for _, n in bs.trainers()][:9] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta", "shade", "flo"]
     finally:
         bs.MAPS = real

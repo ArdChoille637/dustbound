@@ -44,7 +44,7 @@ MAPS = world.all_maps()
 def trainers():
     """[(map, npc)] for every trainer in the game, in the order you meet them."""
     out = []
-    first = ("Route 1", "Cactus Flats", "Route 2", "Tinroof")
+    first = ("Route 41", "Brush Creek", "Route 73", "Hillsboro")
     for name in first + tuple(k for k in MAPS if k not in first):
         for n in MAPS[name]["npcs"]:
             if "team" in n and (not n.get("wild") or n.get("boss")):      # (a wild critter on a tile is no trainer)
@@ -197,9 +197,9 @@ def avg_exp(table, species_exp=None):
 
 
 def route2_pacing():
-    """Drop A: (mean EXP of a Route 2 wild fight, the EXP Wren, Bo and Ines give, the wild fights
+    """Drop A: (mean EXP of a Route 73 wild fight, the EXP Wren, Bo and Ines give, the wild fights
     until a Lv11 lead is Lv15, the wild fights until three Lv9 on the bench are Lv13 on half shares)."""
-    e = avg_exp(MAPS["Route 2"]["wild"])
+    e = avg_exp(MAPS["Route 73"]["wild"])
     tx = sum(data.SPECIES[t[0]][3] * t[1] // 7 * data.TRAINER_BASE_EXP_BONUS // 10
              for nid in ("wren", "bo", "ines") for t in trainer(nid)["team"])
     return e, tx, max(0, 15 ** 3 - 11 ** 3 - tx) / e, max(0, 13 ** 3 - 9 ** 3 - tx / 2) / (e / 2)
@@ -216,7 +216,7 @@ def route2_plan():
 def report_pacing():
     gap = 10 ** 3 - 5 ** 3                       # Lv5 starter -> Lv10, medium-fast curve (level^3)
     print("Wild-fight pacing (EXP per fight when you fight alone; a Lv5 starter needs %d EXP to reach Lv10):" % gap)
-    for name in ("Route 1", "Cactus Flats"):
+    for name in ("Route 41", "Brush Creek"):
         m = MAPS[name]
         e = avg_exp(m["wild"])
         per = 256.0 / m["rate"]
@@ -227,10 +227,10 @@ def report_pacing():
         "%s %d caps" % (n["name"], n["reward"] * n["team"][-1][1]) for _, n in trainers() if "reward" in n) +
         "; start purse %d, shop: " % data.START_CAPS + ", ".join("%s %d" % (k, v[0]) for k, v in data.ITEMS.items()))
     e, tx, lead, bench = route2_pacing()          # Drop A: the bench share (half) for the ones that sit out
-    print("  Route 2: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
+    print("  Route 73: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
           " three Lv9 on the bench reach Lv13 in ~%.0f (~%.0f if each had to fight alone)" % (
               e, tx, lead, bench, 3 * (13 ** 3 - 9 ** 3) / e))
-    print("  The plan's %d Route 2 fights (--economy) leave that lead at Lv%d and the bench at Lv%d;"
+    print("  The plan's %d Route 73 fights (--economy) leave that lead at Lv%d and the bench at Lv%d;"
           " Volta's targets play Lv%d + three Lv%d" % ((ROUTE2_FIGHTS,) + route2_plan() + VOLTA_PARTY))
 
 
@@ -358,26 +358,26 @@ def report_targets(n, seed):
     return bad
 
 
-# ---------------------------------------------------------------- Drop A: Route 2 and Mayor Volta
+# ---------------------------------------------------------------- Drop A: Route 73 and Mayor Volta
 # The expected party at Volta is a Lv15 starter leading three Lv13 critters. Every mix of three of
-# the 11 species you can catch before her (the six above and Route 2's five) is played and averaged.
+# the 11 species you can catch before her (the six above and Route 73's five) is played and averaged.
 # Volta is a soft type check on purpose: her Sparkjaw (FERAL/TECH) takes 4x from RAD and 2x from GRIT,
 # and her team says so in-game (her "before" lines, Ines's "after" lines). A crew with no RAD critter
 # wins far less at the planned level, so the guards below keep that a hint and never a wall: such a
 # crew must still win now and then (NORAD_MIN), win often after two more levels (GRIND), and every
-# Route 2 catch must help (CATCH_GAIN, SPECIES_MIN).
+# Route 73 catch must help (CATCH_GAIN, SPECIES_MIN).
 NEW_COMPANIONS = ("Plodshell", "Ramshack", "Tincrab", "Glazard", "Sootwing")
 POOL = COMPANIONS + NEW_COMPANIONS
 VOLTA_PARTY = (15, 13)          # starter, companions
 VOLTA_SOLO_MAX = 0.25           # a lone Lv15 starter wins at most this often
 CARRY = (17, 0.50)              # a lone starter two levels over the party wins at most this often
 VOLTA_SPREAD = 0.10             # max - min of the three starters' party rates
-CATCH_GAIN = 0.10               # mixes with a Route 2 catch win this much more often than old-only ones
+CATCH_GAIN = 0.10               # mixes with a Route 73 catch win this much more often than old-only ones
 OLD_MIN = 0.45                  # and an old-only crew still wins at least this often
 NORAD_MIN = 0.15                # crews with no RAD critter (the check) still win this often at Lv15 + 13s,
 GRIND = (17, 15, 0.40)          # and this often (starter Lv, companion Lv, rate) two levels higher
 THIN = (11, 0.30)               # the thin path: a Lv15 starter + three Lv11 (companion Lv, rate) over all mixes
-SPECIES_MIN = 0.0               # each Route 2 species: crews holding it minus old-only crews, over the starters
+SPECIES_MIN = 0.0               # each Route 73 species: crews holding it minus old-only crews, over the starters
 ROUTE2_GUARD = (("wren", 11, 9, COMPANIONS), ("bo", 12, 11, POOL), ("ines", 13, 12, POOL))
 # (who, starter level, companion level, pool): each starter's mean over the 3-mixes wins >= ROUTE_MIN
 
@@ -449,7 +449,7 @@ def misses2(t):
         if b[0] < OLD_MIN:
             bad.append("%s old-only crews win %.0f%%, target >= %.0f%%" % (sp, 100 * b[0], 100 * OLD_MIN))
         if b["new"] - b[0] < CATCH_GAIN:
-            bad.append("%s: a Route 2 catch adds %.0f points, target >= %.0f" % (sp, 100 * (b["new"] - b[0]), 100 * CATCH_GAIN))
+            bad.append("%s: a Route 73 catch adds %.0f points, target >= %.0f" % (sp, 100 * (b["new"] - b[0]), 100 * CATCH_GAIN))
         if t["norad"][sp] < NORAD_MIN:
             bad.append("%s crews with no RAD critter win %.0f%%, target >= %.0f%%" % (sp, 100 * t["norad"][sp], 100 * NORAD_MIN))
         if t["grind"][sp] < GRIND[2]:
@@ -488,15 +488,15 @@ def report_targets2(n, seed):
     for sp in data.STARTERS:
         print("    %-8s no RAD %3.0f%%   no RAD, Lv%d+%ds %3.0f%%   thin path %3.0f%%" % (
             sp, 100 * t["norad"][sp], GRIND[0], GRIND[1], 100 * t["grind"][sp], 100 * t["thin"][sp]))
-    print("  Catching pays (mean win rate by Route 2 critters in the mix; old-only >= %.0f%%, gain >= %.0f):" % (
+    print("  Catching pays (mean win rate by Route 73 critters in the mix; old-only >= %.0f%%, gain >= %.0f):" % (
         100 * OLD_MIN, 100 * CATCH_GAIN))
     for sp in data.STARTERS:
         b = t["bynew"][sp]
         print("    %-8s 0 new %3.0f%%   1 new %3.0f%%   2 new %3.0f%%   3 new %3.0f%%   any new %3.0f%%" % (
             sp, 100 * b[0], 100 * b[1], 100 * b[2], 100 * b[3], 100 * b["new"]))
-    print("  Each Route 2 species, crews holding it minus old-only crews (all starters), >= %+.0f points: " % (
+    print("  Each Route 73 species, crews holding it minus old-only crews (all starters), >= %+.0f points: " % (
         100 * SPECIES_MIN) + "   ".join("%s %+.1f" % (c, 100 * d) for c, d in t["species"].items()))
-    print("  Route 2 guardrail (Wren: Lv11 + three Lv9 old; Bo: Lv12 + three Lv11; Ines: Lv13 + three Lv12), >= %.0f%%:" % (
+    print("  Route 73 guardrail (Wren: Lv11 + three Lv9 old; Bo: Lv12 + three Lv11; Ines: Lv13 + three Lv12), >= %.0f%%:" % (
         100 * ROUTE_MIN))
     for sp in data.STARTERS:
         print("    %-8s " % sp + "   ".join("%s %5.1f%%" % (w, 100 * v) for w, v in t["guard"][sp].items()))
@@ -795,7 +795,7 @@ def report_aim(n, seed):
 
 # ---------------------------------------------------------------- 1.4: the economy of an intended run
 # Expected caps along the intended path (no grinding beyond these fights). The shopping trip is the
-# one a careful player makes after Route 1. Targets: the purse still buys a Stim before the boss,
+# one a careful player makes after Route 41. Targets: the purse still buys a Stim before the boss,
 # the run ends able to afford a Super Stim, a blackout on the Flats doesn't empty it, and the boss
 # prize is no longer most of the money.
 ROUTE_FIGHTS, FLATS_FIGHTS = 25, 10
@@ -824,15 +824,15 @@ def economy(blackout=False):
         led.append((step, d, purse))
 
     add("start", 0)
-    add("Route 1: %d wild fights" % ROUTE_FIGHTS, ROUTE_FIGHTS * wild_caps("Route 1"))
+    add("Route 41: %d wild fights" % ROUTE_FIGHTS, ROUTE_FIGHTS * wild_caps("Route 41"))
     add("beat Drifter Sal", prize("sal"))
     add("beat Prospector Moe", prize("moe"))
     add("shop: " + ", ".join("%s x%d" % s for s in SHOPPING), -sum(data.ITEMS[it][0] * q for it, q in SHOPPING))
     half = FLATS_FIGHTS // 2
-    add("Cactus Flats: %d wild fights" % half, half * wild_caps("Cactus Flats"))
+    add("Brush Creek: %d wild fights" % half, half * wild_caps("Brush Creek"))
     if blackout:
         add("black out (lose half)", purse // 2 - purse)
-    add("Cactus Flats: %d wild fights" % (FLATS_FIGHTS - half), (FLATS_FIGHTS - half) * wild_caps("Cactus Flats"))
+    add("Brush Creek: %d wild fights" % (FLATS_FIGHTS - half), (FLATS_FIGHTS - half) * wild_caps("Brush Creek"))
     before = purse
     add("beat Boss Vex", prize("vex"))
     income = sum(d for _, d, _ in led if d > 0)
@@ -853,11 +853,11 @@ def econ_misses():
     return bad
 
 
-# Drop A: the road north, from the purse the run above ends with. Route 2's fights are the ones
+# Drop A: the road north, from the purse the run above ends with. Route 73's fights are the ones
 # that bring the bench to the expected Lv13 on half shares (route2_pacing: the count it gives must
 # be no more than ROUTE2_FIGHTS and no less than two thirds of it). A lead that fights all of them
 # is Lv16 by then (route2_plan), one level over the Lv15 that Volta's targets play: --pacing says
-# so. The purse at the Tinroof shop buys the basket below and at most three of it.
+# so. The purse at the Hillsboro shop buys the basket below and at most three of it.
 ROUTE2_FIGHTS = 15
 SHOPPING2 = (("Pick-Me-Up", 1), ("Trail Mix", 1), ("Super Stim", 1))
 ECON2 = {"shop_min": sum(data.ITEMS[it][0] * q for it, q in SHOPPING2),
@@ -876,14 +876,14 @@ def economy2(blackout=False):
 
     add("after Boss Vex", 0)
     half = ROUTE2_FIGHTS // 2
-    add("Route 2: %d wild fights" % half, half * wild_caps("Route 2"))
+    add("Route 73: %d wild fights" % half, half * wild_caps("Route 73"))
     if blackout:
         add("black out (lose half)", purse // 2 - purse)
-    add("Route 2: %d wild fights" % (ROUTE2_FIGHTS - half), (ROUTE2_FIGHTS - half) * wild_caps("Route 2"))
+    add("Route 73: %d wild fights" % (ROUTE2_FIGHTS - half), (ROUTE2_FIGHTS - half) * wild_caps("Route 73"))
     for nid in ("wren", "bo", "ines"):
         add("beat " + trainer(nid)["name"], prize(nid))
     shop = purse
-    add("Tinroof: " + ", ".join("%s x%d" % s for s in SHOPPING2), -ECON2["shop_min"])
+    add("Hillsboro: " + ", ".join("%s x%d" % s for s in SHOPPING2), -ECON2["shop_min"])
     add("beat Mayor Volta", prize("volta"))
     income = sum(d for _, d, _ in led if d > 0)
     return {"ledger": led, "shop": shop, "end": purse, "boss_share": prize("volta") / income}
@@ -893,16 +893,16 @@ def econ2_misses():
     a, b = economy2(), economy2(blackout=True)
     bad = []
     if a["shop"] < ECON2["shop_min"]:
-        bad.append("purse at the Tinroof shop %d < %d" % (a["shop"], ECON2["shop_min"]))
+        bad.append("purse at the Hillsboro shop %d < %d" % (a["shop"], ECON2["shop_min"]))
     if b["shop"] < ECON2["blackout_shop_min"]:
-        bad.append("purse at Tinroof after a Route 2 blackout %d < %d" % (b["shop"], ECON2["blackout_shop_min"]))
+        bad.append("purse at Hillsboro after a Route 73 blackout %d < %d" % (b["shop"], ECON2["blackout_shop_min"]))
     if a["boss_share"] > ECON2["boss_share_max"]:
         bad.append("Volta's prize is %.0f%% of the road's caps > %.0f%%" % (100 * a["boss_share"], 100 * ECON2["boss_share_max"]))
     if a["shop"] > ECON2["shop_max"]:
-        bad.append("purse at the Tinroof shop %d > %d" % (a["shop"], ECON2["shop_max"]))
+        bad.append("purse at the Hillsboro shop %d > %d" % (a["shop"], ECON2["shop_max"]))
     need = route2_pacing()[3]                   # the bench's count: on half shares always the larger
     if not ROUTE2_FIGHTS * 2 <= need * 3 <= ROUTE2_FIGHTS * 3:
-        bad.append("Route 2 takes %.1f wild fights to reach Lv15 + three Lv13; the plan counts %d" % (need, ROUTE2_FIGHTS))
+        bad.append("Route 73 takes %.1f wild fights to reach Lv15 + three Lv13; the plan counts %d" % (need, ROUTE2_FIGHTS))
     return bad
 
 
@@ -912,7 +912,7 @@ def report_economy():
         for step, d, purse in r["ledger"]:
             print("  %-40s %+7.0f   purse %6.0f" % (step, d, purse))
         print("  boss prize = %.0f%% of all caps earned" % (100 * r["boss_share"]))
-    for label, r in (("The road north", economy2()), ("Same road with one blackout on Route 2", economy2(True))):
+    for label, r in (("The road north", economy2()), ("Same road with one blackout on Route 73", economy2(True))):
         print("%s (caps; expected values):" % label)
         for step, d, purse in r["ledger"]:
             print("  %-40s %+7.0f   purse %6.0f" % (step, d, purse))

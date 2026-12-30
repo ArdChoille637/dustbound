@@ -38,11 +38,11 @@ every writer works from the same page.
 tone is dry, sun-baked and kind under the surface: "Keep your canteen full."
 
 **Factions.** The game tracks standing with each faction in `data.FACTIONS`. Today: `town`
-(Dry Wells), `tinroof` and `raiders`. For each faction, write who they are, what they want from the courier,
+(Peebles), `tinroof` and `raiders`. For each faction, write who they are, what they want from the courier,
 what pleases them and what angers them. A new faction is one line in `data.FACTIONS`.
 
-**Places.** One paragraph each for Dry Wells, Route 1, Cactus Flats, Route 2 and Tinroof (with the
-rooms behind their doors: the two clinics, the Trading Post, Tinroof's store and Pip's house), plus
+**Places.** One paragraph each for Peebles, Route 41, Brush Creek, Route 73 and Hillsboro (with the
+rooms behind their doors: the two clinics, the Trading Post, Hillsboro's store and Pip's house), plus
 every place in the roadmap's drops (B: the underground, C: the raider fort).
 
 **Glossary.** Words the world uses (caps, Snare, Stim, courier, scrub...). Rename anything with
@@ -67,39 +67,39 @@ NEW GAME+ ECHO:  what they remember (past:<x>) when the road is walked again
 
 | Person | Where | Dialogue | Choices it records |
 |---|---|---|---|
-| Old-timer | Dry Wells | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
-| Pip (a kid) | Dry Wells | `@pip` | `pip_helped` or `pip_refused` (and their echoes); the job `pup` |
+| Old-timer | Peebles | `@oldtimer` | `oldtimer_water`, `echo:kind_to_elder` |
+| Pip (a kid) | Peebles | `@pip` | `pip_helped` or `pip_refused` (and their echoes); the job `pup` |
 | Pip's pup | Pip's House, then beside Pip | a fixed line in each place | nothing: it is hurt until `pip_helped` |
 | Digger Cole (Pip's father) | Pip's House | `@cole` | `cole_thanked`, `echo:cole_thanks`; he reads `pip_helped` and `pip_refused` |
-| Hauler Hale | Clinic, then Dry Wells | a fixed line in each place | nothing: he is back on his feet once Vex is beaten |
+| Hauler Hale | Clinic, then Peebles | a fixed line in each place | nothing: he is back on his feet once Vex is beaten |
 | Trapper Nell | Trading Post | a fixed line (how to snare) | |
-| Mayor Volta | Tinroof, boss | `@volta`, `@volta_after` | before the fight `volta_why` and `volta_pressed` (`echo:pressed_volta`); after it `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
-| Pumphand Rusk | Tinroof | `@rusk` | `met_rusk`, `pump_talk`; he reads how Volta's story ended |
-| Dot (a kid) | Tinroof | a fixed line that changes with Volta's story | |
-| Medic, Gran Tully | Tinroof Clinic | code as for Doc; a fixed line; `@tinclinic_log` on the terminal | |
-| Trader, Carter Brandt | Tinroof Store | code as for the Clerk; a fixed line | |
-| Stranger | Dry Wells, New Game+ only | `@stranger` | reads the last run's echoes |
+| Mayor Volta | Hillsboro, boss | `@volta`, `@volta_after` | before the fight `volta_why` and `volta_pressed` (`echo:pressed_volta`); after it `volta_kept`, `volta_stepped` or `volta_shaken` (and their echoes); her tree ends in the ending |
+| Pumphand Rusk | Hillsboro | `@rusk` | `met_rusk`, `pump_talk`; he reads how Volta's story ended |
+| Dot (a kid) | Hillsboro | a fixed line that changes with Volta's story | |
+| Medic, Gran Tully | Hillsboro Clinic | code as for Doc; a fixed line; `@tinclinic_log` on the terminal | |
+| Trader, Carter Brandt | Hillsboro Store | code as for the Clerk; a fixed line | |
+| Stranger | Peebles, New Game+ only | `@stranger` | reads the last run's echoes |
 | Doc | Clinic | code: `app.py` (starter, heal, notes, gifts); `@census_desk` on the Clinic's terminal | the job `census` |
 | Clerk | Trading Post | code: `app.py`, `menus.py` | |
-| Drifter Sal | Route 1, trainer | `@sal`, `@sal_after` | `echo:paid_sal` or `echo:scared_sal`, or a fight |
-| Prospector Moe | Route 1, trainer | fixed `before` lines, `@moe_after` | `moe_helped` |
-| Boss Vex | Cactus Flats, boss | `@vex`, `@vex_after` | `vex_exiled`, `vex_robbed`, `vex_redeemed` or `vex_tried` |
-| Scout Wren | Route 2, trainer | `@wren`, `@wren_after` (the aimed-shot lesson) | nothing; beating her sets `aim` and raises Tinroof's standing |
-| Mechanic Bo | Route 2, trainer | `@bo`, `@bo_after` | `echo:outread_bo` (four Field Notes talk him out of the fight), `bo_told`, `pump_talk` |
-| Hermit Ines | Route 2, trainer | `@ines`, `@ines_after` | karma for manners, `ines_told`, `pump_talk`, `ines_fed` (`echo:fed_ines`) |
+| Drifter Sal | Route 41, trainer | `@sal`, `@sal_after` | `echo:paid_sal` or `echo:scared_sal`, or a fight |
+| Prospector Moe | Route 41, trainer | fixed `before` lines, `@moe_after` | `moe_helped` |
+| Boss Vex | Brush Creek, boss | `@vex`, `@vex_after` | `vex_exiled`, `vex_robbed`, `vex_redeemed` or `vex_tried` |
+| Scout Wren | Route 73, trainer | `@wren`, `@wren_after` (the aimed-shot lesson) | nothing; beating her sets `aim` and raises Hillsboro's standing |
+| Mechanic Bo | Route 73, trainer | `@bo`, `@bo_after` | `echo:outread_bo` (four Field Notes talk him out of the fight), `bo_told`, `pump_talk` |
+| Hermit Ines | Route 73, trainer | `@ines`, `@ines_after` | karma for manners, `ines_told`, `pump_talk`, `ines_fed` (`echo:fed_ines`) |
 
 Storm season (v1.4) added these. Their trees, jobs and flags:
 
 | Person | Where | Dialogue | Choices it records |
 |---|---|---|---|
-| Baker Bea, Tam | Dry Wells, Route 1 | `@bea`, `@tam` | the job `stayput`: `tam_spot`, `tam_found` or `tam_alone` |
+| Baker Bea, Tam | Peebles, Route 41 | `@bea`, `@tam` | the job `stayput`: `tam_spot`, `tam_found` or `tam_alone` |
 | Keeper Sol | Cistern | `@sol` | ends `waterrun`; gives the whistle if `stayput` failed |
 | Clerk Nettie, Farmer Teo | Town Hall | `@nettie`; a fixed line | the job `ledger`: `ledger_out`, `ledger_sold` or `ledger_burnt` |
 | Gatehand Odell, Line Rider Juno | East Fork, Spillway | `@odell`, `@juno` | nothing: they explain the three roads |
 | Lineman Hob, Linewoman Fern | Culvert, Linemen's Cut (the sheltered roads) | `@hob`, `@fern` and `_after` | `hob_gift`, `fern_gift` |
 | Pumphand Ada | Waterworks | `@ada`, the valves `@valve_*`, `@works_log` | `v1`, `v2`, `drained` |
 | Old Brine | Deep Tank, boss | `@brine` | `passed:brine` (`echo:freed_brine`), or a fight |
-| Driver Moss, Old Hatch, Birdie | Mesa Camp | `@moss`; fixed lines | |
+| Driver Moss, Old Hatch, Birdie | Hilltop Camp | `@moss`; fixed lines | |
 | Assistant Pell | Pell's Place | `@pell`, `@relay_ask` in MESSAGES | the radio; the job `relayline` |
 | Operator Quill | Relay Room, boss | `@quill`, `@quill_after` | `passed:quill` (`echo:freed_quill`), or a fight; then `quill_open`, `quill_left` or `quill_sold` (until v1.5 this played the ending) |
 
@@ -107,15 +107,15 @@ The underground (v1.5) added these:
 
 | Person | Where | Dialogue | Choices it records |
 |---|---|---|---|
-| Wayfinder Nim, Glazier Una | Pan's Edge, Glass Gate | `@nim`, `@una` | nothing: they explain the three roads |
-| Runner Dace | Bone Flats, then the Caravan Ring | `@dace` | the job `pan`: done (`echo:saved_dace`) or failed (`echo:left_dace`) |
+| Wayfinder Nim, Glazier Una | River's Edge, Glass Gate | `@nim`, `@una` | nothing: they explain the three roads |
+| Runner Dace | Bone Lick, then the Caravan Ring | `@dace` | the job `pan`: done (`echo:saved_dace`) or failed (`echo:left_dace`) |
 | Auntie Reth, Old Miner Bram, Ladderman Isk | the sheltered roads | `@reth`, `@bram`, `@isk` and `_after` | `reth_gift`, `bram_gift`, `isk_gift`; each teaches the next boss's rule |
 | Drover Gorse, Cook Juke, Teal | Caravan Ring | `@gorse`; fixed lines | |
 | Caravan Master Sura | Sura's Tent, boss | `@sura`, `@sura_after` | `passed:sura` (`echo:sura_letter`: Quill's letter, and Dace brought home), or a fight; then `sura_both`, `sura_eyes` or `sura_paid` |
 | Chief Marrow | Command Post | `@marrow` | the jobs `cracks` and `doors`; the shake in the middle of her first words |
-| Lampmaker Orla | Glasswater, then her house | `@orla` | the job `gasleak` |
-| Potter Marit, Joiner Wen, Granny Ode | Glasswater | `@marit`, `@wen`, `@ode` | `door_marit` (`marit_pots` or `marit_left`), `door_wen`, `door_ode` |
-| Linnet and Peep the bat | Glasswater, Mine Level 1 | `@linnet`, `@peep` | the job `canary`: `echo:found_peep` or `echo:freed_peep` |
+| Lampmaker Orla | Felicity, then her house | `@orla` | the job `gasleak` |
+| Potter Marit, Joiner Wen, Granny Ode | Felicity | `@marit`, `@wen`, `@ode` | `door_marit` (`marit_pots` or `marit_left`), `door_wen`, `door_ode` |
+| Linnet and Peep the bat | Felicity, Mine Level 1 | `@linnet`, `@peep` | the job `canary`: `echo:found_peep` or `echo:freed_peep` |
 | Shift Boss Dell | Mine Level 1, boss | `@dell`, `@dell_after` | `passed:dell` (four props counted), or a fight; then `dell_up`, `dell_told` or `dell_left` |
 | Medic Imre | Clinic Tent | `@imre`, `@below_call` in MESSAGES | the job `below` |
 | Ansel, Bettany, Cobb | Flooded Level, Mine Level 2 | `@ansel`, `@bettany`, `@cobb` | `out_a`, `out_b`, `out_c`; the third to come out ends the job, whoever it is |
@@ -132,7 +132,7 @@ Raider country (v1.6) added these:
 | Orchardist Abel, Weaver Hattie, Old Bas | Lastgreen | `@abel`, `@hattie`, `@bas` | `ready_abel`, `ready_hattie`, `ready_bas` |
 | Medic Rowan | Packing Shed | `@rowan` | the note on burns, once |
 | Warden Embry | Lookout, boss | `@ash`, `@ash_after` | `passed:ash` (all three houses ready: `echo:ash_ready`), or a fight; then `ash_watch`, `ash_teach` or `ash_away` |
-| Drifter Sal, Collector Grice | Barter Row, `@sal_call` in MESSAGES | `@sal_debt`, `@grice` | the job `salsdebt`: `echo:paid_debt`, `echo:fought_sal` or `echo:sold_sal`; the first two give `sal_key` (the back fence) and bring Sal back to Route 1 |
+| Drifter Sal, Collector Grice | Barter Row, `@sal_call` in MESSAGES | `@sal_debt`, `@grice` | the job `salsdebt`: `echo:paid_debt`, `echo:fought_sal` or `echo:sold_sal`; the first two give `sal_key` (the back fence) and bring Sal back to Route 41 |
 | Keeper Ilse | Barter Row | `@ilse`, the tags `@tag_*` | the job `tags`: `echo:read_tags` or `echo:sold_tags` |
 | Watchman Dov | Bunkhouse | `@dov` | the job `lights` |
 | Quartermaster Rook | The Crusher, boss | `@rook`, `@rook_after` | `passed:rook` (raider standing 3+, or 2000 caps: `echo:rook_even`), or a fight; then `rook_trade`, `rook_out` or `rook_deal` (until v1.7 this played the ending) |
@@ -152,7 +152,7 @@ The fort (v1.7) added these:
 | Medic Adair | Stockade | `@adair` | the job `drops`: `drops_clear`, then `echo:eight_drops` or `echo:boiled_barrel` |
 | Captains Vane and Holt | Gatehouse, boss | `@vane`, `@vane_after`, `@holt` | `passed:vane` (both lieutenants walked home), or a fight; then `vane_gate`, `vane_home` or `vane_mine` |
 | Marshal Cinder | War Room, boss | `@cinder`, `@cinder_after` | `passed:cinder` (raider standing 5+: `echo:cinder_heard`; or the three papers: `echo:cinder_read`), or a fight; then `cinder_broken`, `cinder_peace` (raider standing 2+, or a good breakfast, or the papers on the nail) or `cinder_led` (karma -3 or less), and the ending |
-| Old-timer, and what the riders left | Dry Wells, `@raise_call` in MESSAGES | `@ruin` | the job `raise`: `raise_clear`, then `raise_reed`, `raise_wen`, `raise_hands` (free from friends, paid from strangers), then `raise_same` or `raise_open` |
+| Old-timer, and what the riders left | Peebles, `@raise_call` in MESSAGES | `@ruin` | the job `raise`: `raise_clear`, then `raise_reed`, `raise_wen`, `raise_hands` (free from friends, paid from strangers), then `raise_same` or `raise_open` |
 
 The crater (v1.8) added these. All of it opens when Marshal Cinder is beaten:
 
@@ -162,18 +162,18 @@ The crater (v1.8) added these. All of it opens when Marshal Cinder is beaten:
 | Keeper Bess | Blockhouse | `@bess` | `bess_drill`; the note on a radiation alarm |
 | The Glass Queen | Queen's Hollow, boss | `@queen` | `passed:queen` (with the far picture in the bag: `echo:left_queen`), or a fight: `queen_beat`, or `queen_home` if she is snared |
 | The Long Shadow, Mother Magpie | South Trail, Crater Rim; `@crater_board` on the camp's terminal | fixed lines | `hunt_s`, `hunt_m`, and `hunt_q` for the Queen once more |
-| Mayor Volta | Tinroof, `@volta_call` in MESSAGES | `@volta`, `@volta_after` | `volta_again` (only if she kept her chair), then `volta_steps` while she is on them, and `volta_vote` |
-| Stranger | Dry Wells, New Game+ | `@stranger`, `@mail_a` to `@mail_d` on four terminals | the job `mail`: `mail_peek` if any letter was read; `echo:mail_sealed` or `echo:mail_read` |
-| Last Courier | Dry Wells, New Game+ | `@shade`, `@shade_after` | `passed:shade` (the karma of both runs lies in the same band: 4 or more, -4 or less, or between: `echo:same_road`), or a fight against the last run's party |
+| Mayor Volta | Hillsboro, `@volta_call` in MESSAGES | `@volta`, `@volta_after` | `volta_again` (only if she kept her chair), then `volta_steps` while she is on them, and `volta_vote` |
+| Stranger | Peebles, New Game+ | `@stranger`, `@mail_a` to `@mail_d` on four terminals | the job `mail`: `mail_peek` if any letter was read; `echo:mail_sealed` or `echo:mail_read` |
+| Last Courier | Peebles, New Game+ | `@shade`, `@shade_after` | `passed:shade` (the karma of both runs lies in the same band: 4 or more, -4 or less, or between: `echo:same_road`), or a fight against the last run's party |
 
-The clinic's terminal in Dry Wells has two more entries after the ending: `@truth` says that the Field Notes are real,
+The clinic's terminal in Peebles has two more entries after the ending: `@truth` says that the Field Notes are real,
 and `@again` tells the ending as the save stands now.
 
 **The pump bill.** Bo, Ines and Rusk each know a piece of how Volta
 prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
 before her fight ("Folks say the pumps are paid for."), which sets `volta_pressed` and changes one
 line of hers afterwards. The Well Ledger (Clerk Nettie, v1.4) pays it off: `pump_talk` opens the
-question, Ines hands over the book, and `bo_told` is the second witness. The terminals in Tinroof (`@pump_log`, `@tinclinic_log`) count the same cups.
+question, Ines hands over the book, and `bo_told` is the second witness. The terminals in Hillsboro (`@pump_log`, `@tinclinic_log`) count the same cups.
 
 ## 4. Writing a conversation
 
@@ -274,10 +274,10 @@ node. Lines starting with `#` are comments.
 | `fight` | the trainer who's talking starts the battle (trainer trees only) |
 | `pass.brine` | a boss is settled without a fight: beaten, its flag set, its tier as if won now, and `passed:brine` remembers how |
 | `hurt`, `sick` | every critter with you loses a quarter of its HP (an eighth with three go-bag items), or the first is poisoned |
-| `go.Tinroof:6:9:up` | the courier wakes up in another town: map (`_` is a space), x, y, facing |
+| `go.Hillsboro:6:9:up` | the courier wakes up in another town: map (`_` is a space), x, y, facing |
 | `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
 | `ending` | start the ending (ending.txt) |
-| `title.Dry_Wells`, `title.` | ending slides: a title card (`_` is a space), or back to the map |
+| `title.Peebles`, `title.` | ending slides: a title card (`_` is a space), or back to the map |
 | `sfx.item`, `jingle.heal` | a sound from `apps/dbound/wav/` |
 | `legacy` | the run is finished: NEW GAME+ unlocks (the ending's last slide) |
 
@@ -347,9 +347,9 @@ Doc has your count on file.
   `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
 
 Thirty-two jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
-and Pup's Sting (Pip in Dry Wells; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
+and Pup's Sting (Pip in Peebles; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
 Mess (Moe), Stay Put (Baker Bea), Loose Chain (Vex), Bo's Parts, Water Run (Doc), The Well Ledger
-(Clerk Nettie), Bounty Board (Tinroof's town hall), Sixteen Kinds (Doc) and Relay Line (Pell). From v1.5: The Letter (Quill), Down on the Pan (Runner
+(Clerk Nettie), Bounty Board (Hillsboro's town hall), Sixteen Kinds (Doc) and Relay Line (Pell). From v1.5: The Letter (Quill), Down on the Pan (Runner
 Dace), Count the Cracks and Three Doors (Chief Marrow), Smell of Gas (Orla), Little Bat (Linnet), Three Below
 (Medic Imre) and Two Dozen Kinds (Doc). From v1.6: Go Early and The Clean Room (Teacher Amity), Sal's Debt (Drifter
 Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Thirds of What (Mason Reed), The Cold Box
@@ -379,7 +379,7 @@ Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Third
 
 The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
 starts with `! title.Name` and picks its lines with conditions. After Marshal Cinder,
-`@cinder_after` asks what becomes of his people and runs `ending`; `Dry Wells first` leaves the question waiting in
+`@cinder_after` asks what becomes of his people and runs `ending`; `Peebles first` leaves the question waiting in
 MESSAGES. The slides are two trees, `ending` and then `ending2`: the game reads each in one piece, and
 smaller pieces fit more easily in the PicoCalc's memory. The last slide runs `legacy`. Preview any outcome with
 `python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
@@ -389,16 +389,16 @@ What feeds the ending today:
 | Arc | Decided by | Ending slide |
 |---|---|---|
 | Vex's fate | the `@vex_after` choice: exile, rob, redeem (karma 3+), trial (town standing 3+) | Boss Vex |
-| Dry Wells | town standing (wins over raiders, kindness), raider standing (paid tolls) | Dry Wells |
-| Pip | helped or walked past | Dry Wells |
+| Peebles | town standing (wins over raiders, kindness), raider standing (paid tolls) | Peebles |
+| Pip | helped or walked past | Peebles |
 | Field Notes | how many were found | Field Notes |
 | Critters | critters caught; losing to Vex at least once; 3+ blackouts | Critters |
 | The pan | Sura's question, Dace | The Pan |
-| The mine | Brack's question, the three drillers, the three doors | Glasswater |
+| The mine | Brack's question, the three drillers, the three doors | Felicity |
 | The Burn Line | the question to Embry, the three houses | The Burn Line |
 | The Scrapyard | Rook's question, Sal, the tags | Barter Row |
 | The fort (the three main endings) | the question to Cinder; Vane's question; the papers, the barrel, the soup | Rustgate |
-| Dry Wells burned | Raising Day: the same house, or one for whoever needs it | Raising Day |
+| Peebles burned | Raising Day: the same house, or one for whoever needs it | Raising Day |
 | The Glass Queen | fought, snared or left alone; the picture kept or sold | The Glass Crater |
 | The last courier's letters | posted sealed or read | Old Mail |
 | The last courier | fought, or the same road twice | The Courier |

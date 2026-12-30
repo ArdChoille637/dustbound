@@ -92,7 +92,7 @@ def test_every_note_can_be_found_in_the_world():
 def test_old_timer_sign_and_hidden_note():
     w = World(seed=3)
     w.give_starter("Gilla")
-    w.load_map("Dry Wells", 4, 9, "left")                # the old-timer is at (3, 9)
+    w.load_map("Peebles", 4, 9, "left")                # the old-timer is at (3, 9)
     assert data.TILES[w.tile(4, 9)][1]                     # standing on something walkable
     ev = w.interact()
     assert ev[0][:2] == ("tree", "oldtimer")               # his tree hands out the heat note
@@ -101,14 +101,14 @@ def test_old_timer_sign_and_hidden_note():
     tk = talk.load(Book("talk.txt"), FileCard(os.path.join(HERE, "..", "apps")), "oldtimer", w)
     out = [tk.step() for _ in range(4)]
     assert ("fx", "note.heat") in out, out
-    w.load_map("Route 1", 8, 22, "up")                    # the sign at (8, 21)
+    w.load_map("Route 41", 8, 22, "up")                    # the sign at (8, 21)
     assert data.TILES[w.tile(8, 22)][1]
     ev = w.interact()
     assert ev[0][0] == "text" and ("note", "water") in ev
-    (x, y), nid = next(iter(MAPS["Route 1"]["notes"].items()))
+    (x, y), nid = next(iter(MAPS["Route 41"]["notes"].items()))
     if nid == "water":
-        (x, y), nid = list(MAPS["Route 1"]["notes"].items())[1]
-    w.load_map("Route 1", x, y + 1, "up")
+        (x, y), nid = list(MAPS["Route 41"]["notes"].items())[1]
+    w.load_map("Route 41", x, y + 1, "up")
     assert data.TILES[w.tile(x, y + 1)][1]
     ev = w.interact()
     assert ("note", nid) in ev
@@ -123,10 +123,10 @@ def test_found_note_is_a_flag_and_survives_a_save():
 
 
 def test_note_pickup_goes_to_notes_not_the_bag():
-    (x, y), it = next((k, v) for k, v in MAPS["Cactus Flats"]["items"].items() if v.startswith("note:"))
+    (x, y), it = next((k, v) for k, v in MAPS["Brush Creek"]["items"].items() if v.startswith("note:"))
     w = World(seed=3)
     w.give_starter("Gilla")
-    w.load_map("Cactus Flats", x, y + 1, "up")
+    w.load_map("Brush Creek", x, y + 1, "up")
     ev = w.interact()
     assert ("note", it[5:]) in ev and it not in w.bag
     assert w.item_at(x, y) is None                        # picked up: gone from the map

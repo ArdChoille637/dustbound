@@ -59,7 +59,7 @@ map costs card space and no heap. The people on a map, their teams and their lin
 block.
 
 ```
-@Cactus Flats                         the map's name, as the game shows it
+@Brush Creek                         the map's name, as the game shows it
 music route                           its track (town, route, ...)
 border T                              the tile drawn beyond the edges (none: black)
 terminal term_clinic                  what the map's terminals (tile "P") list: a list in talk.txt
@@ -74,7 +74,7 @@ rate 26                               chance of a wild critter per step in scrub
 wild 40 Glowrat 3                     weight, species, level: one line per kind
 wildif boss                           the wild lines after this replace the table once this holds
 wild 30 Rattler 9
-warp 6 0 Route_2 6 22 up              stepping on (6, 0) leads to Route 2 at (6, 22), facing up
+warp 6 0 Route_73 6 22 up              stepping on (6, 0) leads to Route 73 at (6, 22), facing up
   needs beat:vex                      ...only when this holds (any dialogue condition)
   says Vex: Nobody goes north!        what you read when it doesn't (lines split by "|")
 lock 4 9                              the lock tile ("L") at (4, 9): shut until its needs holds
@@ -118,7 +118,7 @@ npc chain 9 4 left critter Loose Clawmaw    a wild critter on a tile: the look "
 Rules of the format:
 
 - Positions count from 0 at the top left. Every row of a map has the same length.
-- Inside a line, a name writes its spaces as `_` (`Route_2`, `Super_Stim`, `Dust_Cloud`). The
+- Inside a line, a name writes its spaces as `_` (`Route_73`, `Super_Stim`, `Dust_Cloud`). The
   map's own `@` line and a person's name at the end of an `npc` line are written as shown.
 - The indented lines belong to the `warp`, `lock`, `sign` or `npc` above them.
 - A wild critter standing on a tile is an `npc` with a `critter` line ("A wild critter on a tile"
@@ -145,7 +145,7 @@ the most it can have been, so no road is shut to an old save that earned it.)
 ```
 warp 0 5 Old_Wash 11 5 left           the long road: open to everyone who beat Vex
   needs beat:vex
-warp 6 0 Route_2 6 20 up              the main road: two tries or more
+warp 6 0 Route_73 6 20 up              the main road: two tries or more
   needs tier.vex>=2
   says Office: Rated for the|long road, courier.
 warp 11 5 Culvert 0 3 right           the sheltered road: three tries or more
@@ -160,15 +160,15 @@ cell below the door. Someone behind a counter (`C`) is talked to across it, so a
 stands behind theirs:
 
 ```
-warp 2 4 Tinroof_Clinic 4 5 up        in the town: the door at (2, 4) leads into the room
-warp 4 6 Tinroof 2 5 down             in the room: each cell of the mat leads back out
-warp 5 6 Tinroof 2 5 down
+warp 2 4 Hillsboro_Clinic 4 5 up        in the town: the door at (2, 4) leads into the room
+warp 4 6 Hillsboro 2 5 down             in the room: each cell of the mat leads back out
+warp 5 6 Hillsboro 2 5 down
 npc medic 5 1 down doc Medic          behind the counter in row 2
   role doc
 ```
 
 A blackout wakes the courier on the cell where they were last healed, which is now a cell inside
-a room. Tinroof's clinic and store and Pip's house are built this way.
+a room. Hillsboro's clinic and store and Pip's house are built this way.
 
 A plain line that should change with the story is written as the same person twice on one cell,
 each with an `if` (the ids differ, and the check lets people with an `if` share a cell):
@@ -296,7 +296,7 @@ What to keep in mind when drawing them:
 ```bash
 python3 tools/map_check.py                    # check every map (also run by check.sh)
 python3 tools/map_check.py --list             # every map on one line: size, people, ways out
-python3 tools/map_check.py --show "Route 2"   # one map drawn in text, with its people and ways out
+python3 tools/map_check.py --show "Route 73"   # one map drawn in text, with its people and ways out
 python3 tools/map_check.py draft.txt          # check a maps file that isn't in the game yet
 ```
 
@@ -360,7 +360,7 @@ Playwright are installed, and skips those tests where they are not.
 python3 tools/rename.py --list                          # every name, by kind
 python3 tools/rename.py Glowrat Dimmouse                # what would change; nothing is written
 python3 tools/rename.py Glowrat Dimmouse --apply        # do it
-python3 tools/rename.py "Dry Wells" Saltpan --apply --docs   # README and docs too
+python3 tools/rename.py "Peebles" Saltpan --apply --docs   # README and docs too
 tools/check.sh
 ```
 

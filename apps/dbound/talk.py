@@ -31,7 +31,7 @@
 #   pass.<trainer>            that trainer or boss is settled without a fight: beaten, with the
 #                             tier their lost fights gave them, and the flag passed:<trainer>
 #   sick hurt                 the lead critter is poisoned; every critter with you loses 1/4 of its HP
-#   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Dry_Wells:7:9:up)
+#   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Peebles:7:9:up)
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
 from dbound import data
 

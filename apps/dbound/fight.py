@@ -126,7 +126,7 @@ class Fight:
             m = bt.e.mon
             if w.add_caught(m) == "storage":
                 items += self.pg(["Your party is full, so", "%s is in the box." % m.species,
-                                  "Use a storage terminal:", "Doc's clinic or Tinroof."])
+                                  "Use a storage terminal:", "Doc's or Hillsboro's."])
             else:
                 items += self.pg(["%s joined your" % m.species, "party!"])
             if n:
@@ -175,7 +175,7 @@ class Fight:
             self.evict_tiles()                  # a map change without a warp
             blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
             who = next((n["name"] for n in w.npcs if n.get("role") == "doc"), "Doc")
-            items += self.story("OUT COLD", "...You wake up on a cot back in town.",    # Dry Wells or Tinroof
+            items += self.story("OUT COLD", "...You wake up on a cot back in town.",    # Peebles or Hillsboro
                                 "%s: Out cold, eh? Your critters are fine." % who,
                                 "Don't push so hard out there, courier.")
         elif r == "win" and trainer and (trainer.get("boss") or trainer.get("ending")):

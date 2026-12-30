@@ -64,7 +64,7 @@ def test_a_second_run_from_before_1_8_meets_a_stand_in_crew():
     del d["crew"]
     back = World.from_dict(json.loads(json.dumps(d)))
     assert back.crew == []
-    back.load_map("Dry Wells", 1, 1, "down")
+    back.load_map("Peebles", 1, 1, "down")
     n = next(n for n in back.npcs if n["id"] == "shade")
     assert [m.species for m in back.trainer_team(n)] == [t[0] for t in n["team"]]
 
@@ -83,17 +83,17 @@ def test_a_crew_with_unknown_names_still_loads():
 def test_the_south_gate_opens_when_the_marshal_is_beaten():
     a, w = game(*[f for f in DONE if f != "beat:cinder"])
     south = {"South Trail"}
-    assert not south & roads(w, "Dry Wells")
+    assert not south & roads(w, "Peebles")
     w.flags.add("beat:cinder")
-    assert south <= roads(w, "Dry Wells") and roads(w, "South Trail") >= {"Dry Wells"}
+    assert south <= roads(w, "Peebles") and roads(w, "South Trail") >= {"Peebles"}
     assert {"South Trail", "Back Fence"} & roads(w, "South Trail") and "South Trail" in roads(w, "Back Fence")
-    assert "Hot Sands" in roads(w, "Bone Flats")
+    assert "Hot Sands" in roads(w, "Bone Lick")
     seen, todo = set(), ["Hot Sands"]
     while todo:
         m = todo.pop()
         if m not in seen:
             seen.add(m)
-            todo += [x for x in roads(w, m) if x not in ("Dry Wells", "Bone Flats", "Back Fence")]
+            todo += [x for x in roads(w, m) if x not in ("Peebles", "Bone Lick", "Back Fence")]
     assert {"Hot Sands", "Crater Camp", "Blockhouse", "Crater Rim", "Glass Crater", "Queen's Hollow"} <= seen
 
 
@@ -116,7 +116,7 @@ def test_the_queen_can_be_left_alone_after_a_picture_from_far_off():
     w.load_map("Queen's Hollow", 5, 8, "up")
     assert not any(n["id"] == "queen" for n in w.npcs)
     c = w.caps
-    meet(a, "Crater Camp", "fay", "[Picture]", "Dry Wells")
+    meet(a, "Crater Camp", "fay", "[Picture]", "Peebles")
     assert {"done:photo", "echo:kept_picture"} <= w.flags and w.caps == c + 300
     assert "Eleven" in meet(a, "Crater Camp", "fay") and w.caps == c + 300
 
@@ -142,7 +142,7 @@ def test_the_rim_and_fay_know_when_the_queen_is_gone_and_the_job_can_still_be_do
         t = meet(a, "Crater Rim", "lens_far")
         assert "pic_far" in w.flags and "asleep" not in t
         assert "having a morning" not in meet(a, "Crater Rim", "lens_far")
-        meet(a, "Crater Camp", "fay", "[Picture]", "Dry Wells")
+        meet(a, "Crater Camp", "fay", "[Picture]", "Peebles")
         assert "done:photo" in w.flags
 
 
@@ -195,7 +195,7 @@ def test_volta_asks_for_a_second_fight_only_if_she_kept_her_chair():
     assert "volta_again" not in w.flags and "volta_call" in listed(a, "inbox")
     read(a, "inbox", "volta_call", "fight me")
     assert "volta_call" not in listed(a, "inbox")
-    a, w = game(*DONE + ("volta_kept",))                    # standing in Tinroof when the message comes
+    a, w = game(*DONE + ("volta_kept",))                    # standing in Hillsboro when the message comes
     n = next(n for n in w.npcs if n["id"] == "volta")
     read(a, "inbox", "volta_call", "fight me")
     w.px, w.py, w.face = n["x"], n["y"] + 1, "up"
@@ -203,24 +203,24 @@ def test_volta_asks_for_a_second_fight_only_if_she_kept_her_chair():
     tick(a, "a")
     drive(a)
     assert "house shoes" in text(a) and "volta_vote" not in w.flags and w.stats.get("trainer", 0) == 0
-    w.load_map("Tinroof", 1, 1, "down")
+    w.load_map("Hillsboro", 1, 1, "down")
     n = next(n for n in w.npcs if n["id"] == "volta")
     assert min(m.level for m in w.trainer_team(n)) >= 34
     w.party[0] = Mon("Clawmaw", 98, w.rnd)
-    t = meet(a, "Tinroof", "volta")
+    t = meet(a, "Hillsboro", "volta")
     assert "On the steps" in t and "election" in t and "volta_vote" in w.flags and "volta_again" not in w.flags
-    assert "Won by nine" in meet(a, "Tinroof", "volta") and "volta_call" not in listed(a, "inbox")
+    assert "Won by nine" in meet(a, "Hillsboro", "volta") and "volta_call" not in listed(a, "inbox")
 
 
 def test_the_last_courier_waits_only_on_a_second_run():
     a, w = game(*DONE)
-    w.load_map("Dry Wells", 1, 1, "down")
+    w.load_map("Peebles", 1, 1, "down")
     assert not any(n["id"] == "shade" for n in w.npcs)
     a, w = again(karma=5, party=[("Yipper", 20, ["Claw", "Lunge"])])
     w.party[0] = Mon("Clawmaw", 98, w.rnd)
-    t = meet(a, "Dry Wells", "shade", "Who are those", "Show me")
+    t = meet(a, "Peebles", "shade", "Who are those", "Show me")
     assert "lit a lamp" in t and "locked" not in t and "beat:shade" in w.flags
-    assert "carrying my mail" in t and "sit here" in meet(a, "Dry Wells", "shade")
+    assert "carrying my mail" in t and "sit here" in meet(a, "Peebles", "shade")
 
 
 def test_the_last_courier_steps_aside_for_someone_who_walked_the_same_way():
@@ -228,12 +228,12 @@ def test_the_last_courier_steps_aside_for_someone_who_walked_the_same_way():
         a, w = again(karma=past)
         w.karma = now
         if same:
-            meet(a, "Dry Wells", "shade", "same way")
+            meet(a, "Peebles", "shade", "same way")
             assert {"beat:shade", "passed:shade", "echo:same_road"} <= w.flags, (past, now)
-            assert "carrying my mail" in meet(a, "Dry Wells", "shade")
-            assert "sit here" in meet(a, "Dry Wells", "shade")
+            assert "carrying my mail" in meet(a, "Peebles", "shade")
+            assert "sit here" in meet(a, "Peebles", "shade")
         else:
-            meet(a, "Dry Wells", "shade", "same way", "See you around")
+            meet(a, "Peebles", "shade", "same way", "See you around")
             assert "beat:shade" not in w.flags, (past, now)
 
 
@@ -265,12 +265,12 @@ def test_no_letter_says_two_things_however_many_runs_there_were():
 def test_the_last_courier_knows_whether_his_mail_is_posted():
     for done in (True, False):
         a, w = again(*(("beat:shade", "done:mail") if done else ("beat:shade",)))
-        t = meet(a, "Dry Wells", "shade")
+        t = meet(a, "Peebles", "shade")
         assert ("thank you for the post" in t) == done and ("carrying my mail" in t) != done
 
 
 def talk_to_stranger(a):
-    for m in a.w.maps() if hasattr(a.w, "maps") else ("Dry Wells",):
+    for m in a.w.maps() if hasattr(a.w, "maps") else ("Peebles",):
         a.w.load_map(m, 1, 1, "down")
         if any(n["id"] == "stranger" for n in a.w.npcs):
             return meet(a, m, "stranger", "in the bag", "Leave me alone")

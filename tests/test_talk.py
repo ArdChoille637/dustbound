@@ -119,7 +119,7 @@ def test_conditions():
 
 def test_a_flag_that_a_fights_own_line_sets_counts_as_set():
     """maps.txt: a won, lost or caught line can set a flag that a tree then reads."""
-    read = swap("Old-timer: Raiders sit on Route 1.", "[sal_down] Old-timer: Raiders sit on Route 1.")
+    read = swap("Old-timer: Raiders sit on Route 41.", "[sal_down] Old-timer: Raiders sit on Route 41.")
     assert told(lint_with(read), "warn", "flag 'sal_down' is read but no tree ever sets it")
     for old, new in (("  won rep.raiders-1 rep.town+1", "  won +sal_down rep.raiders-1 rep.town+1"),
                      ("  lost rep.raiders+1\n  before @sal", "  lost +sal_down rep.raiders+1\n  before @sal")):
@@ -140,11 +140,11 @@ def test_the_checker_knows_tiers_and_wants_a_real_trainer():
 
 def test_a_list_gives_the_entries_whose_condition_holds():
     w = world()
-    ls = ["[karma>=2] thanks | Dry Wells | Thank you", "hello | Doc | Welcome, courier | doc",
+    ls = ["[karma>=2] thanks | Peebles | Thank you", "hello | Doc | Welcome, courier | doc",
           "[!starter] early | Doc | Before your first critter", "not a list line", "a | b"]
     assert talk.index(ls, w) == [("hello", "Doc", "Welcome, courier", "doc")]
     w.karma = 2
-    assert talk.index(ls, w) == [("thanks", "Dry Wells", "Thank you", ""), ("hello", "Doc", "Welcome, courier", "doc")]
+    assert talk.index(ls, w) == [("thanks", "Peebles", "Thank you", ""), ("hello", "Doc", "Welcome, courier", "doc")]
     assert talk.index([], w) == [] and talk.index((), w) == []
 
 
@@ -278,7 +278,7 @@ def test_vex_choices_shape_the_ending():
                     said += ev[1]
         return " ".join(said), w
     good, w = ending(flags=("vex_redeemed", "pip_helped"), karma=9, rep={"town": 6})
-    assert "Vex swept Doc's clinic" in good and "cried over" in good and "Dry Wells grew" in good
+    assert "Vex swept Doc's clinic" in good and "cried over" in good and "Peebles grew" in good
     assert "Pip became a courier" in good and "good hand" in good and "end" in w.flags
     bad, _ = ending(flags=("vex_robbed", "pip_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
     assert "ran with worse crews" in bad and "shrank" in bad and "quite got used to it" in bad
@@ -287,7 +287,7 @@ def test_vex_choices_shape_the_ending():
 
 def test_trainer_wins_and_losses_move_reputation():
     w = world()
-    sal = next(n for n in MAPS["Route 1"]["npcs"] if n["id"] == "sal")
+    sal = next(n for n in MAPS["Route 41"]["npcs"] if n["id"] == "sal")
     w.lost_to(sal)
     w.beat_trainer(sal, 30)
     assert w.rep == {"raiders": 0, "town": 1} and w.stats["lost:sal"] == 1
@@ -328,16 +328,16 @@ def test_new_game_plus_keeps_the_legacy_and_nothing_else():
 def test_new_game_plus_toughens_wild_and_trainer_critters():
     w = world()
     w.ng = 1
-    vex = next(n for n in MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
+    vex = next(n for n in MAPS["Brush Creek"]["npcs"] if n["id"] == "vex")
     lv = [m.level for m in w.trainer_team(vex)]
     assert lv == [10, 11, 11]                           # Lv8, 9, 9 and two more
     assert [m.moves for m in w.trainer_team(vex)][0] == ["Venom Fang", "Spit", "Neurotoxin", "Dust Cloud"]
-    w.load_map("Route 1", 2, 2, "down")
+    w.load_map("Route 41", 2, 2, "down")
     for _ in range(400):
         ev = w.press("down") + w.press("up")
         wild = [e for e in ev if e[0] == "wild"]
         if wild:
-            assert wild[0][2] >= 5                       # Route 1 is Lv3-5, +2
+            assert wild[0][2] >= 5                       # Route 41 is Lv3-5, +2
             break
     else:
         raise AssertionError("no wild encounter in 800 scrub steps")
@@ -367,10 +367,10 @@ def test_renamed_names_still_load():
     w.add_caught(Mon("Glowrat", 4, w.rnd))
     w.bag["Super Stim"] = 2
     w.count("use:Super Stim")
-    w.flags.add("item:Route 1:1:10")
+    w.flags.add("item:Route 41:1:10")
     d = json.loads(json.dumps(w.to_dict()))
     keep = dict(data.ALIASES)
-    data.ALIASES.update({"Glowrat": "Glowmouse", "Super Stim": "Mega Stim", "Route 1": "Old Road", "Claw": "Talon"})
+    data.ALIASES.update({"Glowrat": "Glowmouse", "Super Stim": "Mega Stim", "Route 41": "Old Road", "Claw": "Talon"})
     try:
         a = alias(d)
         assert a["party"][1]["s"] == "Glowmouse" and "Talon" in a["party"][1]["m"]

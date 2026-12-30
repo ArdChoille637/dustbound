@@ -44,7 +44,7 @@ def test_dex_seen_and_caught():
 def test_gate_blocks_without_starter():
     w = World()
     ev = walk(w, "up", 9)
-    assert w.map == "Dry Wells" and any(e[0] == "text" and "Doc" in e[1][0] for e in ev)
+    assert w.map == "Peebles" and any(e[0] == "text" and "Doc" in e[1][0] for e in ev)
 
 
 def test_clinic_starter_heal_and_exit():
@@ -62,7 +62,7 @@ def test_clinic_starter_heal_and_exit():
     w.heal_all()
     assert w.party[0].hp == w.party[0].maxhp
     walk(w, "down", 3)
-    assert w.map == "Dry Wells" and (w.px, w.py) == (4, 5)
+    assert w.map == "Peebles" and (w.px, w.py) == (4, 5)
 
 
 def test_route_connection_and_back():
@@ -70,16 +70,16 @@ def test_route_connection_and_back():
     w.give_starter("Tinker")
     w.px, w.py = 7, 1
     walk(w, "up")
-    assert w.map == "Route 1" and (w.px, w.py) == (6, 22)
+    assert w.map == "Route 41" and (w.px, w.py) == (6, 22)
     w.face = "down"
     w.walk()
-    assert w.map == "Dry Wells" and (w.px, w.py) == (7, 1)
+    assert w.map == "Peebles" and (w.px, w.py) == (7, 1)
 
 
 def test_encounters_happen_in_scrub_only():
     w = World(seed=11)
     w.give_starter("Burrowl")
-    w.load_map("Route 1", 2, 1, "down")
+    w.load_map("Route 41", 2, 1, "down")
     wild = 0
     for i in range(200):
         w.px, w.py, w.face = 2, 1, "down"     # (2,2) is scrub
@@ -95,26 +95,26 @@ def test_encounters_happen_in_scrub_only():
 def test_trainer_spots_and_approaches():
     w = World()
     w.give_starter("Gilla")
-    w.load_map("Route 1", 3, 12, "down")
+    w.load_map("Route 41", 3, 12, "down")
     ev = walk(w, "down")                      # (3,13) is in Sal's line (8,13) facing left, sight 3? no: 8-3=5
     assert not any(e[0] == "trainer" for e in ev)
-    w.load_map("Route 1", 5, 12, "down")
+    w.load_map("Route 41", 5, 12, "down")
     ev = walk(w, "down")                      # (5,13): 3 tiles left of Sal
     t = [e for e in ev if e[0] == "trainer"]
     assert t and t[0][1]["id"] == "sal" and (t[0][1]["x"], t[0][1]["y"]) == (6, 13) and w.face == "right"
     w.beat_trainer(t[0][1], 100)
-    w.load_map("Route 1", 5, 12, "down")
+    w.load_map("Route 41", 5, 12, "down")
     assert not any(e[0] == "trainer" for e in walk(w, "down"))
 
 
 def test_item_pickup_once_and_sign():
     w = World()
-    w.load_map("Route 1", 1, 9, "down")
+    w.load_map("Route 41", 1, 9, "down")
     assert w.blocked(1, 10)
     ev = w.interact()
     assert ("sfx", "item") in ev and w.bag["Snare"] == 1
     assert w.interact() == [] and not w.blocked(1, 10)
-    w.load_map("Route 1", 8, 20, "down")
+    w.load_map("Route 41", 8, 20, "down")
     assert w.interact()[0][1][0] == "ROUTE 1"
 
 
@@ -144,13 +144,13 @@ def test_a_gated_warp_needs_its_flag():
     w.give_starter("Gilla")
     warps = w.m["warps"]                # (the map the game holds: put back below)
     old = dict(warps)
-    warps[(7, 0)] = ["Route 1", 6, 22, "up", "beat:vex", ["The road is shut."]]
+    warps[(7, 0)] = ["Route 41", 6, 22, "up", "beat:vex", ["The road is shut."]]
     try:
         w.px, w.py, w.face = 7, 1, "up"
         assert w.press("up") == [("text", ["The road is shut."])]
-        assert (w.map, w.px, w.py) == ("Dry Wells", 7, 1)
+        assert (w.map, w.px, w.py) == ("Peebles", 7, 1)
         w.flags.add("beat:vex")
-        assert w.press("up")[-1] == ("warp", "Route 1") and (w.map, w.px, w.py) == ("Route 1", 6, 22)
+        assert w.press("up")[-1] == ("warp", "Route 41") and (w.map, w.px, w.py) == ("Route 41", 6, 22)
     finally:
         warps.clear()
         warps.update(old)
@@ -163,14 +163,14 @@ def test_a_blackout_wakes_you_at_the_last_clinic():
     w.load_map("Trading Post", 4, 3, "up")       # (standing in for a second town's clinic)
     w.rest_here()
     assert w.heal == ("Trading Post", 4, 3, "up")
-    w.load_map("Route 1", 6, 20, "up")
+    w.load_map("Route 41", 6, 20, "up")
     w.party[0].hp = 0
     w.blackout()
     assert (w.map, w.px, w.py, w.face) == w.heal and w.party[0].hp == w.party[0].maxhp
     d = json.loads(json.dumps(w.to_dict()))
     assert d["heal"] == ["Trading Post", 4, 3, "up"] and World.from_dict(d).heal == w.heal
     for bad in (["Nowhere", 1, 1, "up"], ["Clinic", 0, 0, "up"], ["Clinic", 4, 3, "sideways"], "junk"):
-        d["heal"] = bad                         # a clinic that changed under the save: Dry Wells'
+        d["heal"] = bad                         # a clinic that changed under the save: Peebles'
         assert World.from_dict(d).heal == HEAL_SPOT, bad
     del d["heal"]                               # saves from before v1.2
     assert World.from_dict(d).heal == HEAL_SPOT
@@ -178,14 +178,14 @@ def test_a_blackout_wakes_you_at_the_last_clinic():
 
 def test_beating_a_trainer_sets_its_own_flag():
     w = World()
-    vex = next(n for n in MAPS["Cactus Flats"]["npcs"] if n["id"] == "vex")
-    sal = next(n for n in MAPS["Route 1"]["npcs"] if n["id"] == "sal")
+    vex = next(n for n in MAPS["Brush Creek"]["npcs"] if n["id"] == "vex")
+    sal = next(n for n in MAPS["Route 41"]["npcs"] if n["id"] == "sal")
     w.beat_trainer(sal, 0)
     assert "boss" not in w.flags and w.wild_table is not None
     w.beat_trainer(vex, 0)
     assert {"beat:vex", "boss"} <= w.flags      # "boss" still means Vex is beaten (old saves)
-    w.load_map("Cactus Flats", 5, 6, "up")
-    assert w.wild_table() == MAPS["Cactus Flats"]["wild_post"]
+    w.load_map("Brush Creek", 5, 6, "up")
+    assert w.wild_table() == MAPS["Brush Creek"]["wild_post"]
 
 
 def test_shop_and_blackout():
@@ -209,10 +209,10 @@ def test_save_roundtrip_json():
     w.give_starter("Burrowl")
     w.caps = 777
     w.flags.add("beat:sal")
-    w.load_map("Route 1", 3, 3, "left")
+    w.load_map("Route 41", 3, 3, "left")
     d = json.loads(json.dumps(w.to_dict()))
     v = World.from_dict(d)
-    assert (v.map, v.px, v.py, v.face, v.caps) == ("Route 1", 3, 3, "left", 777)
+    assert (v.map, v.px, v.py, v.face, v.caps) == ("Route 41", 3, 3, "left", 777)
     assert v.party[0].species == "Burrowl" and "beat:sal" in v.flags
 
 
@@ -330,12 +330,12 @@ def test_wild_win_pays_caps():
 
 def test_after_the_boss_clawmaw_roams_the_flats():
     w = World(seed=5)
-    w.load_map("Cactus Flats", 5, 8, "up")
+    w.load_map("Brush Creek", 5, 8, "up")
     assert "Clawmaw" not in {w.pick_wild()[0] for _ in range(400)}
     w.flags.add("boss")
     seen = {w.pick_wild()[0] for _ in range(400)}
     assert "Clawmaw" in seen
-    assert sum(x for x, _, _ in MAPS["Cactus Flats"]["wild_post"]) == 100
+    assert sum(x for x, _, _ in MAPS["Brush Creek"]["wild_post"]) == 100
 
 
 def test_doc_gives_the_other_starters_after_the_boss():
@@ -360,7 +360,7 @@ def test_every_dex_entry_can_be_obtained():
     assert set(data.DEX) <= have, set(data.DEX) - have
 
 
-# ---- Drop A content rules (Route 2, Tinroof, Mayor Volta)
+# ---- Drop A content rules (Route 73, Hillsboro, Mayor Volta)
 def strings(o):
     if isinstance(o, str):
         yield o
@@ -455,18 +455,18 @@ def test_maps_connect_and_the_lesson_trainers_block_the_road():
         assert len(set("".join(m["rows"])) | {m.get("border", "T")}) <= 10, mname   # tile cache cap
         for wp in m["warps"].values():
             assert any(back[0] == mname for back in MAPS[wp[0]]["warps"].values()), (mname, wp)
-    south, north = (6, 20), (6, 0)                # Route 2: in from the Flats, out to Tinroof
-    assert north in reach("Route 2", south)
+    south, north = (6, 20), (6, 0)                # Route 73: in from the Flats, out to Hillsboro
+    assert north in reach("Route 73", south)
     for nid in ("wren", "ines"):                  # the lessons can't be walked around...
-        assert north not in reach("Route 2", south, sight("Route 2", nid)), nid
-    assert north in reach("Route 2", south, sight("Route 2", "bo"))      # ...Bo can be
-    town = reach("Tinroof", (6, 10), sight("Tinroof", "volta"))
-    for door, room, nid in (((2, 4), "Tinroof Clinic", "medic"), ((10, 4), "Tinroof Store", "trader")):
-        wp = MAPS["Tinroof"]["warps"][door]       # the clinic and the store without meeting Volta
+        assert north not in reach("Route 73", south, sight("Route 73", nid)), nid
+    assert north in reach("Route 73", south, sight("Route 73", "bo"))      # ...Bo can be
+    town = reach("Hillsboro", (6, 10), sight("Hillsboro", "volta"))
+    for door, room, nid in (((2, 4), "Hillsboro Clinic", "medic"), ((10, 4), "Hillsboro Store", "trader")):
+        wp = MAPS["Hillsboro"]["warps"][door]       # the clinic and the store without meeting Volta
         assert door in town and wp[0] == room, room
         n = next(n for n in MAPS[room]["npcs"] if n["id"] == nid)
         assert near(reach(room, wp[1:3]), (n["x"], n["y"]), MAPS[room]), nid
-    assert near(town, (3, 4)) and MAPS["Tinroof"]["rows"][4][3] == "P"   # the box terminal
+    assert near(town, (3, 4)) and MAPS["Hillsboro"]["rows"][4][3] == "P"   # the box terminal
 
 
 def test_every_warp_npc_sign_terminal_and_item_can_be_reached():
@@ -486,14 +486,14 @@ def test_every_warp_npc_sign_terminal_and_item_can_be_reached():
 def test_the_road_north_opens_after_vex():
     w = World(seed=3)
     w.give_starter("Gilla")
-    w.load_map("Cactus Flats", 6, 1, "up")
-    assert walk(w, "up") == [("text", ["Vex: Nobody goes north!"])] and w.map == "Cactus Flats"
+    w.load_map("Brush Creek", 6, 1, "up")
+    assert walk(w, "up") == [("text", ["Vex: Nobody goes north!"])] and w.map == "Brush Creek"
     w.flags.add("beat:vex")
     walk(w, "up")
-    assert (w.map, w.px, w.py) == ("Route 2", 6, 20)
-    w.load_map("Route 2", 6, 1, "up")
+    assert (w.map, w.px, w.py) == ("Route 73", 6, 20)
+    w.load_map("Route 73", 6, 1, "up")
     walk(w, "up")
-    assert (w.map, w.px, w.py) == ("Tinroof", 6, 10)
+    assert (w.map, w.px, w.py) == ("Hillsboro", 6, 10)
 
 
 def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead():
@@ -556,8 +556,8 @@ wild 60 Glowrat 3
 wild 40 Yipper 4
 wildif beat:vex
 wild 100 Clawmaw 12
-warp 1 0 Dry_Wells 7 1 down
-warp 3 0 Route_2 6 20 up
+warp 1 0 Peebles 7 1 down
+warp 3 0 Route_73 6 20 up
   needs beat:vex tier.vex>=2
   says The gate is chained.|Come back later.
 npc sal 1 1 left drifter Drifter Sal
@@ -591,8 +591,8 @@ def test_a_map_block_parses_into_the_map_the_game_walks_on():
     assert m["rate"] == 26 and "indoor" not in m
     assert m["wild"] == [(60, "Glowrat", 3), (40, "Yipper", 4)]
     assert m["wild_post"] == [(100, "Clawmaw", 12)] and m["wild_if"] == "beat:vex"
-    assert list(m["warps"][(1, 0)]) == ["Dry Wells", 7, 1, "down"]
-    assert list(m["warps"][(3, 0)]) == ["Route 2", 6, 20, "up", "beat:vex tier.vex>=2",
+    assert list(m["warps"][(1, 0)]) == ["Peebles", 7, 1, "down"]
+    assert list(m["warps"][(3, 0)]) == ["Route 73", 6, 20, "up", "beat:vex tier.vex>=2",
                                          ["The gate is chained.", "Come back later."]]
     sal, clerk = m["npcs"]
     assert sal == {"id": "sal", "name": "Drifter Sal", "x": 1, "y": 1, "face": "left", "look": "drifter",
@@ -637,7 +637,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
     try:
         assert not hasattr(data, "MAPS")            # no map is compiled into the game any more
         w = World()
-        assert w.map == "Dry Wells" and w.rows[0] == "TTTTTTT==TTTTTTT" and world._held[0] == "Dry Wells"
+        assert w.map == "Peebles" and w.rows[0] == "TTTTTTT==TTTTTTT" and world._held[0] == "Peebles"
         n = card.reads
         World()                                     # the map you're on is not read again
         assert card.reads == n
@@ -659,11 +659,11 @@ def test_a_map_the_card_cannot_give_keeps_you_where_you_are():
         w.px, w.py = 4, 5
         card.dead = True                            # the card stops answering
         ev = walk(w, "up")                          # the clinic door
-        assert ev == [("text", world.NO_MAP)] and (w.map, w.px, w.py) == ("Dry Wells", 4, 5)
+        assert ev == [("text", world.NO_MAP)] and (w.map, w.px, w.py) == ("Peebles", 4, 5)
         w.party[0].hp = 0
         w.heal = ("Clinic", 4, 3, "up")
         w.blackout()                                # no clinic map to wake up on: healed where you fell
-        assert (w.map, w.px, w.py) == ("Dry Wells", 4, 5) and w.party[0].hp == w.party[0].maxhp
+        assert (w.map, w.px, w.py) == ("Peebles", 4, 5) and w.party[0].hp == w.party[0].maxhp
         card.dead = False
         assert walk(w, "up")[-1] == ("warp", "Clinic")      # the next try reads it again
         card.dead = True
@@ -681,13 +681,13 @@ def test_a_map_the_card_cannot_give_keeps_you_where_you_are():
 
 def test_a_gate_can_need_any_condition_the_dialogue_knows():
     w = World()
-    w.m = dict(w.m, warps={(7, 0): ["Route 1", 6, 22, "up", "party>=1 beat:sal|karma>=3", ["Shut."]]})
+    w.m = dict(w.m, warps={(7, 0): ["Route 41", 6, 22, "up", "party>=1 beat:sal|karma>=3", ["Shut."]]})
     w.px, w.py, w.face = 7, 1, "up"
     assert w.press("up") == [("text", ["Shut."])]           # no critter
     w.give_starter("Gilla")
     assert w.press("up") == [("text", ["Shut."])]           # a critter, but neither of the other two
     w.karma = 3
-    assert w.press("up")[-1] == ("warp", "Route 1")
+    assert w.press("up")[-1] == ("warp", "Route 41")
 
 
 # ---- route tiers: how many tries a boss took
@@ -697,7 +697,7 @@ def test_a_boss_remembers_how_many_tries_it_took():
     def beaten_after(losses):
         w = World(seed=3)
         w.give_starter("Gilla")
-        w.load_map("Cactus Flats", 5, 5, "up")
+        w.load_map("Brush Creek", 5, 5, "up")
         vex = next(n for n in w.npcs if n["id"] == "vex")
         assert w.tier("vex") == 0
         for _ in range(losses):
@@ -730,7 +730,7 @@ def test_a_boss_beaten_before_v13_took_at_most_one_try_more_than_the_fights_lost
     """v1.1.2 counted the fights with trainers but not the tries a boss took. A fight with a
     trainer that wasn't won was lost, so a boss beaten back then took at most that many tries
     plus one. The plan's own example, the 12-28 save (ten fights, seven trainers beaten, Vex on
-    try 2 and Volta on try 3), is offered every road out of Tinroof."""
+    try 2 and Volta on try 3), is offered every road out of Hillsboro."""
     def old(trainer, beaten, v=2, **n):
         w = World(seed=3)
         w.give_starter("Gilla")
@@ -773,8 +773,8 @@ def test_a_road_can_open_by_tier():
     assert w.allows("tier.vex") and w.allows("tier.vex=1") and not w.allows("tier.vex>=2")
     w.stats["tier:vex"] = 3
     assert w.allows("tier.vex>=2") and w.allows("tier.vex>=3") and not w.allows("tier.vex=1")
-    m = world.parse_map(["|...", "warp 0 0 Route_2 6 20 up", "needs tier.vex>=2", "says Office: Take the long|road, courier.",
-                         "warp 1 0 Route_2 6 20 up", "needs tier.vex>=3", "warp 2 0 Route_2 6 20 up"])
+    m = world.parse_map(["|...", "warp 0 0 Route_73 6 20 up", "needs tier.vex>=2", "says Office: Take the long|road, courier.",
+                         "warp 1 0 Route_73 6 20 up", "needs tier.vex>=3", "warp 2 0 Route_73 6 20 up"])
     open_ = [p for p, wp in sorted(m["warps"].items()) if len(wp) < 5 or w.allows(wp[4])]
     assert open_ == [(0, 0), (1, 0), (2, 0)]
     w.stats["tier:vex"] = 2

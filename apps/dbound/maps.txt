@@ -1,8 +1,8 @@
 # Dustbound maps: one block per map, read from the card when you walk in (world.py).
 # PLACEHOLDER WRITING, like talk.txt. Format: docs/AUTHORING.md ("Maps"). Check: python3 tools/map_check.py
-# Plain ASCII only. Names inside a line write a space as _ (Route_1, Super_Stim).
+# Plain ASCII only. Names inside a line write a space as _ (Route_41, Super_Stim).
 
-@Dry Wells
+@Peebles
 music town
 border T
 |TTTTTTT==TTTTTTT
@@ -19,10 +19,10 @@ border T
 |T~~~WDW==......T
 |T......==....,,T
 |TTTTTTT==TTTTTTT
-warp 7 0 Route_1 6 22 up
+warp 7 0 Route_41 6 22 up
   needs party>=1
   says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
-warp 8 0 Route_1 7 22 up
+warp 8 0 Route_41 7 22 up
   needs party>=1
   says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
 warp 7 13 South_Trail 4 1 down
@@ -78,7 +78,7 @@ npc ruin 14 9 left prop What the riders left
 npc newroof 10 7 down prospector Roofer Mim
   if done:raise
   talk Mim: One ladder, six|cousins, and nobody's|fallen off yet.
-sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.
+sign 6 7 DRY WELLS|Clinic west, Post east.|Route 41 to the north.
 
 @Clinic
 music town
@@ -92,8 +92,8 @@ terminal term_clinic
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Dry_Wells 4 5 down
-warp 5 6 Dry_Wells 4 5 down
+warp 4 6 Peebles 4 5 down
+warp 5 6 Peebles 4 5 down
 npc doc 4 1 down doc Doc
   role doc
 npc hale 2 5 right drifter Hauler Hale
@@ -111,8 +111,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Dry_Wells 11 5 down
-warp 5 6 Dry_Wells 11 5 down
+warp 4 6 Peebles 11 5 down
+warp 5 6 Peebles 11 5 down
 npc clerk 4 1 down clerk Clerk
   role shop
 npc nell 7 4 left drifter Trapper Nell
@@ -128,8 +128,8 @@ indoor
 |#______#
 |#__mm__#
 |########
-warp 3 5 Dry_Wells 12 11 down
-warp 4 5 Dry_Wells 12 11 down
+warp 3 5 Peebles 12 11 down
+warp 4 5 Peebles 12 11 down
 npc cole 3 2 down prospector Digger Cole
   mark pip_helped !cole_thanked
   talk @cole
@@ -137,7 +137,7 @@ npc pup 6 4 left critter Pip's pup
   if !pip_helped
   talk The pup lifts its head|and whimpers. Its paw|is swollen.
 
-@Route 1
+@Route 41
 music route
 border o
 |ooooo==ooooo
@@ -170,13 +170,13 @@ wild 25 Yipper 3
 wild 20 Scorpling 4
 wild 10 Flyblow 4
 wild 5 Rattler 5
-warp 5 0 Cactus_Flats 5 8 up
-warp 6 0 Cactus_Flats 6 8 up
+warp 5 0 Brush_Creek 5 8 up
+warp 6 0 Brush_Creek 6 8 up
 warp 11 4 Moe's_Claim 1 10 right
   needs claim_open
   says Moe: That's my claim!|Nobody goes in till my|shack's clean.
-warp 6 23 Dry_Wells 7 1 down
-warp 7 23 Dry_Wells 8 1 down
+warp 6 23 Peebles 7 1 down
+warp 7 23 Peebles 8 1 down
 npc sal 8 13 left drifter Drifter Sal
   if !sal_away
   sight 3
@@ -201,13 +201,13 @@ npc tam 1 13 right kid Tam
   talk @tam
 sign 8 16 A scrap of paper is|caught on the spines.
   note lost
-sign 8 21 ROUTE 1|Dry Wells <> the Flats|Read before you go:
+sign 8 21 ROUTE 1|Peebles <> the Flats|Read before you go:
   note water
 item 10 7 Antidote
 item 1 10 Snare
 item 10 20 Stim
 
-@Cactus Flats
+@Brush Creek
 music route
 border T
 |TTTTTT=TTTTT
@@ -233,11 +233,11 @@ wild 18 Hornback 9
 wild 14 Flyblow 8
 wild 8 Glowrat 9
 wild 10 Clawmaw 12
-warp 6 0 Route_2 6 20 up
+warp 6 0 Route_73 6 20 up
   needs beat:vex
   says Vex: Nobody goes north!
-warp 5 9 Route_1 5 1 down
-warp 6 9 Route_1 6 1 down
+warp 5 9 Route_41 5 1 down
+warp 6 9 Route_41 6 1 down
 warp 0 7 Ash_Gate 12 5 left
   needs beat:brack
   says Smoke that way, and|no road on your map. Not|yet.
@@ -264,7 +264,7 @@ npc maw 9 3 left critter Loose Clawmaw
 item 10 2 Super_Stim
 item 1 3 note:boil
 
-@Route 2
+@Route 73
 music route
 border ^
 |^^^^^^=^^^^^
@@ -298,8 +298,8 @@ wild 15 Sootwing 12
 wild 8 Hornback 12
 wild 4 Rattler 13
 wild 3 Sparkjaw 13
-warp 6 0 Tinroof 6 10 up
-warp 6 21 Cactus_Flats 6 1 down
+warp 6 0 Hillsboro 6 10 up
+warp 6 21 Brush_Creek 6 1 down
 npc wren 7 17 left drifter Scout Wren
   team Ramshack 10
   team Plodshell 10
@@ -338,7 +338,7 @@ npc grudge 2 18 right critter Old Grudge
 item 10 8 Trail_Mix
 item 1 11 Pick-Me-Up
 
-@Tinroof
+@Hillsboro
 music town
 border T
 terminal term_tinroof
@@ -354,9 +354,9 @@ terminal term_tinroof
 |T.....==.WDW.T
 |T.....=====..T
 |TTTTTT=TTTTTTT
-warp 6 11 Route_2 6 1 down
-warp 2 4 Tinroof_Clinic 4 5 up
-warp 10 4 Tinroof_Store 3 4 up
+warp 6 11 Route_73 6 1 down
+warp 2 4 Hillsboro_Clinic 4 5 up
+warp 10 4 Hillsboro_Store 3 4 up
 warp 10 9 Town_Hall 4 5 up
 warp 13 6 East_Fork 1 6 right
   needs beat:volta
@@ -395,7 +395,7 @@ npc volta 6 2 down mayor Mayor Volta
   team Tinsmith 34
   team Sparkjaw 35
 
-@Tinroof Clinic
+@Hillsboro Clinic
 music town
 indoor
 terminal term_tinclinic
@@ -407,8 +407,8 @@ terminal term_tinclinic
 |#B_______#
 |#___mm___#
 |##########
-warp 4 6 Tinroof 2 5 down
-warp 5 6 Tinroof 2 5 down
+warp 4 6 Hillsboro 2 5 down
+warp 5 6 Hillsboro 2 5 down
 npc medic 5 1 down doc Medic
   role doc
 npc tully 7 4 left elder Gran Tully
@@ -418,7 +418,7 @@ npc tully2 7 4 left elder Gran Tully
   if beat:brine
   talk Tully: Clear water!|I washed my hat. Twice.
 
-@Tinroof Store
+@Hillsboro Store
 music town
 indoor
 |########
@@ -428,8 +428,8 @@ indoor
 |#______#
 |#__mm__#
 |########
-warp 3 5 Tinroof 10 5 down
-warp 4 5 Tinroof 10 5 down
+warp 3 5 Hillsboro 10 5 down
+warp 4 5 Hillsboro 10 5 down
 npc trader 3 1 down clerk Trader
   role shop
   stock Snare Stim Super_Stim Antidote Pick-Me-Up Trail_Mix
@@ -448,8 +448,8 @@ terminal term_hall
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Tinroof 10 10 down
-warp 5 6 Tinroof 10 10 down
+warp 4 6 Hillsboro 10 10 down
+warp 5 6 Hillsboro 10 10 down
 npc nettie 3 1 down clerk Clerk Nettie
   bark Nettie: Town hall.|Mind the buckets.
   mark !met_nettie
@@ -482,7 +482,7 @@ wild 25 Voltick 13
 wild 20 Ramshack 14
 wild 15 Tincrab 14
 wild 15 Sootwing 14
-warp 0 6 Tinroof 12 6 left
+warp 0 6 Hillsboro 12 6 left
 warp 6 0 Old_Flume 3 20 up
 warp 13 6 Pipe_Road 1 4 right
   needs tier.volta>=2|beat:brine
@@ -535,7 +535,7 @@ wild 15 Sootwing 14
 wild 5 Murkbat 15
 warp 5 0 Flume_Ridge 8 18 up
 warp 3 21 East_Fork 6 1 down
-sign 2 20 OLD FLUME|It carried Tinroof's|water before the pumps.
+sign 2 20 OLD FLUME|It carried Hillsboro's|water before the pumps.
 npc flo 8 11 left prospector Flumewright Flo
   team Mudhopper 14
   team Plodshell 14
@@ -791,7 +791,7 @@ wild 15 Hornback 16
 wild 15 Plodshell 17
 warp 0 6 Waterworks 14 8 left
 warp 7 0 High_Trail 5 20 up
-warp 13 6 Wash_Road 1 6 right
+warp 13 6 Bottom_Road 1 6 right
   needs tier.brine>=2|beat:quill
   says Juno: First try, that?|Then the High Trail's|yours. It's no stroll.
 warp 7 11 Linemen's_Cut 1 4 right
@@ -841,7 +841,7 @@ wild 20 Sootwing 17
 wild 15 Glazard 17
 wild 15 Murkbat 17
 wild 5 Clawmaw 18
-warp 7 0 Juniper_Ridge 9 16 up
+warp 7 0 Cedar_Ridge 9 16 up
 warp 5 21 Spillway 7 1 down
 sign 4 20 HIGH TRAIL|No shelter past here.|Thunder? Turn around.
 npc tess 10 14 left drifter Climber Tess
@@ -862,7 +862,7 @@ item 10 12 Pick-Me-Up
 item 1 5 Super_Stim
 item 9 18 Wake-Up
 
-@Juniper Ridge
+@Cedar Ridge
 music route
 border ^
 |^^^^^^^^^^^^^^
@@ -890,7 +890,7 @@ wild 20 Hornback 18
 wild 15 Rattler 18
 wild 15 Glazard 18
 wild 5 Clawmaw 19
-warp 13 3 Mesa_Camp 3 1 down
+warp 13 3 Hilltop_Camp 3 1 down
 warp 9 17 High_Trail 7 1 down
 sign 8 15 JUNIPER RIDGE|Camp ahead. Smoke in the|day, lamps at night.
 npc io 11 11 left clerk Spotter Io
@@ -912,7 +912,7 @@ npc cade 9 6 left prospector Smokejumper Cade
 item 1 6 Trail_Mix
 item 12 8 Super_Stim
 
-@Wash Road
+@Bottom Road
 music route
 border o
 flood sky=2
@@ -936,7 +936,7 @@ wild 20 Hornback 17
 wild 15 Rattler 17
 wild 10 Yipper 18
 warp 0 6 Spillway 12 6 left
-warp 21 6 Mesa_Camp 1 6 right
+warp 21 6 Hilltop_Camp 1 6 right
 sign 5 7 WASH ROAD|Low road when it's dry.|High road when it isn't.
   note washes
 npc vance 11 2 up drifter Teamster Vance
@@ -980,7 +980,7 @@ wild 40 Voltick 16
 wild 30 Mudhopper 16
 wild 30 Yipper 16
 warp 0 4 Spillway 7 10 up
-warp 17 4 Mesa_Camp 3 12 up
+warp 17 4 Hilltop_Camp 3 12 up
 npc fern 8 5 up prospector Linewoman Fern
   sight 1
   team Voltick 16
@@ -990,7 +990,7 @@ npc fern 8 5 up prospector Linewoman Fern
 item 16 1 Super_Stim
 item 1 7 Antidote
 
-@Mesa Camp
+@Hilltop Camp
 music town
 border ^
 terminal term_mesa
@@ -1008,15 +1008,15 @@ terminal term_mesa
 |^..=============
 |^..=...........^
 |^^^=^^^^^^^^^^^^
-warp 3 0 Juniper_Ridge 12 3 left
-warp 0 6 Wash_Road 20 6 left
+warp 3 0 Cedar_Ridge 12 3 left
+warp 0 6 Bottom_Road 20 6 left
 warp 3 13 Linemen's_Cut 16 4 left
-warp 15 6 Radio_Mesa 9 14 up
-warp 15 11 Pan's_Edge 1 5 right
+warp 15 6 Radio_Hill 9 14 up
+warp 15 11 River's_Edge 1 5 right
   needs beat:quill
   says Hatch: East is the pan.|Nobody starts across it|till the tower sings.
-warp 7 4 Mesa_Clinic 4 5 up
-warp 11 4 Mesa_Store 3 4 up
+warp 7 4 Hilltop_Clinic 4 5 up
+warp 11 4 Hilltop_Store 3 4 up
 warp 12 10 Pell's_Place 3 4 up
 sign 5 8 MESA CAMP|Clinic, then the store.|The tower is east.
 npc moss 9 7 down drifter Driver Moss
@@ -1032,7 +1032,7 @@ npc birdie2 13 7 left kid Birdie
 npc hatch 6 12 up elder Old Hatch
   talk Hatch: Tent, tin, stone.|In a storm, pick stone.|Then pick the inside.
 
-@Mesa Clinic
+@Hilltop Clinic
 music town
 indoor
 |##########
@@ -1043,14 +1043,14 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Mesa_Camp 7 5 down
-warp 5 6 Mesa_Camp 7 5 down
+warp 4 6 Hilltop_Camp 7 5 down
+warp 5 6 Hilltop_Camp 7 5 down
 npc sorrel 4 1 down doc Sorrel
   role doc
 npc len 7 4 left prospector Lineman Len
   talk Len: Rode out a storm|under a lone tree once.|Once.
 
-@Mesa Store
+@Hilltop Store
 music town
 indoor
 |########
@@ -1060,8 +1060,8 @@ indoor
 |#______#
 |#__mm__#
 |########
-warp 3 5 Mesa_Camp 11 5 down
-warp 4 5 Mesa_Camp 11 5 down
+warp 3 5 Hilltop_Camp 11 5 down
+warp 4 5 Hilltop_Camp 11 5 down
 npc ollie 3 1 down clerk Ollie
   role shop
   stock Snare Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Pick-Me-Up Trail_Mix
@@ -1076,14 +1076,14 @@ indoor
 |#______#
 |#__mm__#
 |########
-warp 3 5 Mesa_Camp 12 11 down
-warp 4 5 Mesa_Camp 12 11 down
+warp 3 5 Hilltop_Camp 12 11 down
+warp 4 5 Hilltop_Camp 12 11 down
 npc pell 3 2 down clerk Assistant Pell
   bark Pell: Oh! A person. Hi.|Sorry about the wires.
   mark !met_pell
   talk @pell
 
-@Radio Mesa
+@Radio Hill
 music route
 border ^
 |^^^^^^^^^^^^^^
@@ -1109,7 +1109,7 @@ wild 20 Sootwing 18
 wild 15 Glazard 18
 wild 10 Rattler 18
 warp 8 2 Relay_Room 5 5 up
-warp 9 15 Mesa_Camp 14 6 left
+warp 9 15 Hilltop_Camp 14 6 left
 sign 8 14 RADIO MESA|One way up. The ledges|only go down.
 npc voss 7 11 down prospector Signalman Voss
   sight 1
@@ -1140,8 +1140,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Radio_Mesa 8 3 down
-warp 5 6 Radio_Mesa 8 3 down
+warp 4 6 Radio_Hill 8 3 down
+warp 5 6 Radio_Hill 8 3 down
 npc quill 4 3 down operator Operator Quill
   sight 2
   team Murkbat 15
@@ -1170,8 +1170,8 @@ indoor
 |#B______B#
 |#___mm___#
 |##########
-warp 4 8 Dry_Wells 5 12 down
-warp 5 8 Dry_Wells 5 12 down
+warp 4 8 Peebles 5 12 down
+warp 5 8 Peebles 5 12 down
 npc sol 2 7 right elder Keeper Sol
   bark Sol: Mind the edge. It's|deeper than it looks.
   mark cans
@@ -1200,7 +1200,7 @@ wild 25 Glowrat 16
 wild 20 Tincrab 16
 wild 15 Glazard 16
 wild 5 Voltick 17
-warp 0 10 Route_1 10 4 left
+warp 0 10 Route_41 10 4 left
 warp 11 10 Deep_Vein 1 9 right
   needs beat:brack
   says Loose rock to the roof.|Someone's digging on the|far side.
@@ -1209,7 +1209,7 @@ item 10 1 Pick-Me-Up
 item 5 4 Wire_Snare
 item 10 8 Super_Stim
 
-@Pan's Edge
+@River's Edge
 music route
 border o
 |oooooo=ooooooo
@@ -1230,22 +1230,22 @@ wild 25 Scorpling 18
 wild 20 Hornback 18
 wild 15 Rattler 19
 wild 10 Glazard 18
-warp 0 5 Mesa_Camp 14 11 left
-warp 6 0 Long_Pan 8 16 up
+warp 0 5 Hilltop_Camp 14 11 left
+warp 6 0 Mudflat 8 16 up
 warp 13 5 Trade_Road 1 4 right
   needs tier.quill>=2|beat:sura
-  says Nim: Quill fell first|try? Then the Long Pan's|yours. Someone's on it.
-warp 6 11 Shade_Walk 1 4 right
+  says Nim: Quill fell first|try? Then the Mudflat's|yours. Someone's on it.
+warp 6 11 Towpath 1 4 right
   needs tier.quill>=3|beat:sura
-  says Nim: The Shade Walk is|for tired folks. You|don't look tired enough.
-sign 5 6 PAN'S EDGE|North: Long Pan (dry)|East: Trade Road|South: Shade Walk
+  says Nim: The Towpath is|for tired folks. You|don't look tired enough.
+sign 5 6 PAN'S EDGE|North: Mudflat (dry)|East: Trade Road|South: Towpath
 npc nim 8 4 down prospector Wayfinder Nim
   bark Nim: Stop there. How|much water have you got?
   mark !met_nim
   talk @nim
 item 11 1 Trail_Mix
 
-@Long Pan
+@Mudflat
 music route
 border o
 dry
@@ -1273,8 +1273,8 @@ wild 25 Hornback 19
 wild 20 Scorpling 19
 wild 15 Yipper 18
 wild 10 Clawmaw 19
-warp 8 17 Pan's_Edge 6 1 down
-warp 3 0 Bone_Flats 2 14 up
+warp 8 17 River's_Edge 6 1 down
+warp 3 0 Bone_Lick 2 14 up
 sign 7 16 LONG PAN|Shade: one rock, west.|Drink on the way.
 npc roan 11 8 right drifter Saltcutter Roan
   sight 3
@@ -1290,11 +1290,11 @@ npc isla 5 5 right prospector Pan Runner Isla
   team Dustjack 20
   reward 20
   before Isla: I cross this pan|twice a day. Show me|what your legs have.
-  after Isla: Good. Bone Flats|next. Mind who's lying|down up there.
+  after Isla: Good. Bone Lick|next. Mind who's lying|down up there.
 item 16 1 Super_Stim
 item 1 9 Wire_Snare
 
-@Bone Flats
+@Bone Lick
 music route
 border o
 dry
@@ -1320,7 +1320,7 @@ wild 25 Dustjack 19
 wild 20 Flyblow 19
 wild 15 Scorpling 20
 wild 10 Glazard 20
-warp 2 15 Long_Pan 3 1 down
+warp 2 15 Mudflat 3 1 down
 warp 19 5 Caravan_Ring 1 3 right
 warp 16 0 Hot_Sands 7 11 up
   needs beat:cinder
@@ -1360,7 +1360,7 @@ wild 25 Yipper 19
 wild 20 Rattler 18
 wild 15 Hornback 19
 wild 10 Voltick 19
-warp 0 4 Pan's_Edge 12 5 left
+warp 0 4 River's_Edge 12 5 left
 warp 23 4 Caravan_Ring 1 6 right
 sign 12 5 TRADE ROAD|Caravans keep right.|No water till the Ring.
 npc beck 8 3 down drifter Outrider Beck
@@ -1379,7 +1379,7 @@ npc hesper 17 5 up drifter Outrider Hesper
   after Hesper: Slow down and|you'll live longer than|the ones who didn't.
 item 22 7 Stim
 
-@Shade Walk
+@Towpath
 music route
 border ^
 |^^^^^^^^^^^^^^^^
@@ -1394,7 +1394,7 @@ rate 18
 wild 40 Scorpling 17
 wild 30 Yipper 17
 wild 30 Dustjack 17
-warp 0 4 Pan's_Edge 6 10 up
+warp 0 4 River's_Edge 6 10 up
 warp 15 4 Caravan_Ring 1 10 right
 npc reth 8 3 down elder Auntie Reth
   sight 1
@@ -1422,9 +1422,9 @@ terminal term_ring
 |==========.....o
 |o.......T......o
 |oooooooooooooooo
-warp 0 3 Bone_Flats 18 5 left
+warp 0 3 Bone_Lick 18 5 left
 warp 0 6 Trade_Road 22 4 left
-warp 0 10 Shade_Walk 14 4 left
+warp 0 10 Towpath 14 4 left
 warp 9 2 Supply_Wagon 4 5 up
 warp 13 2 Sura's_Tent 3 4 up
 warp 15 6 Glass_Gate 1 5 right
@@ -1557,7 +1557,7 @@ wild 20 Pickmole 21
 wild 15 Hornback 21
 wild 10 Clawmaw 21
 warp 6 17 Glass_Gate 6 1 down
-warp 10 0 Glass_Dunes 3 12 up
+warp 10 0 Ash_Ponds 3 12 up
 sign 5 16 SHARD RIDGE|Gloves and boots. The|ground here bites.
 npc corin 9 12 left prospector Shard Hand Corin
   sight 1
@@ -1576,7 +1576,7 @@ npc perrin 6 5 left drifter Lookout Perrin
 item 12 14 Field_Kit
 item 1 7 Pick-Me-Up
 
-@Glass Dunes
+@Ash Ponds
 music route
 border ^
 dry
@@ -1601,7 +1601,7 @@ wild 20 Rattler 21
 wild 15 Borebot 20
 wild 10 Flyblow 21
 warp 3 13 Shard_Ridge 10 1 down
-warp 19 4 Glasswater 1 3 right
+warp 19 4 Felicity 1 3 right
 sign 4 12 GLASS DUNES|This melted once. Mind|your feet.
 npc junia 9 6 left prospector Dune Diver Junia
   sight 1
@@ -1641,7 +1641,7 @@ wild 20 Glazard 20
 wild 15 Borebot 20
 wild 10 Ramshack 21
 warp 0 5 Glass_Gate 12 5 left
-warp 21 5 Glasswater 1 7 right
+warp 21 5 Felicity 1 7 right
 sign 8 6 ORE ROAD|Loaded carts have the|right of way. All of it.
 npc pike 6 4 down drifter Ore Hauler Pike
   sight 1
@@ -1675,7 +1675,7 @@ wild 40 Glazard 19
 wild 30 Pickmole 19
 wild 30 Tincrab 19
 warp 0 4 Glass_Gate 6 10 up
-warp 15 4 Glasswater 1 12 right
+warp 15 4 Felicity 1 12 right
 npc bram 9 5 up prospector Old Miner Bram
   sight 1
   team Pickmole 21
@@ -1685,7 +1685,7 @@ npc bram 9 5 up prospector Old Miner Bram
 item 14 1 Super_Stim
 item 1 6 Wake-Up
 
-@Glasswater
+@Felicity
 music town
 border ^
 terminal term_glass
@@ -1704,7 +1704,7 @@ terminal term_glass
 |===========...S....^
 |^...o..............^
 |^^^^^^^^^^^^^^^^^^^^
-warp 0 3 Glass_Dunes 18 4 left
+warp 0 3 Ash_Ponds 18 4 left
 warp 0 7 Ore_Road 20 5 left
 warp 0 12 Slag_Walk 14 4 left
 warp 5 2 Clinic_Tent 4 5 up
@@ -1756,8 +1756,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Glasswater 5 3 down
-warp 5 6 Glasswater 5 3 down
+warp 4 6 Felicity 5 3 down
+warp 5 6 Felicity 5 3 down
 npc alder 4 1 down doc Alder
   role doc
 npc imre 7 4 left doc Medic Imre
@@ -1775,8 +1775,8 @@ indoor
 |#______#
 |#__mm__#
 |########
-warp 3 5 Glasswater 15 3 down
-warp 4 5 Glasswater 15 3 down
+warp 3 5 Felicity 15 3 down
+warp 4 5 Felicity 15 3 down
 npc sable 3 1 down clerk Sable
   role shop
   stock Snare Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Pick-Me-Up Trail_Mix
@@ -1793,8 +1793,8 @@ terminal term_post
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Glasswater 10 3 down
-warp 5 6 Glasswater 10 3 down
+warp 4 6 Felicity 10 3 down
+warp 5 6 Felicity 10 3 down
 npc marrow 3 3 down mayor Chief Marrow
   bark Marrow: You're a runner?|Good. Mine are asleep.
   mark !met_marrow
@@ -1810,8 +1810,8 @@ indoor
 |#______#
 |#__mm__#
 |########
-warp 3 5 Glasswater 4 11 down
-warp 4 5 Glasswater 4 11 down
+warp 3 5 Felicity 4 11 down
+warp 4 5 Felicity 4 11 down
 npc orla2 2 3 right clerk Lampmaker Orla
   talk Orla: Tolly shut it off|at the street. I still|have the match. Unlit.
 npc cat 5 2 left critter Orla's cat
@@ -1844,7 +1844,7 @@ wild 25 Pickmole 21
 wild 20 Borebot 21
 wild 15 Glowrat 21
 wild 10 Plodshell 21
-warp 0 7 Glasswater 18 7 left
+warp 0 7 Felicity 18 7 left
 warp 4 0 Old_Drift 4 12 up
   needs beat:dell
   says Dell: That's my drift.|Nobody goes down till I|say it's sound.
@@ -2168,7 +2168,7 @@ wild 25 Rattlash 25
 wild 20 Sootmutt 25
 wild 15 Barrowl 25
 wild 10 Charbuck 25
-warp 13 5 Cactus_Flats 1 7 right
+warp 13 5 Brush_Creek 1 7 right
 warp 6 0 Black_Ridge 7 16 up
 warp 0 5 Fire_Road 20 4 left
   needs tier.brack>=2|beat:ash
@@ -3619,10 +3619,10 @@ wild 25 Yowler 36
 wild 20 Charbuck 36
 wild 15 Clawmaw 37
 wild 10 Tinsmith 37
-warp 4 0 Dry_Wells 7 12 up
-warp 5 0 Dry_Wells 8 12 up
+warp 4 0 Peebles 7 12 up
+warp 5 0 Peebles 8 12 up
 warp 7 19 Back_Fence 5 10 up
-sign 2 12 SOUTH TRAIL|Dry Wells, north. Scrap,|south. No toll. Honest.
+sign 2 12 SOUTH TRAIL|Peebles, north. Scrap,|south. No toll. Honest.
 npc mercy 9 6 left drifter Walker Mercy
   sight 2
   team Yowler 36
@@ -3677,7 +3677,7 @@ wild 25 Flarehawk 36
 wild 20 Kilnbeak 36
 wild 15 Rattlash 36
 wild 10 Halorat 37
-warp 7 12 Bone_Flats 16 1 down
+warp 7 12 Bone_Lick 16 1 down
 warp 8 0 Crater_Camp 7 9 up
 sign 10 11 HOT SANDS|If it glows, walk round.|If YOU glow, go back.
 npc quincy 3 7 right drifter Sand Scout Quincy

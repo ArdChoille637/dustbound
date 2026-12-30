@@ -34,10 +34,10 @@ without changing what the drop contains.
 
 | Part of the game | Phase | What the player learns |
 |---|---|---|
-| Today's maps (Dry Wells to Cactus Flats) | Everyday survival | Heat, water, desert critters, getting lost, first aid |
-| Drop A: beyond Cactus Flats, a second town | **Prepare** | The second town gets ready for storm season: a go-bag, a family plan, a weather radio, then the monsoon itself (flash floods, dust storms, lightning) |
+| Today's maps (Peebles to Brush Creek) | Everyday survival | Heat, water, desert critters, getting lost, first aid |
+| Drop A: beyond Brush Creek, a second town | **Prepare** | The second town gets ready for storm season: a go-bag, a family plan, a weather radio, then the monsoon itself (flash floods, dust storms, lightning) |
 | Drop B: the mine or ruin | **Respond** | An earthquake traps miners: drop, cover and hold on, search and rescue, a gas leak, a radiation plume from the ruin, bleeding control. You're a courier, so you also run messages between the command post and the teams |
-| Drop C: the raider fort and after | **Recover**, then **mitigate** | Rebuilding Dry Wells: safe water, food after the outage, generators, cleaning up after rodents, checking on people. Then you get ready for next season (clear brush, strap down heavy things), and the cycle starts again |
+| Drop C: the raider fort and after | **Recover**, then **mitigate** | Rebuilding Peebles: safe water, food after the outage, generators, cleaning up after rodents, checking on people. Then you get ready for next season (clear brush, strap down heavy things), and the cycle starts again |
 
 ## One lesson end to end: flash floods
 
@@ -96,13 +96,13 @@ text is a first draft. Every line fits the 24-character box.
 
 | Lesson | Screen text (draft) | Where | Source |
 |---|---|---|---|
-| Heatstroke is an emergency | "Hot skin and confused? / That's heatstroke." "Cool them, get help, / and give no drinks." | Old-timer, Dry Wells | CDC |
+| Heatstroke is an emergency | "Hot skin and confused? / That's heatstroke." "Cool them, get help, / and give no drinks." | Old-timer, Peebles | CDC |
 | Heat exhaustion | "Dizzy, sweaty, clammy? / Get to shade. Sip water." | Doc | CDC |
-| Desert water | "Out here, a gallon a day / is the least. Hiking, / carry two." | Sign, Route 1 | NPS Mojave |
+| Desert water | "Out here, a gallon a day / is the least. Hiking, / carry two." | Sign, Route 41 | NPS Mojave |
 | Snakebite | "Snakebite? Keep still, / stay calm, get help." "Never cut it, suck it, / ice it or tie it off." | Doc, after a Rattler fight | CDC NIOSH |
-| Lost | "Lost? Stop. Think." "Stay put and signal: / three blasts, then wait." | Hidden note, Route 1 | USFS, NPS |
+| Lost | "Lost? Stop. Think." "Stay put and signal: / three blasts, then wait." | Hidden note, Route 41 | USFS, NPS |
 | Rodent droppings | "Rat droppings? Never / sweep them up dry." "Soak them in bleach / water first. Gloves on." | Prospector Moe, after the fight | CDC |
-| Safe water | "Boil water a full minute / to kill the germs." | Note, Cactus Flats | CDC |
+| Safe water | "Boil water a full minute / to kill the germs." | Note, Brush Creek | CDC |
 | Bleeding | "Bleeding bad? Press / hard, and keep pressing / until help comes." | Doc | Ready.gov, Stop the Bleed |
 
 ### Prepare (Drop A)
@@ -159,9 +159,9 @@ These are fixed as the curriculum goes in:
 - **Drinking found water.** If found water ever becomes drinkable, it must be boiled first. The
   park service says desert springs are unreliable and any water you find needs treating.
 
-**Built in v1.4 (Prepare).** Seven notes: `kit` (Clerk Nettie, Tinroof's town hall), `store` (a page
-in the Cistern under Dry Wells), `plan` (Baker Bea, once her boy is home), `texts` (Assistant Pell's
-radio), `washes` (the signs on Wash Road and the Spillway), `dust` (Driver Moss) and `lightning`
+**Built in v1.4 (Prepare).** Seven notes: `kit` (Clerk Nettie, Hillsboro's town hall), `store` (a page
+in the Cistern under Peebles), `plan` (Baker Bea, once her boy is home), `texts` (Assistant Pell's
+radio), `washes` (the signs on Bottom Road and the Spillway), `dust` (Driver Moss) and `lightning`
 (Operator Quill). The nws.gov and azdot.gov pages behind `washes`, `dust` and `lightning` were read
 again on 2026-12-29 and match. The Ready.gov pages behind the other four could not be opened that
 day, so those rest on the check of 2026-11-28; read them again before the release is final.
@@ -201,7 +201,7 @@ ending the clinic's terminal says it straight: the desert is made up, the notes 
 
 | # | Work | Size | Lands in | Done when |
 |---|---|---|---|---|
-| S.1 | **Field Notes.** A collection screen like the dex ("NOTES 3/40"). Notes come from signs, hidden spots, people and events. Reading one shows its pages. The first 8 notes go on today's maps | S-M | v1.1 | Each note has a checked source, and a test fails any note without one or with a line over 24 characters. A save keeps found notes. **Built in v1.1.1**: Start → NOTES. The text is `apps/dbound/notes.txt`, the table is `data.NOTES`, the source links are `tools/note_sources.py`, and `tests/test_notes.py` holds the rules. Where each note is: the old-timer (heat), Doc on your first visit (heat exhaustion), on a later visit (bleeding), and first of all once you've met a Rattler (snakebite, with the Antidote line), the Route 1 sign (water), a paper on a Route 1 cactus (lost), Prospector Moe once beaten (rat droppings), a page in Cactus Flats (safe water) |
+| S.1 | **Field Notes.** A collection screen like the dex ("NOTES 3/40"). Notes come from signs, hidden spots, people and events. Reading one shows its pages. The first 8 notes go on today's maps | S-M | v1.1 | Each note has a checked source, and a test fails any note without one or with a line over 24 characters. A save keeps found notes. **Built in v1.1.1**: Start → NOTES. The text is `apps/dbound/notes.txt`, the table is `data.NOTES`, the source links are `tools/note_sources.py`, and `tests/test_notes.py` holds the rules. Where each note is: the old-timer (heat), Doc on your first visit (heat exhaustion), on a later visit (bleeding), and first of all once you've met a Rattler (snakebite, with the Antidote line), the Route 41 sign (water), a paper on a Route 41 cactus (lost), Prospector Moe once beaten (rat droppings), a page in Brush Creek (safe water) |
 | S.2 | **Desert conditions.** A canteen of sips that drains in the open desert. At zero the party loses HP while walking, the way poison works in Gen 1. Shade and wells restore it | M | Drop A | In the simulator, playing it safe (sip, rest in shade, refill) costs less than pushing on. **Built in v1.5.0** as the `dry` line of a map |
 | S.3 | **The go-bag.** Kit items that each have a real use and a game use. The flashlight opens dark mines (the way Gen 1 needed Flash), the whistle signals for rescue, and the radio warns of events. The bag lists what's still missing | M | Drop A | A complete bag is the key to Drop B. **Built in v1.4.0:** `World.kit`, the job The Go-Bag; the lamp opens dark floors, the radio warns of storms, three items halve what a hazard costs and four win Quill over |
 | S.4 | **Hazard events.** Flash flood, dust storm and lightning (A). Earthquake, gas leak and radiation plume (B). The outage and its aftermath (C). Each is warned about first, and each is won by the safe move | L | A to C | Every event has a winning safe move and a soft, explained failure. **Flash flood and lightning built in v1.4.0** (the washes flood with the weather; storm rule in Quill's fight) |

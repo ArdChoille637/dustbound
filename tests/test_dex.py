@@ -64,11 +64,11 @@ def watch_map(app):
 
 # ---- the conversation page
 def test_a_conversation_has_its_own_page_and_the_map_is_not_drawn_under_it():
-    app, vm = game("Dry Wells", 12, 6, "right")                 # facing Pip
+    app, vm = game("Peebles", 12, 6, "right")                 # facing Pip
     maps = watch_map(app)
     press(app, "a")
     shown = vm.draw.shown
-    assert "DEX LINK" in shown and "Pip" in shown and "Dry Wells" in shown
+    assert "DEX LINK" in shown and "Pip" in shown and "Peebles" in shown
     labels = to_choice(app)
     assert "talk" not in maps, "the map was drawn under the conversation"
     at = vm.draw.at
@@ -78,7 +78,7 @@ def test_a_conversation_has_its_own_page_and_the_map_is_not_drawn_under_it():
 
 
 def test_a_person_hails_you_at_the_top_of_their_own_page():
-    app, vm = game("Dry Wells", 12, 6, "right")
+    app, vm = game("Peebles", 12, 6, "right")
     bark = next(n for n in app.w.npcs if n["id"] == "pip")["bark"]
     press(app, "a")
     assert app.mode == "talk" and app.sheet and leaves(app)[0] == " / ".join(bark)
@@ -86,7 +86,7 @@ def test_a_person_hails_you_at_the_top_of_their_own_page():
 
 
 def test_b_at_a_choice_leaves_the_conversation_for_later():
-    app, vm = game("Dry Wells", 12, 6, "right")
+    app, vm = game("Peebles", 12, 6, "right")
     press(app, "a")
     to_choice(app)
     assert "B: later" in vm.draw.shown
@@ -99,7 +99,7 @@ def test_b_at_a_choice_leaves_the_conversation_for_later():
 
 
 def test_a_trainer_who_stopped_you_wants_an_answer():
-    app, vm = game("Route 1", 4, 13, "down")
+    app, vm = game("Route 41", 4, 13, "down")
     app.world_events(app.w.press("right"))                      # into Drifter Sal's sight
     settle(app)
     labels = to_choice(app)
@@ -109,7 +109,7 @@ def test_a_trainer_who_stopped_you_wants_an_answer():
 
 
 def test_a_boss_has_his_say_on_the_dex_after_the_fight():
-    app, vm = game("Cactus Flats", 5, 3, "up", lead=("Clawmaw", 40))
+    app, vm = game("Brush Creek", 5, 3, "up", lead=("Clawmaw", 40))
     maps = watch_map(app)
     press(app, "a")                                             # Boss Vex
     to_choice(app)
@@ -125,22 +125,22 @@ def test_a_boss_has_his_say_on_the_dex_after_the_fight():
 
 
 def test_the_ending_keeps_its_title_cards():
-    app, vm = game("Tinroof", 6, 6, "up")
+    app, vm = game("Hillsboro", 6, 6, "up")
     app.play_ending()
     app.run_q()
-    assert app.mode == "talk" and "Cactus Flats" in vm.draw.shown and "DEX LINK" not in vm.draw.shown
+    assert app.mode == "talk" and "Brush Creek" in vm.draw.shown and "DEX LINK" not in vm.draw.shown
 
 
 def test_a_tree_can_heal_when_someone_is_there_to_do_it():
     rest = "@oldtimer\nOld-timer: Sit. Rest a while.\n! heal\nOld-timer: Better?\n"
-    app, vm = game("Dry Wells", 4, 9, "left", talk=rest)       # facing the old-timer
+    app, vm = game("Peebles", 4, 9, "left", talk=rest)       # facing the old-timer
     app.w.party[0].hp = 1
     press(app, "a")
     said = read_on(app)
     assert "Old-timer: Let me patch / up your critters." in said and said[-1] == "Old-timer: Better?"
     assert app.w.party[0].hp == app.w.party[0].maxhp and app.mode == "world"
     # from a list nobody is there: the tree goes on without it
-    app, vm = game("Dry Wells", 7, 9, "up", talk="@inbox\nrest | Doc | Rest\n@rest\nDoc: Rest.\n! heal\nDoc: Bye.\n")
+    app, vm = game("Peebles", 7, 9, "up", talk="@inbox\nrest | Doc | Rest\n@rest\nDoc: Rest.\n! heal\nDoc: Bye.\n")
     app.w.party[0].hp = 1
     open_dex(app)
     press(app, "a")
@@ -153,7 +153,7 @@ def over_head(vm, x, y):
 
 
 def test_a_marker_stands_over_someone_with_something_to_say():
-    app, vm = game("Dry Wells", 12, 8, "up")                    # Pip (13, 6) is up and to the right
+    app, vm = game("Peebles", 12, 8, "up")                    # Pip (13, 6) is up and to the right
     pip = next(n for n in app.w.npcs if n["id"] == "pip")
     assert pip["mark"] == "!pip_helped !pip_refused"
     x, y = (13 - 12 + 4) * 32, 32 + (6 - 8 + 4) * 32            # her tile on the screen
@@ -169,7 +169,7 @@ MAIL = """
 @inbox
 # who wants a word
 [starter] hello | Doc | Welcome, courier | doc
-[karma>=5] thanks | Dry Wells | Thank you
+[karma>=5] thanks | Peebles | Thank you
 [never] nobody | Nobody | Never shown
 
 @hello
@@ -183,12 +183,12 @@ Doc: Good luck out there.
 Doc: Hm.
 
 @thanks
-Dry Wells: The whole town says thanks.
+Peebles: The whole town says thanks.
 """
 
 
 def test_the_dex_has_four_pages_and_left_and_right_turn_them():
-    app, vm = game("Dry Wells", 7, 9, "up", talk="")
+    app, vm = game("Peebles", 7, 9, "up", talk="")
     assert "NOTES" not in START_ITEMS                           # the notes are a page of the dex now
     open_dex(app)
     assert app.mode == "dex"
@@ -206,7 +206,7 @@ def test_the_dex_has_four_pages_and_left_and_right_turn_them():
 
 
 def test_messages_lists_who_wants_a_word_and_a_plays_it_on_the_dex():
-    app, vm = game("Dry Wells", 7, 9, "up", talk=MAIL)
+    app, vm = game("Peebles", 7, 9, "up", talk=MAIL)
     assert app.mail == 1 and "MSG 1" in vm.draw.shown           # the map's top bar says so
     open_dex(app)
     assert app.mode == "msgs"                                   # unread mail: the dex opens on it
@@ -222,12 +222,12 @@ def test_messages_lists_who_wants_a_word_and_a_plays_it_on_the_dex():
     assert "Thank you" in vm.draw.shown and "Welcome, courier" in vm.draw.shown
     assert app.mail == 1                                        # the new one is unread
     press(app, "down", "a")
-    assert read_on(app) == ["Dry Wells: The whole / town says thanks."]
+    assert read_on(app) == ["Peebles: The whole town / says thanks."]
     assert app.mode == "msgs" and app.mail == 0 and {"r:hello", "r:thanks"} <= app.w.flags
 
 
 def test_a_message_left_with_b_stays_on_the_list():
-    app, vm = game("Dry Wells", 7, 9, "up", talk=MAIL)
+    app, vm = game("Peebles", 7, 9, "up", talk=MAIL)
     open_dex(app)
     press(app, "a")
     to_choice(app)
@@ -239,7 +239,7 @@ def test_a_message_left_with_b_stays_on_the_list():
 
 def test_an_empty_list_says_so_and_a_card_without_the_list_is_no_trouble():
     for text in ("", "@inbox\n[never] hello | Doc | Welcome\n"):
-        app, vm = game("Dry Wells", 7, 9, "up", talk=text)
+        app, vm = game("Peebles", 7, 9, "up", talk=text)
         assert app.mail == 0
         open_dex(app)
         assert app.mode == "dex"
@@ -250,7 +250,7 @@ def test_an_empty_list_says_so_and_a_card_without_the_list_is_no_trouble():
 
 
 def test_a_new_message_chimes_on_the_map():
-    app, vm = game("Dry Wells", 12, 6, "right", talk=MAIL + """
+    app, vm = game("Peebles", 12, 6, "right", talk=MAIL + """
 @pip
 Pip: Take this luck with you.
 ! karma+5
@@ -263,7 +263,7 @@ Pip: Take this luck with you.
 
 
 def test_notes_are_a_page_of_the_dex():
-    app, vm = game("Dry Wells", 7, 9, "up", talk="")
+    app, vm = game("Peebles", 7, 9, "up", talk="")
     app.w.find_note("heat")
     open_dex(app)
     press(app, "left")
@@ -322,7 +322,7 @@ def jobs_page(app):
 
 
 def test_jobs_lists_the_jobs_taken_and_how_each_stands():
-    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    app, vm = game("Peebles", 7, 9, "up", talk=JOBS)
     jobs_page(app)
     assert "No jobs yet." in vm.draw.shown and "Doc's Census" not in vm.draw.shown
     press(app, "a", "down")                                     # nothing to open or move to
@@ -343,7 +343,7 @@ def test_jobs_lists_the_jobs_taken_and_how_each_stands():
 
 
 def test_a_reads_a_job_on_its_own_page_of_the_dex():
-    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    app, vm = game("Peebles", 7, 9, "up", talk=JOBS)
     app.w.flags.update(("job:census", "job:pup"))
     jobs_page(app)
     press(app, "down", "a")                                     # Pup's Sting, the second of two
@@ -355,7 +355,7 @@ def test_a_reads_a_job_on_its_own_page_of_the_dex():
 
 
 def test_a_job_says_so_when_it_is_taken_finished_or_failed():
-    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    app, vm = game("Peebles", 7, 9, "up", talk=JOBS)
     open_dex(app)
     assert app.mode == "msgs"
     press(app, "a")                                             # Doc's offer
@@ -369,7 +369,7 @@ def test_a_job_says_so_when_it_is_taken_finished_or_failed():
     assert read_on(app) == ["Job done: / Doc's Census", "Doc: That was quick."]
     assert app.w.karma == 1 and "done:census" in app.w.flags and app.mode == "msgs"
     # a job can be given up from its own page: it fails
-    app, vm = game("Dry Wells", 7, 9, "up", talk=JOBS)
+    app, vm = game("Peebles", 7, 9, "up", talk=JOBS)
     app.w.flags.add("job:census")
     jobs_page(app)
     press(app, "a")
@@ -380,7 +380,7 @@ def test_a_job_says_so_when_it_is_taken_finished_or_failed():
 
 
 def test_a_job_the_list_does_not_have_goes_by_its_id():
-    app, vm = game("Dry Wells", 12, 6, "right", talk="@pip\nPip: Find my hat.\n! job.hat\nPip: Please.\n")
+    app, vm = game("Peebles", 12, 6, "right", talk="@pip\nPip: Find my hat.\n! job.hat\nPip: Please.\n")
     press(app, "a")
     assert read_on(app)[1:] == ["Pip: Find my hat.", "New job: / hat", "Pip: Please."]
     jobs_page(app)
@@ -389,7 +389,7 @@ def test_a_job_the_list_does_not_have_goes_by_its_id():
 
 def test_the_last_line_spoken_stays_in_the_box_after_a_job_is_announced():
     hat = "@pip\nPip: Find my hat.\n! job.hat\n> I will. -> a\n> No. -> b\n=a\nPip: Thanks!\n=b\nPip: Oh.\n"
-    app, vm = game("Dry Wells", 12, 6, "right", talk=hat)
+    app, vm = game("Peebles", 12, 6, "right", talk=hat)
     press(app, "a")
     assert app.page[-1] == "Find my hat."
     press(app, "a")
@@ -429,7 +429,7 @@ def test_docs_census_from_the_offer_to_the_reward():
 
 def test_helping_pip_finishes_her_job_and_refusing_fails_it():
     for pick, flag, word in ((0, "done:pup", "Job done: / Pup's Sting"), (-1, "fail:pup", "Job failed: / Pup's Sting")):
-        app, vm = game("Dry Wells", 12, 6, "right")
+        app, vm = game("Peebles", 12, 6, "right")
         app.w.bag["Antidote"] = 1
         press(app, "a")
         labels = to_choice(app)

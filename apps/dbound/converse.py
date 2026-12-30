@@ -4,7 +4,7 @@
 # battle: a tree has the screen to itself, with who is talking at the top, the choices under
 # them, what each could lead to under it, and the text on a page of its own (App.tell; A turns
 # the page; the last page spoken stays while you choose). B at a choice leaves a conversation for later, unless a trainer stopped you. Screen
-# effects ("fight", "note.heat", "title.Dry_Wells", ...) are run here.
+# effects ("fight", "note.heat", "title.Peebles", ...) are run here.
 from dbound import talk, blackbox, art
 from dbound.book import Book
 from dbound.menus import window

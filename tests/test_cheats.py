@@ -195,7 +195,7 @@ def test_nobody_stops_you_when_fights_on_roads_are_off():
         w = World(7)
         w.give_starter("Gilla")
         w.peace = peace
-        w.load_map("Route 1", 1, 1, "down")
+        w.load_map("Route 41", 1, 1, "down")
         for n in w.npcs:
             dx, dy = DIRS[n["face"]]
             if "team" in n and not w.blocked(n["x"] + 2 * dx, n["y"] + 2 * dy):

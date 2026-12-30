@@ -825,6 +825,6 @@ class Menus:
         self.q += [("jingle", "heal")]
         self.say(["You received %s!" % sp])
         self.say(["Doc: And take 5 Snares", "and 2 Stims."])
-        self.say(["Weaken a wild critter,", "then throw a Snare to", "catch it. Route 1 is", "north of town. Go on!"])
+        self.say(["Weaken a wild critter,", "then throw a Snare to", "catch it. Route 41 is", "north of town. Go on!"])
         self.say(["Wild ones bite when", "grabbed. Snare, never", "hands."])
         self.run_q()

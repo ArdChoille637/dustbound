@@ -148,16 +148,16 @@ There were no errors.
   - On the map, where saving happens, the save text: 1.6 KB now, about 5 KB with a full box.
 - **Decision (roadmap 0.3): v1.x doesn't need precompiled `.mpy`.** When content grew, the first
   lever was a tile cache that holds only the current map's tiles, and a warp now does that. It caps
-  the cache at the busiest map's tile count however many maps there are: 10 KB, for Dry Wells.
+  the cache at the busiest map's tile count however many maps there are: 10 KB, for Peebles.
 
 ### Drop A device check (passed in playtest 3)
 
 Drop A is built and tested on the desktop only. To check it on the PicoCalc, install it from the
 Mac (`tools/install-to-sd.sh`; it puts the game in `picoware/apps/games/` and removes the copy in
 `picoware/apps/`) and open it from Library → Applications → Games. Play a new game or a
-save that has beaten Vex: walk Route 2, fight Scout Wren, heal at the medic in Tinroof and fight
+save that has beaten Vex: walk Route 73, fight Scout Wren, heal at the medic in Hillsboro and fight
 Mayor Volta, then read the `log.txt` heap table and compare it with the v1.1.0 table above. The
-build label is still v1.1.2, so tell this log from a playtest 3 log by its `map Route 2` and
+build label is still v1.1.2, so tell this log from a playtest 3 log by its `map Route 73` and
 `battle volta` lines. The game has never been started from the Games menu on the device: the
 `title` line is also the first measurement of what that menu leaves on the heap.
 
@@ -169,11 +169,11 @@ Pass line, in absolute numbers from the v1.1.0 table (playtest 3's log can tight
 - no error line anywhere in the log.
 
 If the title check fails, the levers in order are `.mpy` for `data.py` (roadmap 0.3; the `.py` must
-not stay beside it), shorter dex texts, one Route 2 trainer less. Write the numbers into this
+not stay beside it), shorter dex texts, one Route 73 trainer less. Write the numbers into this
 section.
 
-Result, from the log of playtest 3 (2026-12-28, `tests/fixtures/playtest3/log.txt`: Route 2, all
-three of its trainers, Tinroof and Mayor Volta three times): it started every time, and there
+Result, from the log of playtest 3 (2026-12-28, `tests/fixtures/playtest3/log.txt`: Route 73, all
+three of its trainers, Hillsboro and Mayor Volta three times): it started every time, and there
 is no error line in what the log still holds (the game had trimmed its oldest part). Title:
 largest block 77,387 bytes at the lowest of three launches (119,578 at the highest), free
 144,688. Battle end: largest block 77,199 at the lowest of 50, free 119,744. Every line of the

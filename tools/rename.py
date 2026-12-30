@@ -28,7 +28,7 @@ world.mount(FileCard())         # map and people names come from apps/dbound/map
 MAPS = world.all_maps()
 
 DATA = os.path.join(ROOT, "apps", "dbound", "data.py")
-SKIP_DIRS = {"fixtures", "sim", "shots", "__pycache__", "wav"}
+SKIP_DIRS = {"fixtures", "shots", "__pycache__", "wav"}
 TEXT_EXT = (".py", ".txt", ".md", ".html", ".sh")
 
 

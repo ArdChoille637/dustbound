@@ -498,7 +498,7 @@ class App(Menus, Fight, Box, Converse):
                 self.own_save = not self.has_save
                 self.q += self.story("DUSTBOUND", "The Mojave, years after the bombs fell.",
                                      "Critters roam the scrub, and couriers who befriend them run the roads.",
-                                     "Doc at the clinic in Dry Wells is expecting you.")
+                                     "Doc at the clinic in Peebles is expecting you.")
             self.run_q()
         elif k == "b":
             self.snd.stop()
@@ -647,7 +647,7 @@ class App(Menus, Fight, Box, Converse):
         self.front((self.pg(b) if n.get("wild") else self.tell(n, [" ".join(b)])) + [("do", self.start_battle, self.w.trainer_team(n), n)])
 
     def doc_heal(self, n):
-        """Any clinic: heal everything you own and wake up here after a blackout. Dry Wells'
+        """Any clinic: heal everything you own and wake up here after a blackout. Peebles'
         Doc also hands out Field Notes and, after the boss, the starters you didn't pick."""
         w = self.w
         boxed = w.heal_all()                    # party and box (the jingle below is the show)

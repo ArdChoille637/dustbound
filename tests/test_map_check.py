@@ -60,9 +60,9 @@ def test_rows_tiles_and_the_tile_limit():
     assert said(found, "error", "9 tiles wide, the first row is 10", at), found
     found, at = broken("|#B______P#", "|#B___Z__P#")
     assert said(found, "error", "tile 'Z' isn't in data.TILES", at), found
-    found, at = broken("|T.oo...==..RRR.T", "|T.oo^H_==C#BRR.T")       # Dry Wells: 10 kinds, now 16
+    found, at = broken("|T.oo...==..RRR.T", "|T.oo^H_==C#BRR.T")       # Peebles: 10 kinds, now 16
     assert said(found, "error", "16 kinds of tile", None), found
-    found, at = broken("@Clinic\nmusic town\nindoor\n", "@Clinic\nmusic town\nindoor\nwarp 4 6 Dry_Wells 4 5 down\n")
+    found, at = broken("@Clinic\nmusic town\nindoor\n", "@Clinic\nmusic town\nindoor\nwarp 4 6 Peebles 4 5 down\n")
     assert said(found, "error", "two warps at (4, 6)"), found
     assert said(lint_text("@Empty\nmusic town\n"), "error", "a map without rows")
 
@@ -82,9 +82,9 @@ def test_warps_lead_somewhere_you_can_stand():
     assert said(found, "error", "is on a tile nobody can step on", at), found
     found, at = broken("warp 4 4 Clinic 4 5 up", "warp 4 44 Clinic 4 5 up")
     assert said(found, "error", "(4, 44) is off the map", at), found
-    found, at = broken("warp 4 6 Dry_Wells 4 5 down\nwarp 5 6 Dry_Wells 4 5 down\nnpc doc",
+    found, at = broken("warp 4 6 Peebles 4 5 down\nwarp 5 6 Peebles 4 5 down\nnpc doc",
                        "warp 4 6 Trading_Post 4 5 up\nwarp 5 6 Trading_Post 4 5 up\nnpc doc")
-    assert said(found, "warn", "nothing in Clinic leads back to Dry Wells"), found
+    assert said(found, "warn", "nothing in Clinic leads back to Peebles"), found
 
 
 def test_gates_and_conditions():
@@ -215,16 +215,16 @@ def changed(*pairs):
     return lint_text(text), lambda piece: text[:text.index(piece)].count("\n") + 1
 
 
-ROCKS = "|T.oo...==..RRR.T"                 # Dry Wells, row 8: two rocks beside the road
-DW_SIGN = "sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.\n"
-POND = "|o~~~..=....o\n|o~~~..=.T..o\n|o,,,,,=,,,,o\n"    # Route 1, rows 15 to 17
+ROCKS = "|T.oo...==..RRR.T"                 # Peebles, row 8: two rocks beside the road
+DW_SIGN = "sign 6 7 DRY WELLS|Clinic west, Post east.|Route 41 to the north.\n"
+POND = "|o~~~..=....o\n|o~~~..=.T..o\n|o,,,,,=,,,,o\n"    # Route 41, rows 15 to 17
 R1_RATE = "rate 26\nwild 40 Glowrat 3"
 
 
 def test_new_ground_laid_out_right_is_clean():
-    found, at = changed(("|o.T..==..T.D", "|o.v..==..z.D"))        # Route 1: a ledge and a rest spot
+    found, at = changed(("|o.T..==..T.D", "|o.v..==..z.D"))        # Route 41: a ledge and a rest spot
     assert found == [], found
-    found, at = changed((ROCKS, "|T.L....==..RRR.T"),               # Dry Wells: a gate and its line
+    found, at = changed((ROCKS, "|T.L....==..RRR.T"),               # Peebles: a gate and its line
                         (DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  says Shut.\n  open =\n"))
     assert found == [], found
     found, at = changed((ROCKS, "|T.ww...==..RRR.T"), (DW_SIGN, DW_SIGN + "flood starter\n"))
@@ -292,7 +292,7 @@ def test_a_lock_is_a_way_through_and_a_lock_tile_without_a_line_is_a_wall():
 
 def test_nobody_arrives_standing_in_a_lock():
     found, at = changed(("|T...=..==..=...T", "|T...L..==..=...T"), (DW_SIGN, DW_SIGN + "lock 4 5\n  open =\n"))
-    assert said(found, "error", "the warp lands on a lock: Dry Wells (4, 5)"), found   # (the clinic's door mat)
+    assert said(found, "error", "the warp lands on a lock: Peebles (4, 5)"), found   # (the clinic's door mat)
 
 
 def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
@@ -337,7 +337,7 @@ def test_a_drawn_map_names_its_locks_and_its_flood():
         with open(p, "w") as f:
             f.write(SRC.replace(ROCKS, "|T.Lw...==..RRR.T").replace(
                 DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n  open =\nflood starter !end\n"))
-        text = mc.show("Dry Wells", p)
+        text = mc.show("Peebles", p)
     finally:
         shutil.rmtree(d)
     assert "lock at (2, 8), needs starter: opens to =" in text and "low ground (w) floods when: starter !end" in text, text
@@ -345,12 +345,12 @@ def test_a_drawn_map_names_its_locks_and_its_flood():
 
 
 # ---- fixed encounters and rematches (v1.3): a wild critter on a tile, and the "back" line
-R1_END = "item 10 20 Stim\n"                # Route 1's last line: (4, 20) is open sand
+R1_END = "item 10 20 Stim\n"                # Route 41's last line: (4, 20) is open sand
 SAL_WON = "  won rep.raiders-1 rep.town+1\n"    # a line of Drifter Sal's (sight 3)
 
 
 def pest(more="", line="  critter Yipper 4\n"):
-    """Route 1 with a wild critter at (4, 20) and these lines under it."""
+    """Route 41 with a wild critter at (4, 20) and these lines under it."""
     return changed((R1_END, R1_END + "npc pest 4 20 right critter Pest\n" + line + more))
 
 
@@ -449,7 +449,7 @@ def test_a_drawn_map_says_which_of_its_people_are_wild_critters_and_who_comes_ba
         with open(p, "w") as f:
             f.write(SRC.replace(R1_END, R1_END + "npc pest 4 20 right critter Pest\n  critter Yipper 4\n"
                                 "  back pip_helped\n  won -pip_helped\n"))
-        drawn = mc.show("Route 1", p)
+        drawn = mc.show("Route 41", p)
     finally:
         shutil.rmtree(d)
     assert "Pest (pest) at (4, 20): wild Yipper 4, back when pip_helped" in drawn, drawn
@@ -457,8 +457,8 @@ def test_a_drawn_map_says_which_of_its_people_are_wild_critters_and_who_comes_ba
 
 
 def test_names_and_the_file_itself():
-    found, at = broken("@Clinic\n", "@Dry Wells\n")
-    assert said(found, "error", "@Dry Wells is there twice", at), found
+    found, at = broken("@Clinic\n", "@Peebles\n")
+    assert said(found, "error", "@Peebles is there twice", at), found
     assert not said(found, "error", "reads this map differently"), found
     found, at = broken("@Trading Post", "@Trading_Post")
     assert said(found, "error", "a map's name can't hold _", at), found
@@ -469,7 +469,7 @@ def test_names_and_the_file_itself():
     found, at = broken("sign 6 7 DRY WELLS", "sign 5 7 DRY WELLS")
     assert said(found, "warn", "a sign on a tile you can walk on", at), found
     assert said(lint_text("# nothing here\n"), "error", "no maps")
-    assert said(lint_text(SRC.replace("@Dry Wells", "@Dry Well")), "error", "the game starts in 'Dry Wells'")
+    assert said(lint_text(SRC.replace("@Peebles", "@Dry Well")), "error", "the game starts in 'Peebles'")
 
 
 def test_the_command_line_checks_lists_and_draws():
@@ -481,8 +481,8 @@ def test_the_command_line_checks_lists_and_draws():
     rc, out = run()
     assert rc == 0 and out.strip().endswith("maps: 104 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
-    assert rc == 0 and "Dry Wells" in out and "16x14" in out and "Tinroof" in out, out
-    rc, out = run("--show", "Cactus Flats")
+    assert rc == 0 and "Peebles" in out and "16x14" in out and "Hillsboro" in out, out
+    rc, out = run("--show", "Brush Creek")
     assert rc == 0 and "Boss Vex" in out and "needs beat:vex" in out and "TTTTTT1TTTTT" in out, out
     rc, out = run("--show", "Atlantis")
     assert rc == 2 and "no map 'Atlantis'" in out, out

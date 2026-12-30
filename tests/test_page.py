@@ -81,7 +81,7 @@ def test_hints_say_what_the_next_step_does_and_nothing_after_the_next_choice():
 
     def h(label):
         return [t for t, _ in talk.hints(nodes, w, ask[label], "ask")]
-    assert h("Give") == ["-Stim", "Karma +", "Dry Wells +", "Job done", "Remembered"]
+    assert h("Give") == ["-Stim", "Karma +", "Peebles +", "Job done", "Remembered"]
     assert "gave" not in w.flags                    # looking changes nothing
     assert h("Trust me.") == ["Karma 0/3", "Fight"]
     w.karma = 3
@@ -111,7 +111,7 @@ def test_no_choice_in_the_game_breaks_its_hint():
 
 def test_hints_stand_under_their_choice():
     app, vm = new_game()
-    app.w.load_map("Dry Wells", 12, 6, "right")
+    app.w.load_map("Peebles", 12, 6, "right")
     press(app, "a")
     read_on(app)
     at = vm.draw.at
@@ -233,7 +233,7 @@ def test_the_grey_coat_cannot_be_reached():
         w = World()
         w.give_starter("Gilla")
         w.stats["win"], w.steps, w.peace = 9, steps, True
-        w.load_map("Route 1", 6, 13, "up")
+        w.load_map("Route 41", 6, 13, "up")
         grey = [n for n in w.npcs if n["id"] == "grey"]
         if not grey:
             continue

@@ -7,8 +7,8 @@
 
 @ending
 =start
-! title.Cactus_Flats
-With Boss Vex beaten, the raiders scatter. Cactus Flats is safe again.
+! title.Brush_Creek
+With Boss Vex beaten, the raiders scatter. Brush Creek is safe again.
 -> vex
 =vex
 ! title.Boss_Vex
@@ -26,45 +26,45 @@ Vex swept Doc's clinic every morning for a year. Then he started stitching wound
 With his stash gone, Vex ran with worse crews. Your name came up at every campfire, and not kindly.
 -> town
 =vex_tried
-Dry Wells heard Vex out under the water tower. They sentenced him to dig a new well. He finished it.
+Peebles heard Vex out under the water tower. They sentenced him to dig a new well. He finished it.
 -> town
 =vex_exiled
 Vex walked west and kept walking. Some say he reached the coast.
 -> town
 =town
-! title.Dry_Wells
-[rep.town>=6] Dry Wells grew. New families came for the water and stayed for the courier who kept the road open.
-[rep.town>=2 rep.town<6] Dry Wells held on. The road stayed open, and that was enough.
-[rep.town<2] Dry Wells shrank. The road was safe, but nobody said thanks.
-[rep.raiders>=3] Raiders stop at Dry Wells for water now, and pay for it. Nobody has quite got used to it.
+! title.Peebles
+[rep.town>=6] Peebles grew. New families came for the water and stayed for the courier who kept the road open.
+[rep.town>=2 rep.town<6] Peebles held on. The road stayed open, and that was enough.
+[rep.town<2] Peebles shrank. The road was safe, but nobody said thanks.
+[rep.raiders>=3] Raiders stop at Peebles for water now, and pay for it. Nobody has quite got used to it.
 [pip_helped] Pip's Yipper pup grew into the fastest runner in the county. Pip became a courier too.
 [done:stayput] Tam taught every kid in school to stop, stay put and blow three times.
 [done:waterrun] The Cistern never dropped below its ring again.
 [pip_refused] Pip never forgot the courier who walked past. She learned to patch critters herself.
 -> tinroof
 =tinroof
-! title.Tinroof
-With Mayor Volta beaten, Tinroof's water flows.
+! title.Hillsboro
+With Mayor Volta beaten, Hillsboro's water flows.
 [volta_kept] Volta kept her chair and kept her word. The taps stayed open, and she never let anyone forget who made her.
 [volta_vote] Volta asked for a second fight, lost it on the town hall steps, and won the next election by nine.
-[volta_stepped] Tinroof held its first vote under the water tower. Volta lost by nine, and ran again the next year.
-[volta_shaken] Tinroof paid the courier's price that summer. In the fall they changed the locks.
-[n.lost:volta>=2] It took more than one try. Tinroof's kids still act out the last fight.
+[volta_stepped] Hillsboro held its first vote under the water tower. Volta lost by nine, and ran again the next year.
+[volta_shaken] Hillsboro paid the courier's price that summer. In the fall they changed the locks.
+[n.lost:volta>=2] It took more than one try. Hillsboro's kids still act out the last fight.
 [ledger_out] The old ledger hung on the town hall door until the paper wore through. Nobody raised the price again.
 [ledger_sold] The ledger was never found. People wondered, and then they stopped wondering aloud.
 [ledger_burnt] Someone burned a ledger. Someone always kept the ash.
 [passed:brine] The tank ran clean, and far out on the flats an old shell was seen now and then, walking.
 [beat:brine !passed:brine drained] The tank ran clean by the end of the season.
-[beat:brine !passed:brine !drained] The tank ran foul for a season. Tinroof hauled every cup, and learned to wait for it.
+[beat:brine !passed:brine !drained] The tank ran foul for a season. Hillsboro hauled every cup, and learned to wait for it.
 -> mesa
 =mesa
-! title.Radio_Mesa
+! title.Radio_Hill
 [!beat:quill] The tower on the mesa stayed quiet. People learned to watch the hills.
 [quill_open] The tower called every storm that year. Two of them never came. Nobody minded.
 [quill_left] Operator Pell called the storms, and Quill brought the coffee. He slept with the window open.
 [quill_sold] The warnings went to whoever could pay. The wash took a cart in August. They hadn't paid.
 [quill_fixed] There is a lamp in the relay room that isn't theirs. They keep it lit.
-[done:relayline] The mail ran on time from Dry Wells to the mesa.
+[done:relayline] The mail ran on time from Peebles to the mesa.
 -> pan
 =pan
 ! title.The_Pan
@@ -76,13 +76,13 @@ With Mayor Volta beaten, Tinroof's water flows.
 [fail:pan] Dace never ran again. He asked every courier who came by if they were the one.
 -> glass
 =glass
-! title.Glasswater
-[!beat:brack] The mine under Glasswater went on digging, a week away from the end of it.
+! title.Felicity
+[!beat:brack] The mine under Felicity went on digging, a week away from the end of it.
 [brack_shut] They closed the mine and built the school roof out of its rails. It rang when it rained.
 [brack_shared] The crews dug slowly, and propped every step. It took them eleven years to reach the glass.
 [brack_sold] The digging never stopped. One spring night the hill came down. Everyone was at supper. That was luck, and they knew it.
 [done:below] Ansel, Bettany and Cobb had supper together every year, on the same Tuesday.
-[beat:brack !done:below] Three names stayed on Glasswater's chalkboard until the crews went back down for them.
+[beat:brack !done:below] Three names stayed on Felicity's chalkboard until the crews went back down for them.
 [done:doors] After that, when the ground shook, the whole street knocked on three doors first.
 [passed:sura passed:dell passed:brack] Three people were in the courier's way, and not one of them was fought.
 -> burn
@@ -105,7 +105,7 @@ With Mayor Volta beaten, Tinroof's water flows.
 [rook_deal] The two thirds went to the courier instead. Nobody on the Row saw a difference.
 [echo:paid_debt] Drifter Sal took half tolls from then on, and let the children through for nothing.
 [echo:fought_sal] Drifter Sal never went near the Scrapyard again. He sends a hat every year, to no one, with no name.
-[echo:sold_sal] There was no toll on Route 1 after that. There was no Sal, either.
+[echo:sold_sal] There was no toll on Route 41 after that. There was no Sal, either.
 [echo:read_tags] Four names went up on the wall at Barter Row, and then forty more.
 [done:lights] Nine people in the bunkhouse woke up the next morning, and never knew that was the story.
 -> gate
@@ -129,9 +129,9 @@ With Mayor Volta beaten, Tinroof's water flows.
 =raising
 ! title.Raising_Day
 [!beat:cinder] -> crater
-[raise_same] In Dry Wells there's a house where a house was. The door still sticks. Four towns know how to fix it.
-[raise_open] In Dry Wells there's a house with no name on it and the key outside. It has never once been empty, or empty for long.
-[!done:raise] There's a black square by the south road in Dry Wells. They're getting to it.
+[raise_same] In Peebles there's a house where a house was. The door still sticks. Four towns know how to fix it.
+[raise_open] In Peebles there's a house with no name on it and the key outside. It has never once been empty, or empty for long.
+[!done:raise] There's a black square by the south road in Peebles. They're getting to it.
 [passed:ash passed:rook passed:vane passed:cinder] From the ridge to the fort, four people were in the courier's way, and not one of them was fought.
 -> crater
 =crater
@@ -140,7 +140,7 @@ With Mayor Volta beaten, Tinroof's water flows.
 [passed:queen !queen_home] Far out on the glass something shines at sunrise. People watch it from the rim, and stay there.
 [queen_home] The Glass Queen walked the road beside a courier. Children asked if she bit. The courier said, yes.
 [beat:queen !passed:queen !queen_home] The Queen went down into the glass. Some mornings you can hear it creak.
-[echo:kept_picture] There's a picture in Dry Wells of something very small and very far away. It's the best one Fay ever took.
+[echo:kept_picture] There's a picture in Peebles of something very small and very far away. It's the best one Fay ever took.
 [echo:sold_picture] The hunters came with the picture folded in their pockets. They never found the place. Fay stopped taking pictures.
 [!beat:queen] The glass out in the crater hummed on, and kept what it had.
 -> mail

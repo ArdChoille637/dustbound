@@ -1,20 +1,20 @@
 # Simulator-only test entry (not shipped): jumps straight into a game state so screens can be
 # checked without replaying the game. The scenario name is read from
 # picoware/dustbound/scenario.txt on the simulator's SD card (SCENARIO below is the default).
-#   wild    - wild Glowrat battle on Route 1 with a Lv8 Burrowl
+#   wild    - wild Glowrat battle on Route 41 with a Lv8 Burrowl
 #   trainer - walk into Drifter Sal's line of sight
 #   boss    - Boss Vex battle
 #   vexend  - Boss Vex vs a Lv40 Clawmaw (his pages open the gate north)
 #   bossend - Marshal Cinder vs a Lv60 Clawmaw (ending)   lose - Vex vs a Lv2 Glowrat (blackout)
 #   gate    - on the Flats below the north gate, Vex not beaten: it stays shut
-#   north   - the same after Vex: through the gate to Route 2
-#   volta   - in Tinroof, one step below Mayor Volta's line of sight
-#   aim     - after Wren's lesson: a leg shot at a wild Plodshell on Route 2
-#   medic   - in Tinroof's clinic at the Medic's counter, the party hurt (the second clinic)
-#   trader  - in Tinroof's store at the Trader's counter: buy a Pick-Me-Up
-#   door    - in Tinroof below the clinic's door: a step up leads into the room behind it
+#   north   - the same after Vex: through the gate to Route 73
+#   volta   - in Hillsboro, one step below Mayor Volta's line of sight
+#   aim     - after Wren's lesson: a leg shot at a wild Plodshell on Route 73
+#   medic   - in Hillsboro's clinic at the Medic's counter, the party hurt (the second clinic)
+#   trader  - in Hillsboro's store at the Trader's counter: buy a Pick-Me-Up
+#   door    - in Hillsboro below the clinic's door: a step up leads into the room behind it
 #   cole    - in Pip's house at Digger Cole's table: his dialogue tree, a question and goodbye
-#   wren    - on Route 2 one step outside Scout Wren's sight, with a Lv40 Clawmaw: her tree, a
+#   wren    - on Route 73 one step outside Scout Wren's sight, with a Lv40 Clawmaw: her tree, a
 #             choice, the fight and the aim lesson after it
 #   shop    - facing the Trading Post clerk
 #   party   - start menu -> party, with a mixed team
@@ -25,7 +25,7 @@
 #   notes   - facing the old-timer: his Field Note, then START -> DEX -> its NOTES page
 #   sell    - facing the Trading Post clerk: SELL a Snare
 #   doc     - after the boss, having met a Rattler: Doc's heal, snakebite note and a starter gift
-#   talk    - facing Pip in Dry Wells: her dialogue tree, walking past her (a choice)
+#   talk    - facing Pip in Peebles: her dialogue tree, walking past her (a choice)
 #   ngplus  - title screen with a finished save: NEW GAME+, then talk to the Stranger who remembers
 #   msgs    - Vex beaten and left waiting: START -> DEX opens on MESSAGES, and he is answered there
 #   term    - in the clinic facing the terminal: its list, and the Courier Office's entry on it
@@ -44,10 +44,10 @@
 # Storm season (v1.4), on the game's own maps:
 #   valve   - in the Waterworks at the green valve, the line primed: it drains the Deep Tank
 #   brine   - in the Deep Tank, still full, facing Old Brine with a Lv40 Clawmaw
-#   wash    - on Wash Road in a storm: the low ground runs, and going round is the way
-#   post    - in Mesa Camp at the terminal, the relay boxes mended: the courier post to Dry Wells
+#   wash    - on Bottom Road in a storm: the low ground runs, and going round is the way
+#   post    - in Hilltop Camp at the terminal, the relay boxes mended: the courier post to Peebles
 # The underground (v1.5), on the game's own maps:
-#   pan     - on the Long Pan with the water nearly gone: it runs low, then out
+#   pan     - on the Mudflat with the water nearly gone: it runs low, then out
 #   gas     - on Mine Level 2 below the bad air: the critter stops, and so does the courier
 #   dell    - facing Shift Boss Dell with a Lv40 Clawmaw: his fight, and the ground that kicks
 # Release 1.9:
@@ -59,10 +59,10 @@
 #   tag     - in the Crane Yard at the last of the four tags
 # The fort (v1.7):
 #   pair    - Captain Vane against two Lv30 critters: the captains trade places
-#   ruin    - in Dry Wells at the burned house, everyone come to raise it: the last question
+#   ruin    - in Peebles at the burned house, everyone come to raise it: the last question
 # The crater (v1.8):
 #   queen   - in Queen's Hollow: wake the Glass Queen, a pair of critters that don't glow
-#   shade   - in Dry Wells on a second run: the last courier, with the last run's party
+#   shade   - in Peebles on a second run: the last courier, with the last run's party
 # The testers' page (v1.8.1):
 #   cheats  - the START menu with CHEATS in it: to chapter 9 and on to another place
 # Battles over WiFi:
@@ -135,7 +135,7 @@ def _start(vm):
         from dbound import savefile
         w = World(seed=9)
         w.give_starter("Gilla")
-        w.load_map("Route 1", 6, 20, "up")
+        w.load_map("Route 41", 6, 20, "up")
         w.stats = {"wild": 3, "win": 3}
         vm.storage.write(savefile.BAK, dumps(w.to_dict()))
         vm.storage.write(savefile.SAVE, '{"v": 2, "map": "Rou')     # cut off mid-write
@@ -161,7 +161,7 @@ def _start(vm):
     w.party[0] = Mon("Burrowl", 8, w.rnd, ["Claw", "Snarl", "Rake", "Dust Cloud"])  # (Claw first: the
     # scripts in tools/sim_smoke.py press Enter on the first move, and "aim" needs one that hits)
     if sc == "trainer":
-        w.load_map("Route 1", 4, 12, "down")
+        w.load_map("Route 41", 4, 12, "down")
         a.enter_world()
         a.redraw()
     elif sc in ("shop", "sell"):
@@ -177,12 +177,12 @@ def _start(vm):
         lan.connect("Guest")
         a.opts["link"] = {"name": "FLINT"}
         _slow = 6000
-        w.load_map("Route 1", 6, 20, "up")
+        w.load_map("Route 41", 6, 20, "up")
         a.enter_world()
         a.open_start()
     elif sc == "cheats":
         a.opts["cheats"] = True
-        w.load_map("Dry Wells", 7, 9, "up")
+        w.load_map("Peebles", 7, 9, "up")
         a.enter_world()
         a.open_start()
     elif sc == "cole":
@@ -190,11 +190,11 @@ def _start(vm):
         a.enter_world()
         a.redraw()
     elif sc == "talk":
-        w.load_map("Dry Wells", 12, 6, "right")
+        w.load_map("Peebles", 12, 6, "right")
         a.enter_world()
         a.redraw()
     elif sc == "notes":
-        w.load_map("Dry Wells", 4, 9, "left")
+        w.load_map("Peebles", 4, 9, "left")
         a.enter_world()
         a.redraw()
     elif sc == "doc":
@@ -204,7 +204,7 @@ def _start(vm):
         a.redraw()
     elif sc == "msgs":
         w.flags.update(("boss", "beat:vex"))
-        w.load_map("Cactus Flats", 5, 6, "up")
+        w.load_map("Brush Creek", 5, 6, "up")
         a.enter_world()
         a.redraw()
     elif sc in ("valve", "brine", "wash", "post"):
@@ -219,13 +219,13 @@ def _start(vm):
             w.bag["Radio"] = 1
             w.steps = 60 * 6            # (the sixth turn of the weather: the storm)
         w.load_map(*{"valve": ("Waterworks", 13, 14, "right"), "brine": ("Deep Tank", 6, 4, "up"),
-                     "wash": ("Wash Road", 5, 6, "right"), "post": ("Mesa Camp", 8, 5, "up")}[sc])
+                     "wash": ("Bottom Road", 5, 6, "right"), "post": ("Hilltop Camp", 8, 5, "up")}[sc])
         a.enter_world()
         a.redraw()
     elif sc == "grey":
         w.party += [Mon("Tinker", 9, w.rnd), Mon("Yipper", 7, w.rnd)]
         w.party[0].hp, w.party[1].status, w.party[1].sleep = 7, "sleep", 3
-        w.load_map("Route 1", 2, 2, "down")
+        w.load_map("Route 41", 2, 2, "down")
         a.enter_world()
         a.start_battle([w.make_wild("Hornback", 9)], None)
         a.bt.friend = 256
@@ -239,7 +239,7 @@ def _start(vm):
         elif sc == "grow":
             w.party[0] = Mon("Gilla", 21, w.rnd)
             w.party[0].exp = exp_for(22) - 1
-        w.load_map(*{"pan": ("Long Pan", 8, 14, "up"), "gas": ("Mine Level 2", 11, 6, "down"),
+        w.load_map(*{"pan": ("Mudflat", 8, 14, "up"), "gas": ("Mine Level 2", 11, 6, "down"),
                      "dell": ("Mine Level 1", 9, 7, "up"), "grow": ("Glass Gate", 8, 8, "up")}[sc])
         a.enter_world()
         a.redraw()
@@ -283,8 +283,8 @@ def _start(vm):
             w.crew = [("Yipper", 20, ["Claw", "Lunge"]), ("Tinker", 22, ["Zap"])]
         w.load_map(*{"patrol": ("Char Flats", 10, 4, "left"), "ash": ("Lookout", 5, 6, "up"),
                      "tag": ("Crane Yard", 18, 11, "down"),
-                     "pair": ("Gatehouse", 5, 6, "up"), "ruin": ("Dry Wells", 14, 8, "down"),
-                     "queen": ("Queen's Hollow", 5, 4, "up"), "shade": ("Dry Wells", 10, 13, "up")}[sc])
+                     "pair": ("Gatehouse", 5, 6, "up"), "ruin": ("Peebles", 14, 8, "down"),
+                     "queen": ("Queen's Hollow", 5, 4, "up"), "shade": ("Peebles", 10, 13, "up")}[sc])
         a.enter_world()
         a.redraw()
         if sc in ("ash", "pair"):
@@ -307,7 +307,7 @@ def _start(vm):
             w.party[0] = Mon("Clawmaw", 60, w.rnd)
             w.load_map("War Room", 5, 6, "up")
         else:
-            w.load_map("Cactus Flats", 5, 6, "up")
+            w.load_map("Brush Creek", 5, 6, "up")
         a.enter_world()
         n = next(n for n in w.npcs if n["id"] == ("cinder" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
@@ -322,15 +322,15 @@ def _start(vm):
         w.party[0].hp = 1
         if sc == "trader":
             w.caps = 1000               # (a Pick-Me-Up costs 500: not the whole starting purse)
-        w.load_map(*{"gate": ("Cactus Flats", 6, 1, "up"), "north": ("Cactus Flats", 6, 1, "up"),
-                     "volta": ("Tinroof", 6, 6, "up"), "medic": ("Tinroof Clinic", 5, 3, "up"),
-                     "trader": ("Tinroof Store", 3, 3, "up"), "door": ("Tinroof", 2, 5, "up"),
-                     "wren": ("Route 2", 6, 18, "up")}[sc])
+        w.load_map(*{"gate": ("Brush Creek", 6, 1, "up"), "north": ("Brush Creek", 6, 1, "up"),
+                     "volta": ("Hillsboro", 6, 6, "up"), "medic": ("Hillsboro Clinic", 5, 3, "up"),
+                     "trader": ("Hillsboro Store", 3, 3, "up"), "door": ("Hillsboro", 2, 5, "up"),
+                     "wren": ("Route 73", 6, 18, "up")}[sc])
         a.enter_world()
         a.redraw()
     elif sc == "aim":
         w.flags.update(("boss", "beat:vex", "aim"))
-        w.load_map("Route 2", 2, 9, "down")
+        w.load_map("Route 73", 2, 9, "down")
         a.enter_world()
         a.start_battle([w.make_wild("Plodshell", 11)], None)
         a.bt.e.st["eva"] = -6           # an aimed shot (7 in 8) lands 255 times in 256, whatever else drew
@@ -341,7 +341,7 @@ def _start(vm):
         w.own("Scorpling")
         w.party[1].hp = 3
         w.party[2].status = "poison"
-        w.load_map("Route 1", 6, 20, "up")
+        w.load_map("Route 41", 6, 20, "up")
         a.enter_world()
         a.open_start()
     elif sc in ("box", "catch7"):
@@ -355,14 +355,14 @@ def _start(vm):
             a.enter_world()
             a.redraw()
         else:
-            w.load_map("Route 1", 2, 2, "down")
+            w.load_map("Route 41", 2, 2, "down")
             a.enter_world()
             m = w.make_wild("Glowrat", 3)
             m.hp = 1
             a.q.append(("do", a.start_battle, [m], None))
             a.run_q()
     elif sc == "oom":
-        w.load_map("Route 1", 2, 2, "down")
+        w.load_map("Route 41", 2, 2, "down")
         a.enter_world()
         real = a.d_battle
 
@@ -375,7 +375,7 @@ def _start(vm):
         a.q.append(("do", a.start_battle, [w.make_wild("Glowrat", 3)], None))
         a.run_q()
     else:
-        w.load_map("Route 1", 2, 2, "down")
+        w.load_map("Route 41", 2, 2, "down")
         a.enter_world()
         a.q.append(("do", a.start_battle, [w.make_wild("Glowrat", 3)], None))
         a.run_q()

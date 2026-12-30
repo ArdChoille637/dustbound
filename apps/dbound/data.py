@@ -266,28 +266,28 @@ TILES = {
 # notes.txt (read from the card a note at a time); the source keys map to links in
 # tools/note_sources.py. (id, title, source key, where it's found). The found flag is "note:<id>".
 NOTES = (
-    ("heat", "Heatstroke", "cdc_heat", "the old-timer, Dry Wells"),
+    ("heat", "Heatstroke", "cdc_heat", "the old-timer, Peebles"),
     ("exhaustion", "Heat exhaustion", "cdc_heat", "Doc, first visit"),
-    ("water", "Desert water", "nps_water", "the Route 1 sign"),
-    ("lost", "Lost", "usfs_lost", "a cactus on Route 1"),
+    ("water", "Desert water", "nps_water", "the Route 41 sign"),
+    ("lost", "Lost", "usfs_lost", "a cactus on Route 41"),
     ("snakebite", "Snakebite", "cdc_snakes", "Doc, after you meet a Rattler"),
     ("droppings", "Rat droppings", "cdc_rodents", "Prospector Moe, once beaten"),
-    ("boil", "Safe water", "cdc_boil", "a page in Cactus Flats"),
+    ("boil", "Safe water", "cdc_boil", "a page in Brush Creek"),
     ("bleeding", "Bleeding", "ready_bleeding", "Doc, a later visit"),
     ("kit", "The go-bag", "ready_kit", "Clerk Nettie, Town Hall"),
     ("store", "Stored water", "ready_kit", "a page in the Cistern"),
-    ("plan", "Family plan", "ready_plan", "Baker Bea, Dry Wells"),
-    ("texts", "Texting", "ready_plan", "Assistant Pell, Mesa Camp"),
+    ("plan", "Family plan", "ready_plan", "Baker Bea, Peebles"),
+    ("texts", "Texting", "ready_plan", "Assistant Pell, Hilltop Camp"),
     ("washes", "Washes", "nws_flood", "the Spillway sign"),
-    ("dust", "Dust storms", "nws_dust", "Driver Moss, Mesa Camp"),
+    ("dust", "Dust storms", "nws_dust", "Driver Moss, Hilltop Camp"),
     ("lightning", "Lightning", "nws_lightning", "Operator Quill, once beaten"),
     ("sips", "Drinking in heat", "niosh_sips", "Drover Gorse, the Caravan Ring"),
-    ("quake", "Earthquakes", "ready_quake", "Chief Marrow, Glasswater"),
+    ("quake", "Earthquakes", "ready_quake", "Chief Marrow, Felicity"),
     ("after", "After a quake", "ready_quake", "Shift Boss Dell, once settled"),
-    ("gasleak", "Gas leaks", "phmsa_gas", "Lampmaker Orla, Glasswater"),
+    ("gasleak", "Gas leaks", "phmsa_gas", "Lampmaker Orla, Felicity"),
     ("neighbors", "Neighbors", "ready_heat", "Chief Marrow, for the doors"),
     ("trapped", "Trapped", "ready_quake", "Driller Ansel, Flooded Level"),
-    ("badair", "Old mines", "blm_mines", "Linnet, Glasswater"),
+    ("badair", "Old mines", "blm_mines", "Linnet, Felicity"),
     ("goearly", "Wildfire", "usfa_wildfire", "Teacher Amity, Lastgreen"),
     ("embers", "Embers", "calfire_embers", "Orchardist Abel, Lastgreen"),
     ("smoke", "Smoke", "epa_smoke", "Teacher Amity, for the school"),
@@ -296,7 +296,7 @@ NOTES = (
     ("generator", "Generators", "cdc_generator", "Watchman Dov, Barter Row"),
     ("food", "Food, no power", "fsis_power", "Cook Barnaby, Mess Hall"),
     ("bleach", "Bleach for water", "epa_bleach", "Medic Adair, the Stockade"),
-    ("cleanup", "Cleaning up", "cdc_cleanup", "the ruin in Dry Wells"),
+    ("cleanup", "Cleaning up", "cdc_cleanup", "the ruin in Peebles"),
     ("stress", "After it's over", "cdc_stress", "Listener Noor, the Aid Tent"),
     ("fallout", "Radiation", "cdc_radiation", "Keeper Bess, the Blockhouse"),
     ("distance", "Wild animals", "nps_wildlife", "Fay, for a good picture"),
@@ -307,8 +307,8 @@ DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit,
 # ---------------------------------------------------------------- karma and reputation
 # Dialogue choices (talk.txt) and trainer wins and losses ("won" / "lost" effects above) move them;
 # the ending (ending.txt) and later conversations read them. See docs/WRITING.md.
-FACTIONS = (("town", "Dry Wells"), ("tinroof", "Tinroof"), ("mesa", "Mesa Camp"),
-            ("glass", "Glasswater"), ("green", "Lastgreen"), ("raiders", "Raiders"))
+FACTIONS = (("town", "Peebles"), ("tinroof", "Hillsboro"), ("mesa", "Hilltop Camp"),
+            ("glass", "Felicity"), ("green", "Lastgreen"), ("raiders", "Raiders"))
 KARMA_TITLES = ((10, "Wellkeeper"), (4, "Good Hand"), (-3, "Drifter"), (-9, "Rattlesnake"),
                 (-999, "Dust Devil"))
 REP_WORDS = ((6, "Beloved"), (2, "Liked"), (-1, "Known"), (-5, "Disliked"), (-999, "Hated"))
@@ -316,8 +316,27 @@ REP_WORDS = ((6, "Beloved"), (2, "Liked"), (-1, "Known"), (-5, "Disliked"), (-99
 # Renamed names: old -> new. tools/rename.py adds a line here for every species, move, item or
 # map it renames, so saves written before the rename still load (world.alias).
 ALIASES = {
+    "Tinroof Clinic": "Hillsboro Clinic",
+    "Juniper Ridge": "Cedar Ridge",
+    "Tinroof Store": "Hillsboro Store",
+    "Cactus Flats": "Brush Creek",
+    "Glass Dunes": "Ash Ponds",
+    "Mesa Clinic": "Hilltop Clinic",
+    "Bone Flats": "Bone Lick",
+    "Glasswater": "Felicity",
+    "Mesa Store": "Hilltop Store",
+    "Pan's Edge": "River's Edge",
+    "Radio Mesa": "Radio Hill",
+    "Shade Walk": "Towpath",
+    "Dry Wells": "Peebles",
+    "Mesa Camp": "Hilltop Camp",
+    "Wash Road": "Bottom Road",
+    "Long Pan": "Mudflat",
+    "Route 1": "Route 41",
+    "Route 2": "Route 73",
+    "Tinroof": "Hillsboro",
 }
 
-START = ("Dry Wells", 7, 9, "up")
+START = ("Peebles", 7, 9, "up")
 START_CAPS = 500
 TRAINER_BASE_EXP_BONUS = 15     # x10 -> 1.5x exp from trainer critters (Gen-1)

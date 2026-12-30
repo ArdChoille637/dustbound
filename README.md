@@ -6,9 +6,9 @@
 A Game Boy-style critter-catching RPG set in the post-war Mojave, for the
 [ClockworkPi PicoCalc](https://www.clockworkpi.com/picocalc) running Picoware (MicroPython).
 
-You're a courier in the desert town of Dry Wells. Pick a partner critter from Doc, explore the scrub,
-snare wild critters, beat the raiders on Route 1, take back Cactus Flats from Boss Vex, then follow
-Route 2 north to the town of Tinroof and its mayor, and the roads east of it to a silent radio tower, a
+You're a courier in the desert town of Peebles. Pick a partner critter from Doc, explore the scrub,
+snare wild critters, beat the raiders on Route 41, take back Brush Creek from Boss Vex, then follow
+Route 73 north to the town of Hillsboro and its mayor, and the roads east of it to a silent radio tower, a
 thirsty caravan and a mine that won't stop shaking.
 
 | | | |
@@ -25,7 +25,7 @@ thirsty caravan and a mine that won't stop shaking.
 - **Setting from New Vegas.** The fnv_decomp project set the tone: the Mojave, bottle caps, raiders,
   a courier on the road, Action Points (AP) as each move's uses.
 - **Choices that stick, in the open-world RPG tradition.** Conversations branch, with visible checks
-  (`[Lv7]`, `[Notes]`, `[Town]`). What you do moves your karma and your standing with Dry Wells and
+  (`[Lv7]`, `[Notes]`, `[Town]`). What you do moves your karma and your standing with Peebles and
   the raiders, trainers remember winning and losing, and the ending is a set of slides that reflect
   the run: what you did with Boss Vex, who you helped, what you learned, how often you fell. Finish
   it and NEW GAME+ walks the road again: tougher critters, and a world that remembers your last run.
@@ -114,21 +114,21 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 
 - Walking through **scrub** can start a wild battle. Weaken the critter, then use **BAG → Snare**.
 - Your party holds 6 critters. Catch a 7th and it goes to the **box**. The terminals, in the
-  corner of Doc's clinic, on Tinroof's street and in Tinroof's clinic, open on **Critter storage**:
+  corner of Doc's clinic, on Hillsboro's street and in Hillsboro's clinic, open on **Critter storage**:
   your party and the box (up to 20). There you can store critters, take them out, read their summaries and release the ones you
   don't need. Under it a terminal lists what its town has to say: notices, logs, a word from the office.
 - Trainers **spot you** when you walk into their line of sight, and they won't let you run. They pick
   their moves with care, and Boss Vex carries a Stim, Mayor Volta a Super Stim.
 - Wild fights you win pay a few caps, and trainers pay a prize.
 - Critters that sit out a won fight but are still standing get half an EXP share.
-- Scout Wren on Route 2 teaches **aimed shots**. After her lesson LEFT/RIGHT in the move list picks a
+- Scout Wren on Route 73 teaches **aimed shots**. After her lesson LEFT/RIGHT in the move list picks a
   part to aim an attack at: HEAD crits more, LEGS lowers the foe's AGI, ARMS lowers its STR (which
   only FERAL, SCALE and GRIT attacks use). An aimed shot costs 2 AP and misses a little more often.
-- Mayor Volta in Tinroof is built for a Lv15 lead with three Lv13 critters. Her Sparkjaw shrugs off
-  FERAL, SCALE, TECH and VENOM hits and fears RAD and GRIT, so catch some of Route 2's critters first.
+- Mayor Volta in Hillsboro is built for a Lv15 lead with three Lv13 critters. Her Sparkjaw shrugs off
+  FERAL, SCALE, TECH and VENOM hits and fears RAD and GRIT, so catch some of Route 73's critters first.
 - **Critters change.** Nine kinds, the starters among them, take a new form after the battle that brings
   them to a certain level (19 to 22). They keep their moves and their wounds, and the dex counts both.
-- **Open desert.** East of Mesa Camp some roads have no shade. A thin gauge under the top bar shows your water: when it is gone
+- **Open desert.** East of Hilltop Camp some roads have no shade. A thin gauge under the top bar shows your water: when it is gone
   your critters weaken as you walk. A rest spot, a town or any shaded road fills it, and a canteen makes
   it last three times as long.
 - **Bad air.** In the old mine your critter stops before air it can't breathe. Trust it.
@@ -141,15 +141,15 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 - **A road after the ending.** Beat the Marshal and the south gate opens: a crater of glass, the biggest critter in
   the desert (she can be fought, or left alone), two old bounties. On NEW GAME+ somebody waits by the gate with the
   party you ended your last run with.
-- **Rest spots.** The lean-to beside Route 2 is a rest spot: face it and press A, and the critters
+- **Rest spots.** The lean-to beside Route 73 is a rest spot: face it and press A, and the critters
   with you are healed, as often as you like. It doesn't see to the box, and a blackout still wakes
   you at the last clinic.
-- Doc's clinic heals your team for free, and so does the medic in Tinroof's clinic (the door on the
+- Doc's clinic heals your team for free, and so does the medic in Hillsboro's clinic (the door on the
   west side of the street). The Trading Post sells Snares, Stims, Super Stims and Antidotes, and buys
-  items back at half price. Tinroof's trader, in the store across the street, also sells Pick-Me-Ups
+  items back at half price. Hillsboro's trader, in the store across the street, also sells Pick-Me-Ups
   (revive a downed critter) and Trail Mix (10 AP back for every move).
-- **Doors.** Pip's house in Dry Wells and Tinroof's clinic and store can be walked into, and both
-  towns have people worth a word: some change what they say as the story moves. Route 2's trainers
+- **Doors.** Pip's house in Peebles and Hillsboro's clinic and store can be walked into, and both
+  towns have people worth a word: some change what they say as the story moves. Route 73's trainers
   and Mayor Volta talk before they fight; Mechanic Bo can be talked out of his fight by a courier who
   has read enough Field Notes.
 - **The dex** (Start → DEX) has four pages; Left and Right turn them. CRITTERS is what you've seen
@@ -158,10 +158,10 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 - **Field Notes** (Start → DEX → NOTES) collect the survival know-how people, signs and lost pages
   share with you. A to turn a note's page.
 - After you beat Boss Vex, Doc finds homes for the starters you didn't pick (one per visit), and Vex's
-  Clawmaw roams the scrub of Cactus Flats. Route 2's critters can be caught on the road north, so every
+  Clawmaw roams the scrub of Brush Creek. Route 73's critters can be caught on the road north, so every
   critter can be caught.
 - If your whole team goes down, you lose half your caps and wake up in the last clinic you healed at
-  (Dry Wells or Tinroof).
+  (Peebles or Hillsboro).
 - **Talking.** A person with more to say than a line or two says one thing on the road, and the
   rest plays on a page of your dex: Up/Down and A to answer, **B to leave it for later**. They'll
   wait; a small speech bubble over someone's head means they have something to say. Some choices

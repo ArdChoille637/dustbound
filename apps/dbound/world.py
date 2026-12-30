@@ -179,8 +179,8 @@ def migrate(d):
             if "beat:" + b in f and "tier:" + b not in n and "lost:" + b not in n:
                 n["tier:" + b] = max(1, min(3, 1 + k))
     h = d.get("heal")
-    if d.get("v", 1) < 3 and type(h) is list and h[:1] == ["Tinroof"]:
-        d["heal"] = ["Tinroof Clinic", 5, 3, "up"]  # v2: Tinroof's medic healed in the street. The
+    if d.get("v", 1) < 3 and type(h) is list and h[:1] == ["Hillsboro"]:
+        d["heal"] = ["Hillsboro Clinic", 5, 3, "up"]  # v2: Hillsboro's medic healed in the street. The
     return d                                        # clinic has a room now: such a save wakes in it
 
 
@@ -878,7 +878,7 @@ class World:
         a v1 or v2 save has no karma ("k"), reputation ("rep") or New Game+ legacy ("ng", "pa"),
         so those start empty. gv is the game version that wrote the save; it is rewritten on every
         save. Names renamed since the save was written are mapped through data.ALIASES."""
-        d = alias(migrate(d))
+        d = migrate(alias(d))
         w = cls(d.get("seed", 1))
         w.play_ms = int(d.get("t", 0)) * 1000         # int(): a damaged value fails the load here
         w.stats = {k: int(c) for k, c in d.get("n", {}).items()}   # (and save.bak is tried)
@@ -896,7 +896,7 @@ class World:
                   if c[0] in data.SPECIES]      # (v1.8; a New Game+ from before has none)
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
-        h = d.get("heal")           # (saves before v1.2 have none: the Dry Wells clinic)
+        h = d.get("heal")           # (saves before v1.2 have none: the Peebles clinic)
         if h and len(h) == 4 and standable(*h):
             w.heal = tuple(h)
         name, x, y, f = d["map"], d["x"], d["y"], d["f"]
@@ -943,6 +943,8 @@ def alias(d):
     d["flags"] = sorted(_rn(f) for f in d["flags"])
     d["crew"] = [[_rn(x) if type(x) is str else x for x in c] for c in d.get("crew", ())]
     d["map"] = _rn(d["map"])
+    if d.get("heal"):
+        d["heal"] = [_rn(d["heal"][0])] + list(d["heal"][1:])
     if "n" in d:
         d["n"] = {_rn(k): v for k, v in d["n"].items()}     # use:<item> counters
     return d

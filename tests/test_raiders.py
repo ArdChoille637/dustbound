@@ -222,7 +222,7 @@ def test_a_save_on_a_patrols_post_does_not_load_with_the_raider_on_top():
 # ---------------------------------------------------------------- the roads
 def test_both_roads_west_fork_by_how_many_tries_the_last_boss_took():
     for flags, prev, hub, back, long, main, soft, who, nxt in (
-            (WEST, "brack", "Ash Gate", "Cactus Flats", "Black Ridge", "Fire Road", "Creek Bed", "alda", "ash"),
+            (WEST, "brack", "Ash Gate", "Brush Creek", "Black Ridge", "Fire Road", "Creek Bed", "alda", "ash"),
             (YARD, "ash", "Smelter Fork", "Lookout", "Wreck Row", "Haul Road", "Long Pipe", "rill", "rook")):
         a, w = game(*flags)
         for tier, want in ((1, {long}), (2, {long, main}), (3, {long, main, soft})):
@@ -236,9 +236,9 @@ def test_both_roads_west_fork_by_how_many_tries_the_last_boss_took():
 
 def test_nothing_west_of_the_flats_opens_early():
     a, w = game(*MINE)
-    assert "Ash Gate" not in roads(w, "Cactus Flats") and "green_call" not in listed(a, "inbox")
+    assert "Ash Gate" not in roads(w, "Brush Creek") and "green_call" not in listed(a, "inbox")
     w.flags.add("beat:brack")
-    assert "Ash Gate" in roads(w, "Cactus Flats") and "green_call" in listed(a, "inbox")
+    assert "Ash Gate" in roads(w, "Brush Creek") and "green_call" in listed(a, "inbox")
     assert "Smelter Fork" not in roads(w, "Lookout")
     w.flags.add("beat:ash")
     assert "Smelter Fork" in roads(w, "Lookout") and "green_call" not in listed(a, "inbox")
@@ -367,16 +367,16 @@ def test_each_answer_about_the_book_closes_it():
 
 def sal(*more):
     a, w = game(*YARD + more)
-    w.load_map("Route 1", 1, 1, "down")
+    w.load_map("Route 41", 1, 1, "down")
     assert any(n["id"] == "sal" for n in w.npcs)
     read(a, "inbox", "sal_call", "find you")
-    w.load_map("Route 1", 1, 1, "down")
+    w.load_map("Route 41", 1, 1, "down")
     assert "job:salsdebt" in w.flags and not any(n["id"] == "sal" for n in w.npcs)
     return a, w
 
 
 def back(w):
-    w.load_map("Route 1", 1, 1, "down")
+    w.load_map("Route 41", 1, 1, "down")
     return any(n["id"] == "sal" for n in w.npcs)
 
 
@@ -407,7 +407,7 @@ def test_sal_knows_who_paid_his_debt_and_asks_no_toll():
         w.caps = 700
         meet(a, "Barter Row", who, *picks)
         assert "beat:sal" in w.flags
-        assert "sleep at night" in meet(a, "Route 1", "sal"), who
+        assert "sleep at night" in meet(a, "Route 41", "sal"), who
 
 
 def test_the_teachers_know_when_their_lesson_is_over():

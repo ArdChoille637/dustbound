@@ -176,7 +176,7 @@ def start(a, mapname, x, y, face, lead=("Burrowl", 8)):
 # ---- tests
 def test_talking_to_pip_and_walking_past():
     a = new_app()
-    w = start(a, "Dry Wells", 12, 6, "right")               # Pip stands at (13, 6)
+    w = start(a, "Peebles", 12, 6, "right")               # Pip stands at (13, 6)
     tick(a, "a")
     assert drive(a, ["Not my problem"]) == []
     assert "pip_refused" in w.flags and "echo:refused_pip" in w.flags and w.karma == -1
@@ -189,7 +189,7 @@ def test_talking_to_pip_and_walking_past():
 
 def test_a_failed_check_comes_back_to_the_choices():
     a = new_app()
-    w = start(a, "Dry Wells", 12, 6, "right")
+    w = start(a, "Peebles", 12, 6, "right")
     tick(a, "a")
     drive(a, ["Keep it still", "Here's 80 caps"])          # no notes yet: the check fails
     assert "That's not helping" in text(a)
@@ -198,7 +198,7 @@ def test_a_failed_check_comes_back_to_the_choices():
 
 def test_the_old_timer_hands_out_his_note_in_the_tree():
     a = new_app()
-    w = start(a, "Dry Wells", 4, 9, "left")
+    w = start(a, "Peebles", 4, 9, "left")
     tick(a, "a")
     drive(a, ["What else", "20 caps", "careful"][:2])
     assert w.has_note("heat") and "oldtimer_water" in w.flags and w.caps == data.START_CAPS - 20
@@ -207,13 +207,13 @@ def test_the_old_timer_hands_out_his_note_in_the_tree():
 
 def test_paying_the_toll_skips_the_fight():
     a = new_app()
-    w = start(a, "Route 1", 4, 13, "down")
+    w = start(a, "Route 41", 4, 13, "down")
     a.world_events(w.press("right"))                        # into Drifter Sal's sight
     drive(a, ["toll"])
     assert "beat:sal" in w.flags and w.caps == data.START_CAPS - 30 and w.rep["raiders"] == 1
     assert a.bt is None and w.stats.get("trainer", 0) == 0
     a.seen.clear()
-    w.load_map("Route 1", 7, 13, "right")                   # his after-tree knows you paid
+    w.load_map("Route 41", 7, 13, "right")                   # his after-tree knows you paid
     tick(a, "a")
     drive(a)
     assert "Thanks for the caps" in text(a)
@@ -221,7 +221,7 @@ def test_paying_the_toll_skips_the_fight():
 
 def test_failing_to_scare_sal_means_a_fight():
     a = new_app()
-    w = start(a, "Route 1", 4, 13, "down", lead=("Burrowl", 5))
+    w = start(a, "Route 41", 4, 13, "down", lead=("Burrowl", 5))
     a.world_events(w.press("right"))
     drive(a, ["Look at my critter"])
     assert "That runt" in text(a)
@@ -234,7 +234,7 @@ def test_leaving_voltas_question_for_later_is_not_the_ending():
     played. The title must not offer NEW GAME+ from such a save, or the run would be replaced
     without its ending. A save from v1.1.2 is different: beating her was the ending then."""
     a = new_app()
-    w = start(a, "Tinroof", 6, 3, "up", lead=("Clawmaw", 40))
+    w = start(a, "Hillsboro", 6, 3, "up", lead=("Clawmaw", 40))
     w.flags.update(("boss", "beat:vex"))
     tick(a, "a")
     try:
@@ -266,7 +266,7 @@ def test_leaving_voltas_question_for_later_is_not_the_ending():
 
 def test_boss_ending_save_and_new_game_plus():
     a = new_app()
-    w = start(a, "Tinroof", 6, 3, "up", lead=("Clawmaw", 60))
+    w = start(a, "Hillsboro", 6, 3, "up", lead=("Clawmaw", 60))
     w.flags.update(("boss", "beat:vex", "vex_redeemed", "echo:redeemed_vex", "pip_helped", "echo:helped_pip"))
     w.karma = 6
     tick(a, "a")                                            # talk to Mayor Volta, the last boss
@@ -297,7 +297,7 @@ def test_boss_ending_save_and_new_game_plus():
     drive(a, ["About you", "open it myself", "Send them home"])
     t = text(a)
     for s in ("Only glow and rock", "what does a mayor do", "Open taps", "The tower called every", "Vex swept", "Pip's Yipper",
-              "Tinroof's water flows", "kept her chair", "carried double", "The crews dug slowly", "gone in nine minutes", "read the book out loud", "a blanket each", "The end of the road"):
+              "Hillsboro's water flows", "kept her chair", "carried double", "The crews dug slowly", "gone in nine minutes", "read the book out loud", "a blanket each", "The end of the road"):
         assert s in t, s
     assert {"end", "beat:volta", "volta_kept", "echo:kept_volta"} <= w.flags
     assert w.karma == 11 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3 and w.rep["glass"] == 3
@@ -311,19 +311,19 @@ def test_boss_ending_save_and_new_game_plus():
     tick(b, "a")
     drive(b)
     v = b.w
-    assert v.ng == 1 and not v.party and v.map == "Dry Wells"
+    assert v.ng == 1 and not v.party and v.map == "Peebles"
     assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= v.flags
     assert "echo:redeemed_vex" not in v.flags and "boss" not in v.flags and "end" not in v.flags
     assert v.past["karma"] == 11 and v.ng_levels() == 2
     assert any(n["id"] == "stranger" for n in v.npcs)        # NG+ only
     assert "it remembers you" in text(b)
-    v.load_map("Dry Wells", 11, 12, "right")
+    v.load_map("Peebles", 11, 12, "right")
     b.seen.clear()
     tick(b, "a")
     drive(b, ["What do you want", "Leave me"])
     assert "handed Vex a broom" in text(b) and "Yipper pup still talks" in text(b)
     assert v.bag.get("Super Stim") == 1
-    v.load_map("Dry Wells", 4, 9, "left")                   # the old-timer has a deja vu
+    v.load_map("Peebles", 4, 9, "left")                   # the old-timer has a deja vu
     b.seen.clear()
     tick(b, "a")
     drive(b, ["careful"])
@@ -332,7 +332,7 @@ def test_boss_ending_save_and_new_game_plus():
 
 def test_losing_to_a_trainer_is_remembered():
     a = new_app()
-    w = start(a, "Cactus Flats", 5, 3, "up", lead=("Glowrat", 2))
+    w = start(a, "Brush Creek", 5, 3, "up", lead=("Glowrat", 2))
     tick(a, "a")
     drive(a, ["over with"])
     assert w.stats["lost:vex"] == 1 and w.stats["blackouts"] == 1 and w.map == "Clinic"
@@ -341,7 +341,7 @@ def test_losing_to_a_trainer_is_remembered():
 
 def test_courier_screen_draws():
     a = new_app()
-    w = start(a, "Dry Wells", 7, 9, "up")
+    w = start(a, "Peebles", 7, 9, "up")
     w.karma, w.rep, w.ng = 5, {"town": 3, "raiders": -6}, 2
     a.mode = "courier"
     a.redraw()
@@ -350,7 +350,7 @@ def test_courier_screen_draws():
 
 def test_a_missing_tree_does_not_stop_the_game():
     a = new_app()
-    start(a, "Dry Wells", 7, 9, "up")
+    start(a, "Peebles", 7, 9, "up")
     a.q.append(("do", a.open_talk, "no_such_tree", None))
     a.run_q()
     drive(a)

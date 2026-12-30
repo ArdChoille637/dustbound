@@ -15,9 +15,9 @@ MINE = GLASS + ("met_marrow", "beat:dell", "dell_talked", "dell_up")
 # ---------------------------------------------------------------- the roads
 def test_every_road_east_forks_by_how_many_tries_the_last_boss_took():
     for flags, prev, hub, back, long, main, soft, who, bye, nxt in (
-            (PANS, "quill", "Pan's Edge", "Mesa Camp", "Long Pan", "Trade Road", "Shade Walk", "nim", "I'm ready", "sura"),
+            (PANS, "quill", "River's Edge", "Hilltop Camp", "Mudflat", "Trade Road", "Towpath", "nim", "I'm ready", "sura"),
             (GLASS, "sura", "Glass Gate", "Caravan Ring", "Shard Ridge", "Ore Road", "Slag Walk", "una", "Thanks", "dell"),
-            (MINE, "dell", "Mine Level 1", "Glasswater", "Old Drift", "Rail Cut", "Air Shaft", None, None, "brack")):
+            (MINE, "dell", "Mine Level 1", "Felicity", "Old Drift", "Rail Cut", "Air Shaft", None, None, "brack")):
         a, w = game(*flags)
         for tier, want in ((1, {long}), (2, {long, main}), (3, {long, main, soft})):
             w.stats["tier:" + prev] = tier
@@ -32,14 +32,14 @@ def test_every_road_east_forks_by_how_many_tries_the_last_boss_took():
 
 def test_nothing_east_of_the_mesa_opens_early():
     a, w = game(*PANS[:4])
-    assert "Pan's Edge" not in roads(w, "Mesa Camp")
+    assert "River's Edge" not in roads(w, "Hilltop Camp")
     w.flags.add("beat:quill")
-    assert "Pan's Edge" in roads(w, "Mesa Camp") and "Glass Gate" not in roads(w, "Caravan Ring")
+    assert "River's Edge" in roads(w, "Hilltop Camp") and "Glass Gate" not in roads(w, "Caravan Ring")
     w.flags.add("beat:sura")
-    assert "Glass Gate" in roads(w, "Caravan Ring") and "Mine Level 1" not in roads(w, "Glasswater")
+    assert "Glass Gate" in roads(w, "Caravan Ring") and "Mine Level 1" not in roads(w, "Felicity")
     w.flags.add("met_marrow")
-    assert "Mine Level 1" in roads(w, "Glasswater")
-    assert roads(w, "Mine Level 1") == {"Glasswater"}
+    assert "Mine Level 1" in roads(w, "Felicity")
+    assert roads(w, "Mine Level 1") == {"Felicity"}
     assert "Moe's Claim" not in roads(w, "Deep Vein") and "Deep Vein" not in roads(w, "Moe's Claim")
     w.flags.add("beat:brack")
     assert "Moe's Claim" in roads(w, "Deep Vein") and "Deep Vein" in roads(w, "Moe's Claim")
@@ -92,7 +92,7 @@ def test_a_letter_that_comes_after_the_fight_is_still_read():
 
 def test_a_courier_who_passed_dace_gets_no_hearing():
     a, w = game(*PANS + ("job:letter",))
-    meet(a, "Bone Flats", "dace", "Keep walking", "He'll be fine")
+    meet(a, "Bone Lick", "dace", "Keep walking", "He'll be fine")
     assert {"fail:pan", "dace_safe"} <= w.flags and w.karma == -2
     assert "tracks" in meet(a, "Sura's Tent", "sura", "[Letter]", "Listen")
     assert "passed:sura" not in w.flags and "beat:sura" in w.flags
@@ -101,22 +101,22 @@ def test_a_courier_who_passed_dace_gets_no_hearing():
 def test_heatstroke_wants_shade_and_cooling_and_never_a_long_drink():
     a, w = game(*PANS)
     hp = w.party[0].hp
-    meet(a, "Bone Flats", "dace", "whole canteen", "Shade first")
+    meet(a, "Bone Lick", "dace", "whole canteen", "Shade first")
     assert w.party[0].hp < hp and "done:pan" in w.flags and w.has_note("heat")
-    w.load_map("Bone Flats", 3, 5, "right")
+    w.load_map("Bone Lick", 3, 5, "right")
     assert not [n for n in w.npcs if n["id"] == "dace"]
     w.load_map("Caravan Ring", 1, 3, "right")
     assert [n for n in w.npcs if n["id"] == "dace2"]
     a, w = game(*PANS)
-    said = meet(a, "Bone Flats", "dace", "[Whistle]", "Shade first")
+    said = meet(a, "Bone Lick", "dace", "[Whistle]", "Shade first")
     assert "nothing to blow" in said
     a, w = game(*PANS)
     w.bag["Whistle"] = 1
-    meet(a, "Bone Flats", "dace", "[Whistle]")
+    meet(a, "Bone Lick", "dace", "[Whistle]")
     assert "done:pan" in w.flags and w.karma == 2
 
 
-# ---------------------------------------------------------------- chapter 6: Glasswater
+# ---------------------------------------------------------------- chapter 6: Felicity
 def test_the_ground_shakes_under_the_first_word_with_the_chief():
     a, w = game(*GLASS)
     hp = w.party[0].hp
@@ -146,31 +146,31 @@ def test_four_cracked_props_shut_the_shift_down_without_a_fight():
 
 def test_three_doors_and_three_ways_to_knock():
     a, w = game(*GLASS + ("met_marrow", "note:after"))
-    assert "door_wen" not in w.flags and meet(a, "Glasswater", "wen")
+    assert "door_wen" not in w.flags and meet(a, "Felicity", "wen")
     meet(a, "Command Post", "marrow", "What else", "I'm on my way")
     assert "job:doors" in w.flags and w.has_note("neighbors")
-    meet(a, "Glasswater", "marit", "crack")
-    meet(a, "Glasswater", "wen", "SHOUT")
+    meet(a, "Felicity", "marit", "crack")
+    meet(a, "Felicity", "wen", "SHOUT")
     assert "door_wen" not in w.flags
-    meet(a, "Glasswater", "wen", "Face Wen")
-    meet(a, "Glasswater", "ode", "wrist", "offer an arm")
+    meet(a, "Felicity", "wen", "Face Wen")
+    meet(a, "Felicity", "ode", "wrist", "offer an arm")
     assert {"door_marit", "door_wen", "door_ode"} <= w.flags
     meet(a, "Command Post", "marrow", "I'm on my way")
     assert "done:doors" in w.flags
     a, w = game(*GLASS + ("met_marrow", "job:doors"))
-    assert "pottery" in meet(a, "Glasswater", "marit", "crack")         # (not a word about more shaking yet)
-    meet(a, "Glasswater", "marit", "carry some out")
+    assert "pottery" in meet(a, "Felicity", "marit", "crack")         # (not a word about more shaking yet)
+    meet(a, "Felicity", "marit", "carry some out")
     assert {"door_marit", "marit_pots"} <= w.flags
 
 
 def test_a_gas_leak_is_left_and_never_lit():
     a, w = game(*GLASS)
-    assert "Orla's House" not in roads(w, "Glasswater")
+    assert "Orla's House" not in roads(w, "Felicity")
     hp = w.party[0].hp
-    meet(a, "Glasswater", "orla", "Light the lamp", "find the switch", "No match")
+    meet(a, "Felicity", "orla", "Light the lamp", "find the switch", "No match")
     assert w.party[0].hp < hp and "done:gasleak" in w.flags and w.has_note("gasleak")
-    assert "Orla's House" in roads(w, "Glasswater")
-    w.load_map("Glasswater", 1, 3, "right")
+    assert "Orla's House" in roads(w, "Felicity")
+    w.load_map("Felicity", 1, 3, "right")
     assert not [n for n in w.npcs if n["id"] == "orla"]
 
 
@@ -179,7 +179,7 @@ def test_the_bat_comes_home_or_goes_free():
         a, w = game(*GLASS + ("met_marrow",))
         w.load_map("Mine Level 1", 1, 7, "right")
         assert not [n for n in w.npcs if n["id"] == "peep"]
-        meet(a, "Glasswater", "linnet")
+        meet(a, "Felicity", "linnet")
         assert "job:canary" in w.flags and w.has_note("badair")
         hp = w.party[0].hp
         meet(a, "Mine Level 1", "peep", "Step past")
@@ -187,7 +187,7 @@ def test_the_bat_comes_home_or_goes_free():
         meet(a, "Mine Level 1", "peep", pick)
         w.load_map("Mine Level 1", 1, 7, "right")
         assert not [n for n in w.npcs if n["id"] == "peep"], pick
-        meet(a, "Glasswater", "linnet")
+        meet(a, "Felicity", "linnet")
         assert {"done:canary", flag} <= w.flags and "bird" not in w.flags, pick
 
 
@@ -286,16 +286,16 @@ def test_the_third_census_counts_changed_forms():
 
 def test_the_courier_post_reaches_the_towns_you_have_reached():
     a, w = game(*PANS + ("done:relayline",))
-    read(a, "term_mesa", "post", "Further out", "Mesa Camp")
-    assert w.map == "Mesa Camp"
+    read(a, "term_mesa", "post", "Further out", "Hilltop Camp")
+    assert w.map == "Hilltop Camp"
     w.flags.update(("beat:sura", "beat:dell"))
-    for pick, term in (("Caravan Ring", "term_glass"), ("Glasswater", "term_ring")):
+    for pick, term in (("Caravan Ring", "term_glass"), ("Felicity", "term_ring")):
         read(a, term, "post", "Further out", "East, over", pick)
         assert w.map == pick and not w.blocked(w.px, w.py)
 
 
 def test_the_kind_ones_on_the_sheltered_roads_give_their_things_once():
-    for who, where, thing in (("reth", "Shade Walk", "Canteen"), ("bram", "Slag Walk", "Field Kit"), ("isk", "Air Shaft", "Field Kit")):
+    for who, where, thing in (("reth", "Towpath", "Canteen"), ("bram", "Slag Walk", "Field Kit"), ("isk", "Air Shaft", "Field Kit")):
         a, w = game(*MINE)
         meet(a, where, who)
         n = w.bag.get(thing, 0)
@@ -307,8 +307,8 @@ def test_the_kind_ones_on_the_sheltered_roads_give_their_things_once():
 # ---------------------------------------------------------------- the same person twice in one visit
 def test_nobody_pays_twice_for_one_rescue():
     for where, who, flags, pick in (
-            ("Bone Flats", "dace", PANS, "Shade first"),
-            ("Glasswater", "orla", GLASS + ("met_marrow",), "No match"),
+            ("Bone Lick", "dace", PANS, "Shade first"),
+            ("Felicity", "orla", GLASS + ("met_marrow",), "No match"),
             ("Flooded Level", "ansel", MINE + ("job:below", "out_b", "out_c"), "Knock back"),
             ("Mine Level 2", "bettany", MINE + ("job:below", "out_a", "out_c"), "Press a clean"),
             ("Mine Level 2", "cobb", MINE + ("job:below", "fan", "out_a", "out_b"), "Up you get")):
@@ -335,7 +335,7 @@ def test_a_boss_who_sends_you_off_lets_you_go():
             ("Sura's Tent", "sura", PANS + ("job:letter",), ("[Letter]", "bring him home"), "Caravan Ring"),
             ("Mine Level 1", "dell", GLASS + ("met_marrow",), ("[Props]", "count them"), "Mine Level 1"),
             ("Deep Vein", "brack", MINE, ("[Three]", "ask them"), "Mine Level 2"),
-            ("Relay Room", "quill", PANS[:4], ("[Go-bag]", "pack one"), "Radio Mesa")):
+            ("Relay Room", "quill", PANS[:4], ("[Go-bag]", "pack one"), "Radio Hill")):
         a, w = game(*flags)
         meet(a, where, who, *picks)
         assert w.map == to and a.bt is None and "beat:" + who not in w.flags, (who, w.map)

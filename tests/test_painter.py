@@ -349,10 +349,10 @@ def test_a_painted_map_is_a_block_the_game_reads(saw):
     try:
         p = os.path.join(d, "draft.txt")
         road = "warp 4 4 Clinic 4 5 up\n"         # the game's maps, the map the painted one's ways out
-        assert SRC.count(road) == 1                 # name, and a road to that one from Dry Wells
+        assert SRC.count(road) == 1                 # name, and a road to that one from Peebles
         with open(p, "w") as f:
             f.write(SRC.replace(road, road + "warp 1 1 Map_Name 1 1 down\n") + "\n" + saw["block"] +
-                    "\n@Map Name\n|...\n|...\n|...\nwarp 0 0 Yard 1 4 down\nwarp 2 2 Dry_Wells 1 2 down\n")
+                    "\n@Map Name\n|...\n|...\n|...\nwarp 0 0 Yard 1 4 down\nwarp 2 2 Peebles 1 2 down\n")
         m = mc.read_maps(p)["Yard"]
         assert m["rows"] == ["S.....", "...L..", "S.....", "......", "......"] and (3, 1) in m["locks"]
         assert sorted(n["id"] for n in m["npcs"]) == ["beast", "pat", "someone", "someone2"]

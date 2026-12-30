@@ -3,7 +3,7 @@
 
     python3 tools/map_check.py                   check every map (tools/check.sh runs this)
     python3 tools/map_check.py --list            every map on one line: size, people, ways out
-    python3 tools/map_check.py --show "Route 2"  draw one map with its people, ways out and things
+    python3 tools/map_check.py --show "Route 73"  draw one map with its people, ways out and things
     python3 tools/map_check.py other.txt         check another maps file (add --list or --show)
     python3 tools/map_check.py --painter         bring tools/map_painter.html up to date with the tiles
 

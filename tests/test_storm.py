@@ -219,13 +219,13 @@ def test_a_long_talk_at_a_hub_does_not_end_by_itself():
 
 def test_the_courier_post_puts_you_down_in_another_town():
     app, vm = app_on(["|....", "|...."], 0, 0)
-    app.travel("Tinroof:6:9:up")
+    app.travel("Hillsboro:6:9:up")
     app.run_q()
     pages_of(app)
-    assert (app.w.map, app.w.px, app.w.py, app.w.face, app.mode) == ("Tinroof", 6, 9, "up", "world")
-    assert talk.apply(app.w, ["go.Dry_Wells:7:9:up"]) == ["go.Dry_Wells:7:9:up"]
+    assert (app.w.map, app.w.px, app.w.py, app.w.face, app.mode) == ("Hillsboro", 6, 9, "up", "world")
+    assert talk.apply(app.w, ["go.Peebles:7:9:up"]) == ["go.Peebles:7:9:up"]
     app.travel("Nowhere:1:1:up")
-    assert app.w.map == "Tinroof"
+    assert app.w.map == "Hillsboro"
 
 
 if __name__ == "__main__":

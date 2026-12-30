@@ -35,7 +35,7 @@ CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
 V3_KEYS = ("k", "rep", "ng", "pa")         # v3 (v1.3.0+): karma, reputation, New Game+ cycle and legacy
-OPTIONAL = ("heal", "crew")                # v1.2+: the clinic a blackout wakes you in (default Dry Wells);
+OPTIONAL = ("heal", "crew")                # v1.2+: the clinic a blackout wakes you in (default Peebles);
                                            # v1.8+: the last run's party, in a New Game+
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
             "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
@@ -150,12 +150,12 @@ def check_save(d):
     out.append((OK, "the game's own loader accepts it"))
     if w.moved:
         out.append((ERR, "saved position %s is not a place to stand: the game loads it at the clinic" % w.moved))
-    street = v < 3 and type(heal) is list and heal[:1] == ["Tinroof"] and w.heal[0] == "Tinroof Clinic"
+    street = v < 3 and type(heal) is list and heal[:1] == ["Hillsboro"] and w.heal[0] == "Hillsboro Clinic"
     if street:                              # world.migrate: the medic of v1.1.2 stood outdoors
-        out.append((OK, "this save last healed at Tinroof's medic in the street (before v1.3): "
-                        "it wakes in Tinroof's clinic now"))
+        out.append((OK, "this save last healed at Hillsboro's medic in the street (before v1.3): "
+                        "it wakes in Hillsboro's clinic now"))
     elif "heal" in d and list(w.heal) != d["heal"]:
-        out.append((WARN, "the clinic to wake up in, %r, is not a place to stand: the game uses Dry Wells'" % (d["heal"],)))
+        out.append((WARN, "the clinic to wake up in, %r, is not a place to stand: the game uses Peebles'" % (d["heal"],)))
 
     if v < 3:                               # world.migrate: v1.1.2 kept no count of tries per boss
         who = {n["id"]: n["name"] for m in MAPS.values() for n in m["npcs"]}
@@ -169,6 +169,8 @@ def check_save(d):
     drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
     if street and "heal" in drift:
         drift.remove("heal")
+    if v < 3 and "n" in drift and {k: c for k, c in again["n"].items() if k in had or k[:5] != "tier:"} == d["n"]:
+        drift.remove("n")                   # (the tries of old wins, told above)
     if v < 3 and "flags" in drift and sorted(set(d["flags"]) | {"end"}) == again["flags"]:
         drift.remove("flags")               # a v2 save that beat the last boss gains "end" (world.migrate)
         out.append((OK, "this save beat the last boss before v1.3: it counts as finished (NEW GAME+ is offered)"))

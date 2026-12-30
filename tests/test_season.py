@@ -10,7 +10,7 @@ from dbound.mon import Mon
 SIDES = {"up": (0, 1), "down": (0, -1), "left": (1, 0), "right": (-1, 0)}      # stand here, face that way
 
 
-def game(*flags, lead=("Gilla", 60), at=("Tinroof", 6, 9, "up")):
+def game(*flags, lead=("Gilla", 60), at=("Hillsboro", 6, 9, "up")):
     """The app standing somewhere on the real maps, with these flags and a critter that wins."""
     a = new_app()
     w = start(a, *at, lead=lead)
@@ -70,12 +70,12 @@ def roads(w, here):
 # ---------------------------------------------------------------- the roads after a boss
 def test_the_road_east_opens_with_volta_and_forks_by_how_many_tries_she_took():
     a, w = game()
-    assert "East Fork" not in roads(w, "Tinroof")
+    assert "East Fork" not in roads(w, "Hillsboro")
     w.flags.add("beat:volta")
-    assert "East Fork" in roads(w, "Tinroof")
+    assert "East Fork" in roads(w, "Hillsboro")
     for tier, want in ((1, {"Old Flume"}), (2, {"Old Flume", "Pipe Road"}), (3, {"Old Flume", "Pipe Road", "Culvert"})):
         w.stats["tier:volta"] = tier
-        assert roads(w, "East Fork") - {"Tinroof"} == want, tier
+        assert roads(w, "East Fork") - {"Hillsboro"} == want, tier
         assert "Three roads" in meet(a, "East Fork", "odell", "I'm off")
     w.stats["tier:volta"] = 1
     w.flags.add("beat:brine")
@@ -145,7 +145,7 @@ def test_old_brine_comes_back_to_be_snared_after_the_tower():
     assert not [n for n in w.npcs if n["id"] == "brine"]
 
 
-# ---------------------------------------------------------------- chapter 4: Radio Mesa
+# ---------------------------------------------------------------- chapter 4: Radio Hill
 def test_quill_can_be_beaten_and_each_answer_about_the_tower_is_kept():
     for pick, flag, karma, caps in (("Everyone", "quill_open", 1, 0), ("Let Pell", "quill_left", 0, 0),
                                     ("Whoever pays", "quill_sold", -3, 500)):
@@ -172,8 +172,8 @@ def test_a_packed_bag_talks_quill_round_and_a_thin_one_does_not():
 
 # ---------------------------------------------------------------- the jobs
 def test_the_go_bag_fills_one_job_at_a_time():
-    a, w = game(at=("Dry Wells", 4, 9, "left"))
-    pack = lambda: meet(a, "Dry Wells", "oldtimer", "What should a courier pack", "careful")  # noqa: E731
+    a, w = game(at=("Peebles", 4, 9, "left"))
+    pack = lambda: meet(a, "Peebles", "oldtimer", "What should a courier pack", "careful")  # noqa: E731
     pack()
     assert "job:gobag" in w.flags
     assert "No canteen" in pack()
@@ -187,15 +187,15 @@ def test_the_go_bag_fills_one_job_at_a_time():
 
 def test_tam_is_found_where_he_was_last_seen_or_sent_home_alone():
     a, w = game()
-    meet(a, "Dry Wells", "bea", "Where did you see", "I'll go")
-    meet(a, "Route 1", "tam", "Walk with me")
-    meet(a, "Dry Wells", "bea")
+    meet(a, "Peebles", "bea", "Where did you see", "I'll go")
+    meet(a, "Route 41", "tam", "Walk with me")
+    meet(a, "Peebles", "bea")
     assert "done:stayput" in w.flags and w.bag["Whistle"] == 1 and w.has_note("plan")
     a, w = game()
-    meet(a, "Dry Wells", "bea", "I'll go")
-    meet(a, "Route 1", "tam", "Off you go")
-    meet(a, "Dry Wells", "bea")
-    assert "drawer" not in meet(a, "Dry Wells", "bea")
+    meet(a, "Peebles", "bea", "I'll go")
+    meet(a, "Route 41", "tam", "Off you go")
+    meet(a, "Peebles", "bea")
+    assert "drawer" not in meet(a, "Peebles", "bea")
     assert "fail:stayput" in w.flags and not w.bag.get("Whistle") and w.has_note("plan")
     meet(a, "Cistern", "sol")                            # the bag can still be filled
     assert w.bag["Whistle"] == 1
@@ -204,11 +204,11 @@ def test_tam_is_found_where_he_was_last_seen_or_sent_home_alone():
 def test_moes_shack_is_cleaned_wet_or_dry_and_opens_his_claim():
     for pick, sick in (("Bleach", False), ("Sweep", True)):
         a, w = game("beat:sal", "beat:moe")
-        assert "Moe's Claim" not in roads(w, "Route 1")
-        meet(a, "Route 1", "moe", "Want a hand", pick)
+        assert "Moe's Claim" not in roads(w, "Route 41")
+        meet(a, "Route 41", "moe", "Want a hand", pick)
         assert "done:ratmess" in w.flags and w.has_note("droppings")
         assert bool(w.party[0].status) == sick
-        assert "Moe's Claim" in roads(w, "Route 1")
+        assert "Moe's Claim" in roads(w, "Route 41")
 
 
 def test_the_water_run_goes_wrong_through_the_wash_and_right_by_the_road():
@@ -216,10 +216,10 @@ def test_the_water_run_goes_wrong_through_the_wash_and_right_by_the_road():
     read(a, "inbox", "well_low", "haul")
     assert "job:waterrun" in w.flags
     hp = w.party[0].hp
-    meet(a, "Tinroof", "rusk", "Take the wash")
+    meet(a, "Hillsboro", "rusk", "Take the wash")
     assert "cans" not in w.flags and w.party[0].hp < hp
-    meet(a, "Tinroof", "rusk", "Take the road")
-    assert "cans" in w.flags and w.map == "Dry Wells"
+    meet(a, "Hillsboro", "rusk", "Take the road")
+    assert "cans" in w.flags and w.map == "Peebles"
     meet(a, "Cistern", "sol")
     assert "done:waterrun" in w.flags and "cans" not in w.flags and w.bag["Canteen"] == 1
 
@@ -229,26 +229,26 @@ def test_the_well_ledger_can_be_nailed_up_sold_or_burnt():
         a, w = game("beat:volta", "pump_talk", "met_nettie", "bo_told", "ines_told", "beat:bo", "beat:ines")
         meet(a, "Town Hall", "nettie", "price of water", "Just looking")
         assert "job:ledger" in w.flags
-        meet(a, "Route 2", "ines", "May I see that ledger", "Sleep well")
+        meet(a, "Route 73", "ines", "May I see that ledger", "Sleep well")
         assert "ledger_book" in w.flags
         meet(a, "Town Hall", "nettie", "price of water", pick)
         assert {"done:ledger", flag} <= w.flags
 
 
 def test_the_loose_clawmaw_is_beaten_or_led_home():
-    a, w = game("beat:vex", "vex_exiled", at=("Dry Wells", 7, 9, "up"))
+    a, w = game("beat:vex", "vex_exiled", at=("Peebles", 7, 9, "up"))
     read(a, "inbox", "chain_ask")
     w.bag["Trail Mix"] = 1
-    meet(a, "Cactus Flats", "maw", "raisins")
+    meet(a, "Brush Creek", "maw", "raisins")
     assert {"done:chain", "passed:maw"} <= w.flags and not w.bag.get("Trail Mix")
     a, w = game("beat:vex", "vex_exiled", "job:chain")
-    meet(a, "Cactus Flats", "maw", "Get ready")
+    meet(a, "Brush Creek", "maw", "Get ready")
     assert "done:chain" in w.flags and "passed:maw" not in w.flags
 
 
 def test_bo_pays_for_three_parts_from_wild_machines():
     a, w = game("beat:vex", "beat:wren", "beat:bo", "echo:outread_bo")
-    meet(a, "Route 2", "bo", "Need anything", "Deal")
+    meet(a, "Route 73", "bo", "Need anything", "Deal")
     assert "job:boparts" in w.flags
     for i in range(4):                                  # (the fourth drops nothing)
         a.start_battle([Mon("Tincrab", 5, w.rnd)], None)
@@ -256,22 +256,22 @@ def test_bo_pays_for_three_parts_from_wild_machines():
         drive(a)
     assert w.stats["parts"] == 3
     caps = w.caps
-    meet(a, "Route 2", "bo", "Need anything", "Caps, please")
+    meet(a, "Route 73", "bo", "Need anything", "Caps, please")
     assert "done:boparts" in w.flags and w.caps == caps + 350
 
 
 def test_a_bounty_pays_once_for_each_poster_taken():
     a, w = game("beat:vex", "beat:volta", "beat:brine", "storms")
     board = lambda *p: read(a, "term_hall", "bounty_board", *(p + ("Step away",)))    # noqa: E731
-    for poster, where, who in (("Old Grudge", "Route 2", "grudge"), ("Greenback", "Old Flume", "greenback"),
-                               ("Undertow", "Wash Road", "undertow")):
+    for poster, where, who in (("Old Grudge", "Route 73", "grudge"), ("Greenback", "Old Flume", "greenback"),
+                               ("Undertow", "Bottom Road", "undertow")):
         w.load_map(where, 1, 1, "down")
         assert not [n for n in w.npcs if n["id"] == who]
         board(poster)
         caps = w.caps
         meet(a, where, who)
         assert w.caps >= caps + 150, who
-        w.load_map("Tinroof", 6, 9, "up")
+        w.load_map("Hillsboro", 6, 9, "up")
         w.load_map(where, 1, 1, "down")
         assert not [n for n in w.npcs if n["id"] == who], who
     board()
@@ -311,12 +311,12 @@ def test_three_relay_boxes_bring_back_the_courier_post():
     assert "post" not in listed(a, "term_mesa")
     assert "Dead" in meet(a, "East Fork", "relay_a")
     read(a, "inbox", "relay_ask", "I'll see")
-    for where, who in (("East Fork", "relay_a"), ("Spillway", "relay_b"), ("Route 2", "relay_c")):
+    for where, who in (("East Fork", "relay_a"), ("Spillway", "relay_b"), ("Route 73", "relay_c")):
         assert "done:relayline" not in w.flags
         meet(a, where, who)
     assert "done:relayline" in w.flags and w.stats["relays"] == 3
-    for term, pick, town in (("term_mesa", "Dry Wells", "Dry Wells"), ("term_clinic", "Tinroof", "Tinroof"),
-                             ("term_mesa", "Further out", "Mesa Camp")):
+    for term, pick, town in (("term_mesa", "Peebles", "Peebles"), ("term_clinic", "Hillsboro", "Hillsboro"),
+                             ("term_mesa", "Further out", "Hilltop Camp")):
         read(a, term, "post", *((pick, town) if pick != town else (pick,)))
         assert w.map == town and not w.blocked(w.px, w.py)
 
@@ -381,7 +381,7 @@ def test_pells_radio_can_be_had_before_the_tower_and_after_it():
 def test_tam_answers_once():
     for pick, flag, karma in (("Off you go", "tam_alone", -1), ("Walk with me", "tam_found", 0)):
         a, w = game("job:stayput")
-        w.load_map("Route 1", 2, 13, "left")
+        w.load_map("Route 41", 2, 13, "left")
         a.enter_world()
         for picks in ((pick,), (), ()):
             tick(a, "a")
