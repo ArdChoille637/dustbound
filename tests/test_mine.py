@@ -16,7 +16,7 @@ MINE = GLASS + ("met_marrow", "beat:dell", "dell_talked", "dell_up")
 def test_every_road_east_forks_by_how_many_tries_the_last_boss_took():
     for flags, prev, hub, back, long, main, soft, who, bye, nxt in (
             (PANS, "quill", "River's Edge", "Hilltop Camp", "Mudflat", "Trade Road", "Towpath", "nim", "I'm ready", "sura"),
-            (GLASS, "sura", "Glass Gate", "Caravan Ring", "Shard Ridge", "Ore Road", "Slag Walk", "una", "Thanks", "dell"),
+            (GLASS, "sura", "Plant Gate", "Caravan Ring", "Shard Ridge", "Ore Road", "Slag Walk", "una", "Thanks", "dell"),
             (MINE, "dell", "Mine Level 1", "Felicity", "Old Drift", "Rail Cut", "Air Shaft", None, None, "brack")):
         a, w = game(*flags)
         for tier, want in ((1, {long}), (2, {long, main}), (3, {long, main, soft})):
@@ -34,9 +34,9 @@ def test_nothing_east_of_the_mesa_opens_early():
     a, w = game(*PANS[:4])
     assert "River's Edge" not in roads(w, "Hilltop Camp")
     w.flags.add("beat:quill")
-    assert "River's Edge" in roads(w, "Hilltop Camp") and "Glass Gate" not in roads(w, "Caravan Ring")
+    assert "River's Edge" in roads(w, "Hilltop Camp") and "Plant Gate" not in roads(w, "Caravan Ring")
     w.flags.add("beat:sura")
-    assert "Glass Gate" in roads(w, "Caravan Ring") and "Mine Level 1" not in roads(w, "Felicity")
+    assert "Plant Gate" in roads(w, "Caravan Ring") and "Mine Level 1" not in roads(w, "Felicity")
     w.flags.add("met_marrow")
     assert "Mine Level 1" in roads(w, "Felicity")
     assert roads(w, "Mine Level 1") == {"Felicity"}

@@ -54,7 +54,7 @@
 #   grey    - a wild fight going badly, and a good heart: the Grey Coat steps in
 #   grow    - a Gilla one fight short of changing: a wild Glowrat, and then a Beadback
 # Raider country (v1.6):
-#   patrol  - on Char Flats two steps from Raider Dray, who walks up and down: into his sight
+#   patrol  - on Char Hollow two steps from Raider Dray, who walks up and down: into his sight
 #   ash     - Warden Embry in his smoke, with a burned Lv60 Clawmaw: the burn stings, the fight is won
 #   tag     - in the Crane Yard at the last of the four tags
 # The fort (v1.7):
@@ -240,7 +240,7 @@ def _start(vm):
             w.party[0] = Mon("Gilla", 21, w.rnd)
             w.party[0].exp = exp_for(22) - 1
         w.load_map(*{"pan": ("Mudflat", 8, 14, "up"), "gas": ("Mine Level 2", 11, 6, "down"),
-                     "dell": ("Mine Level 1", 9, 7, "up"), "grow": ("Glass Gate", 8, 8, "up")}[sc])
+                     "dell": ("Mine Level 1", 9, 7, "up"), "grow": ("Plant Gate", 8, 8, "up")}[sc])
         a.enter_world()
         a.redraw()
         if sc == "grow":
@@ -281,7 +281,7 @@ def _start(vm):
             w.flags.add("beat:cinder")
             w.ng, w.past = 1, {"karma": 6}
             w.crew = [("Yipper", 20, ["Claw", "Lunge"]), ("Tinker", 22, ["Zap"])]
-        w.load_map(*{"patrol": ("Char Flats", 10, 4, "left"), "ash": ("Lookout", 5, 6, "up"),
+        w.load_map(*{"patrol": ("Char Hollow", 10, 4, "left"), "ash": ("Lookout", 5, 6, "up"),
                      "tag": ("Crane Yard", 18, 11, "down"),
                      "pair": ("Gatehouse", 5, 6, "up"), "ruin": ("Peebles", 14, 8, "down"),
                      "queen": ("Queen's Hollow", 5, 4, "up"), "shade": ("Peebles", 10, 13, "up")}[sc])

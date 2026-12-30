@@ -199,7 +199,7 @@ TOWNS = {"Peebles": ("Peebles", "Clinic", "Trading Post", "Pip's House", "Cister
          "Hillsboro": ("Hillsboro", "Hillsboro Clinic", "Hillsboro Store", "Town Hall"),
          "Hilltop Camp": ("Hilltop Camp", "Hilltop Clinic", "Hilltop Store", "Pell's Place"),
          "Caravan Ring": ("Caravan Ring", "Supply Wagon", "Sura's Tent"),
-         "Felicity": ("Felicity", "Clinic Tent", "Command Post", "Glass Store", "Orla's House")}
+         "Felicity": ("Felicity", "Clinic Tent", "Command Post", "Felicity Store", "Orla's House")}
 
 
 def at(mapname, flags=(), x=1, y=1):

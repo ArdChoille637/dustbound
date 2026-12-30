@@ -293,7 +293,7 @@ NOTES = (
     ("smoke", "Smoke", "epa_smoke", "Teacher Amity, for the school"),
     ("burns", "Burns", "medline_burns", "Medic Rowan, Lastgreen"),
     ("wires", "Fallen wires", "esfi_wires", "Lineman Kit, Fire Road"),
-    ("generator", "Generators", "cdc_generator", "Watchman Dov, Barter Row"),
+    ("generator", "Generators", "cdc_generator", "Watchman Dov, Middletown"),
     ("food", "Food, no power", "fsis_power", "Cook Barnaby, Mess Hall"),
     ("bleach", "Bleach for water", "epa_bleach", "Medic Adair, the Stockade"),
     ("cleanup", "Cleaning up", "cdc_cleanup", "the ruin in Peebles"),
@@ -335,6 +335,17 @@ ALIASES = {
     "Route 1": "Route 41",
     "Route 2": "Route 73",
     "Tinroof": "Hillsboro",
+    "Rustgate Keep": "Union Terminal",
+    "Smelter Fork": "Mill Fork",
+    "Cable Flats": "Mill Creek",
+    "Crater Camp": "Fernald Camp",
+    "Glass Store": "Felicity Store",
+    "Storm Drain": "Subway Tube",
+    "Barter Row": "Middletown",
+    "Char Flats": "Char Hollow",
+    "Glass Gate": "Plant Gate",
+    "Gate Camp": "Queensgate",
+    "Hot Sands": "Hot Fields",
 }
 
 START = ("Peebles", 7, 9, "up")

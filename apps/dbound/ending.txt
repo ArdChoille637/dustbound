@@ -98,19 +98,19 @@ With Mayor Volta beaten, Hillsboro's water flows.
 
 @ending2
 =start
-! title.Barter_Row
+! title.Middletown
 [!beat:rook] The Quartermaster went on counting, and two thirds of it went north.
 [rook_trade] Rook kept the book, and the two thirds stayed. The Row got a roof, then a stove, then a school for sums.
 [rook_out] Every month they read the book out loud in the street. It took all day. Nobody ever stole from it again.
-[rook_deal] The two thirds went to the courier instead. Nobody on the Row saw a difference.
+[rook_deal] The two thirds went to the courier instead. Nobody in Middletown saw a difference.
 [echo:paid_debt] Drifter Sal took half tolls from then on, and let the children through for nothing.
 [echo:fought_sal] Drifter Sal never went near the Scrapyard again. He sends a hat every year, to no one, with no name.
 [echo:sold_sal] There was no toll on Route 41 after that. There was no Sal, either.
-[echo:read_tags] Four names went up on the wall at Barter Row, and then forty more.
+[echo:read_tags] Four names went up on the wall at Middletown, and then forty more.
 [done:lights] Nine people in the bunkhouse woke up the next morning, and never knew that was the story.
 -> gate
 =gate
-! title.Rustgate
+! title.Union_Terminal
 [!beat:cinder] The fort on the hill kept its gate shut and its stores full, and the smell got into the bricks.
 [cinder_broken] The fort emptied in a week. People walked home with a blanket each. The gate fell off its hinges, and nobody put it back.
 [cinder_led] The courier took the chair by the window. The two thirds went on coming. There was still no wall.

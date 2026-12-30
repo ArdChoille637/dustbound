@@ -87,21 +87,21 @@ def test_the_south_gate_opens_when_the_marshal_is_beaten():
     w.flags.add("beat:cinder")
     assert south <= roads(w, "Peebles") and roads(w, "South Trail") >= {"Peebles"}
     assert {"South Trail", "Back Fence"} & roads(w, "South Trail") and "South Trail" in roads(w, "Back Fence")
-    assert "Hot Sands" in roads(w, "Bone Lick")
-    seen, todo = set(), ["Hot Sands"]
+    assert "Hot Fields" in roads(w, "Bone Lick")
+    seen, todo = set(), ["Hot Fields"]
     while todo:
         m = todo.pop()
         if m not in seen:
             seen.add(m)
             todo += [x for x in roads(w, m) if x not in ("Peebles", "Bone Lick", "Back Fence")]
-    assert {"Hot Sands", "Crater Camp", "Blockhouse", "Crater Rim", "Glass Crater", "Queen's Hollow"} <= seen
+    assert {"Hot Fields", "Fernald Camp", "Blockhouse", "Crater Rim", "Glass Crater", "Queen's Hollow"} <= seen
 
 
 def test_the_queen_can_be_left_alone_after_a_picture_from_far_off():
     a, w = game(*DONE)
     assert "crater_call" in listed(a, "inbox")
     read(a, "inbox", "crater_call")
-    meet(a, "Crater Camp", "fay", "How close", "be back")
+    meet(a, "Fernald Camp", "fay", "How close", "be back")
     assert {"job:photo", "met_fay"} <= w.flags and w.has_note("distance") and "crater_call" not in listed(a, "inbox")
     hp = w.party[0].hp
     meet(a, "Queen's Hollow", "lens_near", "anyway")
@@ -116,9 +116,9 @@ def test_the_queen_can_be_left_alone_after_a_picture_from_far_off():
     w.load_map("Queen's Hollow", 5, 8, "up")
     assert not any(n["id"] == "queen" for n in w.npcs)
     c = w.caps
-    meet(a, "Crater Camp", "fay", "[Picture]", "Peebles")
+    meet(a, "Fernald Camp", "fay", "[Picture]", "Peebles")
     assert {"done:photo", "echo:kept_picture"} <= w.flags and w.caps == c + 300
-    assert "Eleven" in meet(a, "Crater Camp", "fay") and w.caps == c + 300
+    assert "Eleven" in meet(a, "Fernald Camp", "fay") and w.caps == c + 300
 
 
 def test_the_queen_can_be_beaten_and_comes_back_when_the_board_says_so():
@@ -138,11 +138,11 @@ def test_the_rim_and_fay_know_when_the_queen_is_gone_and_the_job_can_still_be_do
         a, w = game(*DONE + ("beat:queen",) + more)
         t = meet(a, "Crater Rim", "lens_far")
         assert "empty" in t and "breathing" not in t and "pic_far" not in w.flags
-        assert "You've met her?" in meet(a, "Crater Camp", "fay", "be back")
+        assert "You've met her?" in meet(a, "Fernald Camp", "fay", "be back")
         t = meet(a, "Crater Rim", "lens_far")
         assert "pic_far" in w.flags and "asleep" not in t
         assert "having a morning" not in meet(a, "Crater Rim", "lens_far")
-        meet(a, "Crater Camp", "fay", "[Picture]", "Peebles")
+        meet(a, "Fernald Camp", "fay", "[Picture]", "Peebles")
         assert "done:photo" in w.flags
 
 
@@ -151,7 +151,7 @@ def test_a_picture_can_be_sold_only_by_someone_who_would():
         a, w = game(*DONE + ("job:photo", "met_fay", "pic_far"))
         w.karma = karma
         try:
-            meet(a, "Crater Camp", "fay", "[Picture]", "Hunters pay")
+            meet(a, "Fernald Camp", "fay", "[Picture]", "Hunters pay")
         except (AssertionError, StopIteration, ValueError):
             assert not ok
             continue

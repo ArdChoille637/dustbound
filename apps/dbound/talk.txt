@@ -122,7 +122,7 @@ Stranger: Nothing. Take this. Everything's tougher this time around.
 -> ask
 =mail
 Stranger: Letters. Four. The last courier on this road wrote them, and never posted one. I've carried them a long way.
-Stranger: Peebles, Hillsboro, Hilltop Camp, Barter Row. There's a slot in every terminal. Whether you read them first is your business.
+Stranger: Peebles, Hillsboro, Hilltop Camp, Middletown. There's a slot in every terminal. Whether you read them first is your business.
 ! job.mail
 -> ask
 =bye
@@ -1499,13 +1499,13 @@ Courier Post: East or west?
 Courier Post: How far east?
 > Caravan Ring -> ring
 > [beat:dell] Felicity -> glass
-> [crater_seen] Crater Camp -> crater
+> [crater_seen] Fernald Camp -> crater
 > Stay here. -> stay
 =west
 Courier Post: How far west?
 > Lastgreen -> green
-> [barter_seen] Barter Row -> barter
-> [gate_seen] Gate Camp -> gate
+> [barter_seen] Middletown -> barter
+> [gate_seen] Queensgate -> gate
 > Stay here. -> stay
 =wells
 ! go.Peebles:7:9:up
@@ -1518,13 +1518,13 @@ Courier Post: How far west?
 =glass
 ! go.Felicity:10:4:up
 =crater
-! go.Crater_Camp:4:3:up
+! go.Fernald_Camp:4:3:up
 =green
 ! go.Lastgreen:4:6:up
 =barter
-! go.Barter_Row:7:6:up
+! go.Middletown:7:6:up
 =gate
-! go.Gate_Camp:4:3:up
+! go.Queensgate:4:3:up
 =stay
 Courier Post: Suit yourself.
 
@@ -1547,7 +1547,7 @@ green_log | Lastgreen | The night of the fire
 [done:relayline] post | Courier Post | Ride along
 
 @term_barter
-barter_board | Barter Row | Wanted, for sale
+barter_board | Middletown | Wanted, for sale
 rook_log | Quartermaster | The count
 [job:mail !mail_d] mail_d | Old Mail | For the book | prop
 [done:relayline] post | Courier Post | Ride along
@@ -1788,7 +1788,7 @@ Caravan Master Sura: Go east, to Felicity. The ground dropped out from under the
 # ---------------------------------------------------------------- chapter 6: Felicity
 @glass_call
 Chief Marrow: Anyone on this band. This is Felicity. We've had a big shake, and we need hands.
-Chief Marrow: Come by the Glass Gate, past the Caravan Ring. Boots, gloves, water. Don't come hungry.
+Chief Marrow: Come by the Plant Gate, past the Caravan Ring. Boots, gloves, water. Don't come hungry.
 
 @una
 =start
@@ -2890,19 +2890,19 @@ Fixer Zeb: Good as new. Nearly. Take these, and use them before you walk in, not
 
 @sal_call
 =start
-Drifter Sal: It's Sal. From the road. The toll? ...I owe some people in Barter Row. Six hundred caps. They want it, or they want me.
+Drifter Sal: It's Sal. From the road. The toll? ...I owe some people in Middletown. Six hundred caps. They want it, or they want me.
 > I'll come and find you. -> yes
 > Not my problem, Sal. -> no
 =yes
 ! job.salsdebt +sal_away
-Drifter Sal: You will? Barter Row, south side, behind the wall. I'll be the one who isn't there.
+Drifter Sal: You will? Middletown, south side, behind the wall. I'll be the one who isn't there.
 =no
 ! job.salsdebt +sal_away
-Drifter Sal: No. No, it isn't. ...I'm behind the south wall in Barter Row. In case it gets to be.
+Drifter Sal: No. No, it isn't. ...I'm behind the south wall in Middletown. In case it gets to be.
 
 @salsdebt
 [done:salsdebt] -> done
-Drifter Sal owes the Scrapyard six hundred caps. He's hiding behind the south wall in Barter Row.
+Drifter Sal owes the Scrapyard six hundred caps. He's hiding behind the south wall in Middletown.
 Collector Grice is looking for him, twenty steps away, in the wrong direction.
 =done
 One line in Collector Grice's book is crossed out: Drifter Sal, six hundred.
@@ -2990,9 +2990,9 @@ Keeper Ilse: They'll wait.
 
 @tags
 [done:tags] -> done
-Keeper Ilse in Barter Row wants four tags brought back from the yards.
-[tag_a] The Smelter Fork: found.
-[!tag_a] One is at the Smelter Fork.
+Keeper Ilse in Middletown wants four tags brought back from the yards.
+[tag_a] The Mill Fork: found.
+[!tag_a] One is at the Mill Fork.
 [tag_b] Wreck Row: found.
 [!tag_b] One is in Wreck Row.
 [tag_c] The Tire Maze: found.
@@ -3093,7 +3093,7 @@ Watchman Dov: It's loud, and it's far away, and everybody woke up this morning. 
 
 @lights
 [done:lights] -> done
-The bunkhouse in Barter Row has no power, and Watchman Dov has a generator to put somewhere.
+The bunkhouse in Middletown has no power, and Watchman Dov has a generator to put somewhere.
 =done
 Outside, twenty feet from every door, window and vent. Nine people woke up.
 
@@ -3181,12 +3181,12 @@ Quartermaster Rook: The north gate's open. The fort's a day up that road, and th
 
 # ================================================================ the fort (v1.7)
 @fort_call
-Widow Sanna: Is this thing on? I'm at Gate Camp, outside the Marshal's fort. My two boys are in his Stockade.
+Widow Sanna: Is this thing on? I'm at Queensgate, outside the Marshal's fort. My two boys are in his Stockade.
 Widow Sanna: We were one sack short. One. The road starts at the Crusher's north gate. Please.
 
 @term_gate
-gate_board | Gate Camp | Who is waiting
-[job:proof] proof_board | Gate Camp | An empty nail
+gate_board | Queensgate | Who is waiting
+[job:proof] proof_board | Queensgate | An empty nail
 [done:relayline] post | Courier Post | Ride along
 
 @term_keep
@@ -3195,9 +3195,9 @@ keep_order | Marshal Cinder | Standing orders
 
 @gate_board
 ! +gate_seen
-[!beat:cinder] Gate Camp. Forty-one waiting. For a cousin, for a cart, for a word with somebody.
+[!beat:cinder] Queensgate. Forty-one waiting. For a cousin, for a cart, for a word with somebody.
 [!beat:cinder] Do not lean on the fort wall. We mean it. It moves.
-[beat:cinder] Gate Camp. Three waiting. They say they like it here now.
+[beat:cinder] Queensgate. Three waiting. They say they like it here now.
 
 @proof_board
 =start
@@ -3239,7 +3239,7 @@ Carter Wynn: I drove for the fort. Two thirds of everything, up this hill, in th
 > [!beat:vane] How do I get in? -> in
 > Thanks. -> bye
 =roads
-Carter Wynn: North, over the Slag Hills and the Cable Flats. It's long. There's nobody at the top but birds and scouts.
+Carter Wynn: North, over the Slag Hills and the Mill Creek. It's long. There's nobody at the top but birds and scouts.
 [tier.rook>=2|beat:vane] Carter Wynn: West is the Toll Road. Two on patrol and a man with a form.
 [tier.rook>=3|beat:vane] Carter Wynn: East there's the old drain. It was cut off and bricked up years ago, so no water gets in. A drain that still works? Never. Not even on a dry day.
 -> ask
@@ -3296,7 +3296,7 @@ Mason Reed: Two thirds of everything, for walls. So where did it go? If I had th
 Mason Reed: Take it. Look at the corners, though. They're lovely corners.
 -> ask
 =rest
-[!p_count] Mason Reed: What went in: that's the Quartermaster's count. It's on the terminal in Barter Row.
+[!p_count] Mason Reed: What went in: that's the Quartermaster's count. It's on the terminal in Middletown.
 [!p_cellar] Mason Reed: What it turned into: that's in the Keep, wherever he keeps it. Down, I'd guess. People hide things down.
 [p_count p_cellar p_wall !done:proof] Mason Reed: You've got it all! Hang it on the board in the terminal here.
 [p_count p_cellar p_wall !done:proof !beat:cinder] Mason Reed: Or show it to his face. I couldn't.
@@ -3332,12 +3332,12 @@ Mason Reed: I'll be here. Not building.
 [done:proof] -> done
 Two thirds of everything went north for walls. Three papers would show where it really went.
 [p_count] The Quartermaster's count: copied.
-[!p_count] The Quartermaster's count is on the terminal in Barter Row.
+[!p_count] The Quartermaster's count is on the terminal in Middletown.
 [p_wall] The drawing of a wall: in your bag.
-[!p_wall] Mason Reed in Gate Camp has the drawing of the wall.
+[!p_wall] Mason Reed in Queensgate has the drawing of the wall.
 [p_cellar] The cellar's list: written down.
-[!p_cellar] Whatever it was spent on is somewhere in Rustgate Keep.
-[p_count p_wall p_cellar] That's all three. Hang them on the board in Gate Camp's terminal.
+[!p_cellar] Whatever it was spent on is somewhere in Union Terminal.
+[p_count p_wall p_cellar] That's all three. Hang them on the board in Queensgate's terminal.
 [p_count p_wall p_cellar !beat:cinder] Or show them to the Marshal.
 =done
 [echo:hung_papers] Three papers, on a nail, where everyone could read them.
@@ -3670,7 +3670,7 @@ Captain Holt: ...three. It doesn't get better, does it?
 [vane_home] Captain Holt: ...folding.
 [vane_mine] Captain Vane: Gate's shut, as ordered. By you, this time.
 
-# ---------------------------------------------------------------- chapter 11: Rustgate
+# ---------------------------------------------------------------- chapter 11: Union Terminal
 @merle
 =start
 [met_merle] -> ask
@@ -3790,7 +3790,7 @@ Marshal Cinder: You came back. Did you eat first? You should always eat first.
 -> ask
 =bye
 Marshal Cinder: Think, then. I had a whole winter for it.
-! go.Rustgate_Keep:6:1:down
+! go.Union_Terminal:6:1:down
 =go
 Marshal Cinder: Then you're the winter. Mind the floor. It's the only warm thing in this house.
 ! fight
@@ -3815,7 +3815,7 @@ Marshal Cinder: There are four hundred people in this fort and I'm not fit to le
 Marshal Cinder: With whom? Raiders share with people they trust. They look at you and count their knives. I would know.
 Marshal Cinder: Do something for them first. Not for me. For them.
 [!done:cold] Marshal Cinder: The cook's in trouble again. He always is. Start there. Then ask me again.
-[done:cold !done:proof] Marshal Cinder: There's a nail on a board, down at Gate Camp. They want something true to hang on it. Start there.
+[done:cold !done:proof] Marshal Cinder: There's a nail on a board, down at Queensgate. They want something true to hang on it. Start there.
 [done:cold done:proof] Marshal Cinder: They'd have to like you a good deal better than they do.
 -> ask
 =broken
@@ -3863,7 +3863,7 @@ Old-timer: Nobody was in it. They'd gone when they smelled the smoke. Somebody t
 Riders burned a house in Peebles, by the south road, the night you were at the fort. It wants raising again.
 [!raise_clear] First somebody has to clear the ruin, and not get hurt doing it.
 [raise_clear] The ground is clear.
-[raise_clear !raise_reed] A builder: Mason Reed, at Gate Camp.
+[raise_clear !raise_reed] A builder: Mason Reed, at Queensgate.
 [raise_clear !raise_wen] Timber: Joiner Wen, in Felicity.
 [raise_clear !raise_hands] Hands: Teacher Amity, in Lastgreen, knows how to get people out of bed.
 [raise_reed raise_wen raise_hands] Everyone's here! Go and look at the ruin.
@@ -3901,7 +3901,7 @@ Everything wet goes out into the sun the same day, before the mold gets a say.
 Old-timer: Clear, and nobody bled. Now we need a builder, timber and hands. You know people, courier. I never did meet a courier who knew so many people.
 =wait
 A clean, square patch of ground.
-[!raise_reed] A builder: Mason Reed, at Gate Camp.
+[!raise_reed] A builder: Mason Reed, at Queensgate.
 [!raise_wen] Timber: Joiner Wen, in Felicity.
 [!raise_hands] Hands: Teacher Amity, in Lastgreen.
 =all
@@ -3937,7 +3937,7 @@ Mayor Volta: I was hoping you'd say that. The steps, in Hillsboro. Same critters
 Mayor Volta: Fine isn't elected. ...The offer stands. I'll be on the steps.
 
 @term_crater
-crater_board | Crater Camp | Wanted, very
+crater_board | Fernald Camp | Wanted, very
 crater_log | The Blockhouse | The old log
 [done:relayline] post | Courier Post | Ride along
 
@@ -4015,7 +4015,7 @@ Picturist Fay: Walk slowly. Breathe out. Don't step on the interesting bits.
 
 @photo
 [done:photo] -> done
-Picturist Fay in Crater Camp wants one good picture of the Glass Queen. Nobody has got one and kept their hat.
+Picturist Fay in Fernald Camp wants one good picture of the Glass Queen. Nobody has got one and kept their hat.
 [!pic_far] It has to be from far off and high up. The west side of the Crater Rim looks right down into the glass.
 [pic_far] It's in your bag. Fay will want to see it.
 =done
@@ -4214,7 +4214,7 @@ Four letters the last courier never posted. Every slot is in a town's terminal.
 [!mail_a] For Pip: Peebles, the clinic.
 [!mail_b] For the mayor: Hillsboro.
 [!mail_c] For the operator: Hilltop Camp.
-[!mail_d] For the book: Barter Row.
+[!mail_d] For the book: Middletown.
 =done
 [echo:mail_sealed] Four letters, posted, unread.
 [!echo:mail_sealed] Four letters, posted. Not all of them unread.
@@ -4312,7 +4312,7 @@ It has waited this long.
 @mail_d
 =start
 [mail_d] -> gone
-A brass slot marked MAIL. The letter in your hand says THE BOOK, BARTER ROW. The flap's only tucked in.
+A brass slot marked MAIL. The letter in your hand says THE BOOK, MIDDLETOWN. The flap's only tucked in.
 > Post it as it is. -> post
 > Read it first. -> read
 > Not now. -> bye
@@ -4320,7 +4320,7 @@ A brass slot marked MAIL. The letter in your hand says THE BOOK, BARTER ROW. The
 ! +mail_peek count.peeked
 [past:rook_trade|past:rook_out] "Quartermaster. Please add one line: one courier, paid in full, and glad of it. C."
 [past:rook_deal !past:rook_trade !past:rook_out] "Quartermaster. Cross my name out. You'll know which page. C."
-[!past:rook_trade !past:rook_out !past:rook_deal] "Quartermaster. I owe the Row for one bowl of soup. It isn't in your book. It should be. C."
+[!past:rook_trade !past:rook_out !past:rook_deal] "Quartermaster. I owe your kitchen for one bowl of soup. It isn't in your book. It should be. C."
 It's your handwriting. It's very nearly your handwriting.
 -> post
 =post

@@ -134,7 +134,7 @@ SCENARIOS = {
     "pan": ("w40 up*2 enter*2 up left*3 right*3 left*3 right*3 left*3", ["Water's running low. / Find some shade, soon.", "The water's gone. Your / critters can't go far"], ["map Mudflat |"]),
     "gas": ("w40 down*4", ["[at] Mine Level 2 11,7"], ["map Mine Level 2 |"]),
     "dell": ("w40 enter*60", ["The ground isn't done", "Shift Boss Dell: Stop. / Stop."], ["battle dell ", "battle end win |"]),
-    "patrol": ("w40 left left enter*4", ["Dray: Halt! I've walked"], ["map Char Flats |", "battle dray "]),
+    "patrol": ("w40 left left enter*4", ["Dray: Halt! I've walked"], ["map Char Hollow |", "battle dray "]),
     "ash": ("w60 enter*80", ["Smoke! Any move that", "The burn stings Clawmaw!"], ["battle ash ", "battle end win |"]),
     "tag": ("w40 enter*4", ["That's four. Keeper Ilse"], ["map Crane Yard |"]),
     "pair": ("w60 enter*45", ["Every third turn they", "They trade places!"], ["battle vane "]),
@@ -148,7 +148,7 @@ SCENARIOS = {
     "continue": ("w40 enter*4", ["Your last save was / damaged, so the one",
                  "Welcome back. You're in / Route 41."],
                  ["ERROR in load picoware/dustbound/save.json: ValueError: not a save file", "loaded save.bak"]),
-    "cheats": ("w40 up enter*2 w20 down*8 enter w40 back up enter*2 w20 enter", [], ["map Smelter Fork |"]),
+    "cheats": ("w40 up enter*2 w20 down*8 enter w40 back up enter*2 w20 enter", [], ["map Mill Fork |"]),
     "link": ("w40 down*6 enter w100 up*2 enter w80 enter*5 w60 enter*4 w60 enter*4 w60 enter*3 w40 down enter w20 back "
              "w20 enter w60 back w20 back w20",     # (PRACTICE, three turns of Claw, no other match; LINK once more)
              ["[mode] link", "[page] battle | SPAR-9 squares up!", "FLINT sends out Burrowl!", "Foe Yipper went down!",

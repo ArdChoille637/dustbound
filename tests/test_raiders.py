@@ -104,9 +104,9 @@ def beats(where, n):
 
 
 def test_a_patrol_walks_its_line_turns_and_comes_back():
-    w, n = walker("Char Flats", "dray")
+    w, n = walker("Char Hollow", "dray")
     at = (n["x"], n["y"], n["face"])
-    line = beats("Char Flats", n)
+    line = beats("Char Hollow", n)
     assert line[-1] == at and len({c[:2] for c in line}) == n["patrol"] + 1
     assert {c[2] for c in line} == {"left", "right"}
     dx, dy = DIRS[n["face"]]
@@ -223,7 +223,7 @@ def test_a_save_on_a_patrols_post_does_not_load_with_the_raider_on_top():
 def test_both_roads_west_fork_by_how_many_tries_the_last_boss_took():
     for flags, prev, hub, back, long, main, soft, who, nxt in (
             (WEST, "brack", "Ash Gate", "Brush Creek", "Black Ridge", "Fire Road", "Creek Bed", "alda", "ash"),
-            (YARD, "ash", "Smelter Fork", "Lookout", "Wreck Row", "Haul Road", "Long Pipe", "rill", "rook")):
+            (YARD, "ash", "Mill Fork", "Lookout", "Wreck Row", "Haul Road", "Long Pipe", "rill", "rook")):
         a, w = game(*flags)
         for tier, want in ((1, {long}), (2, {long, main}), (3, {long, main, soft})):
             w.stats["tier:" + prev] = tier
@@ -239,12 +239,12 @@ def test_nothing_west_of_the_flats_opens_early():
     assert "Ash Gate" not in roads(w, "Brush Creek") and "green_call" not in listed(a, "inbox")
     w.flags.add("beat:brack")
     assert "Ash Gate" in roads(w, "Brush Creek") and "green_call" in listed(a, "inbox")
-    assert "Smelter Fork" not in roads(w, "Lookout")
+    assert "Mill Fork" not in roads(w, "Lookout")
     w.flags.add("beat:ash")
-    assert "Smelter Fork" in roads(w, "Lookout") and "green_call" not in listed(a, "inbox")
-    assert "Back Fence" not in roads(w, "Barter Row") and "Back Fence" not in roads(w, "The Crusher")
+    assert "Mill Fork" in roads(w, "Lookout") and "green_call" not in listed(a, "inbox")
+    assert "Back Fence" not in roads(w, "Middletown") and "Back Fence" not in roads(w, "The Crusher")
     w.flags.add("sal_key")
-    assert "Back Fence" in roads(w, "Barter Row") and "Back Fence" in roads(w, "The Crusher")
+    assert "Back Fence" in roads(w, "Middletown") and "Back Fence" in roads(w, "The Crusher")
 
 
 def test_the_courier_post_goes_west_once_ash_is_beaten():
@@ -258,8 +258,8 @@ def test_the_courier_post_goes_west_once_ash_is_beaten():
     read(a, "term_mesa", "post", "Further out", "West", "Lastgreen")
     assert w.map == "Lastgreen" and not w.blocked(w.px, w.py)
     read(a, "term_barter", "barter_board")
-    read(a, "term_green", "post", "Further out", "West", "Barter Row")
-    assert w.map == "Barter Row" and not w.blocked(w.px, w.py)
+    read(a, "term_green", "post", "Further out", "West", "Middletown")
+    assert w.map == "Middletown" and not w.blocked(w.px, w.py)
 
 
 # ---------------------------------------------------------------- chapter 8: the Burn Line
@@ -383,21 +383,21 @@ def back(w):
 def test_sals_debt_is_paid_fought_or_sold():
     a, w = sal()
     w.caps = 599
-    assert "not six hundred" in meet(a, "Barter Row", "sal2", "[600", "Sit tight")
+    assert "not six hundred" in meet(a, "Middletown", "sal2", "[600", "Sit tight")
     w.caps = 700
-    meet(a, "Barter Row", "sal2", "[600")
+    meet(a, "Middletown", "sal2", "[600")
     assert w.caps == 100 and {"done:salsdebt", "sal_key", "echo:paid_debt"} <= w.flags and back(w)
     a, w = sal()
-    assert "three hundred" in meet(a, "Barter Row", "grice", "Never heard")
+    assert "three hundred" in meet(a, "Middletown", "grice", "Never heard")
     assert "done:salsdebt" not in w.flags and "beat:grice" not in w.flags
-    meet(a, "Barter Row", "grice", "done owing")
+    meet(a, "Middletown", "grice", "done owing")
     assert {"done:salsdebt", "sal_key", "echo:fought_sal", "beat:grice"} <= w.flags and back(w)
     a, w = sal()
     caps = w.caps
-    meet(a, "Barter Row", "sal2", "over here")
+    meet(a, "Middletown", "sal2", "over here")
     assert w.caps == caps + 300 and "sal_key" not in w.flags and w.karma == -3 and not back(w)
     for g in (a,):
-        w.load_map("Barter Row", 1, 1, "down")
+        w.load_map("Middletown", 1, 1, "down")
         assert not [n for n in w.npcs if n["id"] in ("sal2", "grice")]
 
 
@@ -405,7 +405,7 @@ def test_sal_knows_who_paid_his_debt_and_asks_no_toll():
     for who, picks in (("sal2", ("[600",)), ("grice", ("done owing",))):
         a, w = sal()
         w.caps = 700
-        meet(a, "Barter Row", who, *picks)
+        meet(a, "Middletown", who, *picks)
         assert "beat:sal" in w.flags
         assert "sleep at night" in meet(a, "Route 41", "sal"), who
 
@@ -443,21 +443,21 @@ def test_the_ending_knows_lastgreen_was_ready():
 
 
 def test_four_tags_in_any_order_are_read_or_sold():
-    where = {"tag_a": "Smelter Fork", "tag_b": "Wreck Row", "tag_c": "Tire Maze", "tag_d": "Crane Yard"}
+    where = {"tag_a": "Mill Fork", "tag_b": "Wreck Row", "tag_c": "Tire Maze", "tag_d": "Crane Yard"}
     a, w = game(*YARD)
-    assert "leave it where it is" in meet(a, "Smelter Fork", "tag_a") and "tag_a" not in w.flags
+    assert "leave it where it is" in meet(a, "Mill Fork", "tag_a") and "tag_a" not in w.flags
     for order, pick, flag in (("abcd", "Read them", "echo:read_tags"), ("dcba", "by weight", "echo:sold_tags")):
         a, w = game(*YARD)
-        meet(a, "Barter Row", "ilse", "[Four]", "keep looking")
+        meet(a, "Middletown", "ilse", "[Four]", "keep looking")
         for i, k in enumerate(order):
             said = meet(a, where["tag_" + k], "tag_" + k)
             assert ("That's four" in said) == (i == 3), (order, k)
         meet(a, where["tag_a"], "tag_a")
         assert w.stats["tags"] == 4
-        meet(a, "Barter Row", "ilse", "[Four]", pick)
+        meet(a, "Middletown", "ilse", "[Four]", pick)
         assert {"done:tags", flag} <= w.flags
         k = w.karma
-        meet(a, "Barter Row", "ilse")
+        meet(a, "Middletown", "ilse")
         assert w.karma == k
 
 

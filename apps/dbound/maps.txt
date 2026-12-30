@@ -1322,7 +1322,7 @@ wild 15 Scorpling 20
 wild 10 Glazard 20
 warp 2 15 Mudflat 3 1 down
 warp 19 5 Caravan_Ring 1 3 right
-warp 16 0 Hot_Sands 7 11 up
+warp 16 0 Hot_Fields 7 11 up
   needs beat:cinder
   says A rope, a rag, and a|board: CRATER SHUT BY|ORDER OF THE MARSHAL.
 sign 3 14 BONE LICK|They were cattle. They|were sure it would rain.
@@ -1427,7 +1427,7 @@ warp 0 6 Trade_Road 22 4 left
 warp 0 10 Towpath 14 4 left
 warp 9 2 Supply_Wagon 4 5 up
 warp 13 2 Sura's_Tent 3 4 up
-warp 15 6 Glass_Gate 1 5 right
+warp 15 6 Plant_Gate 1 5 right
   needs beat:sura
   says Guard: East is glass,|and the ground's been|moving. Ask Sura.
 sign 4 7 CARAVAN RING|Wagon: beds and trade|Tent: the Caravan Master
@@ -1493,7 +1493,7 @@ npc sura 3 2 down caravan Caravan Master Sura
   after @sura_after
   mark beat:sura !sura_talked
 
-@Glass Gate
+@Plant Gate
 music route
 border ^
 |^^^^^^=^^^^^^^
@@ -1522,7 +1522,7 @@ warp 13 5 Ore_Road 1 5 right
 warp 6 11 Slag_Walk 1 4 right
   needs tier.sura>=3|beat:dell
   says Una: Slag Walk's kept|clear for the hurt and|the slow. Not today.
-sign 5 6 GLASS GATE|North: Shard Ridge|East: Ore Road|South: Slag Walk
+sign 5 6 PLANT GATE|North: Shard Ridge|East: Ore Road|South: Slag Walk
 npc una 8 4 down prospector Glazier Una
   bark Una: Feel that? No?|You will.
   mark !met_una
@@ -1556,7 +1556,7 @@ wild 25 Sootwing 20
 wild 20 Pickmole 21
 wild 15 Hornback 21
 wild 10 Clawmaw 21
-warp 6 17 Glass_Gate 6 1 down
+warp 6 17 Plant_Gate 6 1 down
 warp 10 0 Ash_Ponds 3 12 up
 sign 5 16 SHARD RIDGE|Gloves and boots. The|ground here bites.
 npc corin 9 12 left prospector Shard Hand Corin
@@ -1640,7 +1640,7 @@ wild 25 Tincrab 20
 wild 20 Glazard 20
 wild 15 Borebot 20
 wild 10 Ramshack 21
-warp 0 5 Glass_Gate 12 5 left
+warp 0 5 Plant_Gate 12 5 left
 warp 21 5 Felicity 1 7 right
 sign 8 6 ORE ROAD|Loaded carts have the|right of way. All of it.
 npc pike 6 4 down drifter Ore Hauler Pike
@@ -1674,7 +1674,7 @@ rate 18
 wild 40 Glazard 19
 wild 30 Pickmole 19
 wild 30 Tincrab 19
-warp 0 4 Glass_Gate 6 10 up
+warp 0 4 Plant_Gate 6 10 up
 warp 15 4 Felicity 1 12 right
 npc bram 9 5 up prospector Old Miner Bram
   sight 1
@@ -1709,7 +1709,7 @@ warp 0 7 Ore_Road 20 5 left
 warp 0 12 Slag_Walk 14 4 left
 warp 5 2 Clinic_Tent 4 5 up
 warp 10 2 Command_Post 4 5 up
-warp 15 2 Glass_Store 3 4 up
+warp 15 2 Felicity_Store 3 4 up
 warp 4 10 Orla's_House 3 4 up
   needs done:gasleak
   says It reeks of gas by the|door. Nobody should be|in there.
@@ -1765,7 +1765,7 @@ npc imre 7 4 left doc Medic Imre
   mark beat:dell !job:below
   talk @imre
 
-@Glass Store
+@Felicity Store
 music town
 indoor
 |########
@@ -2211,7 +2211,7 @@ wild 20 Charbuck 26
 wild 15 Yowler 26
 wild 10 Glazard 26
 warp 7 17 Ash_Gate 6 1 down
-warp 3 0 Char_Flats 17 11 up
+warp 3 0 Char_Hollow 17 11 up
 sign 8 16 BLACK RIDGE|Dead trees fall without|asking. Keep walking.
 npc selby 4 12 right prospector Ash Sifter Selby
   sight 1
@@ -2230,7 +2230,7 @@ npc orsa 6 5 right drifter Ridge Runner Orsa
 item 1 14 Field_Kit
 item 12 7 Pick-Me-Up
 
-@Char Flats
+@Char Hollow
 music route
 border t
 |tttttttttttttttttttt
@@ -2354,7 +2354,7 @@ terminal term_green
 |t.....============
 |t....S...........t
 |tttttttttttttttttt
-warp 17 3 Char_Flats 1 4 right
+warp 17 3 Char_Hollow 1 4 right
 warp 17 7 Fire_Road 1 4 right
 warp 17 11 Creek_Bed 1 4 right
 warp 4 2 Packing_Shed 4 5 up
@@ -2481,7 +2481,7 @@ border ^
 |^.....=....^
 |^^^^^^=^^^^^
 warp 6 9 Lookout_Trail 6 1 down
-warp 0 5 Smelter_Fork 12 5 left
+warp 0 5 Mill_Fork 12 5 left
   needs beat:ash
   says Embry: That's raider|ground. I won't have|another name on my list.
 sign 8 5 LOOKOUT 9|Seven names are carved|under the number.
@@ -2499,7 +2499,7 @@ npc ash 5 4 down warden Warden Embry
   after @ash_after
   mark beat:ash !ash_talked
 
-@Smelter Fork
+@Mill Fork
 music route
 border k
 |kkkkkk=kkkkkkk
@@ -2528,9 +2528,9 @@ warp 0 5 Haul_Road 20 4 left
 warp 6 11 Long_Pipe 13 3 left
   needs tier.ash>=3|beat:rook
   says Rill: That pipe's for|folks who are done in.|You're still standing.
-sign 5 6 SMELTER FORK|North: Wreck Row|West: Haul Road|South: a pipe
+sign 5 6 MILL FORK|North: Wreck Row|West: Haul Road|South: a pipe
 npc rill 8 4 down kid Scrap Scout Rill
-  bark Rill: Shh. They count|heads at the Row.
+  bark Rill: Shh. They count|heads in the yard.
   mark !met_rill
   talk @rill
 npc tag_a 1 10 up prop Something shiny
@@ -2557,7 +2557,7 @@ wild 25 Balebox 29
 wild 20 Tirecoil 29
 wild 15 Wickmoth 29
 wild 10 Tinsmith 29
-warp 10 9 Smelter_Fork 6 1 down
+warp 10 9 Mill_Fork 6 1 down
 warp 0 3 Tire_Maze 14 3 left
 npc odo 11 6 right prospector Hubcap Odo
   sight 2
@@ -2605,7 +2605,7 @@ wild 30 Magpicker 29
 wild 20 Scaldtail 29
 wild 10 Balebox 30
 warp 15 3 Wreck_Row 1 3 right
-warp 7 12 Barter_Row 7 1 down
+warp 7 12 Middletown 7 1 down
 npc tag_c 4 7 left prop Something shiny
   bark A tag, down inside a|stack of tires.
   mark job:tags !tag_c
@@ -2637,8 +2637,8 @@ wild 25 Magpicker 28
 wild 20 Tirecoil 28
 wild 15 Rattlash 29
 wild 10 Borebot 29
-warp 21 4 Smelter_Fork 1 5 right
-warp 0 4 Barter_Row 16 5 left
+warp 21 4 Mill_Fork 1 5 right
+warp 0 4 Middletown 16 5 left
 npc tolan 3 5 right boss Raider Tolan
   sight 2
   patrol 7
@@ -2670,8 +2670,8 @@ indoor
 |#_~~~~__~~~~~_#
 |#_________z___#
 |###############
-warp 14 3 Smelter_Fork 6 10 up
-warp 0 3 Barter_Row 16 9 left
+warp 14 3 Mill_Fork 6 10 up
+warp 0 3 Middletown 16 9 left
 npc zeb 7 2 down prospector Fixer Zeb
   sight 1
   team Balebox 27
@@ -2681,7 +2681,7 @@ npc zeb 7 2 down prospector Fixer Zeb
   mark beat:zeb !zeb_gift
 item 1 5 Super_Stim
 
-@Barter Row
+@Middletown
 music town
 border k
 terminal term_barter
@@ -2707,7 +2707,7 @@ warp 0 5 Crane_Yard 18 10 left
 warp 7 12 Back_Fence 5 1 down
   needs sal_key|beat:rook
   says A fence, a padlock,|and a sign: STAFF AND|SNAKES ONLY.
-sign 15 8 BARTER ROW|Store, bunks, no credit.|The yard is west.
+sign 15 8 MIDDLETOWN|Store, bunks, no credit.|The yard is west.
 npc ilse 13 6 left elder Keeper Ilse
   bark Ilse: Don't lean there.|That's somebody's wall.
   mark !done:tags
@@ -2747,8 +2747,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Barter_Row 3 3 down
-warp 5 6 Barter_Row 3 3 down
+warp 4 6 Middletown 3 3 down
+warp 5 6 Middletown 3 3 down
 npc fenn 2 1 down doc Fenn
   role doc
 npc osk 7 1 down clerk Osk
@@ -2766,8 +2766,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Barter_Row 11 3 down
-warp 5 6 Barter_Row 11 3 down
+warp 4 6 Middletown 11 3 down
+warp 5 6 Middletown 11 3 down
 npc dov 7 4 left prospector Watchman Dov
   bark Dov: Power's out. Help|me drag this thing in?
   mark !done:lights
@@ -2796,7 +2796,7 @@ wild 25 Magpicker 30
 wild 20 Tirecoil 30
 wild 15 Borebot 30
 wild 10 Slagworm 30
-warp 19 10 Barter_Row 1 5 right
+warp 19 10 Middletown 1 5 right
 warp 4 0 The_Crusher 3 8 up
 npc lusk 5 4 right boss Yard Guard Lusk
   sight 2
@@ -2887,7 +2887,7 @@ rate 26
 wild 40 Tirecoil 30
 wild 30 Balebox 30
 wild 30 Magpicker 30
-warp 5 0 Barter_Row 7 11 up
+warp 5 0 Middletown 7 11 up
 warp 0 8 The_Crusher 10 6 left
 warp 5 11 South_Trail 7 18 up
   needs beat:cinder
@@ -2919,10 +2919,10 @@ warp 6 0 Slag_Hills 8 12 up
 warp 0 5 Toll_Road 20 4 left
   needs tier.rook>=2|beat:vane
   says Wynn: One try, for|Rook? You've got the|legs for the hills.
-warp 13 5 Storm_Drain 1 3 right
+warp 13 5 Subway_Tube 1 3 right
   needs tier.rook>=3|beat:vane
   says Wynn: The drain's for|the worn out. Leave them|the quiet, will you?
-sign 5 6 RUST ROAD|North: Slag Hills|West: Toll Road|East: the drain
+sign 5 6 RUST ROAD|North: Slag Hills|West: Toll Road|East: the subway
 npc wynn 8 4 down drifter Carter Wynn
   bark Wynn: You're going up|there? On purpose?
   mark !met_wynn
@@ -2953,7 +2953,7 @@ wild 20 Drumtusk 32
 wild 15 Flarehawk 32
 wild 10 Cragback 32
 warp 8 13 Rust_Road 6 1 down
-warp 10 0 Cable_Flats 18 10 up
+warp 10 0 Mill_Creek 18 10 up
 npc harl 6 11 right prospector Slag Picker Harl
   sight 2
   team Slagworm 30
@@ -2978,7 +2978,7 @@ npc crown 13 1 left critter Something marching
 item 1 7 Super_Stim
 item 14 12 Pick-Me-Up
 
-@Cable Flats
+@Mill Creek
 music route
 border o
 |oooooooooooooooooooo
@@ -3000,7 +3000,7 @@ wild 20 Drumtusk 33
 wild 15 Rattlash 33
 wild 10 Tinsmith 33
 warp 18 11 Slag_Hills 10 1 down
-warp 0 4 Gate_Camp 16 6 left
+warp 0 4 Queensgate 16 6 left
 npc corvin 5 4 right boss Raider Corvin
   sight 2
   patrol 8
@@ -3038,7 +3038,7 @@ wild 20 Rattlash 32
 wild 15 Sootmutt 32
 wild 10 Magpicker 32
 warp 21 4 Rust_Road 1 5 right
-warp 0 4 Gate_Camp 16 9 left
+warp 0 4 Queensgate 16 9 left
 sign 8 7 TOLL ROAD|All goods stop here.|All of them. All.
 npc fisk 3 5 right boss Raider Fisk
   sight 2
@@ -3067,7 +3067,7 @@ npc percy 10 3 down clerk Toll Clerk Percy
   after Percy: I'll put you down|as one third. Sign? No?|Nobody signs.
 item 1 7 Super_Stim
 
-@Storm Drain
+@Subway Tube
 music route
 border #
 indoor
@@ -3079,7 +3079,7 @@ indoor
 |#__________z__#
 |###############
 warp 0 3 Rust_Road 12 5 left
-warp 14 3 Gate_Camp 8 11 up
+warp 14 3 Queensgate 8 11 up
 npc ansa 7 2 down elder Old Drummer Ansa
   sight 1
   team Drumtusk 30
@@ -3089,7 +3089,7 @@ npc ansa 7 2 down elder Old Drummer Ansa
   mark beat:ansa !ansa_gift
 item 1 5 Super_Stim
 
-@Gate Camp
+@Queensgate
 music town
 border k
 terminal term_gate
@@ -3106,13 +3106,13 @@ terminal term_gate
 |k.......=........k
 |k.......=........k
 |kkkkkkkk=kkkkkkkkk
-warp 17 6 Cable_Flats 1 4 right
+warp 17 6 Mill_Creek 1 4 right
 warp 17 9 Toll_Road 1 4 right
-warp 8 12 Storm_Drain 13 3 left
+warp 8 12 Subway_Tube 13 3 left
 warp 3 2 Aid_Tent 4 5 up
 warp 12 2 Camp_Store 4 5 up
 warp 8 0 Fort_Yard 9 13 up
-sign 5 9 GATE CAMP|We wait here. Bring your|own chair.
+sign 5 9 QUEENSGATE|We wait here. Bring your|own chair.
 npc reed 5 5 right prospector Mason Reed
   bark Reed: Want to see|a wall? It's on paper.
   mark !p_wall
@@ -3145,8 +3145,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Gate_Camp 3 3 down
-warp 5 6 Gate_Camp 3 3 down
+warp 4 6 Queensgate 3 3 down
+warp 5 6 Queensgate 3 3 down
 npc lin 2 1 down doc Lin
   role doc
 npc noor 7 4 left clerk Listener Noor
@@ -3165,8 +3165,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Gate_Camp 12 3 down
-warp 5 6 Gate_Camp 12 3 down
+warp 4 6 Queensgate 12 3 down
+warp 5 6 Queensgate 12 3 down
 npc marl 7 1 down clerk Marl
   role shop
   stock Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Cool_Wrap Pick-Me-Up Trail_Mix
@@ -3191,7 +3191,7 @@ border W
 |W..HH....=....oo...W
 |W........=.........W
 |WWWWWWWWW=WWWWWWWWWW
-warp 9 14 Gate_Camp 8 1 down
+warp 9 14 Queensgate 8 1 down
 warp 7 7 Mess_Hall 5 6 up
 warp 14 7 Stockade 5 6 up
 warp 10 0 Gatehouse 5 6 up
@@ -3414,7 +3414,7 @@ border ^
 |^................==^
 |^^^^^^^^^^^^^^^^^^=^
 warp 0 3 Barracks_Row 19 7 up
-warp 18 6 Rustgate_Keep 1 5 right
+warp 18 6 Union_Terminal 1 5 right
 sign 7 4 NORTH WALL|Built by order of the|Marshal. (It's planks.)
 npc idris 3 3 right boss Wall Guard Idris
   sight 2
@@ -3454,7 +3454,7 @@ indoor
 |#____________#
 |###########m##
 warp 11 13 Parade_Ground 1 5 right
-warp 1 0 Rustgate_Keep 1 8 right
+warp 1 0 Union_Terminal 1 8 right
 npc brona 2 7 right boss Stair Guard Brona
   sight 2
   patrol 7
@@ -3485,7 +3485,7 @@ indoor
 |#__________z__#
 |###############
 warp 0 3 Parade_Ground 12 5 left
-warp 14 3 Rustgate_Keep 12 5 left
+warp 14 3 Union_Terminal 12 5 left
 npc osric 7 2 down elder Baker Osric
   sight 1
   team Charbuck 32
@@ -3495,7 +3495,7 @@ npc osric 7 2 down elder Baker Osric
   mark beat:osric !osric_gift
 item 1 5 Trail_Mix
 
-@Rustgate Keep
+@Union Terminal
 music town
 border #
 indoor
@@ -3549,8 +3549,8 @@ indoor
 |#_BB_____B_#
 |#__________#
 |############
-warp 4 0 Rustgate_Keep 6 9 up
-warp 5 0 Rustgate_Keep 7 9 up
+warp 4 0 Union_Terminal 6 9 up
+warp 5 0 Union_Terminal 7 9 up
 npc tins 6 6 up prop Eleven years of tins
   bark Shelves of tins. Round|ones. Very round.
   mark !p_cellar
@@ -3572,8 +3572,8 @@ indoor
 |#__________#
 |#____mm____#
 |############
-warp 5 9 Rustgate_Keep 6 1 down
-warp 6 9 Rustgate_Keep 6 1 down
+warp 5 9 Union_Terminal 6 1 down
+warp 6 9 Union_Terminal 6 1 down
 npc cinder 5 4 down marshal Marshal Cinder
   sight 3
   team Charbuck 29
@@ -3655,7 +3655,7 @@ npc shadow 1 6 right critter The Long Shadow
 item 1 18 Field_Kit
 item 10 1 Super_Stim
 
-@Hot Sands
+@Hot Fields
 music route
 border o
 |oooooooo=ooooooo
@@ -3678,8 +3678,8 @@ wild 20 Kilnbeak 36
 wild 15 Rattlash 36
 wild 10 Halorat 37
 warp 7 12 Bone_Lick 16 1 down
-warp 8 0 Crater_Camp 7 9 up
-sign 10 11 HOT SANDS|If it glows, walk round.|If YOU glow, go back.
+warp 8 0 Fernald_Camp 7 9 up
+sign 10 11 HOT FIELDS|If it glows, walk round.|If YOU glow, go back.
 npc quincy 3 7 right drifter Sand Scout Quincy
   sight 3
   team Flarehawk 36
@@ -3697,7 +3697,7 @@ npc sefa 14 3 left prospector Glasscutter Sefa
 item 1 10 Super_Stim
 item 14 6 Pick-Me-Up
 
-@Crater Camp
+@Fernald Camp
 music town
 border o
 terminal term_crater
@@ -3712,7 +3712,7 @@ terminal term_crater
 |o.....==.....o
 |o....==......o
 |ooooo=oooooooo
-warp 5 10 Hot_Sands 8 1 down
+warp 5 10 Hot_Fields 8 1 down
 warp 8 0 Crater_Rim 2 11 up
 warp 3 2 Blockhouse 4 5 up
 npc fay 9 5 left caravan Picturist Fay
@@ -3742,8 +3742,8 @@ indoor
 |#________#
 |#___mm___#
 |##########
-warp 4 6 Crater_Camp 3 3 down
-warp 5 6 Crater_Camp 3 3 down
+warp 4 6 Fernald_Camp 3 3 down
+warp 5 6 Fernald_Camp 3 3 down
 npc bess 5 2 down warden Keeper Bess
   bark Bess: Boots off! Coat|off! THEN you come in.
   mark !bess_drill
@@ -3771,7 +3771,7 @@ wild 25 Cragback 37
 wild 20 Halorat 37
 wild 15 Wickmoth 37
 wild 10 Clawmaw 38
-warp 3 12 Crater_Camp 8 1 down
+warp 3 12 Fernald_Camp 8 1 down
 warp 16 0 Glass_Crater 2 14 up
 npc dunstan 6 7 left miner Glass Diver Dunstan
   sight 2

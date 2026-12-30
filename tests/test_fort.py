@@ -140,7 +140,7 @@ def test_a_card_that_fails_once_is_asked_again():
 # ---------------------------------------------------------------- the roads
 def test_both_roads_to_the_marshal_fork_by_how_many_tries_the_last_boss_took():
     for flags, prev, hub, back, long, main, soft, who, bye, nxt in (
-            (NORTH, "rook", "Rust Road", "The Crusher", "Slag Hills", "Toll Road", "Storm Drain", "wynn", "Which road", "vane"),
+            (NORTH, "rook", "Rust Road", "The Crusher", "Slag Hills", "Toll Road", "Subway Tube", "wynn", "Which road", "vane"),
             (INSIDE, "vane", "Parade Ground", "Gatehouse", "Barracks Row", "Main Stair", "Kitchen Passage", "merle",
              "Which way", "cinder")):
         a, w = game(*flags)
@@ -170,12 +170,12 @@ def test_nothing_north_of_the_yards_opens_early():
 def test_the_courier_post_goes_to_gate_camp_once_you_have_been_there():
     a, w = game(*NORTH + ("done:relayline",))
     read(a, "term_gate", "gate_board")
-    read(a, "term_barter", "post", "Further out", "West", "Gate Camp")
-    assert w.map == "Gate Camp" and not w.blocked(w.px, w.py)
+    read(a, "term_barter", "post", "Further out", "West", "Queensgate")
+    assert w.map == "Queensgate" and not w.blocked(w.px, w.py)
 
 
 def test_the_teachers_know_when_their_lesson_is_over_and_give_their_things_once():
-    for where, who, boss, before, after in (("Storm Drain", "ansa", "vane", "Two captains, one line", "met the captains"),
+    for where, who, boss, before, after in (("Subway Tube", "ansa", "vane", "Two captains, one line", "met the captains"),
                                             ("Kitchen Passage", "osric", "cinder", "over my ovens", "stood in the Marshal's")):
         for over in (False, True):
             a, w = game(*NORTH + (("beat:" + boss,) if over else ()))
@@ -227,7 +227,7 @@ def test_the_marshal_hears_his_own_people_or_reads_three_papers():
     a, w = game(*INSIDE)
     t = meet(a, "War Room", "cinder", "[Raiders]", "[Papers]", "no use if", "About you", "need to think")
     assert "don't know you" in t and "bring paper" in t and "beat:cinder" not in w.flags
-    assert w.map == "Rustgate Keep" and not w.blocked(w.px, w.py)
+    assert w.map == "Union Terminal" and not w.blocked(w.px, w.py)
     w.rep["raiders"] = 5
     meet(a, "War Room", "cinder", "[Raiders]")
     assert {"beat:cinder", "passed:cinder"} <= w.flags and "end" not in w.flags and "cinder_after" in listed(a, "inbox")
@@ -304,7 +304,7 @@ def test_the_ending_knows_who_was_never_fought_in_raider_country():
 def test_three_papers_go_on_a_nail_or_to_his_face():
     a, w = game(*INSIDE)
     assert "proof_board" not in listed(a, "term_gate")
-    meet(a, "Gate Camp", "reed", "drawing", "the rest be", "See you")
+    meet(a, "Queensgate", "reed", "drawing", "the rest be", "See you")
     assert {"job:proof", "p_wall"} <= w.flags
     assert "don't have all three" in read(a, "term_gate", "proof_board", "[Three papers]")
     assert "takes a copy" in read(a, "term_barter", "rook_log")
@@ -355,10 +355,10 @@ def test_listening_is_a_skill_and_posy_sleeps():
     meet(a, "Aid Tent", "noor", "bad bits", "help somebody", "Does it stop", "Thank you")
     assert w.has_note("stress")
     k = w.karma
-    meet(a, "Gate Camp", "posy", "Go to bed")
+    meet(a, "Queensgate", "posy", "Go to bed")
     assert w.karma == k and "posy_heard" not in w.flags
-    meet(a, "Gate Camp", "posy", "keep watch")
-    assert w.karma == k + 1 and "I slept" in meet(a, "Gate Camp", "posy") and w.karma == k + 1
+    meet(a, "Queensgate", "posy", "keep watch")
+    assert w.karma == k + 1 and "I slept" in meet(a, "Queensgate", "posy") and w.karma == k + 1
 
 
 def test_thirty_kinds_and_something_that_marches():
@@ -396,11 +396,11 @@ def ruin(*more):
 def test_friends_raise_a_house_again():
     a, w = ruin("door_wen", "done:early", "done:proof", "job:proof", "job:early", "met_marrow")
     c = w.caps
-    meet(a, "Gate Camp", "reed", "[Proof]")
+    meet(a, "Queensgate", "reed", "[Proof]")
     meet(a, "Felicity", "wen", "[Friend]")
     meet(a, "Schoolhouse", "amity", "[Nine minutes]")
     assert w.caps == c and w.stats["hands"] == 3
-    assert "It's out" in meet(a, "Gate Camp", "reed", "the rest be", "See you")
+    assert "It's out" in meet(a, "Queensgate", "reed", "the rest be", "See you")
     assert "SEE IT RING" in meet(a, "Felicity", "wen")
     meet(a, "Peebles", "ruin", "whoever needs it")
     assert {"done:raise", "raise_open"} <= w.flags
@@ -412,7 +412,7 @@ def test_friends_raise_a_house_again():
 def test_strangers_can_be_paid_to_help():
     a, w = ruin("met_marrow")
     w.caps = 750
-    assert "really for" in meet(a, "Gate Camp", "reed", "[Proof]", "I can pay") and "job:proof" in w.flags
+    assert "really for" in meet(a, "Queensgate", "reed", "[Proof]", "I can pay") and "job:proof" in w.flags
     meet(a, "Felicity", "wen", "[Friend]", "Timber")
     meet(a, "Schoolhouse", "amity", "[Nine", "for the cart")
     assert w.caps == 0
@@ -429,7 +429,7 @@ def test_the_same_people_can_still_be_asked_about_their_own_troubles():
     w.bag["Trail Mix"] = 2
     meet(a, "Schoolhouse", "amity", "Trail Mix")
     assert "raise_hands" in w.flags and not w.bag.get("Trail Mix")
-    meet(a, "Gate Camp", "reed", "drawing", "See you")
+    meet(a, "Queensgate", "reed", "drawing", "See you")
     assert "p_wall" in w.flags
 
 
