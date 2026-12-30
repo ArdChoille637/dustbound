@@ -44,6 +44,12 @@ thirsty caravan and a mine that won't stop shaking.
 | Left / Right in a move list | Aim the attack: HEAD, LEGS, ARMS (after Scout Wren's lesson) |
 | F1 | Screenshot (Picoware) |
 
+## Battles with a friend
+
+START, then **LINK**, fights another person over WiFi. They play on a PicoCalc of their own or in a
+phone's browser. A pocket server runs the battle: a phone, a computer or a small board such as a
+Raspberry Pi Pico W. How to set it up is in [docs/LINK.md](docs/LINK.md).
+
 ## Install
 
 **First install: from the Mac.** Put the PicoCalc's SD card in the Mac, then run:
@@ -193,6 +199,7 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-7-CHECKLIST.md](docs/PLAYTEST-7-CHECKLIST.md): the same for v1.6, Raider country.
 - [docs/PLAYTEST-8-CHECKLIST.md](docs/PLAYTEST-8-CHECKLIST.md): the same for v1.7, the fort.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
+- [docs/LINK.md](docs/LINK.md): battles over WiFi: the pocket server on a phone, a computer or a board.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
 - [docs/AUTHORING.md](docs/AUTHORING.md): the tools for drawing characters, renaming things and checking dialogue.

@@ -22,3 +22,7 @@ BUTTON_UP = 17
 BUTTON_W = 18
 BUTTON_X = 19
 BUTTON_Z = 20
+BUTTON_0 = 33           # ... to BUTTON_9, one after another, as on the device
+BUTTON_9 = 42
+BUTTON_COLON = 63
+BUTTON_PERIOD = 67

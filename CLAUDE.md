@@ -21,7 +21,8 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
    `log.txt`. Never add a fifth, and never create a folder on the device.
 6. **The target is MicroPython 1.28 on a 32-bit, 357 KB heap.** Integer math only in rules code. No
    new module-level tables, no new dependencies, no large temporaries. Do not add game modules:
-   every `.py` costs compile memory on the device.
+   every `.py` costs compile memory on the device. (`link.py` is the one exception: it is loaded only
+   while LINK is open, and nothing else may import it.)
 7. **These modules must stay importable under CPython** (the tests need it): `data`, `mon`, `battle`,
    `world`, `savefile`, `notes`, `art`, `ui`.
 8. **Every hardware call is guarded.** Anything from `picoware_southbridge` goes in `try/except` with
@@ -47,6 +48,7 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
 | Balance targets | `python3 tools/balance_sim.py --targets -n 2400` (the test uses 2400; the default 1000 prints different numbers) |
 | Economy | `python3 tools/balance_sim.py --economy` |
 | Fixture saves | `python3 tools/evaluate_save.py tests/fixtures/save-playtest1.json` |
+| Pocket server for LINK | `python3 tools/make_server.py`, then `python3 dist/dustbound-server.py` ([docs/LINK.md](docs/LINK.md)) |
 
 Set `PYTHONDONTWRITEBYTECODE=1` in agent runs (`tools/check.sh` sets it for itself).
 

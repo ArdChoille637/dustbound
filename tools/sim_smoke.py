@@ -24,12 +24,16 @@ Nothing is written into the Picoware checkout. PICOWARE=<dir> names one other th
 Exit code: 0 = all passed, 1 = a scenario failed, 2 = the simulator wasn't found.
 """
 import argparse
+import contextlib
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PICOWARE = os.environ.get("PICOWARE", os.path.expanduser("~/Claude/picoware"))
@@ -139,6 +143,10 @@ SCENARIOS = {
     "continue": ("w40 enter*4", ["Your last save was / damaged, so the one",
                  "Welcome back. You're in / Route 1."],
                  ["ERROR in load picoware/dustbound/save.json: ValueError: not a save file", "loaded save.bak"]),
+    "link": ("w40 down*6 enter w100 up*2 enter w80 enter*5 w60 enter*4 w60 enter*4 w60 enter*3 w40 down enter w20 back "
+             "w20 enter w60 back w20 back w20",     # (PRACTICE, three turns of Claw, no other match; LINK once more)
+             ["[mode] link", "[page] battle | SPAR-9 squares up!", "FLINT sends out Burrowl!", "Foe Yipper went down!",
+              "FLINT wins!", "[mode] yesno", "[mode] world"], ["link battle |"]),
 }
 # Output lines with "Error" in them that a scenario causes on purpose
 NOISE = {"oom": ("simulated MemoryError",),
@@ -148,6 +156,9 @@ NOISE = {"oom": ("simulated MemoryError",),
 # its files are deleted: Picoware finds that folder first, and the entry must still load the game
 # that lies beside it.
 REAL = ("launch",)
+# Scenarios that need a pocket server (server/dustlink.py): one runs beside them, and its address
+# follows the scenario's name in scenario.txt.
+SERVED = ("link",)
 
 
 def script(spec):
@@ -175,7 +186,46 @@ def make_card(tmp):
         os.symlink(os.path.join(ROOT, rel), os.path.join(games, name))
 
 
+@contextlib.contextmanager
+def pocket_server():
+    """A server for link battles: -> its address. Its dice always fall the same way and its trainer
+    always brings Yippers, however the dex grows, so that a script can know how the match goes."""
+    sys.path[0:0] = [os.path.join(ROOT, "apps"), os.path.join(ROOT, "server")]
+    import dustlink
+    with socket.create_server(("127.0.0.1", 0)) as s:       # (a port that is free)
+        port = s.getsockname()[1]
+    seed = [6]
+
+    def dice(n):
+        seed[0] = (seed[0] * 1103515245 + 12345) & 0x7FFFFFFF
+        return (seed[0] >> 8) % n
+
+    hub = dustlink.Hub(20, dice, lambda: int(time.monotonic()))
+    hub.drill_team = lambda team: [dustlink.Mon("Yipper", hub.level, dice) for _ in team]
+    srv = dustlink.Server(hub, (port,), "")
+    end = threading.Event()
+
+    def serve():
+        while not end.is_set():
+            srv.step(2)
+    t = threading.Thread(target=serve, daemon=True)
+    t.start()
+    try:
+        yield "127.0.0.1:%d" % port
+    finally:
+        end.set()
+        t.join()
+        srv.close()
+
+
 def run(name, tmp, show=False, keys=None):
+    if name in SERVED:
+        with pocket_server() as at:
+            return play(name, tmp, show, keys, at)
+    return play(name, tmp, show, keys)
+
+
+def play(name, tmp, show, keys, server=""):
     spec, want_out, want_log = SCENARIOS[name]
     if keys:                            # --keys: other presses (for a screenshot); no checks
         spec, want_out, want_log = keys, [], []
@@ -185,7 +235,7 @@ def run(name, tmp, show=False, keys=None):
     shutil.rmtree(game, ignore_errors=True)     # no saves or log left by the scenario before
     os.makedirs(game)
     with open(os.path.join(game, "scenario.txt"), "w") as f:
-        f.write(name)
+        f.write((name + " " + server).strip())
     log = os.path.join(game, "log.txt")
     text, polls = script(keys)
     spath = os.path.join(tmp, name + ".txt")

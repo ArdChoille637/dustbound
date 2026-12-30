@@ -6,7 +6,7 @@ Nothing here touches a real disk or the network: the fixer is given an image fil
 path; the one /dev test replaces diskutil), push.py's connect() is replaced, and the installer is
 given a temporary folder as its card and a stand-in diskutil.
 """
-import contextlib, hashlib, io, json, os, plistlib, struct, subprocess, sys, tempfile, types
+import contextlib, hashlib, io, json, os, plistlib, socket, struct, subprocess, sys, tempfile, types
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import fix_picoware_dirs as fix
@@ -577,6 +577,25 @@ def test_the_launch_scenario_opens_the_real_entry_beside_an_older_installs_empty
     assert "output: (timed out)" in problems and after == ["games"], (problems, after)
     problems = smoke("launch", "", title=False)[0]      # the game never reached its title screen
     assert problems == ["log.txt lacks: title |", "log.txt lacks: after power-on | free "], problems
+
+
+def test_the_link_scenario_has_a_pocket_server_while_it_runs():
+    seen = {}
+
+    def look(card):
+        with open(os.path.join(card, "picoware", "dustbound", "scenario.txt")) as f:
+            name, _, at = f.read().partition(" ")
+        seen["at"] = at.split(":")[0], int(at.split(":")[1])
+        with socket.create_connection(seen["at"], 5) as c:
+            c.sendall(b'{"op": "hi"}\n')
+            seen.update(name=name, hi=json.loads(c.makefile("rb").readline()))
+    smoke("link", "", look)
+    assert seen["name"] == "link" and seen["hi"]["game"] == "dustbound", seen
+    try:
+        socket.create_connection(seen["at"], 1).close()
+    except OSError:
+        return
+    raise AssertionError("the server still runs")
 
 
 def test_the_launch_scenario_leaves_a_folder_it_did_not_make():

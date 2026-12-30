@@ -58,9 +58,13 @@
 # The fort (v1.7):
 #   pair    - Captain Vane against two Lv30 critters: the captains trade places
 #   ruin    - in Dry Wells at the burned house, everyone come to raise it: the last question
+# Battles over WiFi:
+#   link    - the START menu, on a WiFi whose gateway is the pocket server that sim_smoke.py runs
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
+_slow = 0               # so many frames take 5 ms at least: a server answers in its own time, and a
+                        # script counts frames
 GROUND = ("music route", "border o",
           "|oooooooooo",
           "|o..z.>.<.o",
@@ -105,7 +109,7 @@ def start(vm):
 
 
 def _start(vm):
-    global _app
+    global _app, _slow
     from dbound import blackbox
     blackbox.begin(vm.storage)
     sc = SCENARIO
@@ -114,6 +118,7 @@ def _start(vm):
     except Exception:
         pass
     print("[DbScene] scenario", sc)
+    sc, server = (sc + " ").split(" ", 1)
     from dbound import world
     from dbound.world import World
     from dbound.mon import Mon, exp_for
@@ -156,6 +161,18 @@ def _start(vm):
         w.load_map("Trading Post", 4, 3, "up")
         a.enter_world()
         a.redraw()
+    elif sc == "link":
+        from sys import modules         # the simulator's own sockets make their answers up: past them
+        if "sim_usocket" in modules:
+            modules["socket"] = modules["sim_usocket"]._socket
+        lan = vm.wifi.wlan
+        lan.ifconfig(("127.0.0.1", "255.0.0.0", server.strip(), "0.0.0.0"))
+        lan.connect("Guest")
+        a.opts["link"] = {"name": "FLINT"}
+        _slow = 6000
+        w.load_map("Route 1", 6, 20, "up")
+        a.enter_world()
+        a.open_start()
     elif sc == "cole":
         w.load_map("Pip's House", 3, 4, "up")
         a.enter_world()
@@ -343,9 +360,13 @@ _at = None
 
 
 def run(vm):
-    global _shown, _at
+    global _shown, _at, _slow
     if _app is not None:
         _app.tick()
+        if _slow:
+            from time import sleep
+            sleep(0.005)
+            _slow -= 1
         pg = (_app.mode, _app.page)     # transcript of every text page, for checking flows
         if pg != _shown:
             _shown = pg
@@ -355,7 +376,7 @@ def run(vm):
             else:
                 print("[mode]", _app.mode)
         w = _app.w                      # ...and of every cell stood on, for checking where a walk led
-        at = w and (w.map, w.px, w.py)
+        at = getattr(w, "map", None) and (w.map, w.px, w.py)      # (none while a link battle is on)
         if at != _at:
             _at = at
             if at:

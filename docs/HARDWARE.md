@@ -15,7 +15,7 @@ sound pack), the game keeps running without it.
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
 | Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z/J = A, Backspace/Esc/X/K = B, M/Tab = menu (Picoware's own CENTER, BACK and START buttons work too). A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
-| WiFi | Pico 2 W CYW43 | Picoware `ftp-server` app | Wireless updates with `tools/push.py`. The first install comes from the Mac (see below) |
+| WiFi | Pico 2 W CYW43 | `vm.wifi.wlan`, plain sockets; Picoware's `ftp-server` app | Battles between two people: START, LINK ([LINK.md](LINK.md), and [WiFi](#wifi) below). Wireless updates with `tools/push.py`; the first install comes from the Mac (see below) |
 
 ## Display notes (learned the hard way)
 
@@ -242,6 +242,23 @@ Two things on the board shape `tools/make_audio.py`:
 
 Neither change has been heard on the device yet (playtest 3).
 
+## WiFi
+
+What `dbound/link.py` goes by. Read in the source of Picoware and MicroPython 1.28; not tried on the
+PicoCalc yet (2026-12-29):
+
+- **Join with `vm.wifi.wlan.connect()`, not with Picoware's `connect_async()`.** That one starts a
+  thread on core 1, where the audio mixer plays the music.
+- **Nothing waits.** Every socket is non-blocking and looked after once a frame. While a connection
+  is being made, `connect` raises EINPROGRESS and `send` EAGAIN; `recv` raises EAGAIN until there is
+  data, and gives `b""` once the other side has hung up.
+- **One request, one connection.** The board has room for five TCP connections, so none stays open.
+- **Picoware remembers one network** (`Settings.wifi_settings`). Its access-point mode (`WiFi.connect`
+  with `sta_mode=False`) sets up the station interface, so LINK doesn't host on the PicoCalc.
+- **MicroPython keeps the value of a deleted attribute.** `del obj.x` frees the name but not what it
+  held (`py/objtype.c`), so LINK sets its hooks on the app to None before it deletes them. Without
+  that its 13 KB stayed in memory after it was closed.
+
 ## Power
 
 What the keyboard chip's firmware does as the battery runs down, for reference next to the 6 %
@@ -280,5 +297,5 @@ the log beside the save it checks.
 - **Power off** (`write_power_off_delay`, at least 6 s): would allow a "save and power off" menu
   entry; roadmap 4.2.
 - **LCD hardware scroll**: it conflicts with Picoware's full-frame `swap()`, so the map scrolls by redraw.
-- **WiFi link battles / trades**: possible later over Picoware's socket APIs. Nothing in the save
+- **WiFi trades**: the pocket server that LINK battles use could carry them. Nothing in the save
   format blocks it.
