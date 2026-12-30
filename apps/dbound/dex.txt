@@ -2,7 +2,7 @@
 # it is shown (book.py). PLACEHOLDER WRITING. ASCII, at most 96 characters.
 
 @Gilla
-Beaded desert lizard. Bites and won't let go.
+Beaded creek lizard. Bites and won't let go.
 @Burrowl
 Digs a burrow and watches the road all night.
 @Tinker
@@ -22,7 +22,7 @@ Shakes its tail as a warning. Once.
 @Clawmaw
 Apex of the flats. Raiders keep one on a chain.
 @Plodshell
-Desert tortoise. Its shell is half rock.
+Box turtle, grown big. Its shell is half rock.
 @Ramshack
 Butts fences, sheds and anyone in the way.
 @Tincrab

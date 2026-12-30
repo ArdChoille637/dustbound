@@ -59,20 +59,20 @@ With Mayor Volta beaten, Hillsboro's water flows.
 -> mesa
 =mesa
 ! title.Radio_Hill
-[!beat:quill] The tower on the mesa stayed quiet. People learned to watch the hills.
+[!beat:quill] The tower on the hill stayed quiet. People learned to watch the hills.
 [quill_open] The tower called every storm that year. Two of them never came. Nobody minded.
 [quill_left] Operator Pell called the storms, and Quill brought the coffee. He slept with the window open.
 [quill_sold] The warnings went to whoever could pay. The wash took a cart in August. They hadn't paid.
 [quill_fixed] There is a lamp in the relay room that isn't theirs. They keep it lit.
-[done:relayline] The mail ran on time from Peebles to the mesa.
+[done:relayline] The mail ran on time from Peebles to the hilltop.
 -> pan
 =pan
 ! title.The_Pan
 [!beat:sura] The caravans sat in their ring, and waited, and trusted nobody's sky.
 [sura_both] Sura's people listened to the tower, and carried double. In a dry year they lost nobody.
-[sura_eyes] Two lookouts stood on every rise from the mesa to the glass. They married, some of them.
+[sura_eyes] Two lookouts stood on every rise from the hill to the glass. They married, some of them.
 [sura_paid] The caravans paid their scout, on time, and never asked the scout to supper.
-[done:pan] Dace ran the pan for ten more years, and stopped in every bit of shade.
+[done:pan] Dace ran the mudflat for ten more years, and stopped in every bit of shade.
 [fail:pan] Dace never ran again. He asked every courier who came by if they were the one.
 -> glass
 =glass
@@ -88,7 +88,7 @@ With Mayor Volta beaten, Hillsboro's water flows.
 -> burn
 =burn
 ! title.The_Burn_Line
-[!beat:ash] Smoke stood over the ridge west of the Flats, and nobody in Lastgreen slept well.
+[!beat:ash] Smoke stood over the ridge west of Brush Creek, and nobody in Lastgreen slept well.
 [ash_watch] The bell at Lookout 9 rang early, and often, and mostly for nothing. Lastgreen baked its keeper a cake shaped like a bell.
 [ash_teach] Every winter twelve people with shovels burned one careful strip. In the bad year, the fire came to it and lay down.
 [ash_away] The Warden walked off with his list of names. The next fire was seen by a goat.
@@ -154,7 +154,7 @@ With Mayor Volta beaten, Hillsboro's water flows.
 ! title.Field_Notes
 [notes>=34] Every page of the Field Notes was filled. Doc copied them out for the school.
 [notes>=12 notes<34] The Field Notes stayed half written, but what was there kept people alive.
-[notes<12] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
+[notes<12] Most pages of the Field Notes stayed blank. Some lessons, the river teaches the hard way.
 -> critters
 =critters
 ! title.Critters
@@ -170,11 +170,11 @@ With Mayor Volta beaten, Hillsboro's water flows.
 [karma>=4 karma<10] People remembered the courier as a good hand on a hard road.
 [karma>-4 karma<4] The courier came and went like the wind. Most folks never learned the name.
 [karma<=-4] Folks remembered the courier the way they remember a dust storm.
-[beat:shade !echo:same_road] There were two couriers in that desert, for a while. They'd nod, when they passed.
-[echo:same_road] There were two couriers in that desert, for a while. Step for step, they walked the same road, and one of them sat down at last.
+[beat:shade !echo:same_road] There were two couriers in those hills, for a while. They'd nod, when they passed.
+[echo:same_road] There were two couriers in those hills, for a while. Step for step, they walked the same road, and one of them sat down at last.
 [ng>=1] And somehow, the road felt like it had been walked before.
 -> fin
 =fin
 ! title.THE_END legacy
 The end of the road, for now. Keep catching!
-Your choices stay in your save. NEW GAME+ on the title screen walks the road again, and the desert remembers.
+Your choices stay in your save. NEW GAME+ on the title screen walks the road again, and the hills remember.

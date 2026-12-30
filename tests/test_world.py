@@ -115,7 +115,7 @@ def test_item_pickup_once_and_sign():
     assert ("sfx", "item") in ev and w.bag["Snare"] == 1
     assert w.interact() == [] and not w.blocked(1, 10)
     w.load_map("Route 41", 8, 20, "down")
-    assert w.interact()[0][1][0] == "ROUTE 1"
+    assert w.interact()[0][1][0] == "ROUTE 41"
 
 
 def test_clinic_heals_the_box_too():

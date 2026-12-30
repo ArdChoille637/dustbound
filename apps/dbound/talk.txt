@@ -112,7 +112,7 @@ Stranger: Easy, courier. You don't know me. But I watched the last time you walk
 > [!job:mail] What's in the bag? -> mail
 > Leave me alone. -> bye
 =who
-Stranger: Someone who remembers. The desert doesn't forget, courier. Neither do I.
+Stranger: Someone who remembers. These hills don't forget, courier. Neither do I.
 [beat:shade] Stranger: I walked behind you both. Somebody has to pick up what couriers drop.
 [beat:cinder !beat:shade] Stranger: Go and stand by the south gate. There's somebody there you ought to meet.
 -> ask
@@ -191,7 +191,7 @@ Prospector Moe: Hmph.
 Boss Vex: So you're the courier beating my crew.
 [rep.raiders>=2] Boss Vex: My boys say you pay your tolls like a good little mark.
 [karma>=4] Boss Vex: And the town loves you. Makes me sick.
-> Let the Flats go, Vex. -> plea
+> Let the creek go, Vex. -> plea
 > Let's get this over with. -> go
 =plea
 Boss Vex: Ha! Make me.
@@ -206,8 +206,8 @@ Boss Vex: Meet my pet.
 @vex_after
 =start
 [vex_exiled|vex_robbed|vex_redeemed|vex_tried] -> later
-Boss Vex: ...Fine. Take the road. The Flats are yours.
-Boss Vex: My Clawmaw slipped its chain, too. It's loose out in the scrub now.
+Boss Vex: ...Fine. Take the road. The creek is yours.
+Boss Vex: My Clawmaw slipped its chain, too. It's loose out in the brush now.
 Boss Vex: So what now, courier?
 -> ask
 =ask
@@ -217,7 +217,7 @@ Boss Vex: So what now, courier?
 > {rep.town>=3} [Town] Let Peebles decide. -> trial | notrial
 =exile
 ! +vex_exiled echo.exiled_vex rep.town+1
-Boss Vex: Fine. The Mojave's big. You won't see me again.
+Boss Vex: Fine. The hills are big. You won't see me again.
 -> done
 =rob
 ! +vex_robbed echo.robbed_vex caps+200 karma-3 rep.raiders-1
@@ -235,7 +235,7 @@ Boss Vex: A trial? Fine. Let them look me in the eye.
 Boss Vex: The town? They don't trust you that much. Pick again.
 -> ask
 =done
-The gate north of the Flats swings open.
+The gate north of the creek swings open.
 =later
 [vex_redeemed] Boss Vex: Doc's waiting on me. Don't make it weird.
 [!vex_redeemed] Boss Vex: We're done, courier. Go.
@@ -606,7 +606,7 @@ bounty | Town Hall | Bounty Board | clerk
 census2 | Doc | Sixteen Kinds | doc
 relayline | Assistant Pell | Relay Line | clerk
 letter | Operator Quill | The Letter | operator
-pan | Runner Dace | Down on the Pan | drifter
+pan | Runner Dace | Down on the Flat | drifter
 cracks | Chief Marrow | Count the Cracks | mayor
 doors | Chief Marrow | Three Doors | mayor
 gasleak | Lampmaker Orla | Smell of Gas | clerk
@@ -666,7 +666,7 @@ Courier Office: Keep your critters fed and your canteen full.
 [done:census] -> done
 [job:census dex>=8] -> report
 [job:census] -> wait
-Doc: Courier. I keep a record of every critter in this desert, and it has holes in it.
+Doc: Courier. I keep a record of every critter in these hills, and it has holes in it.
 Doc: Catch eight kinds and report here. I'll make it worth the walk.
 > I'll do it. -> take
 > Not now, Doc. -> no
@@ -707,7 +707,7 @@ Doc: Sixteen kinds on file. The next page is ruled and waiting. It has room for 
 ! job.census3
 Doc: A critter that changes form counts twice. Once for each.
 =wait3
-Doc: Not twenty-four yet. Try the pan, and what lives under it.
+Doc: Not twenty-four yet. Try the mudflat, and what lives under it.
 =report3
 ! done.census3 give.Field_Kit give.Field_Kit give.Pick-Me-Up give.Wire_Snare give.Wire_Snare rep.town+1 echo.census_24
 Doc: Twenty-four. I'd shake your hand, but I'm holding both pages down.
@@ -716,7 +716,7 @@ Doc: Twenty-four. I'd shake your hand, but I'm holding both pages down.
 [job:census4 dex>=30] -> report4
 [job:census4] -> wait4
 Doc: Twenty-four kinds on file. The new paper came. It's a lot of paper.
-Doc: Thirty kinds. Then I'll believe this desert is a place where things live.
+Doc: Thirty kinds. Then I'll believe this valley is a place where things live.
 > Thirty. All right. -> take4
 > Not now, Doc. -> no
 =take4
@@ -805,7 +805,7 @@ Baker Bea: My boy Tam went out on Route 41 for prickly pears. That was this morn
 > I'll go and look. -> go
 =last
 ! +tam_spot
-Baker Bea: By the lone cactus, south of the pond, on the west side. He was after a lizard.
+Baker Bea: By the lone cedar, south of the pond, on the west side. He was after a lizard.
 -> ask
 =knows
 Baker Bea: He knows what I taught him. Stop. Stay put. Blow your whistle, three blasts, and wait.
@@ -813,8 +813,8 @@ Baker Bea: He knows what I taught him. Stop. Stay put. Blow your whistle, three 
 =go
 Baker Bea: Please. And be quick.
 =wait
-[!tam_spot] Baker Bea: Anything? He was by the lone cactus, south of the pond. I should have said!
-[tam_spot] Baker Bea: The lone cactus, south of the pond. Please.
+[!tam_spot] Baker Bea: Anything? He was by the lone cedar, south of the pond. I should have said!
+[tam_spot] Baker Bea: The lone cedar, south of the pond. Please.
 ! +tam_spot
 =home
 Baker Bea: Tam! You stayed put. You blew your whistle. Oh, you clever, clever boy.
@@ -857,7 +857,7 @@ Tam: By myself? ...Okay. It's... that way? Okay.
 [fail:stayput] -> failed
 [tam_found] -> back
 Baker Bea's boy Tam is lost on Route 41.
-[tam_spot] She last saw him by the lone cactus, south of the pond.
+[tam_spot] She last saw him by the lone cedar, south of the pond.
 [!tam_spot] Bea knows where he was last seen. It would save a lot of walking.
 =back
 Tam is safe. Tell his mother in Peebles.
@@ -889,7 +889,7 @@ Prospector Moe's shack is full of rat mess. He's on Route 41.
 @chain_ask
 =start
 [job:chain] -> where
-Boss Vex: You. My Clawmaw's still loose on the Flats. She was never mean. I was.
+Boss Vex: You. My Clawmaw's still loose on the creek. She was never mean. I was.
 Boss Vex: Do what you like about her. But do something, before she eats somebody's goat.
 ! job.chain
 -> where
@@ -1238,7 +1238,7 @@ The tank is mud and echoes. The old shell sits in the middle, looking past you a
 > Fight it where it sits. -> go
 =open
 ! pass.brine +storms karma+1 echo.freed_brine sfx.door
-The gate grinds up. The old thing looks at you for a long time. Then it walks out into the desert, one slow step after another.
+The gate grinds up. The old thing looks at you for a long time. Then it walks off down the creek, one slow step after another.
 =go
 ! fight
 =back
@@ -1250,7 +1250,7 @@ It came back to the dark. It knows you. It lowers its head, and it waits.
 =start
 ! +met_juno
 [beat:quill] -> clear
-Line Rider Juno: That's the mesa, out there, with the tower on it. Three roads.
+Line Rider Juno: That's Radio Hill, out there, with the tower on it. Three roads.
 [tier.brine=1] Line Rider Juno: Word is Old Brine never put you down once. High Trail, then. Long, and all yours.
 [tier.brine=2] Line Rider Juno: Old Brine put you down once. High Trail's long. Bottom Road's short, while it's dry.
 [tier.brine>=3] Line Rider Juno: Old Brine gave you a beating. Take any road. The Linemen's Cut has shade, and Fern.
@@ -1408,7 +1408,7 @@ Operator Quill: Rest. I'd forgotten the word. ...Pell's sums are better than min
 Operator Quill: You're selling thunder. All right, courier. It's your tower. I hope you sleep up here.
 -> done
 =done
-Operator Quill: East of here there's a pan with no shade in it. Fill everything you've got.
+Operator Quill: East of here there's a mudflat with no shade in it, and the river there isn't fit to drink. Fill everything you've got.
 =later
 [quill_open] Operator Quill: Clear till four. Then get under a roof. A real one.
 [quill_left] Operator Quill: I slept nine hours. I dreamed about nothing at all.
@@ -1492,7 +1492,7 @@ Courier Post: The mail cart leaves when you do. Where to?
 =far
 Courier Post: East or west?
 > Hilltop Camp -> mesa
-> [beat:sura] East, over the pan -> east
+> [beat:sura] East, over the flat -> east
 > [beat:ash] West, past the burn -> west
 > Stay here. -> stay
 =east
@@ -1554,8 +1554,8 @@ rook_log | Quartermaster | The count
 
 @ring_log
 Caravan Ring. Cups in, cups out. A cup each every quarter hour on the road, and nobody saves theirs for later.
-[!beat:sura] Forecast from the mesa: we don't read those any more.
-[beat:sura] Forecast from the mesa: read out at supper. We still carry double.
+[!beat:sura] Forecast from the hill: we don't read those any more.
+[beat:sura] Forecast from the hill: read out at supper. We still carry double.
 
 @glass_board
 Felicity. If you're reading this, chalk your name here so nobody digs for you.
@@ -1583,9 +1583,9 @@ Operator Quill: I'm the one who told her to sit still and wait for rain.
 > Tell her yourself. -> bye
 =take
 ! job.letter +letter
-Operator Quill: East, past the pan. And courier? She may not want it. Carry it anyway.
+Operator Quill: East, past the mudflat. And courier? She may not want it. Carry it anyway.
 =where
-Operator Quill: Sura camps at the Caravan Ring, on the far side of the pan.
+Operator Quill: Sura camps at the Caravan Ring, on the far side of the mudflat.
 =bye
 Operator Quill: I will. When I can stand on that road without hearing the kettle.
 
@@ -1601,7 +1601,7 @@ Quill's letter to Caravan Master Sura is in your bag, sealed with tape.
 @nim
 =start
 [met_nim] -> ask
-Wayfinder Nim: Mesa behind you, pan in front. Out there the ground's flat, the sky's flat, and so are the ones who hurry.
+Wayfinder Nim: Hills behind you, mudflat in front. Out there the ground's flat, the sky's flat, and so are the ones who hurry.
 ! +met_nim
 [has.Canteen] Wayfinder Nim: A proper canteen. Good. That's three times the road in one bag.
 [!has.Canteen] Wayfinder Nim: No canteen? Then you've got about sixty steps in you between one shade and the next.
@@ -1609,10 +1609,10 @@ Wayfinder Nim: Mesa behind you, pan in front. Out there the ground's flat, the s
 =ask
 > Which road is mine? -> roads
 > How does the water work? -> water
-> Who's past the pan? -> who
+> Who's past the flat? -> who
 > I'm ready. -> bye
 =roads
-Wayfinder Nim: Mudflat's open to anyone. The Trade Road's for couriers who took a few tries at the mesa.
+Wayfinder Nim: Mudflat's open to anyone. The Trade Road's for couriers who took a few tries at the hill.
 [tier.quill>=3] Wayfinder Nim: And you look like you've earned the Towpath. South. Nobody will laugh.
 [tier.quill=2] Wayfinder Nim: That's you. East, and keep to the right of the carts.
 [tier.quill=1] Wayfinder Nim: You walked right through it, I heard. North, then. There's a runner overdue up there.
@@ -1622,7 +1622,7 @@ Wayfinder Nim: Watch the thin line up top. When it's low, find shade. A rock wil
 Wayfinder Nim: And don't save it. Folks have been found with water still in the bottle.
 -> ask
 =who
-Wayfinder Nim: Sura's caravan. They used to run the whole desert. Now they sit in a ring and trust nobody's sky.
+Wayfinder Nim: Sura's caravan. They used to run the whole river. Now they sit in a ring and trust nobody's sky.
 -> ask
 =bye
 Wayfinder Nim: Drink first. Then be ready.
@@ -1708,7 +1708,7 @@ Drover Gorse: We ring a bell. Every quarter hour, one cup, thirsty or not. Nobod
 @sura
 =start
 [n.lost:sura>=1] -> again
-Caravan Master Sura: You've come from the mesa. I can smell the lightning on you.
+Caravan Master Sura: You've come from the hill. I can smell the lightning on you.
 [past:sura_letter] Caravan Master Sura: ...You're carrying something of mine. No. How would I know that?
 -> ask
 =ask
@@ -1781,7 +1781,7 @@ Caravan Master Sura: Ha. A fee. All right. That, I understand.
 =done
 Caravan Master Sura: Go east, to Felicity. The ground dropped out from under them, and they've stopped answering.
 =later
-[sura_both] Caravan Master Sura: The mesa said rain. We listened. We carried double. It rained. The children danced in it.
+[sura_both] Caravan Master Sura: The hill said rain. We listened. We carried double. It rained. The children danced in it.
 [sura_eyes] Caravan Master Sura: Two on every rise. They wave at each other. It's the best idea we ever had.
 [sura_paid] Caravan Master Sura: Your fee's in the tin, courier. Count it if you like. I did.
 
@@ -1805,7 +1805,7 @@ Glazier Una: There. That was a little one. This whole country melted once and se
 Glazier Una: Shard Ridge is the long way, over the top. Ore Road's the straight way, if the carts let you.
 [tier.sura>=3] Glazier Una: You've had it rough. Slag Walk's kept clear for the hurt. South. Tell Bram I said so.
 [tier.sura=2] Glazier Una: East for you, on the Ore Road.
-[tier.sura=1] Glazier Una: You're in good shape. Take the ridge. We need someone to look at the dunes.
+[tier.sura=1] Glazier Una: You're in good shape. Take the ridge. We need someone to look at the ash ponds.
 -> ask
 =town
 Glazier Una: Half of it's down. They built it out of glass and brick, on top of a mine. It was so pretty.
@@ -3083,7 +3083,7 @@ Watchman Dov: I couldn't smell a thing. That's carbon monoxide. If your head hur
 The wind changes. It all comes in, and nobody notices, because there's nothing to notice. Your critter does. You get everyone out.
 -> ask
 =outside
-You pace it off, well clear of the door and the windows and the vent, and you point the pipe at the desert.
+You pace it off, well clear of the door and the windows and the vent, and you point the pipe at the empty field.
 ! done.lights note.generator karma+1 rep.raiders+2 give.Pick-Me-Up give.Super_Stim echo.lights_on
 Watchman Dov: Twenty feet. I'd have had it by the stove. There's nine of us in here. ...I'd have had it by the stove.
 =bye
@@ -3976,7 +3976,7 @@ Day 9: All of us are here to write this. Everyone who went out to look on the fi
 [done:photo] -> later
 [job:photo] -> ask
 Picturist Fay: You're the courier! Turn round. No, the other way. You've got a good back. Now: the Glass Queen.
-[!beat:queen] Picturist Fay: Biggest thing in the desert. Glows like a stove. Nobody's got a picture. They all went too close, and then they ran.
+[!beat:queen] Picturist Fay: Biggest thing in three states. Glows like a stove. Nobody's got a picture. They all went too close, and then they ran.
 [beat:queen] Picturist Fay: You've met her? And you've got both arms? She's gone down under the glass now, but she still passes by. I've seen the light.
 ! job.photo +met_fay
 -> ask
@@ -4146,7 +4146,7 @@ Keeper Bess: Coat, boots, wash, middle. Good. You're quicker than most.
 
 # ---------------------------------------------------------------- after the ending
 @truth
-Courier Office: One last thing about your Field Notes, courier. The desert is made up. So are the critters, and so is everyone you met.
+Courier Office: One last thing about your Field Notes, courier. The story is made up. So are the critters, and so is everyone you met.
 Courier Office: The notes aren't. Every one of them is real, and comes from people whose job is to know: doctors, park rangers, fire crews, the people who watch the weather.
 Courier Office: So keep them. Tell somebody one of them today. And ask at home: where's our bag? Where do we meet? Who do we call?
 [notes>=34] Courier Office: You found all of them. Most people never find ten. Somebody is going to be glad they know you.
@@ -4222,7 +4222,7 @@ Four letters the last courier never posted. Every slot is in a town's terminal.
 @mail_a
 =start
 [mail_a] -> gone
-A brass slot marked MAIL. The letter in your hand says PIP, DRY WELLS. The flap's only tucked in.
+A brass slot marked MAIL. The letter in your hand says PIP, PEEBLES. The flap's only tucked in.
 > Post it as it is. -> post
 > Read it first. -> read
 > Not now. -> bye
@@ -4252,7 +4252,7 @@ It has waited this long.
 @mail_b
 =start
 [mail_b] -> gone
-A brass slot marked MAIL. The letter in your hand says THE MAYOR, TINROOF. The flap's only tucked in.
+A brass slot marked MAIL. The letter in your hand says THE MAYOR, HILLSBORO. The flap's only tucked in.
 > Post it as it is. -> post
 > Read it first. -> read
 > Not now. -> bye
@@ -4283,14 +4283,14 @@ It has waited this long.
 @mail_c
 =start
 [mail_c] -> gone
-A brass slot marked MAIL. The letter in your hand says THE OPERATOR, RADIO MESA. The flap's only tucked in.
+A brass slot marked MAIL. The letter in your hand says THE OPERATOR, RADIO HILL. The flap's only tucked in.
 > Post it as it is. -> post
 > Read it first. -> read
 > Not now. -> bye
 =read
 ! +mail_peek count.peeked
 [past:freed_quill] "Quill. You asked if it gets lighter. It does. Not on Tuesdays. C."
-[!past:freed_quill] "Operator. I heard you on the radio the whole way across the pan. I never said it helped. It helped. C."
+[!past:freed_quill] "Operator. I heard you on the radio the whole way across the flat. I never said it helped. It helped. C."
 It's your handwriting. It's very nearly your handwriting.
 -> post
 =post

@@ -78,7 +78,7 @@ npc ruin 14 9 left prop What the riders left
 npc newroof 10 7 down prospector Roofer Mim
   if done:raise
   talk Mim: One ladder, six|cousins, and nobody's|fallen off yet.
-sign 6 7 DRY WELLS|Clinic west, Post east.|Route 41 to the north.
+sign 6 7 PEEBLES|Clinic west, Post east.|Route 41 to the north.
 
 @Clinic
 music town
@@ -201,7 +201,7 @@ npc tam 1 13 right kid Tam
   talk @tam
 sign 8 16 A scrap of paper is|caught on the spines.
   note lost
-sign 8 21 ROUTE 1|Peebles <> the Flats|Read before you go:
+sign 8 21 ROUTE 41|Peebles <> the Creek|Read before you go:
   note water
 item 10 7 Antidote
 item 1 10 Snare
@@ -361,7 +361,7 @@ warp 10 9 Town_Hall 4 5 up
 warp 13 6 East_Fork 1 6 right
   needs beat:volta
   says Rusk: East gate's shut.|Mayor's orders. Take it|up with her.
-sign 5 7 TINROOF|Clinic west, store east.|Town hall by the gate.
+sign 5 7 HILLSBORO|Clinic west, store east.|Town hall by the gate.
 npc rusk 8 1 down prospector Pumphand Rusk
   bark Rusk: Mind the handle,|courier.
   mark !met_rusk
@@ -800,7 +800,7 @@ warp 7 11 Linemen's_Cut 1 4 right
 sign 6 7 SPILLWAY|This ground floods fast.|If it runs, stay out.
   note washes
 npc juno 9 5 down drifter Line Rider Juno
-  bark Juno: Three roads to|the mesa. Got a minute?
+  bark Juno: Three roads to|the hill. Got a minute?
   mark !met_juno
   talk @juno
 npc relay_b 5 3 right relay Relay box
@@ -892,14 +892,14 @@ wild 15 Glazard 18
 wild 5 Clawmaw 19
 warp 13 3 Hilltop_Camp 3 1 down
 warp 9 17 High_Trail 7 1 down
-sign 8 15 JUNIPER RIDGE|Camp ahead. Smoke in the|day, lamps at night.
+sign 8 15 CEDAR RIDGE|Camp ahead. Smoke in the|day, lamps at night.
 npc io 11 11 left clerk Spotter Io
   sight 4
   team Voltick 15
   team Glazard 14
   reward 20
   before Io: I count strikes for|the tower. It quit|counting. Out of my way!
-  after Io: Lightning likes the|quick ones. Send a slow|critter up that mesa.
+  after Io: Lightning likes the|quick ones. Send a slow|critter up that hill.
 npc cade 9 6 left prospector Smokejumper Cade
   sight 4
   team Siltfang 16
@@ -937,7 +937,7 @@ wild 15 Rattler 17
 wild 10 Yipper 18
 warp 0 6 Spillway 12 6 left
 warp 21 6 Hilltop_Camp 1 6 right
-sign 5 7 WASH ROAD|Low road when it's dry.|High road when it isn't.
+sign 5 7 BOTTOM ROAD|Low road when it's dry.|High road when it isn't.
   note washes
 npc vance 11 2 up drifter Teamster Vance
   sight 1
@@ -1014,11 +1014,11 @@ warp 3 13 Linemen's_Cut 16 4 left
 warp 15 6 Radio_Hill 9 14 up
 warp 15 11 River's_Edge 1 5 right
   needs beat:quill
-  says Hatch: East is the pan.|Nobody starts across it|till the tower sings.
+  says Hatch: East is the flat.|Nobody starts across it|till the tower sings.
 warp 7 4 Hilltop_Clinic 4 5 up
 warp 11 4 Hilltop_Store 3 4 up
 warp 12 10 Pell's_Place 3 4 up
-sign 5 8 MESA CAMP|Clinic, then the store.|The tower is east.
+sign 5 8 HILLTOP CAMP|Clinic, then the store.|The tower is east.
 npc moss 9 7 down drifter Driver Moss
   bark Moss: You came by foot?|In this season?
   mark !note:dust
@@ -1110,7 +1110,7 @@ wild 15 Glazard 18
 wild 10 Rattler 18
 warp 8 2 Relay_Room 5 5 up
 warp 9 15 Hilltop_Camp 14 6 left
-sign 8 14 RADIO MESA|One way up. The ledges|only go down.
+sign 8 14 RADIO HILL|One way up. The ledges|only go down.
 npc voss 7 11 down prospector Signalman Voss
   sight 1
   team Voltick 16
@@ -1238,7 +1238,7 @@ warp 13 5 Trade_Road 1 4 right
 warp 6 11 Towpath 1 4 right
   needs tier.quill>=3|beat:sura
   says Nim: The Towpath is|for tired folks. You|don't look tired enough.
-sign 5 6 PAN'S EDGE|North: Mudflat (dry)|East: Trade Road|South: Towpath
+sign 5 6 RIVER'S EDGE|North: Mudflat|East: Trade Road|South: Towpath
 npc nim 8 4 down prospector Wayfinder Nim
   bark Nim: Stop there. How|much water have you got?
   mark !met_nim
@@ -1275,7 +1275,7 @@ wild 15 Yipper 18
 wild 10 Clawmaw 19
 warp 8 17 River's_Edge 6 1 down
 warp 3 0 Bone_Lick 2 14 up
-sign 7 16 LONG PAN|Shade: one rock, west.|Drink on the way.
+sign 7 16 MUDFLAT|Shade: one rock, west.|Don't drink the river.
 npc roan 11 8 right drifter Saltcutter Roan
   sight 3
   team Hornback 21
@@ -1283,13 +1283,13 @@ npc roan 11 8 right drifter Saltcutter Roan
   reward 20
   before Roan: Salt's mine from|here to the sky. Walk|round it or fight me.
   after Roan: You drink on a|clock, I saw. That's how|you get old out here.
-npc isla 5 5 right prospector Pan Runner Isla
+npc isla 5 5 right prospector Flat Runner Isla
   sight 3
   team Yipper 21
   team Rattler 21
   team Dustjack 20
   reward 20
-  before Isla: I cross this pan|twice a day. Show me|what your legs have.
+  before Isla: I cross this mud|twice a day. Show me|what your legs have.
   after Isla: Good. Bone Lick|next. Mind who's lying|down up there.
 item 16 1 Super_Stim
 item 1 9 Wire_Snare
@@ -1325,7 +1325,7 @@ warp 19 5 Caravan_Ring 1 3 right
 warp 16 0 Hot_Sands 7 11 up
   needs beat:cinder
   says A rope, a rag, and a|board: CRATER SHUT BY|ORDER OF THE MARSHAL.
-sign 3 14 BONE FLATS|They were cattle. They|were sure it would rain.
+sign 3 14 BONE LICK|They were cattle. They|were sure it would rain.
 npc dace 9 10 left drifter Runner Dace
   if !dace_safe
   bark Dace: Is it Tuesday?|I'm not even sweating.
@@ -1602,14 +1602,14 @@ wild 15 Borebot 20
 wild 10 Flyblow 21
 warp 3 13 Shard_Ridge 10 1 down
 warp 19 4 Felicity 1 3 right
-sign 4 12 GLASS DUNES|This melted once. Mind|your feet.
-npc junia 9 6 left prospector Dune Diver Junia
+sign 4 12 ASH PONDS|This melted once. Mind|your feet.
+npc junia 9 6 left prospector Ash Diver Junia
   sight 1
   team Dustjack 24
   team Rattlash 23
   reward 20
   before Junia: I dive for old|glass. And you're on my|best spot.
-  after Junia: It shook, and the|whole dune rang like a|bell. I hate bells now.
+  after Junia: It shook, and the|whole bank rang like a|bell. I hate bells now.
 npc hart 14 5 up drifter Salvager Hart
   sight 1
   team Borebot 22
@@ -1716,7 +1716,7 @@ warp 4 10 Orla's_House 3 4 up
 warp 19 7 Mine_Level_1 1 7 right
   needs met_marrow
   says Guard: Mine's shut till|Chief Marrow says so.|She's at the post.
-sign 14 12 GLASSWATER|Clinic, post, store.|The mine is east.
+sign 14 12 FELICITY|Clinic, post, store.|The mine is east.
 npc orla 6 11 left clerk Lampmaker Orla
   if !done:gasleak
   bark Orla: Got a light? I'm|going in for the cat.
@@ -2726,7 +2726,7 @@ npc grice 14 11 left boss Collector Grice
   reward 25
   won done.salsdebt +beat:sal +sal_key -sal_away rep.raiders-1 karma+1 echo.fought_sal
   before @grice
-  after Grice: Paid in full,|then. I'll say he|drowned. In the desert.|It'll do.
+  after Grice: Paid in full,|then. I'll say he|drowned. In a puddle.|It'll do.
 npc cass 4 7 right clerk Pot Mender Cass
   talk Cass: Everybody here was|a raider or a customer.|Some took turns.
 npc milo 12 4 left kid Milo

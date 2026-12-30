@@ -216,7 +216,7 @@ def changed(*pairs):
 
 
 ROCKS = "|T.oo...==..RRR.T"                 # Peebles, row 8: two rocks beside the road
-DW_SIGN = "sign 6 7 DRY WELLS|Clinic west, Post east.|Route 41 to the north.\n"
+DW_SIGN = "sign 6 7 PEEBLES|Clinic west, Post east.|Route 41 to the north.\n"
 POND = "|o~~~..=....o\n|o~~~..=.T..o\n|o,,,,,=,,,,o\n"    # Route 41, rows 15 to 17
 R1_RATE = "rate 26\nwild 40 Glowrat 3"
 
@@ -462,11 +462,11 @@ def test_names_and_the_file_itself():
     assert not said(found, "error", "reads this map differently"), found
     found, at = broken("@Trading Post", "@Trading_Post")
     assert said(found, "error", "a map's name can't hold _", at), found
-    found, at = broken("sign 6 7 DRY WELLS|", "sign 6 7 DRY W\xc9LLS|")
+    found, at = broken("sign 6 7 PEEBLES|", "sign 6 7 P\xc9EBLES|")
     assert said(found, "error", "not plain ASCII", at), found
-    found, at = broken("sign 6 7 DRY WELLS|Clinic west, Post east.", "sign 6 7 DRY WELLS|Clinic to the west, Post east.")
+    found, at = broken("sign 6 7 PEEBLES|Clinic west, Post east.", "sign 6 7 PEEBLES|Clinic to the west, Post east.")
     assert said(found, "warn", "over 24 characters", at), found
-    found, at = broken("sign 6 7 DRY WELLS", "sign 5 7 DRY WELLS")
+    found, at = broken("sign 6 7 PEEBLES", "sign 5 7 PEEBLES")
     assert said(found, "warn", "a sign on a tile you can walk on", at), found
     assert said(lint_text("# nothing here\n"), "error", "no maps")
     assert said(lint_text(SRC.replace("@Peebles", "@Dry Well")), "error", "the game starts in 'Peebles'")

@@ -244,7 +244,7 @@ WILD_CAPS = 3                   # a won wild fight drops 3 caps per level of the
 # ---------------------------------------------------------------- maps
 # Tile legend: (name, walkable)
 TILES = {
-    ".": ("sand", True), ",": ("scrub", True), "=": ("path", True), "T": ("cactus", False),
+    ".": ("sand", True), ",": ("scrub", True), "=": ("path", True), "T": ("cedar", False),
     "o": ("rock", False), "~": ("water", False), "W": ("wall", False), "R": ("roof", False),
     "D": ("door", True), "F": ("fence", False), "S": ("sign", False), "_": ("floor", True),
     "C": ("counter", False), "#": ("inwall", False), "B": ("shelf", False), "m": ("mat", True),
@@ -268,8 +268,8 @@ TILES = {
 NOTES = (
     ("heat", "Heatstroke", "cdc_heat", "the old-timer, Peebles"),
     ("exhaustion", "Heat exhaustion", "cdc_heat", "Doc, first visit"),
-    ("water", "Desert water", "nps_water", "the Route 41 sign"),
-    ("lost", "Lost", "usfs_lost", "a cactus on Route 41"),
+    ("water", "Trail water", "nps_water", "the Route 41 sign"),
+    ("lost", "Lost", "usfs_lost", "a cedar on Route 41"),
     ("snakebite", "Snakebite", "cdc_snakes", "Doc, after you meet a Rattler"),
     ("droppings", "Rat droppings", "cdc_rodents", "Prospector Moe, once beaten"),
     ("boil", "Safe water", "cdc_boil", "a page in Brush Creek"),

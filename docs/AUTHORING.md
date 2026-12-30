@@ -81,7 +81,7 @@ lock 4 9                              the lock tile ("L") at (4, 9): shut until 
   needs done:rats                     ...which is any dialogue condition (none: it opens at a push)
   says Chained shut.|Moe has the key. what you read while it is shut ("It's locked." without it)
   open =                              the tile it becomes once open (a door, "D", without it)
-sign 6 7 DRY WELLS|Clinic west.       a sign at (6, 7) and its lines
+sign 6 7 PEEBLES|Clinic west.       a sign at (6, 7) and its lines
   note water                          the Field Note it hands out
 item 3 4 Super_Stim                   something to pick up (item 3 4 note:boil is a note page)
 npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the name

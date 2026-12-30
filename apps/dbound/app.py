@@ -480,7 +480,7 @@ class App(Menus, Fight, Box, Converse):
                     w = None
                     blackbox.line("new game+ %d" % self.w.ng)
                     self.enter_world()
-                    self.q += self.story("NEW GAME+", "The Mojave, again. The road looks the same, but it remembers you.",
+                    self.q += self.story("NEW GAME+", "The tri-state, again. The road looks the same, but it remembers you.",
                                          "Critters out there are tougher now. Doc is expecting you.")
                     self.q.append(("do", self.ask, ["Save this new run now?", "It replaces the old one."],
                                    self.do_save))
@@ -496,8 +496,8 @@ class App(Menus, Fight, Box, Converse):
                 self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
                 self.enter_world()
                 self.own_save = not self.has_save
-                self.q += self.story("DUSTBOUND", "The Mojave, years after the bombs fell.",
-                                     "Critters roam the scrub, and couriers who befriend them run the roads.",
+                self.q += self.story("DUSTBOUND", "Where Ohio, Kentucky and Indiana meet, years after the bombs fell.",
+                                     "Critters roam the hills and the dead mills, and couriers who befriend them run the roads.",
                                      "Doc at the clinic in Peebles is expecting you.")
             self.run_q()
         elif k == "b":
