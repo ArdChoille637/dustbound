@@ -21,8 +21,9 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
    `log.txt`. Never add a fifth, and never create a folder on the device.
 6. **The target is MicroPython 1.28 on a 32-bit, 357 KB heap.** Integer math only in rules code. No
    new module-level tables, no new dependencies, no large temporaries. Do not add game modules:
-   every `.py` costs compile memory on the device. (`link.py` and `cheats.py` are the only
-   exceptions: each is loaded only while LINK or CHEATS is open, and nothing else may import them.)
+   every `.py` costs compile memory on the device. (`link.py`, `cheats.py` and `commune.py` are the
+   only exceptions: each is loaded only while LINK, CHEATS or a commune's page is open, and nothing else
+   may import them.)
 7. **These modules must stay importable under CPython** (the tests need it): `data`, `mon`, `battle`,
    `world`, `savefile`, `notes`, `art`, `ui`.
 8. **Every hardware call is guarded.** Anything from `picoware_southbridge` goes in `try/except` with
