@@ -113,6 +113,8 @@ def value(w, name):
         return sum(1 for f in w.flags if f[:4] == "own:")
     if name == "notes":
         return sum(1 for f in w.flags if f[:5] == "note:")
+    if name == "hour":
+        return w.hour()
     if name == "sky":
         return w.sky()
     if name == "kit":

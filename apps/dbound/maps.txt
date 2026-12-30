@@ -36,20 +36,26 @@ warp 11 4 Trading_Post 4 5 up
 warp 12 10 Pip's_House 3 4 up
 warp 5 11 Cistern 4 7 up
 npc oldtimer 3 9 right elder Old-timer
+  at 2 5 9 right
   bark Old-timer: Got a minute,|courier?
   mark !met_oldtimer
   talk @oldtimer
 npc pip 13 6 left kid Pip
+  at 1 9 9 left
+  at 3 13 11 left
   bark Pip: Hey, courier!
   mark !pip_helped !pip_refused
   talk @pip
 npc pupwell 14 6 left critter Pip's pup
+  roam 2
   if pip_helped
   talk The pup drops a lizard|at your boots. A gift!
 npc hale2 2 12 right drifter Hauler Hale
-  if boss
-  talk Hale: Back on my feet.|With Vex gone I can|haul north again.
+  if boss hour=0|hour=3
+  talk @hale
 npc bea 3 6 right clerk Baker Bea
+  at 1 12 5 left
+  at 3 3 5 down
   bark Bea: Courier! Please.|Have you seen a boy?
   mark !job:stayput
   talk @bea
@@ -76,6 +82,7 @@ npc ruin 14 9 left prop What the riders left
   mark job:raise !raise_clear
   talk @ruin
 npc newroof 10 7 down prospector Roofer Mim
+  roam 2
   if done:raise
   talk Mim: One ladder, six|cousins, and nobody's|fallen off yet.
 sign 6 7 PEEBLES|Clinic west, Post east.|Route 41 to the north.
@@ -116,7 +123,7 @@ warp 5 6 Peebles 11 5 down
 npc clerk 4 1 down clerk Clerk
   role shop
 npc nell 7 4 left drifter Trapper Nell
-  talk Nell: Wear a critter|down before you throw.|A sleeping one's easy.
+  talk @nell
 
 @Pip's House
 music town
@@ -194,6 +201,9 @@ npc moe 10 3 left prospector Prospector Moe
   before My claim! My rocks!|Get offa my claim!
   after @moe_after
   mark beat:moe !moe_helped
+npc hale3 3 19 up drifter Hauler Hale
+  if boss hour=1|hour=2
+  talk @hale
 npc tam 1 13 right kid Tam
   if job:stayput !tam_found !tam_alone
   bark Tam: I stopped. I sat.|I blew three times.
@@ -362,17 +372,27 @@ warp 13 6 East_Fork 1 6 right
   needs beat:volta
   says Rusk: East gate's shut.|Mayor's orders. Take it|up with her.
 sign 5 7 HILLSBORO|Clinic west, store east.|Town hall by the gate.
+npc brandt2 4 10 right drifter Carter Brandt
+  if hour=1
+  roam 1
+  talk Brandt: Loading up. If|I leave by noon I'm back|for Nettie's coffee.
 npc rusk 8 1 down prospector Pumphand Rusk
   bark Rusk: Mind the handle,|courier.
   mark !met_rusk
   talk @rusk
 npc dot 3 8 right kid Dot
+  at 2 8 5 up
+  roam 2
   if !beat:volta
   talk Dot: Two caps a cup! I|get one cup a day. Dad|gets two. He digs.
 npc dot2 3 8 right kid Dot
+  at 2 8 5 up
+  roam 2
   if beat:volta !volta_shaken
   talk Dot: The taps are open!|I had four cups today.|FOUR.
 npc dot3 3 8 right kid Dot
+  at 2 8 5 up
+  roam 2
   if volta_shaken
   talk Dot: Dad says you bill|us now. Are you the|mayor?
 npc volta 6 2 down mayor Mayor Volta
@@ -434,6 +454,7 @@ npc trader 3 1 down clerk Trader
   role shop
   stock Snare Stim Super_Stim Antidote Pick-Me-Up Trail_Mix
 npc brandt 6 3 left drifter Carter Brandt
+  if hour!=1
   talk Brandt: Vex's gate kept|my cart here a month.|Thanks for the road.
 
 @Town Hall
@@ -1024,13 +1045,17 @@ npc moss 9 7 down drifter Driver Moss
   mark !note:dust
   talk @moss
 npc birdie 13 7 left kid Birdie
+  roam 3
   if !beat:quill
   talk Birdie: The tower sang|before every storm. Now|it just sits there.
 npc birdie2 13 7 left kid Birdie
+  roam 3
   if beat:quill
   talk Birdie: It sang! It sang|and we all ran in and it|really rained!
 npc hatch 6 12 up elder Old Hatch
-  talk Hatch: Tent, tin, stone.|In a storm, pick stone.|Then pick the inside.
+  at 2 8 7 right
+  roam 1
+  talk @hatch
 
 @Hilltop Clinic
 music town
@@ -1432,9 +1457,11 @@ warp 15 6 Plant_Gate 1 5 right
   says Guard: East is glass,|and the ground's been|moving. Ask Sura.
 sign 4 7 CARAVAN RING, KENTUCKY|Wagon: beds and trade|Tent: the Caravan Master
 npc teal 11 7 down kid Teal
+  roam 2
   if !beat:sura
   talk Teal: We sat two days in|the sun. I counted the|kettle. It was empty.
 npc teal2 11 7 down kid Teal
+  roam 2
   if beat:sura
   talk Teal: We're going to see|the glass! Sura said! I|get to hold the rope.
 npc gorse 3 8 right prospector Drover Gorse
@@ -1442,7 +1469,7 @@ npc gorse 3 8 right prospector Drover Gorse
   mark !note:sips
   talk @gorse
 npc juke 11 11 left clerk Cook Juke
-  talk Juke: Beans. Tomorrow,|beans. Stay for beans.
+  talk @juke
 npc dace2 6 5 down drifter Runner Dace
   if dace_safe
   talk Dace: I don't remember|you. They say I should.|So: thank you.
@@ -1735,13 +1762,16 @@ npc ode 2 13 right elder Granny Ode
   mark job:doors !door_ode
   talk @ode
 npc linnet 17 6 down kid Linnet
+  at 2 13 6 left
   bark Linnet: Have you seen a|very small bat?
   mark !done:canary
   talk @linnet
 npc tolly 8 6 right prospector Bricklayer Tolly
+  roam 2
   if !beat:dell
   talk Tolly: Every time I set|a brick, it shakes. So I|set them loose for now.
 npc tolly2 8 6 right prospector Bricklayer Tolly
+  roam 2
   if beat:dell
   talk Tolly: Straps on every|shelf, bolts on every|wall. Let it shake now.
 
@@ -2374,9 +2404,11 @@ npc bas 14 5 down elder Old Bas
   mark job:early !ready_bas
   talk @bas
 npc juniper 8 4 right kid Juniper
+  roam 3
   if !beat:ash
   talk Juniper: The sky was|orange at bedtime. We|slept in our shoes.
 npc juniper2 8 4 right kid Juniper
+  roam 3
   if beat:ash
   talk Juniper: Warden Embry|showed me how to dig a|line. It's for worms,|mostly.
 
@@ -2728,11 +2760,15 @@ npc grice 14 11 left boss Collector Grice
   before @grice
   after Grice: Paid in full,|then. I'll say he|drowned. In a puddle.|It'll do.
 npc cass 4 7 right clerk Pot Mender Cass
-  talk Cass: Everybody here was|a raider or a customer.|Some took turns.
+  at 2 10 7 right
+  roam 1
+  talk @cass
 npc milo 12 4 left kid Milo
+  roam 3
   if !beat:rook
   talk Milo: When I'm big I'll|run the crane. Rook says|I'm big when I can lift|it.
 npc milo2 12 4 left kid Milo
+  roam 3
   if beat:rook
   talk Milo: I sat in the|crane! I didn't touch|anything. I touched one|thing.
 
@@ -3118,15 +3154,19 @@ npc reed 5 5 right prospector Mason Reed
   mark !p_wall
   talk @reed
 npc sanna 13 7 left elder Widow Sanna
+  roam 1
   if !beat:cinder
   talk Sanna: My two boys are|in the Stockade. We were|one sack short.
 npc sanna2 13 7 left elder Widow Sanna
+  roam 1
   if beat:cinder
   talk Sanna: Both of them.|Home. Thinner. They ate|the whole sack.
 npc dunn 3 10 right drifter Hauler Dunn
+  roam 2
   if !beat:cinder
   talk Dunn: I bring grain up|full and take the cart|home empty. For years.
 npc dunn2 3 10 right drifter Hauler Dunn
+  roam 2
   if beat:cinder
   talk Dunn: I haul grain DOWN|now. It's the same road.|It feels shorter.
 npc posy 14 10 up kid Posy

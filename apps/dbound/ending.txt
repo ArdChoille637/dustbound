@@ -174,7 +174,7 @@ With Mayor Volta beaten, Hillsboro's water flows.
 [echo:same_road] There were two couriers in those hills, for a while. Step for step, they walked the same road, and one of them sat down at last.
 [ng>=1] And somehow, the road felt like it had been walked before.
 
-# The fall. Every run ends here (Michael, 2026-12-30): choices change who grieves, never the fate.
+# The fall. Every run ends here: choices change who grieves, never the fate.
 @ending3
 =start
 ! title.One_More

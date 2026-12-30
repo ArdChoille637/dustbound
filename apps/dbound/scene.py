@@ -103,6 +103,13 @@ class Overworld:
                 g.rect(X + 18, Y - 9, 2, 2, S3)
         self.runs(art.sprite_runs("player", w.face, step), PX, PY - LIFT)
         self.hud(w, hud)
+        if "indoor" not in w.m:         # the time of day: the sun's way over the sky, or the moon
+            h = w.hour()
+            g.rect(294, TOP + 6, 20, 14, S3)
+            g.rect(296, TOP + 8, 16, 10, S2 if h == 3 else S0)
+            g.rect((297, 301, 306, 301)[h], TOP + (13, 9, 13, 10)[h], 5, 5, S0 if h == 3 else S2)
+            if h == 3:
+                g.rect(303, TOP + 10, 3, 3, S2)
         wat = w.water()
         if wat is not None:             # open desert: what is left of your water, as a gauge
             g.rect(6, TOP + 6, 68, 14, S3)

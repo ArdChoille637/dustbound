@@ -36,6 +36,15 @@ def test_the_games_own_maps_are_clean():
     assert mc.lint() == [], mc.lint()
 
 
+def test_a_person_has_one_place_for_each_hour_and_can_stand_on_it():
+    found, at = broken("  at 1 9 9 left\n", "  at 1 9 9 left\n  at 1 10 9 left\n")
+    assert said(found, "error", "two at lines for Pip at hour 1", at + 1), found
+    found, _ = broken("  at 1 9 9 left\n", "  at 1 0 0 left\n")
+    assert said(found, "error", "Pip can't stand at 0,0 at hour 1"), found
+    found, _ = broken("  at 1 9 9 left\n", "  at 4 9 9 left\n")
+    assert said(found, "error", "an hour is 0 to 3"), found
+
+
 def test_a_line_the_game_would_not_read_is_named_with_its_line():
     found, at = broken("  role doc\nnpc hale", "  role doc\n  hat red\nnpc hale")
     assert said(found, "error", "not a map line: 'hat red'", at + 1), found

@@ -54,6 +54,7 @@ USAGE = {
     "before": ("@tree or line|line", 1, 99, ()), "after": ("@tree or line|line", 1, 99, ()),
     "bark": ("line|line", 1, 99, ()), "mark": ("condition", 1, 99, ()),
     "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)), "patrol": ("cells", 1, 1, (0,)),
+    "at": ("hour x y facing", 4, 4, (0, 1, 2)), "roam": ("cells", 1, 1, (0,)),
     "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
     "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "crew": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
@@ -161,6 +162,10 @@ def scan(name, lines, E):
             if k in ("team", "critter"):        # (in the order the game reads them: first the
                 at["team", inpc, nteam] = n     # team, then who comes back after a "back" line)
                 nteam += 1
+            elif k == "at":                     # (one line for each hour)
+                if ("npc", inpc, k, a[0]) in at:
+                    E(n, "two at lines for %s at hour %s (the other: line %d)" % (who, a[0], at["npc", inpc, k, a[0]]))
+                at["npc", inpc, k, a[0]] = n
             else:
                 if ("npc", inpc, k) in at:      # (the game would keep only the second)
                     E(n, "two %s lines for %s (the other: line %d)" % (k, who, at["npc", inpc, k]))
@@ -510,6 +515,13 @@ def lint(path=MAPS_TXT):
             wild = npc.get("wild")              # a wild critter on its tile, not a person
             if "caught" in npc and not wild:
                 Wn(at["npc", i, "caught"], "caught without a critter line: only a wild critter can be snared")
+            for e in npc.get("at", ()):         # where they stand at one hour
+                if e[0] not in (0, 1, 2, 3) or e[3] not in FACES:
+                    E(at["npc", i], "%s: at %d ... %s: an hour is 0 to 3, then x, y and a facing" % (who, e[0], e[3]))
+                elif not walkable(m, e[1], e[2]) or (e[1], e[2]) in m["warps"]:
+                    E(at["npc", i], "%s can't stand at %d,%d at hour %d" % (who, e[1], e[2], e[0]))
+            if ("roam" in npc or "at" in npc) and ("team" in npc or "role" in npc):
+                E(at["npc", i], "%s has a post to keep: at and roam are for people who only talk" % who)
             if "team" not in npc:
                 if "team2" in npc:
                     E(at["npc", i, "back"], "the lines after back say who comes back: %s needs a critter or "

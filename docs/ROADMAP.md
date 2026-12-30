@@ -434,3 +434,8 @@ guide, and the decision of whether to share it publicly (D4).
   names, and old saves load through `data.ALIASES` (the place you wake up at is mapped too). The courier is a tragic
   hero: three calls home, and an ending that is always a fall ([WRITING.md](WRITING.md), "The courier"). Two Field
   Notes changed with the country: tornadoes for dust storms, trail water for desert water.
+- **v2.1.0-alpha.1** (2026-12-30): people with their own hours. A day is 400 steps (morning, noon, evening, night, shown
+  at the top right outdoors); townsfolk stand elsewhere at another hour, stroll near their spot, turn to a courier they
+  like and away from one they don't, and Hauler Hale and Brandt work a road and a town by turns. Dialogue and maps read
+  the hour as `hour` ([AUTHORING.md](AUTHORING.md), "People with their own hours"). No new save key: the hour comes from
+  the steps already saved.

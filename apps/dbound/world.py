@@ -15,6 +15,7 @@ NG_LEVELS = 2                   # New Game+: wild and trainer critters gain 2 le
 NG_LEVELS_MAX = 6               # ...up to 6
 PAST_KEYS = ("win", "lose", "caught", "trainer", "wild")    # counters a run leaves to the next
 NO_MAP = ["The road ahead can't be", "read from the card."]
+HOUR_STEPS = 100                # a quarter of the day (hour: 0 morning, 1 noon, 2 evening, 3 night)
 SKY_STEPS = 60                  # the weather (sky) turns this often, in steps; eight turns are a round
 STORM_RADIO = ["Radio: Storm in the", "hills. Keep out of the", "low water. Get inside."]
 STORM_SIGNS = ["Thunder, in the hills.", "The creek will rise."]
@@ -120,12 +121,14 @@ def parse_map(ls):
             cur[6] = v
         elif type(cur) is not dict:
             raise ValueError("not a map line: " + ln)
-        elif k in ("sight", "reward", "patrol"):    # patrol: paces that many cells and back
+        elif k in ("sight", "reward", "patrol", "roam"):    # patrol: paces that many cells and back
             cur[k] = int(v)
         elif k in ("role", "flag", "won", "lost", "caught", "if", "note", "mark", "back"):
             cur[k] = v
         elif k in ("talk", "before", "after"):      # "@tree" in talk.txt, or plain lines
             cur[k] = v[1:] if v[:1] == "@" else _lines(v)
+        elif k == "at":                             # where they are at one hour of the day
+            cur.setdefault(k, []).append((int(a[0]), int(a[1]), int(a[2]), a[3]))
         elif k == "bark":                           # the line said on the map before a tree opens
             cur[k] = _lines(v)
         elif k in ("team", "critter"):              # after a "back" line: who they come back with
@@ -234,6 +237,12 @@ class World:
                 self.npcs.append(n)             # (a wild critter that was beaten or snared is gone,
                                                 # and one that is back never lands on top of you)
 
+        h = self.hour()
+        for n in self.npcs:
+            for e in n.get("at", ()):
+                if e[0] == h and self.free(e[1], e[2]):
+                    n["x"], n["y"], n["face"] = e[1:]
+            n["home"] = (n["x"], n["y"])
         self.grey_watch()
 
     # ------------------------------------------------------------ the Grey Coat
@@ -329,6 +338,10 @@ class World:
         if "storms" not in self.flags:
             return 0
         return (0, 0, 0, 0, 0, 1, 2, 2)[self.steps // SKY_STEPS % 8]
+
+    def hour(self):
+        """The time of day, in quarters, by the steps walked: 0 morning, 1 noon, 2 evening, 3 night."""
+        return self.steps // HOUR_STEPS % 4
 
     def bad_air(self, x, y):
         """Is there gas on this cell? (tile "g", while the map's "gas" condition holds)"""
@@ -462,6 +475,11 @@ class World:
             self.count("gas:in")
             self.hurt()
             return [("gas",)]
+        n = self.npc_at(nx, ny)
+        if n and "roam" in n:                   # push a stroller twice and they change places with you:
+            n["push"] = n.get("push", 0) + 1    # nobody ever stands in the only way
+            if n["push"] > 2:
+                n["x"], n["y"], n["push"] = self.px, self.py, 0
         if self.blocked(nx, ny):
             return [("bump",)]
         if warp and get_map(warp[0]) is None:       # the card can't give us the next map
@@ -484,6 +502,7 @@ class World:
             return ev
         ev += self.storm_warning()
         self.march()
+        self.stroll()
         ev += self.shy()
         if self.peace:
             return ev
@@ -567,6 +586,27 @@ class World:
             x, y = n["x"] + dx, n["y"] + dy
             if (x, y) != (self.px, self.py) and not self.blocked(x, y):
                 n["x"], n["y"], n["left"] = x, y, left - 1
+
+    def stroll(self):
+        """Whoever has a "roam" line drifts about, so many cells round their spot at most: a step for
+        every third of yours, or none. Come close and they stop and turn to you, or, if you are known
+        for the wrong things, turn their back. (From the steps, not the dice, like grey_watch.)"""
+        for n in self.npcs:
+            if "roam" not in n:
+                continue
+            dx, dy = self.px - n["x"], self.py - n["y"]
+            if abs(dx) + abs(dy) <= 2:
+                if self.karma <= -4:
+                    dx, dy = -dx, -dy
+                n["face"] = ("right" if dx > 0 else "left") if abs(dx) > abs(dy) else "down" if dy > 0 else "up"
+                continue
+            k = (self.steps // 3 * 7 + n["x"] * 3 + n["y"] * 5 + len(n["name"])) % 6
+            if self.steps % 3 or k > 3:
+                continue
+            f = ("up", "right", "down", "left")[k]
+            x, y = n["x"] + DIRS[f][0], n["y"] + DIRS[f][1]
+            if abs(x - n["home"][0]) + abs(y - n["home"][1]) <= n["roam"] and self.free(x, y):
+                n["x"], n["y"], n["face"], n["push"] = x, y, f, 0
 
     def spotted(self):
         for n in self.npcs:

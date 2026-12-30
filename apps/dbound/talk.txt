@@ -3855,6 +3855,42 @@ Thirty kinds on file.
 [hunt_crown] Doc has heard of something big in the Slag Hills that marches by itself.
 
 # ---------------------------------------------------------------- Raising Day
+# Townsfolk by the hour (0 morning, 1 noon, 2 evening, 3 night), about each other and about you.
+@hale
+[hour=0] Hauler Hale: Flour up, water back. I'll be on Route 41 by noon, if the mule and I still agree.
+[hour=0 !beat:moe] Hauler Hale: If you see Moe on his rocks, wave. He hates it.
+[hour=0 beat:moe] Hauler Hale: Moe waved at me yesterday. First! What did you do to him?
+[hour=1] Hauler Hale: Halfway. Mule's having a think. I've learned to let him finish.
+[hour=2] Hauler Hale: Homeward. Bea keeps a loaf back for me. She says it's burnt. It's never burnt.
+[hour=3] Hauler Hale: Feet up. The Old-timer's told me the same story since sundown, and I'd be sorry if he stopped.
+[karma<=-4] Hauler Hale: No offense, courier, but I count my sacks when you've been by.
+[karma>=4] Hauler Hale: Folks up the road ask after you. I say you're fine. Are you?
+
+@nell
+Trapper Nell: Wear a critter down before you throw. A sleeping one's easy.
+[hour=1] Trapper Nell: That's Bea outside. She buys salt she doesn't need so she can ask the Clerk about his mother.
+[hour=2] Trapper Nell: Evening's best for the brush. Everything's hungry and nobody's careful.
+[hour=3] Trapper Nell: The Clerk lets me sit by the stove till I'm warm. I've been nearly warm for three years.
+[karma<=-4] Trapper Nell: I've heard things about you. I hear things about everybody. Yours agree with each other.
+
+@hatch
+[hour!=2] Old Hatch: Tent, tin, stone. In a storm, pick stone. Then pick the inside.
+[hour=2] Old Hatch: Moss says the south road's quicker. Moss has been wrong about that road since before you were born.
+[hour=3] Old Hatch: Birdie's still up. She's listening for the tower. So am I, but I'm old, so it's called not sleeping.
+[karma>=4] Old Hatch: Sit down a minute, courier. No? No. You never do.
+
+@juke
+Cook Juke: Beans. Tomorrow, beans. Stay for beans.
+[hour=0] Cook Juke: Gorse says there were stones in yesterday's. Those were the good bits.
+[hour=2] Cook Juke: This is when they all come. Nobody says it's good. Nobody leaves any.
+[hour=3] Cook Juke: I put a bowl by for whoever's on the road. Tonight it's you. Most nights it's Teal, pretending to be you.
+
+@cass
+[hour!=2] Pot Mender Cass: Everybody here was a raider or a customer. Some took turns.
+[hour=2] Pot Mender Cass: I bring Ilse her tea at sundown. She won't stop for it, so I stand here till she does.
+[hour=3] Pot Mender Cass: Milo's asleep under the crane again. His mother knows. We take turns with the blanket.
+[karma<=-4] Pot Mender Cass: You've the look of somebody who hasn't decided which one they are.
+
 # Three asks to come home: the courier's flaw is that they can't stop (docs/WRITING.md, "The
 # courier"). Whichever way they are answered, the courier is on the road again by morning.
 @home_1

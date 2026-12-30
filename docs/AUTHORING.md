@@ -92,6 +92,8 @@ npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the
   role shop                           doc heals and hands out starters, shop trades
   stock Stim Snare                    what this shop sells (without it: data.SHOP)
   note heat                           the Field Note they hand out
+  at 1 9 9 left                       where they stand at one hour (0 morning, 1 noon, 2 evening, 3 night)
+  roam 2                              they stroll, at most this many cells from their spot
   sight 4                             a trainer: how far they see you (3 without it)
   patrol 7                            a trainer who walks: 7 cells the way they face, and back
   team Rattler 9                      one line per critter: species, level
@@ -256,6 +258,15 @@ takes, that many cells the way they face, a turn on the spot, and back. They see
 facing, wait for whatever stands in their way, and stop where they are beaten. The whole line has to be floor
 without a way out on it (the check looks), and a patroller beaten anywhere on it must leave every road
 open. `tests/test_raiders.py` tries each place, and also that a courier who counts can pass without a fight.
+
+**People with their own hours** (v2.1). A day is 400 steps of the courier's, 100 for each hour: 0 morning,
+1 noon, 2 evening, 3 night; the box at the top right shows it outdoors. `at <hour> x y facing` under a person
+says where they stand at that hour, one line for each hour that differs from their `npc` line. People take
+their new place when the map is entered, never in front of the courier, and stay on the old spot if the new one
+is taken. `roam <cells>` lets them stroll around their spot; push against a stroller three times and you swap
+places, so nobody can shut a road. Both are for people who only talk: a trainer or a shop has a post to keep.
+Conditions read the hour as `hour=3`, on a map (`if boss hour=0|hour=3`) and in a tree. To move someone between
+two maps, give each map its own `npc` line with the opposite hours, as with Hauler Hale.
 
 **Burns** (v1.6). A status like poison: a sixteenth of the HP each turn, and FERAL, SCALE and GRIT moves hit at half
 strength (a critical hit doesn't care). RAD critters don't burn. A Cool Wrap cures it.
