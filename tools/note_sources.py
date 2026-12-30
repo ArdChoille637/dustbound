@@ -9,9 +9,8 @@ SOURCES = {
                  ["https://www.cdc.gov/extreme-heat/signs-symptoms/"]),
     "cdc_snakes": ("CDC NIOSH, venomous snakes",
                    ["https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html"]),
-    "nps_water": ("NPS, Mojave National Preserve and Death Valley safety",
-                  ["https://www.nps.gov/moja/planyourvisit/safety.htm",
-                   "https://www.nps.gov/deva/planyourvisit/safety.htm"]),
+    "nps_water": ("NPS, Great Smoky Mountains, hiking safety",     # v2.0, read 2026-12-30
+                  ["https://www.nps.gov/grsm/planyourvisit/hikingsafety.htm"]),
     "usfs_lost": ("Forest Service, if you get lost; NPS trip planning guide",
                   ["https://www.fs.usda.gov/visit/know-before-you-go/if-you-get-lost",
                    "https://www.fs.usda.gov/r06/mthood/safety-ethics",
@@ -29,9 +28,8 @@ SOURCES = {
                    ["https://www.ready.gov/sites/default/files/2020-03/family-emergency-communication-planning-document.pdf"]),
     "nws_flood": ("NWS, Turn Around Don't Drown",
                   ["https://www.weather.gov/safety/flood-turn-around-dont-drown"]),
-    "nws_dust": ("ADOT, Pull Aside, Stay Alive; NWS Tucson, monsoon safety",
-                 ["https://azdot.gov/news/when-dust-storms-hit-pull-aside-stay-alive",
-                  "https://www.weather.gov/twc/MonsoonSafety"]),
+    "nws_tornado": ("NWS, what to do during a tornado",             # v2.0, read 2026-12-30
+                    ["https://www.weather.gov/safety/tornado-during"]),
     "nws_lightning": ("NWS, lightning safety",
                       ["https://www.weather.gov/safety/lightning-safety-overview"]),
     # v1.5, read 2026-12-29

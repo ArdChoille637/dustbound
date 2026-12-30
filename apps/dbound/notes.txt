@@ -1,6 +1,6 @@
 heat|Hot skin and confused?|That's heatstroke.|Cool them, get help,|and give no drinks.
 exhaustion|Dizzy, sweaty, clammy?|Get to shade. Sip water.
-water|Out here, a gallon a day|is the least. Hiking,|carry two.
+water|Hiking? Drink 3 to 4|quarts a day. Stream|water? Treat it first:|boil it a full minute.
 snakebite|Snakebite? Keep still,|stay calm, get help.|Never cut it, suck it,|ice it or tie it off.
 lost|Lost? Stop. Think.|Stay put and signal:|three blasts, then wait.
 droppings|Rat droppings? Never|sweep them up dry.|Soak them in bleach|water first. Gloves on.
@@ -11,7 +11,7 @@ store|A gallon a person a day,|for three days at least.
 plan|Pick two meeting spots:|one near home, one out|of the neighborhood.
 texts|Texts get through when|calls don't.
 washes|Six inches of fast water|can knock you down.|A foot can float a car.|Turn back, every time.
-dust|Dust wall coming? Pull|off the road, lights|off, foot off the brake.|Wait. It passes.
+dust|Tornado warning? Get to|a basement, or an inside|room, away from windows.|Sheds, tents, trailers|and cars aren't safe.
 lightning|Thunder? Get indoors.|A lean-to won't do.|Wait half an hour past|the last thunder.
 sips|Hot work? Drink a cup|of water every 15 to 20|minutes, little and|often.
 quake|Ground shaking? Drop,|cover, hold on. Don't|run out till it stops.

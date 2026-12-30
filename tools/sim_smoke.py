@@ -114,7 +114,7 @@ SCENARIOS = {
              "Your critters are / rested and ready."], ["map Proving Ground |"]),
     "ledge": ("w40 right down right*2 up left down left*4 down*4 enter",
               ["[at] Proving Ground 8,1", "[at] Proving Ground 2,4", "[at] Proving Ground 2,6",
-               "[page] world | The wash is dry today."], ["map Proving Ground |"]),
+               "[page] world | The creek is low today."], ["map Proving Ground |"]),
     "lock": ("w40 down enter left*2 down*4 enter", ["[page] world | It's rusted shut.", "[at] Proving Ground 6,3",
              "[at] Proving Ground 6,6", "[page] world | Good thing you / brought a lamp."], ["map Proving Ground |"]),
     "dark": ("w40 right enter down*2", ["[page] world | It's too dark to go on / without a lamp.",

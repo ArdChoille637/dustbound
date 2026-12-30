@@ -98,7 +98,7 @@ text is a first draft. Every line fits the 24-character box.
 |---|---|---|---|
 | Heatstroke is an emergency | "Hot skin and confused? / That's heatstroke." "Cool them, get help, / and give no drinks." | Old-timer, Peebles | CDC |
 | Heat exhaustion | "Dizzy, sweaty, clammy? / Get to shade. Sip water." | Doc | CDC |
-| Desert water | "Out here, a gallon a day / is the least. Hiking, / carry two." | Sign, Route 41 | NPS Mojave |
+| Trail water | "Hiking? Drink 3 to 4 / quarts a day." "Stream water? Treat it first: / boil it a full minute." | Sign, Route 41 | NPS Great Smoky Mountains |
 | Snakebite | "Snakebite? Keep still, / stay calm, get help." "Never cut it, suck it, / ice it or tie it off." | Doc, after a Rattler fight | CDC NIOSH |
 | Lost | "Lost? Stop. Think." "Stay put and signal: / three blasts, then wait." | Hidden note, Route 41 | USFS, NPS |
 | Rodent droppings | "Rat droppings? Never / sweep them up dry." "Soak them in bleach / water first. Gloves on." | Prospector Moe, after the fight | CDC |
@@ -114,7 +114,7 @@ text is a first draft. Every line fits the 24-character box.
 | Family plan | "Pick two meeting spots: / one near home, one out / of the neighborhood." | A family in town | Ready.gov |
 | Texting | "Texts get through when / calls don't." | Same family | Ready.gov |
 | Flash floods | See the example above | The wash | NWS |
-| Dust storms | "Dust wall coming? Pull / off the road, lights / off, foot off the brake." "Wait. It passes." | A caravan driver | ADOT, NWS |
+| Tornadoes (note id `dust`) | "Tornado warning? Get to / a basement, or an inside / room, away from windows." "Sheds, tents, trailers / and cars aren't safe." | Driver Moss | NWS |
 | Lightning | "Thunder? Get indoors. / A lean-to won't do." "Wait half an hour past / the last thunder." | Storm event | NWS |
 | Wildfire | "Smoke on the ridge? Go / early. Don't wait to be / told." | Event, Drop A or C | US Fire Administration, Ready.gov |
 
@@ -250,7 +250,7 @@ ending the clinic's terminal says it straight: the desert is made up, the notes 
 
 - Heat illness: [CDC, symptoms of heat-related illness](https://www.cdc.gov/extreme-heat/signs-symptoms/)
 - Snakebite: [CDC NIOSH, venomous snakes](https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html)
-- Desert water: [NPS, Mojave National Preserve safety](https://www.nps.gov/moja/planyourvisit/safety.htm), [NPS, Death Valley safety](https://www.nps.gov/deva/planyourvisit/safety.htm)
+- Trail water: [NPS, Great Smoky Mountains hiking safety](https://www.nps.gov/grsm/planyourvisit/hikingsafety.htm)
 - Lost: [Forest Service, if you get lost](https://www.fs.usda.gov/visit/know-before-you-go/if-you-get-lost), [Mt. Hood NF, STOP](https://www.fs.usda.gov/r06/mthood/safety-ethics), [NPS trip planning guide](https://home.nps.gov/subjects/healthandsafety/upload/Trip-Planning-Guide-Package-508c.pdf)
 - Rodent cleanup: [CDC, how to clean up after rodents](https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html)
 - Boiling water: [CDC, water treatment when hiking or camping](https://www.cdc.gov/drinking-water/prevention/water-treatment-hiking-camping-traveling.html), [CDC, household water treatment](https://www.cdc.gov/global-water-sanitation-hygiene/about/about-household-water-treatment.html) (boiling doesn't remove chemicals or radioactive material)
@@ -259,7 +259,7 @@ ending the clinic's terminal says it straight: the desert is made up, the notes 
 - Kit and water: [Ready.gov, build a kit](https://www.ready.gov/kit)
 - Family plan: [Ready.gov, family emergency communication plan](https://www.ready.gov/sites/default/files/2020-03/family-emergency-communication-planning-document.pdf)
 - Floods: [NWS, Turn Around Don't Drown](https://www.weather.gov/safety/flood-turn-around-dont-drown)
-- Dust storms: [ADOT, Pull Aside, Stay Alive](https://azdot.gov/news/when-dust-storms-hit-pull-aside-stay-alive), [NWS Tucson, monsoon safety](https://www.weather.gov/twc/MonsoonSafety)
+- Tornadoes: [NWS, what to do during a tornado](https://www.weather.gov/safety/tornado-during)
 - Lightning: [NWS, lightning safety](https://www.weather.gov/safety/lightning-safety-overview)
 - Drinking in heat: [CDC NIOSH, heat stress recommendations](https://www.cdc.gov/niosh/heat-stress/recommendations/index.html)
 - Old mines: [BLM, dangers at abandoned mine lands](https://www.blm.gov/programs/aml-environmental-cleanup/aml/dangers)

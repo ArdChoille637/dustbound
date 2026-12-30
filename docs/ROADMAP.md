@@ -429,3 +429,8 @@ guide, and the decision of whether to share it publicly (D4).
   Super Stim for every critter still standing, and nobody asleep or poisoned (never in link battles or the balance
   runs). The game's modules are compiled without line numbers, which gives about 5 KB back. On the 32-bit heap model
   the title has 97 KB free and play 73 to 88 KB (largest block 11 KB) with the least heap playtest 3 saw.
+- **v2.0.0-alpha.1** (2026-12-30): the game moves from the Mojave to the Ohio, Kentucky and Indiana tri-state, from
+  Peebles in Adams County to Union Terminal in Cincinnati. Same quests, bosses and map layouts; thirty places have new
+  names, and old saves load through `data.ALIASES` (the place you wake up at is mapped too). The courier is a tragic
+  hero: three calls home, and an ending that is always a fall ([WRITING.md](WRITING.md), "The courier"). Two Field
+  Notes changed with the country: tornadoes for dust storms, trail water for desert water.

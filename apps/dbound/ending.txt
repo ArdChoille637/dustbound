@@ -16,7 +16,7 @@ With Boss Vex beaten, the raiders scatter. Brush Creek is safe again.
 [vex_robbed] -> vex_robbed
 [vex_tried] -> vex_tried
 [vex_exiled] -> vex_exiled
-Vex vanished into the dust. Nobody knows where he went.
+Vex vanished into the hills. Nobody knows where he went.
 -> town
 =vex_redeemed
 Vex swept Doc's clinic every morning for a year. Then he started stitching wounds himself.
@@ -53,7 +53,7 @@ With Mayor Volta beaten, Hillsboro's water flows.
 [ledger_out] The old ledger hung on the town hall door until the paper wore through. Nobody raised the price again.
 [ledger_sold] The ledger was never found. People wondered, and then they stopped wondering aloud.
 [ledger_burnt] Someone burned a ledger. Someone always kept the ash.
-[passed:brine] The tank ran clean, and far out on the flats an old shell was seen now and then, walking.
+[passed:brine] The tank ran clean, and far down the creek an old shell was seen now and then, walking.
 [beat:brine !passed:brine drained] The tank ran clean by the end of the season.
 [beat:brine !passed:brine !drained] The tank ran foul for a season. Hillsboro hauled every cup, and learned to wait for it.
 -> mesa
@@ -62,12 +62,12 @@ With Mayor Volta beaten, Hillsboro's water flows.
 [!beat:quill] The tower on the hill stayed quiet. People learned to watch the hills.
 [quill_open] The tower called every storm that year. Two of them never came. Nobody minded.
 [quill_left] Operator Pell called the storms, and Quill brought the coffee. He slept with the window open.
-[quill_sold] The warnings went to whoever could pay. The wash took a cart in August. They hadn't paid.
+[quill_sold] The warnings went to whoever could pay. The creek took a cart in August. They hadn't paid.
 [quill_fixed] There is a lamp in the relay room that isn't theirs. They keep it lit.
 [done:relayline] The mail ran on time from Peebles to the hilltop.
 -> pan
 =pan
-! title.The_Pan
+! title.The_River_Road
 [!beat:sura] The caravans sat in their ring, and waited, and trusted nobody's sky.
 [sura_both] Sura's people listened to the tower, and carried double. In a dry year they lost nobody.
 [sura_eyes] Two lookouts stood on every rise from the hill to the glass. They married, some of them.
@@ -158,7 +158,7 @@ With Mayor Volta beaten, Hillsboro's water flows.
 -> critters
 =critters
 ! title.Critters
-[dex>=38] Nearly every critter from the flats to the glass called the courier a friend.
+[dex>=38] Nearly every critter from the hills to the glass called the courier a friend.
 [dex>=8 dex<38] The courier's critter log filled up, page after page.
 [dex<8] The courier traveled light, with a few loyal critters.
 [n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
@@ -169,7 +169,7 @@ With Mayor Volta beaten, Hillsboro's water flows.
 [karma>=10] They called the courier Wellkeeper. Every town on the road kept a cot ready.
 [karma>=4 karma<10] People remembered the courier as a good hand on a hard road.
 [karma>-4 karma<4] The courier came and went like the wind. Most folks never learned the name.
-[karma<=-4] Folks remembered the courier the way they remember a dust storm.
+[karma<=-4] Folks remembered the courier the way they remember a flood.
 [beat:shade !echo:same_road] There were two couriers in those hills, for a while. They'd nod, when they passed.
 [echo:same_road] There were two couriers in those hills, for a while. Step for step, they walked the same road, and one of them sat down at last.
 [ng>=1] And somehow, the road felt like it had been walked before.

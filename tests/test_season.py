@@ -216,7 +216,7 @@ def test_the_water_run_goes_wrong_through_the_wash_and_right_by_the_road():
     read(a, "inbox", "well_low", "haul")
     assert "job:waterrun" in w.flags
     hp = w.party[0].hp
-    meet(a, "Hillsboro", "rusk", "Take the wash")
+    meet(a, "Hillsboro", "rusk", "Take the creek")
     assert "cans" not in w.flags and w.party[0].hp < hp
     meet(a, "Hillsboro", "rusk", "Take the road")
     assert "cans" in w.flags and w.map == "Peebles"

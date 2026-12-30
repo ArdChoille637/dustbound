@@ -70,7 +70,7 @@ def test_unreadable_card_gives_a_fallback_not_a_crash():
     c.text = ""                                           # Picoware's read() returns "" on an error
     assert notes.lines(c, "water") is notes.SMUDGED
     c.text = open(TXT).read()                             # the card is back: it reads again
-    assert notes.lines(c, "water")[0].startswith("Out here")
+    assert notes.lines(c, "water")[0].startswith("Hiking?")
     from dbound.ui import pages
     assert pages(notes.SMUDGED)                           # the NOTES screen always has a page
     notes.forget()

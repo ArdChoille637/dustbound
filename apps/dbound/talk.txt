@@ -526,7 +526,7 @@ Digger Cole: You walked right past my girl. You can walk past my door, too.
 Pumphand Rusk: Before Volta these pumps seized up every summer. She got them fixed. Then she sent all of us the bill.
 -> ask
 =wash
-Pumphand Rusk: What we don't drink runs east, down the old wash. Dry as bone, till a storm comes through.
+Pumphand Rusk: What we don't drink runs east, down the old creek bed. You can walk it in your socks, till a storm comes through.
 -> ask
 =bye
 Pumphand Rusk: Never stops.
@@ -535,17 +535,17 @@ Pumphand Rusk: Never stops.
 Pumphand Rusk: Clear water! I drank a cup, and then I drank yours. Whatever you did down there, thanks.
 =run
 Pumphand Rusk: Water for Peebles? Four cans, filled from the deep pump. Hale's cart leaves in a minute.
-Pumphand Rusk: He can cut through the old wash, or go round by the road. That's thunder in the hills, mind.
-> Take the wash. It's quicker. -> wash2
+Pumphand Rusk: He can cut through the creek bed, or go round by the road. That's thunder in the hills, mind.
+> Take the creek. It's quicker. -> wash2
 > Take the road. It's dry. -> road
 =wash2
 ! hurt count.flood:swept
-Halfway over, the wash comes alive. The cart rolls. The cans go. Hale drags you out by your collar.
-Pumphand Rusk: ...All four cans? Thunder in the hills means water in the wash. Come back when you're dry.
+Halfway over, the creek comes up. The cart rolls. The cans go. Hale drags you out by your collar.
+Pumphand Rusk: ...All four cans? Thunder in the hills means water in the creek. Come back when you're dry.
 =road
 ! +cans count.flood:back
 Pumphand Rusk: Slow and dry. Four cans aboard. Pour them in the Cistern, under Peebles.
-Hale's cart takes the long road round. Behind you, the wash roars.
+Hale's cart takes the long road round. Behind you, the creek roars.
 ! go.Peebles:7:9:up
 =voted
 Pumphand Rusk: A vote. I never voted on anything bigger than supper.
@@ -695,7 +695,7 @@ Doc: Sixteen kinds, courier. Nobody's ever logged sixteen.
 ! job.census2
 Doc: I'll start a new page.
 =wait2
-Doc: Not sixteen yet. Try the Waterworks, and the wash past it.
+Doc: Not sixteen yet. Try the Waterworks, and the creek past it.
 =report2
 ! done.census2 give.Field_Kit give.Wire_Snare give.Wire_Snare give.Wire_Snare rep.town+1 echo.census_done
 Doc: Sixteen. I ran out of page. A Field Kit and three Wire Snares, and my name on your list of friends.
@@ -826,7 +826,7 @@ Baker Bea: Take this whistle, courier. Three blasts, if it's ever you out there.
 -> plan
 =lost
 ! fail.stayput rep.town-1 echo.left_tam
-Baker Bea: You told him to walk home? By himself? Hauler Hale found him at sundown, in the wrong wash!
+Baker Bea: You told him to walk home? By himself? Hauler Hale found him at sundown, in the wrong hollow!
 =found
 Baker Bea: He's home. No thanks to you. Next time, bring the child.
 -> plan
@@ -1066,7 +1066,7 @@ Greenback. A Glazard as old as the glass on it. By the rest spot on the Old Flum
 -> ask
 =c
 ! +hunt_c
-The Undertow. A Siltfang that took a boot, then the other boot. South bank of the wash.
+The Undertow. A Siltfang that took a boot, then the other boot. South bank of the creek.
 -> ask
 =all
 ! done.bounty give.Field_Kit give.Pick-Me-Up rep.tinroof+1 echo.bounties sfx.item
@@ -1265,7 +1265,7 @@ Line Rider Juno: That's Radio Hill, out there, with the tower on it. Three roads
 =sky
 [sky=0] Line Rider Juno: Clear for now. It turns fast this time of year.
 [sky=1] Line Rider Juno: Hear that? That's a warning. Keep off the low ground.
-[sky=2] Line Rider Juno: It's here. The wash is running. Off the low ground, and under a real roof.
+[sky=2] Line Rider Juno: It's here. The creek's up. Off the low ground, and under a real roof.
 [!has.Radio] Line Rider Juno: Get yourself a radio. The camp has them.
 -> ask
 =tower
@@ -1299,13 +1299,13 @@ Linewoman Fern: Slow ones up front. Off you go.
 
 @moss
 =start
-Driver Moss: Twenty years I've driven through dust. I'll tell you how you drive through dust. You don't.
+Driver Moss: Twenty years I've driven these hills. I'll tell you how you outrun a tornado. You don't.
 ! note.dust
-Driver Moss: Lights off, because folks steer for lights. Then sit there, and be bored, and be alive.
+Driver Moss: Leave the truck and get into a real building, down low, away from the glass. Then sit there, and be bored, and be alive.
 
 @camp_board
 Hilltop Camp storm rules. One: thunder means indoors. Tents don't count. Two: stay in till it's been quiet half an hour.
-Three: nobody crosses the wash to save a hat.
+Three: nobody crosses high water to save a hat.
 
 @pell
 =start
@@ -1604,7 +1604,7 @@ Quill's letter to Caravan Master Sura is in your bag, sealed with tape.
 @nim
 =start
 [met_nim] -> ask
-Wayfinder Nim: Hills behind you, mudflat in front. Out there the ground's flat, the sky's flat, and so are the ones who hurry.
+Wayfinder Nim: Ohio behind you, Kentucky in front, and one old bridge between. Out there the ground's flat, the sky's flat, and so are the ones who hurry.
 ! +met_nim
 [has.Canteen] Wayfinder Nim: A proper canteen. Good. That's three times the road in one bag.
 [!has.Canteen] Wayfinder Nim: No canteen? Then you've got about sixty steps in you between one shade and the next.
@@ -1782,7 +1782,7 @@ Caravan Master Sura: Eyes, then. We'll post two on every rise. It's more work. I
 Caravan Master Sura: Ha. A fee. All right. That, I understand.
 -> done
 =done
-Caravan Master Sura: Go east, to Felicity. The ground dropped out from under them, and they've stopped answering.
+Caravan Master Sura: Go back over the river, to Felicity. The ground dropped out from under them, and they've stopped answering.
 =later
 [sura_both] Caravan Master Sura: The hill said rain. We listened. We carried double. It rained. The children danced in it.
 [sura_eyes] Caravan Master Sura: Two on every rise. They wave at each other. It's the best idea we ever had.
@@ -3242,9 +3242,9 @@ Carter Wynn: I drove for the fort. Two thirds of everything, up this hill, in th
 > [!beat:vane] How do I get in? -> in
 > Thanks. -> bye
 =roads
-Carter Wynn: North, over the Slag Hills and the Mill Creek. It's long. There's nobody at the top but birds and scouts.
-[tier.rook>=2|beat:vane] Carter Wynn: West is the Toll Road. Two on patrol and a man with a form.
-[tier.rook>=3|beat:vane] Carter Wynn: East there's the old drain. It was cut off and bricked up years ago, so no water gets in. A drain that still works? Never. Not even on a dry day.
+Carter Wynn: North, over the Slag Hills and along Mill Creek. It's long. There's nobody at the top but birds and scouts.
+[tier.rook>=2|beat:vane] Carter Wynn: West is the Toll Road, just over the Indiana line. Two on patrol and a man with a form.
+[tier.rook>=3|beat:vane] Carter Wynn: East there's the old subway. The city dug it and never ran one train. It's bricked off, so no water gets in. A drain that still works? Never. Not even on a dry day.
 -> ask
 =who
 [beat:cinder] Carter Wynn: Nobody runs it! Somebody ought to. You might get asked.

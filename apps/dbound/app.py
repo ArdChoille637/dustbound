@@ -571,7 +571,7 @@ class App(Menus, Fight, Box, Converse):
                 self.say(["Bad air! Your head", "swims. You back out."])
             elif k == "swept":
                 self.q += [("sfx", "poison"), ("anim", self.a_flash())]
-                self.say(["Water comes down the", "wash and drags you back!"])
+                self.say(["The creek comes up and", "drags you back!"])
             elif k == "sfx":
                 self.q.append(("sfx", e[1]))
             elif k == "starter":

@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.9.0-alpha.1"
+VERSION = "v2.0.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -278,8 +278,8 @@ NOTES = (
     ("store", "Stored water", "ready_kit", "a page in the Cistern"),
     ("plan", "Family plan", "ready_plan", "Baker Bea, Peebles"),
     ("texts", "Texting", "ready_plan", "Assistant Pell, Hilltop Camp"),
-    ("washes", "Washes", "nws_flood", "the Spillway sign"),
-    ("dust", "Dust storms", "nws_dust", "Driver Moss, Hilltop Camp"),
+    ("washes", "Fast water", "nws_flood", "the Spillway sign"),
+    ("dust", "Tornadoes", "nws_tornado", "Driver Moss, Hilltop Camp"),
     ("lightning", "Lightning", "nws_lightning", "Operator Quill, once beaten"),
     ("sips", "Drinking in heat", "niosh_sips", "Drover Gorse, the Caravan Ring"),
     ("quake", "Earthquakes", "ready_quake", "Chief Marrow, Felicity"),

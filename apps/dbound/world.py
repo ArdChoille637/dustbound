@@ -16,8 +16,8 @@ NG_LEVELS_MAX = 6               # ...up to 6
 PAST_KEYS = ("win", "lose", "caught", "trainer", "wild")    # counters a run leaves to the next
 NO_MAP = ["The road ahead can't be", "read from the card."]
 SKY_STEPS = 60                  # the weather (sky) turns this often, in steps; eight turns are a round
-STORM_RADIO = ["Radio: Storm in the", "hills. Keep out of the", "washes. Get indoors."]
-STORM_SIGNS = ["Thunder, in the hills.", "The wash will run soon."]
+STORM_RADIO = ["Radio: Storm in the", "hills. Keep out of the", "low water. Get inside."]
+STORM_SIGNS = ["Thunder, in the hills.", "The creek will rise."]
 WATER = 60                      # steps a courier's water lasts in open desert (three times that
                                 # with a canteen); shade, or any map that isn't "dry", fills it up
 WATER_LOW = ["Water's running low.", "Find some shade, soon."]

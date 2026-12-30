@@ -285,7 +285,7 @@ def test_vex_choices_shape_the_ending():
     for said in (good, bad):            # always a fall; what changes is who grieves
         assert "in the morning. The snow" in said and "Everything in it had been delivered" in said
     assert "first day off" in good and "first day off" not in bad and "Not many came" in bad
-    assert "dust storm" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
+    assert "remember a flood" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
 
 
 def test_every_call_home_ends_back_on_the_road():
