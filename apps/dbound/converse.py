@@ -299,8 +299,11 @@ class Converse:
         blackbox.mark("ending")
         self.open_talk("ending", None, self.more_ending, ENDING)
 
-    def more_ending(self):              # (two trees: the card reads each in one piece)
-        self.open_talk("ending2", None, self.after_ending, ENDING)
+    def more_ending(self):              # (three trees: the card reads each in one piece)
+        self.open_talk("ending2", None, self.last_ending, ENDING)
+
+    def last_ending(self):              # the courier's fall: every run ends here
+        self.open_talk("ending3", None, self.after_ending, ENDING)
 
     def after_ending(self):
         if "end" not in self.w.flags:           # ending.txt couldn't be read: still finish

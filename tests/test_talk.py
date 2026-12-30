@@ -268,7 +268,7 @@ def test_vex_choices_shape_the_ending():
         w.rep.update(k.get("rep", {}))
         w.stats.update(k.get("n", {}))
         said = []
-        for tree in ("ending", "ending2"):          # (one tree after the other, as the game plays it)
+        for tree in ("ending", "ending2", "ending3"):    # (one tree after the other, as the game plays it)
             tk = talk.load(Book("ending.txt"), CARD, tree, w)
             while True:
                 ev = tk.step()
@@ -282,7 +282,25 @@ def test_vex_choices_shape_the_ending():
     assert "Pip became a courier" in good and "good hand" in good and "end" in w.flags
     bad, _ = ending(flags=("vex_robbed", "pip_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
     assert "ran with worse crews" in bad and "shrank" in bad and "quite got used to it" in bad
+    for said in (good, bad):            # always a fall; what changes is who grieves
+        assert "in the morning. The snow" in said and "Everything in it had been delivered" in said
+    assert "first day off" in good and "first day off" not in bad and "Not many came" in bad
     assert "dust storm" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
+
+
+def test_every_call_home_ends_back_on_the_road():
+    # the courier's flaw: coming and not coming are both counted, and neither one is staying
+    for pick, key in ((0, "later"), (1, "stayed")):
+        w = world()
+        for n in (1, 2, 3):
+            tk = talk.load(Book("talk.txt"), CARD, "home_%d" % n, w)
+            while True:
+                ev = tk.step()
+                if ev[0] == "end":
+                    break
+                if ev[0] == "choose":
+                    tk.pick(pick)
+            assert "home_%d" % n in w.flags and w.stats[key] == n
 
 
 def test_trainer_wins_and_losses_move_reputation():

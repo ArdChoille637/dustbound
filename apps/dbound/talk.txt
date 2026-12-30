@@ -566,6 +566,9 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [job:census2 !done:census2 dex>=16] census_more | Doc | Sixteen kinds! | doc
 [beat:vex vex_exiled|vex_robbed|vex_redeemed|vex_tried !done:chain] chain_ask | Boss Vex | My Clawmaw's loose | boss
 [beat:volta !beat:brine] brown_water | Town Hall | The taps run brown | clerk
+[beat:volta !home_1] home_1 | Doc | Supper's at six | doc
+[home_1 beat:sura !home_2] home_2 | Pip | He waits by the gate | kid
+[home_2 beat:rook !home_3] home_3 | Old-timer | A door for you | elder
 [beat:volta !done:waterrun] well_low | Doc | The well is low | doc
 [beat:brine] tank_news | Town Hall | Clear water | clerk
 [beat:brine !beat:quill] tower_quiet | Town Hall | The tower is quiet | clerk
@@ -3832,6 +3835,7 @@ Marshal Cinder: ...They'd bring something. That's what you're saying. People wou
 Marshal Cinder: I see. Yes. You'll want the chair. It's by the window. You can see everyone coming, and none of them can see you.
 -> done
 =done
+Marshal Cinder: I couldn't open a door, and you can't stay behind one. There's one good neighbor between the two of us.
 Marshal Cinder: Have you eaten, courier? ...I'm not writing it down. I only wondered.
 ! ending
 =later
@@ -3851,12 +3855,54 @@ Thirty kinds on file.
 [hunt_crown] Doc has heard of something big in the Slag Hills that marches by itself.
 
 # ---------------------------------------------------------------- Raising Day
+# Three asks to come home: the courier's flaw is that they can't stop (docs/WRITING.md, "The
+# courier"). Whichever way they are answered, the courier is on the road again by morning.
+@home_1
+=start
+Doc: Courier. I've made up the cot by the window. Supper's at six. You said one run, and then you'd stop.
+> After this one. -> later
+> I'll come tonight. -> stay
+=later
+! +home_1 count.later
+Doc: After this one. All right. I'll leave the sheets on.
+=stay
+! +home_1 count.stayed
+You do come. There's stew. Doc talks about nothing, and it's the best evening you've had in years.
+You wake at four with your boots on and the bag on your shoulder, a mile up the road. You don't remember deciding.
+
+@home_2
+=start
+Pip: It's Pip! There's a dog that sits at the gate every night at sundown. I think he's waiting for you. When are you coming?
+> After this one. -> later
+> Soon. I'm on my way. -> stay
+=later
+! +home_2 count.later
+Pip: That's what you said the last time. It's fine. He doesn't mind. He's a dog.
+=stay
+! +home_2 count.stayed
+He knocks you flat. You throw a stick for him until it's too dark to see the stick.
+Pip: You're looking at the road, courier. You've been looking at it the whole time.
+
+@home_3
+=start
+Old-timer: The family by the south road have a room going spare. Their youngest painted your name on the door. She spelled it COURIER. Nobody had anything else to tell her.
+> After this one. -> later
+> Tell her I'll be there. -> stay
+=later
+! +home_3 count.later
+Old-timer: There's a fort full of raiders on your road, courier, and nobody on ours when you're gone. I'd sooner have you here. ...After this one, then.
+=stay
+! +home_3 count.stayed
+You sleep one night behind a door with your name on it. In the morning you leave it on the latch, so you can say you're coming back.
+
 @raise_call
 =start
 Old-timer: Courier. We're all alive. I'm saying that first, because you'd want it first.
 Old-timer: Riders came the night you were up at the fort. The Marshal's last order. The house by the south road is down.
 ! job.raise
-Old-timer: Nobody was in it. They'd gone when they smelled the smoke. Somebody taught them that. Come home when you can.
+Old-timer: Nobody was in it. They'd gone when they smelled the smoke. Somebody taught them that.
+[home_3] Old-timer: It was the one with your name on the door. She went back for the door. We stopped her. Come home when you can.
+[!home_3] Old-timer: Come home when you can.
 
 @raise
 [done:raise] -> done
@@ -3881,6 +3927,7 @@ Burned beams, wet plaster, nails. People are standing round it with their sleeve
 =look
 ! job.raise
 Riders burned this the night you were at the fort. The Old-timer says nobody was in it. It wants raising again.
+[home_3] There's half a door in the ashes. It says COUR.
 -> ask
 =ask
 > Dive in. Many hands! -> dive
@@ -3913,6 +3960,7 @@ Old-timer: So what are we raising? It's your day. You say.
 =same
 ! done.raise +raise_same karma+1 rep.town+3 give.Field_Kit give.Field_Kit caps+300 echo.raised_same
 By dark it has a roof. The family walks in, and the door sticks where it always stuck. Someone laughs until they cry.
+[home_3] The spare door is new. She has painted it again, and left room underneath, in case you ever tell her the rest.
 Old-timer: Four towns in one street. I've been here sixty years. That's never happened. Not even for a funeral.
 =open
 ! done.raise +raise_open karma+2 rep.town+2 rep.raiders+1 give.Pick-Me-Up give.Pick-Me-Up give.Field_Kit echo.raised_open
@@ -4165,7 +4213,7 @@ Courier Office: It'll keep. It's written down.
 =start
 [n.lost:shade>=1] -> again
 Somebody's leaning on the south gate, in your coat. It's more worn than yours. So are the boots.
-Last Courier: Don't mind me. I finished this road once. I thought I'd see who they gave it to next.
+Last Courier: Don't mind me. I was only ever going to do the one run. I finished this road once. I thought I'd see who they gave it to next.
 [past.karma>=4] Last Courier: They lit a lamp for me, in the end. I never knew what to do about the lamp.
 [past.karma<=-4] Last Courier: They locked their doors, by the end. I told myself it was the wind.
 [past.karma>-4 past.karma<4] Last Courier: Nobody quite remembers me. That was the plan. I thought it was a good plan.

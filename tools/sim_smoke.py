@@ -59,7 +59,7 @@ SCENARIOS = {
                 "[mode] talk", "Drifter Sal squares up!"], ["battle sal "]),
     "boss": ("w60 enter*40", ["Boss Vex squares up!"], ["battle vex "]),
     "bossend": ("w60 enter*260", ["Marshal Cinder squares / up!", "[mode] talk",
-                "The end of the road, for / now. Keep catching!", "[mode] yesno", "Your progress was saved"],
+                "The end of the road. / It's open. It has been", "[mode] yesno", "Your progress was saved"],
                 ["battle cinder ", "battle end win |", "ending |", "ending reached", "saved"]),
     "vexend": ("w60 enter*120", ["The gate north of the / creek swings open."], ["battle end win |"]),
     "gate": ("w40 up enter", ["Vex: Nobody goes north!"], ["map Brush Creek |"]),

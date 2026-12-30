@@ -286,7 +286,7 @@ def test_the_ending_plays_in_two_parts_and_again_from_the_terminal():
     a.run_q()
     assert drive(a, (), 20000) == []
     first = text(a)
-    for s in ("sunrise", "very far away", "posted at last, unread", "Keep catching"):
+    for s in ("sunrise", "very far away", "posted at last, unread", "It has been open ever since"):
         assert s in first, s
     assert "end" in w.flags
     assert {"truth", "again"} <= set(listed(a, "term_clinic"))
@@ -299,7 +299,7 @@ def test_the_ending_plays_in_two_parts_and_again_from_the_terminal():
     a.ix_open("TERMINAL")
     assert drive(a, ["Tell it again"], 20000) == [] and a.mode in ("world", "title"), a.mode
     t = text(a)
-    assert "sunrise" in t and "Keep catching" in t
+    assert "sunrise" in t and "It has been open ever since" in t
 
 
 def test_every_new_note_is_given_somewhere():

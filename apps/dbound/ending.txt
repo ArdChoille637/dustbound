@@ -1,8 +1,8 @@
 # Dustbound's ending: epilogue slides chosen by what the player did. PLACEHOLDER WRITING.
 # Same format as talk.txt (docs/WRITING.md, "The ending"). Each slide sets a title with
 # ! title.Some_Text and then picks its lines with [conditions]. It must end with "legacy", which
-# marks the run finished so NEW GAME+ can start from the save. It is two trees, @ending and then
-# @ending2, because each is read from the card in one piece.
+# marks the run finished so NEW GAME+ can start from the save. It is three trees, @ending, @ending2
+# and @ending3 (the courier's fall), because each is read from the card in one piece.
 # Check: python3 tools/talk_check.py    Preview for a given run: python3 tools/talk_check.py --ending
 
 @ending
@@ -173,8 +173,44 @@ With Mayor Volta beaten, Hillsboro's water flows.
 [beat:shade !echo:same_road] There were two couriers in those hills, for a while. They'd nod, when they passed.
 [echo:same_road] There were two couriers in those hills, for a while. Step for step, they walked the same road, and one of them sat down at last.
 [ng>=1] And somehow, the road felt like it had been walked before.
+
+# The fall. Every run ends here (Michael, 2026-12-30): choices change who grieves, never the fate.
+@ending3
+=start
+! title.One_More
+The fort was the last delivery. The courier said so out loud, in front of everybody.
+[cinder_led] For a while the courier sat in the Marshal's chair. Then a letter came for somebody else, and nobody was going that way.
+In the morning there was one more letter. There is always one more.
+-> winters
+=winters
+! title.Eleven_Winters
+The towns got roofs, and schools, and clean water. The courier saw each of them for one night at a time.
+The critters got old. One by one they were left beside warm stoves, with people who knew how to sit still.
+[pip_helped] For four years Pip left a plate of supper on the step. Then she had a road of her own.
+[pip_refused] Pip passed the courier on the road some days, and didn't stop. She had learned that somewhere.
+[home_3 raise_same|raise_open] In Peebles there was still a door with the courier's name on it. The paint outlasted the visits.
+-> letter
+=letter
+! title.The_Last_Letter
+The oldest letter in the bag had no town on it. It only said COURIER. It had been carried right past itself for years.
+The courier read it by the south gate in Peebles, in the snow, in the light of other people's windows.
+"The cot is made up. Supper is at six. You don't have to bring anything. Doc."
+It was nine winters old. Doc's window had been dark for two.
+[n.later>=1] After this one, the courier had always said. After this one.
+[n.stayed>=1 !n.later>=1] The courier had come home whenever they were asked. Nobody had ever seen them unpack.
+All those doors, and the courier had only ever stood on the outside of them.
+-> gate
+=gate
+! title.The_South_Gate
+It was late, and there was a light on in the house by the road. The courier didn't like to wake anybody.
+They found the courier there in the morning. The snow had come down all night, and the boots were still pointed up the road.
+[n.grey:met>=1] There was a second set of tracks. They came quite close, and stood a long time, and went away again.
+[karma>=4] Every town on the road stopped work for a day. It was the first day off the courier ever had.
+[karma>-4 karma<4] Nobody was sure of the name. They cut COURIER into the stone, and somebody keeps fresh water by it.
+[karma<=-4] Not many came. The ones who did felt for their purses first, and then were ashamed of it.
+The bag was empty. Everything in it had been delivered.
 -> fin
 =fin
 ! title.THE_END legacy
-The end of the road, for now. Keep catching!
+The end of the road. It's open. It has been open ever since.
 Your choices stay in your save. NEW GAME+ on the title screen walks the road again, and the hills remember.

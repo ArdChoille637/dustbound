@@ -498,7 +498,7 @@ class App(Menus, Fight, Box, Converse):
                 self.own_save = not self.has_save
                 self.q += self.story("DUSTBOUND", "Where Ohio, Kentucky and Indiana meet, years after the bombs fell.",
                                      "Critters roam the hills and the dead mills, and couriers who befriend them run the roads.",
-                                     "Doc at the clinic in Peebles is expecting you.")
+                                     "Doc at the clinic in Peebles is expecting you. It's only the one run, you said. Then you'd stop.")
             self.run_q()
         elif k == "b":
             self.snd.stop()

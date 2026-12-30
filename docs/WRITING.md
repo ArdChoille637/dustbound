@@ -375,12 +375,20 @@ Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Third
   conversation or an ending slide because of it. The best consequences show up where the player
   doesn't expect them.
 
+## The courier
+
+The courier is a tragic hero, and the ending is always a fall (Michael, 2026-12-30). The flaw is that they can't
+stop: every delivery saves a town and costs them a place in it. The intro plants it ("only the one run"), Doc, Pip
+and the Old-timer ask them home (`@home_1` to `@home_3`, counters `later` and `stayed`), the house that burns has
+their name on its door, Marshal Cinder says it to their face, and `@ending3` pays it off. Choices change who is saved
+and who grieves, never the fate. Never let a line suggest the fall can be avoided.
+
 ## 5. Consequences and the ending
 
 The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
 starts with `! title.Name` and picks its lines with conditions. After Marshal Cinder,
 `@cinder_after` asks what becomes of his people and runs `ending`; `Peebles first` leaves the question waiting in
-MESSAGES. The slides are two trees, `ending` and then `ending2`: the game reads each in one piece, and
+MESSAGES. The slides are three trees, `ending`, `ending2` and `ending3`: the game reads each in one piece, and
 smaller pieces fit more easily in the PicoCalc's memory. The last slide runs `legacy`. Preview any outcome with
 `python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
 
