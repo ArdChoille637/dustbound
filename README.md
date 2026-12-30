@@ -206,6 +206,20 @@ The two ON/OFF rows last until you load a game. The first time you SAVE a cheate
 then it doesn't save by itself on a low battery. The save report (`tools/evaluate_save.py`) says when a save was cheated.
 The chapters are lines in `apps/dbound/cheats.txt`.
 
+## Communes
+
+After a boss falls, a steward turns up at one of six places on the road (Brush Creek, East Fork, Hilltop Camp,
+Felicity, Mill Fork and the Rust Road). A hundred caps founds a commune there. Its page has the bunks, garden, well,
+workshop and watch to build (three levels each), the hands to put to work, and supply lines to the next places.
+
+- A day is 400 of your steps. A pair of hands in the garden feeds three, one at the well gives four their water.
+- With a free bed and enough of both, someone new moves in. When either runs out, someone leaves (never the last).
+- A supply line takes one person. Everything it reaches shares food and water, and helps to keep raiders off.
+- Every fourth day raiders look in. Full stores draw more of them, and what the watch can't hold off costs a third.
+- The page rests your critters for one food and one water, and buys the scrap for 5 caps apiece.
+
+The days are worked out when you open a page, up to 20 at a time. The places are lines in `apps/dbound/commune.txt`.
+
 ## Hardware
 
 Dustbound uses the PicoCalc's PWM stereo audio, battery gauge, backlight, microSD, real-time clock
@@ -267,7 +281,7 @@ tools/check.sh
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, door, cole, wren, aim, medic, trader,
   lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, valve,
-  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, pair, ruin, queen, shade, cheats, and
+  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, pair, ruin, queen, shade, cheats, commune, and
   rest, ledge, lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.

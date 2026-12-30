@@ -203,6 +203,7 @@ class World:
         self.ng = 0                 # New Game+ cycle: 0 on the first run (save "ng")
         self.past = {}              # the last run's numbers, for New Game+ (save "pa")
         self.crew = []              # and its last party: (species, level, [moves]) (save "crew")
+        self.com = {}               # the communes (commune.py says what the numbers are, save "com")
         self.peace = self.easy = False      # CHEATS (menus.py), never saved: walk past everyone; win
         self.cheated = False        # a cheat changed this game, and the save on the card has none yet
         self.moved = ""             # set by from_dict when the saved position was no longer valid
@@ -909,7 +910,7 @@ class World:
                 "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s, "heal": list(self.heal),
                 "t": self.play_ms // 1000, "n": self.stats,
                 "k": self.karma, "rep": self.rep, "ng": self.ng, "pa": self.past,
-                "crew": [[s, lv] + mv for s, lv, mv in self.crew]}
+                "crew": [[s, lv] + mv for s, lv, mv in self.crew], "com": self.com}
 
     @classmethod
     def from_dict(cls, d):
@@ -934,6 +935,7 @@ class World:
         w.past = {k: int(v) for k, v in d.get("pa", {}).items()}
         w.crew = [(c[0], int(c[1]), [x for x in c[2:] if x in data.MOVES]) for c in d.get("crew", ())
                   if c[0] in data.SPECIES]      # (v1.8; a New Game+ from before has none)
+        w.com = {k: [int(x) for x in c] for k, c in d.get("com", {}).items() if len(c) == 15}   # (v2.2)
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
         h = d.get("heal")           # (saves before v1.2 have none: the Peebles clinic)

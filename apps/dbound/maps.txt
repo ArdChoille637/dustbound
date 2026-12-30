@@ -273,6 +273,14 @@ npc maw 9 3 left critter Loose Clawmaw
   caught done.chain rep.raiders-1 echo.caught_chain
 item 10 2 Super_Stim
 item 1 3 note:boil
+npc st_creek 8 6 left clerk Steward Hedda
+  if beat:vex
+  mark !com:creek
+  talk @st_creek
+npc set_creek 3 8 down miner Settler Boone
+  if com:creek
+  roam 2
+  talk Boone: Slept all night.|In a bed! With a door!
 
 @Route 73
 music route
@@ -521,6 +529,14 @@ npc relay_a 11 3 left relay Relay box
   mark job:relayline !relay_a
   talk @relay_a
 item 12 10 Stim
+npc st_fork 9 7 up prospector Steward Abram
+  if beat:brine
+  mark !com:fork
+  talk @st_fork
+npc set_fork 5 4 down clerk Settler Lottie
+  if com:fork
+  roam 2
+  talk Lottie: A hauler's here.|He's asleep in my beans.
 
 @Old Flume
 music route
@@ -1056,6 +1072,14 @@ npc hatch 6 12 up elder Old Hatch
   at 2 8 7 right
   roam 1
   talk @hatch
+npc st_hill 6 9 right drifter Steward Opal
+  if beat:quill
+  mark !com:hill
+  talk @st_hill
+npc set_hill 8 12 down clerk Settler Amos
+  if com:hill
+  roam 2
+  talk Amos: Up here the wind|does half the sweeping.
 
 @Hilltop Clinic
 music town
@@ -1774,6 +1798,14 @@ npc tolly2 8 6 right prospector Bricklayer Tolly
   roam 2
   if beat:dell
   talk Tolly: Straps on every|shelf, bolts on every|wall. Let it shake now.
+npc st_feli 8 13 up miner Steward Sully
+  if beat:dell
+  mark !com:feli
+  talk @st_feli
+npc set_feli 13 8 down clerk Settler Ruth
+  if com:feli
+  roam 2
+  talk Ruth: Mind the string.|That's a wall by Monday.
 
 @Clinic Tent
 music town
@@ -2569,6 +2601,14 @@ npc tag_a 1 10 up prop Something shiny
   bark A tag on a chain,|half in the dirt.
   mark job:tags !tag_a
   talk @tag_a
+npc st_mill 4 8 right elder Steward Willa
+  if beat:ash
+  mark !com:mill
+  talk @st_mill
+npc set_mill 9 8 down clerk Settler Clem
+  if com:mill
+  roam 2
+  talk Clem: I'm on the kettle.|It's a real position.
 
 @Wreck Row
 music route
@@ -2964,6 +3004,14 @@ npc wynn 8 4 down drifter Carter Wynn
   mark !met_wynn
   talk @wynn
 item 1 9 Field_Kit
+npc st_rust 9 8 left drifter Steward Harlan
+  if beat:rook
+  mark !com:rust
+  talk @st_rust
+npc set_rust 4 9 down clerk Settler Vera
+  if com:rust
+  roam 2
+  talk Vera: I've got a shelf.|I own nothing to put on|it. Isn't it fine?
 
 @Slag Hills
 music route

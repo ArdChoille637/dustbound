@@ -33,11 +33,12 @@
 #   sick hurt                 the lead critter is poisoned; every critter with you loses 1/4 of its HP
 #   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Peebles:7:9:up)
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
+#   commune.<id>              the conversation ends on that commune's page (commune.py, commune.txt)
 from dbound import data
 
 OPS = (">=", "<=", "!=", "=", ">", "<")
 UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end")
-UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.")
+UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.", "commune.")
 MAX_JUMPS = 64                  # a goto loop ends the conversation instead of hanging the game
 
 

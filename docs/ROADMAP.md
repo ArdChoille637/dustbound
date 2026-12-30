@@ -439,3 +439,7 @@ guide, and the decision of whether to share it publicly (D4).
   like and away from one they don't, and Hauler Hale and Brandt work a road and a town by turns. Dialogue and maps read
   the hour as `hour` ([AUTHORING.md](AUTHORING.md), "People with their own hours"). No new save key: the hour comes from
   the steps already saved.
+- **v2.2.0-alpha.1** (2026-12-30): communes ([README](../README.md#communes)): six places to found, build, staff and link
+  with supply lines. The page (`commune.py`) is loaded only while it is open, and the days are worked out from the steps
+  when it opens, so nothing runs in play. New optional save key `com`; the ending knows the flags `com:linked` and
+  `com:strong`.

@@ -4422,3 +4422,125 @@ That was the last of the four. You read what wasn't yours. It felt like it was. 
 The slot's empty.
 =bye
 It has waited this long.
+
+# ---- the stewards of the communes (v2.2): each tree opens its page in commune.py
+
+@st_creek
+=start
+[com:creek] -> home
+Steward Hedda: Vex's tents are still up, courier. Good canvas. Good water, too. Somebody ought to live here on purpose.
+Steward Hedda: My sister's lot would come. They're good with a shovel. We need the first stake driven by someone folks trust.
+> [caps>=100] Here's 100 caps. Start building. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Hedda: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.creek
+=home
+Steward Hedda: The creek kept quiet all night. I'd forgotten that a place can do that.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.creek
+=bye
+Steward Hedda: Mind the road, courier.
+
+@st_fork
+=start
+[com:fork] -> home
+Steward Abram: Three roads meet here, and nobody ever stops. That's not a crossroads, courier. That's a waste.
+Steward Abram: Give me a roof and a row of beans, and I'll give you a place where haulers sleep.
+> [caps>=100] Here's 100 caps. Start building. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Abram: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.fork
+=home
+Steward Abram: Every cart slows down here now. Some of them stay.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.fork
+=bye
+Steward Abram: Mind the road, courier.
+
+@st_hill
+=start
+[com:hill] -> home
+Steward Opal: You can see weather from up here a whole hour before it lands. We could save a few folks with that hour.
+Steward Opal: The empty lot by the sign is ours if we want it. I asked. Nobody else had.
+> [caps>=100] Here's 100 caps. Start building. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Opal: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.hill
+=home
+Steward Opal: I count the lights at night, down the valley. There's more of them every week.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.hill
+=bye
+Steward Opal: Mind the road, courier.
+
+@st_feli
+=start
+[com:feli] -> home
+Steward Sully: The mine's shut to half of us now. Half of us still know how to dig. You see where I'm going?
+Steward Sully: Wells, courier. Cellars. Something you dig so people can stay, for once.
+> [caps>=100] Here's 100 caps. Start building. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Sully: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.feli
+=home
+Steward Sully: First hole I ever dug that made anybody happier.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.feli
+=bye
+Steward Sully: Mind the road, courier.
+
+@st_mill
+=start
+[com:mill] -> home
+Steward Willa: All this scrap, and not one kettle on. I raised five in worse. It only wants a stove and a rule or two.
+Steward Willa: Rule one: whoever's hungry sits first. I'll think of a second one.
+> [caps>=100] Here's 100 caps. Start building. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Willa: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.mill
+=home
+Steward Willa: Still haven't needed a second rule.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.mill
+=bye
+Steward Willa: Mind the road, courier.
+
+@st_rust
+=start
+[com:rust] -> home
+Steward Harlan: I walked out of Rook's yard the day the gate opened. Got as far as here. Turns out I just wanted a door of my own.
+Steward Harlan: There's thirty more behind me with the same idea. They'd follow you. You're the one who opened the gate.
+> [caps>=100] Here's 100 caps. Start building. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Harlan: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.rust
+=home
+Steward Harlan: I painted the door blue. Nobody told me to. Nobody told me not to!
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.rust
+=bye
+Steward Harlan: Mind the road, courier.

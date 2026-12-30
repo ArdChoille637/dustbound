@@ -35,7 +35,7 @@ NUMBERS = ("karma", "caps", "ng", "lead", "party", "dex", "notes", "sky", "hour"
 PAST = ("karma", "dex", "notes", "t", "win", "lose", "caught", "trainer", "wild")
 BUILTIN_FLAGS = ("starter", "boss", "end")          # the game sets these itself
 BUILTIN_PRE = ("beat:", "passed:", "own:", "seen:", "note:", "item:", "echo:starter:", "echo:released:",
-               "past:starter:", "past:released:", "r:")
+               "past:starter:", "past:released:", "r:", "com:")
 NEEDS_SOMEONE = ("fight", "heal", "shop", "starter")    # effects only a person in front of you has
 WAV = os.path.join(APPS, "dbound", "wav")
 DIR = CARD = MAPS = None
@@ -263,6 +263,10 @@ def check_fx(t, where, out, tid):
         if m is None or len(a) != 4 or a[3] not in world.DIRS or not (a[1] + a[2]).isdigit() \
                 or not world.standable(a[0], int(a[1]), int(a[2]), a[3]):
             out.append(("error", where, "%r: go.<Map>:<x>:<y>:<face> needs a cell to stand on" % t))
+    elif kind == "commune":
+        with open(os.path.join(APPS, "dbound", "commune.txt")) as f:
+            if key not in [ln.split("|")[0].strip() for ln in f if "|" in ln and ln[:1] != "#"]:
+                out.append(("error", where, "%r: no commune %r in commune.txt" % (t, key)))
     elif kind in JOB_FX:
         if key not in jobs():
             out.append(("error", where, "%r: no job %r in the @jobs list" % (t, key)))

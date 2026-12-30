@@ -65,6 +65,8 @@
 #   shade   - in Peebles on a second run: the last courier, with the last run's party
 # The testers' page (v1.8.1):
 #   cheats  - the START menu with CHEATS in it: to chapter 9 and on to another place
+# The communes (v2.2):
+#   commune - at Brush Creek beside Steward Hedda: found it, build, staff, and leave again
 # Battles over WiFi:
 #   link    - the START menu, on a WiFi whose gateway is the pocket server that sim_smoke.py runs
 # tools/sim_smoke.py runs all of them.
@@ -185,6 +187,12 @@ def _start(vm):
         w.load_map("Peebles", 7, 9, "up")
         a.enter_world()
         a.open_start()
+    elif sc == "commune":
+        w.flags.add("beat:vex")
+        w.caps = 1000
+        w.load_map("Brush Creek", 7, 6, "right")
+        a.enter_world()
+        a.redraw()
     elif sc == "cole":
         w.load_map("Pip's House", 3, 4, "up")
         a.enter_world()

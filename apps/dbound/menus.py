@@ -172,6 +172,17 @@ class Menus:
             self.say(["Not enough memory. Save,", "then switch off and on."])
             self.run_q()
 
+    def open_commune(self, cid):
+        """A commune's page (commune.py), loaded here and unloaded when it closes, like CHEATS."""
+        self.free_memory()
+        try:
+            from dbound.commune import Commune
+            Commune(self, cid)
+        except MemoryError as e:
+            blackbox.error("commune", e)
+            self.say(["Not enough memory. Save,", "then switch off and on."])
+            self.run_q()
+
     def do_quit(self):
         self.w = None
         self.mode = "title"

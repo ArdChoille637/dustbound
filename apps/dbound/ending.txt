@@ -149,6 +149,12 @@ With Mayor Volta beaten, Hillsboro's water flows.
 ! title.Old_Mail
 [echo:mail_sealed] Four old letters were posted at last, unread. Somebody in every town had a good morning, and never knew who from.
 [echo:mail_read] Four old letters were posted at last, a little thumbed. The courier walked slower after that.
+[com:linked] -> communes
+-> notes
+=communes
+! title.The_Lines
+A supply line ran from door to door, and never missed a week. What one place lacked, the next one sent.
+[com:strong] The new places outgrew their first beds. In every one there was a room for the courier, aired out on Mondays.
 -> notes
 =notes
 ! title.Field_Notes
