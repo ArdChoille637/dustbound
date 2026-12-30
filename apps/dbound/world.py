@@ -22,6 +22,8 @@ WATER = 60                      # steps a courier's water lasts in open desert (
                                 # with a canteen); shade, or any map that isn't "dry", fills it up
 WATER_LOW = ["Water's running low.", "Find some shade, soon."]
 WATER_OUT = ["The water's gone. Your", "critters can't go far", "like this. Get to shade."]
+GREY_EVERY = 8                  # fights between two visits of the Grey Coat, at the least
+GREY_GONE = ["Whoever that was is gone.", "The grass isn't bent."]
 DARK = ["It's too dark to go on", "without a lamp."]
 
 # ---------------------------------------------------------------- maps (maps.txt on the card)
@@ -185,7 +187,7 @@ def migrate(d):
 class World:
     def __init__(self, seed=0x2F6E2B1):
         self.rnd = Rng(seed)
-        self.party = []
+        self.party = []             # (the Grey Coat only watches a map somebody walks on)
         self.storage = []
         self.bag = {}
         self.caps = data.START_CAPS
@@ -231,6 +233,67 @@ class World:
             if not ("wild" in n and (self.beaten(n) or (n["x"], n["y"]) == (x, y))):
                 self.npcs.append(n)             # (a wild critter that was beaten or snared is gone,
                                                 # and one that is back never lands on top of you)
+
+        self.grey_watch()
+
+    # ------------------------------------------------------------ the Grey Coat
+    def fights(self):
+        return self.stats.get("wild", 0) + self.stats.get("trainer", 0)
+
+    def grey_luck(self):
+        """How likely (of 256, a turn that goes badly) the Grey Coat steps into the next fight. They
+        need to have watched you a while, never come twice running, and like a good heart."""
+        if self.fights() < 5 or self.fights() - self.stats.get("grey:at", -99) < GREY_EVERY:
+            return 0
+        return 48 if self.karma >= 4 else 16 if self.karma <= -4 else 32
+
+    def grey_watch(self):
+        """On the open road, about one visit in ten, somebody in a grey coat stands off at the edge of
+        sight. (Drawn from the steps walked, not from the dice: nothing else in a run shifts.)"""
+        k = self.steps * 7 + self.px * 5 + self.py
+        if self.stats.get("win", 0) < 5 or "indoor" in self.m or not self.m["rate"] or k % 10:
+            return
+        for dx, dy in ((4, -2), (-4, -2), (4, 2), (-4, 2), (3, -3), (-3, 3), (0, -4), (0, 4)):
+            x, y = self.px + dx, self.py + dy
+            if self.free(x, y):
+                self.npcs.append({"id": "grey", "x": x, "y": y, "face": "left" if dx > 0 else "right" if dx else
+                                  "down" if dy < 0 else "up", "look": "grey", "name": "Grey Coat", "shy": 14})
+                return
+
+    def free(self, x, y):
+        """A cell somebody who moves by themselves may stand on: open, dry, and no way out."""
+        return not self.blocked(x, y) and (x, y) != (self.px, self.py) and (x, y) not in self.m["warps"] \
+            and self.tile(x, y) not in ":gwD"
+
+    def shy(self):
+        """The Grey Coat keeps their distance: every step you take they take one away from you, and
+        when they can't, or have seen enough, they are gone. -> events"""
+        for n in self.npcs:
+            if "shy" in n:
+                break
+        else:
+            return []
+        n["shy"] -= 1
+
+        def off(x, y):
+            return abs(x - self.px) + abs(y - self.py)
+        far = off(n["x"], n["y"])
+        if far <= 4 and n["shy"] > 0:
+            best = None
+            for f in DIRS:
+                x, y = n["x"] + DIRS[f][0], n["y"] + DIRS[f][1]
+                if off(x, y) > (best[0] if best else far) and self.free(x, y):
+                    best = (off(x, y), x, y, f)
+            if best:
+                far, n["x"], n["y"], n["face"] = best
+        if far > 2 and n["shy"] > 0:
+            return []
+        self.npcs.remove(n)
+        if self.stats.get("grey:seen", 0):
+            self.count("grey:seen")
+            return []
+        self.count("grey:seen")
+        return [("text", GREY_GONE)]
 
     def lay(self, wet):
         """This visit's own rows: a lock you opened shows as open, and in a flood (wet) the low
@@ -421,6 +484,7 @@ class World:
             return ev
         ev += self.storm_warning()
         self.march()
+        ev += self.shy()
         if self.peace:
             return ev
         spot = self.spotted()
@@ -620,7 +684,7 @@ class World:
             said = n.get("after", ["..."]) if "team" in n else n.get("talk", ["..."])
             if isinstance(said, str):                   # a dialogue tree in talk.txt
                 return [("tree", said, n)]
-            ev = [("text", said)]
+            ev = [("text", said, n)]
             if "note" in n:
                 ev.append(("note", n["note"]))
             return ev

@@ -82,10 +82,13 @@ class Battle:
         self.bag = bag if bag is not None else {}
         self.result = None              # None | "win" | "lose" | "run" | "caught"
         self.need_switch = False        # player must pick a replacement
+        self.met = False                # the Grey Coat came
         self.runs = 0
         self.caps_won = 0
         self.participants = {self.p.active}
         self.used = {}                  # item -> how many were used up in this battle
+        self.friend = 0                 # how likely (of 256, a turn) the Grey Coat steps in when it
+                                        # goes badly: once a battle, and only where fight.py says so
         heal = trainer.get("heals") if trainer else None
         self.heals_left = heal[1] if heal else 0   # ("Stim", 2): the boss's own items
 
@@ -174,6 +177,30 @@ class Battle:
                 elif m.hp > 1:                  # (it knocks nobody out)
                     m.hp = max(1, m.hp - max(1, m.maxhp // 8))
                     ev.append(("hp", s, m.hp, m.maxhp))
+
+    def grey_coat(self, ev):
+        """Somebody nobody ever gets to talk to: now and then, when your critters are in trouble, they
+        see to every one still standing, a Super Stim each, and wake and unpoison all of them."""
+        m = self.p.mon
+        up = [c for c in self.p.party if not c.fainted]
+        if not self.friend or self.result or not up or not (
+                m.fainted or m.hp * 3 < m.maxhp or sum(1 for c in up if c.status in ("sleep", "poison")) * 2 > len(up)):
+            return
+        if self.rnd(256) >= self.friend:
+            return
+        self.friend = 0
+        self.met = True
+        ev += [("friend", True), ("sfx", "item"), ("text", "Somebody in a grey coat is standing beside you.")]
+        for c in up:
+            c.hp = min(c.maxhp, c.hp + data.ITEMS["Super Stim"][2])
+            if c.status in ("sleep", "poison"):
+                c.status = None
+                c.sleep = 0
+        ev.append(("sfx", "heal"))
+        if not m.fainted:
+            ev.append(("hp", PLAYER, m.hp, m.maxhp))
+        ev += [("text", "A Super Stim for each of your critters. Nobody sleeps, nobody's poisoned."),
+               ("friend", False), ("text", "Then there's only you, and the wind.")]
 
     def eff_speed(self, side):
         m = side.mon
@@ -360,6 +387,7 @@ class Battle:
             if self.check_faints(ev):
                 break
         self.arena(ev)
+        self.grey_coat(ev)
         return ev
 
     def enemy_only(self, ev):
@@ -376,6 +404,7 @@ class Battle:
             self.residual(PLAYER, ev)
             self.check_faints(ev)
         self.arena(ev)
+        self.grey_coat(ev)
         return ev
 
     def switch(self, idx):

@@ -182,6 +182,8 @@ class BattleView:
             g.rect(310, 160, 2, 46, S3)
             g.rect(152, 204, 160, 2, S3)
             g.rect(152, 200, 4, 6, S3)
+        if f.friend:                    # the Grey Coat, beside your critter
+            self.big(art.sprite_runs("grey", "up"), 104, 104)
 
     def menu(self, m, sel):
         g = self.g

@@ -193,11 +193,31 @@ def press(app, *keys):
         settle(app)
 
 
+def leaves(app):
+    """The page on screen as two-line leaves "a / b", the way the tests quote the writing. The small
+    box is one leaf. A full page (App.tell) is taken apart into its paragraphs, each with its
+    speaker's name back in front of it: tests/test_page.py looks at the layout itself."""
+    if app.page is None:
+        return []
+    if app.sheet is None:
+        return [" / ".join(app.page)]
+    from dbound.ui import pages
+    what, who, about, look = app.sheet
+    out = []
+    for para in "\n".join(app.page).split("\n\n"):
+        para = para.replace("\n", " ")
+        head = para.split(": ")[0]
+        if (look or what not in ("", "FIELD NOTE")) and look != "note" and (head == para or len(head) > 18):
+            para = who + ": " + para
+        out += [" / ".join(p) for p in pages(para)]
+    return out
+
+
 def read_on(app, limit=200):
-    """Press A through every queued text page; -> the pages shown."""
+    """Press A through every queued text page; -> the leaves shown."""
     seen = []
     while app.page is not None and limit > 0:
-        seen.append(" / ".join(app.page))
+        seen += leaves(app)
         press(app, "a")
         limit -= 1
     return seen

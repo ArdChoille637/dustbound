@@ -56,6 +56,21 @@ def start(view_manager) -> bool:
     global _app
     _unload()
     _package()
+    try:                                # the game's modules keep no line numbers: about 5 KB of heap.
+        from micropython import opt_level   # (Put back below: other apps keep theirs.)
+        lv = opt_level()
+        opt_level(3)
+    except Exception:                   # (a desktop Python)
+        opt_level = None
+    try:
+        return _start(view_manager)
+    finally:
+        if opt_level:
+            opt_level(lv)
+
+
+def _start(view_manager) -> bool:
+    global _app
     try:
         from dbound import blackbox
         blackbox.begin(view_manager.storage)

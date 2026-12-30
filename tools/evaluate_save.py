@@ -43,6 +43,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "talks", "blackouts",                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
             "parts", "relays",                     # v1.4: Bo's scrap parts, relay boxes brought back
             "flood:back", "flood:swept",           # v1.4: turned back at a running wash, or went in
+            "grey:at", "grey:met", "grey:seen",     # v1.9: the Grey Coat: at which fight, how often, watched
             "cheats",                              # v1.8.1: times the CHEATS page changed something
             "evolved",                             # v1.5: critters that changed form
             "water", "thirst", "gas:in",           # v1.5: steps since the last drink, times it ran out, bad air

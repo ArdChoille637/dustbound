@@ -7,7 +7,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "stubs"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from harness import FakeVM, log_of, press, read_on, settle
+from harness import leaves, FakeVM, log_of, press, read_on, settle
 from dbound import art, data, world
 from dbound.battle import Battle
 from dbound.world import World
@@ -166,7 +166,7 @@ def test_back_makes_a_beaten_trainer_fight_again_with_the_team_after_it():
     ash = crit(w, "ash")
     assert [(x.species, x.level) for x in w.trainer_team(ash)] == [("Yipper", 5)]
     w.beat_trainer(ash, 0)
-    assert w.beaten(ash) and w.interact() == [("text", ["Good fight."])]
+    assert w.beaten(ash) and w.interact()[0][:2] == ("text", ["Good fight."])
     w.flags.add("rematch")
     assert w.beaten(ash)                        # not before you walk in again
     w.load_map(NAME, 2, 1, "up")
@@ -175,7 +175,7 @@ def test_back_makes_a_beaten_trainer_fight_again_with_the_team_after_it():
     assert [(x.species, x.level) for x in w.trainer_team(ash)] == [("Yipper", 9), ("Glowrat", 9)]
     w.beat_trainer(ash, 0)
     assert w.beaten(ash) and "rematch" not in w.flags and w.rep["town"] == 2
-    assert crit(w, "ash") is ash and w.interact() == [("text", ["Good fight."])]    # a person stays
+    assert crit(w, "ash") is ash and w.interact()[0][:2] == ("text", ["Good fight."])    # a person stays
 
 
 def test_a_trainer_with_no_second_team_comes_back_with_the_first():
@@ -311,7 +311,7 @@ def mash(app, limit=300):
     for _ in range(limit):
         settle(app)
         if app.page is not None:
-            seen.append(" / ".join(app.page))
+            seen += leaves(app)
         elif app.mode == "world" and not app.q:
             return seen
         press(app, "a")
@@ -398,13 +398,13 @@ def test_a_trainer_who_is_back_fights_with_the_second_team_and_then_talks_again(
     app, vm = app_on(lines, 2, 1, flags=("beat:ash", "rematch"))
     w = app.w
     seen = to_menu(app)
-    assert seen[:2] == ["Let's battle!", "Drifter Ash squares up!"], seen
+    assert seen[:2] == ["Drifter Ash: Let's / battle!", "Drifter Ash squares up!"], seen
     assert app.bt.trainer["id"] == "ash" and app.bt.e.mon.level == 2
     seen = mash(app)
-    assert "You beat Drifter Ash!" in seen and "Good fight." in seen, seen
+    assert "You beat Drifter Ash!" in seen and "Drifter Ash: Good fight." in seen, seen
     assert "rematch" not in w.flags and w.beaten(crit(w, "ash")) and w.stats["trainer"] == 1
     press(app, "a")
-    assert pages_of(app) == ["Good fight."]
+    assert pages_of(app) == ["Drifter Ash: Good fight."]
 
 
 # ---------------------------------------------------------------- its picture on the map

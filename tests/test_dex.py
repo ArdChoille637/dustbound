@@ -4,7 +4,7 @@ headless on tests/stubs/harness.py; the trees and lists are the game's own talk.
 test puts its own on the card."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stubs"))
-from harness import FakeVM, boot, press, read_on, settle, tick
+from harness import leaves, FakeVM, boot, press, read_on, settle, tick
 from dbound import converse, data
 from dbound.menus import START_ITEMS
 from dbound.mon import Mon
@@ -67,21 +67,22 @@ def test_a_conversation_has_its_own_page_and_the_map_is_not_drawn_under_it():
     app, vm = game("Dry Wells", 12, 6, "right")                 # facing Pip
     maps = watch_map(app)
     press(app, "a")
-    labels = to_choice(app)
-    assert "talk" not in maps, "the map was drawn under the conversation"
     shown = vm.draw.shown
     assert "DEX LINK" in shown and "Pip" in shown and "Dry Wells" in shown
-    assert labels and all(vm.draw.at[s][1] < TEXT_Y for s in labels)        # the choices: on the page
-    assert app.last_page and all(vm.draw.at[s][1] >= TEXT_Y for s in app.last_page)    # her last line stays
+    labels = to_choice(app)
+    assert "talk" not in maps, "the map was drawn under the conversation"
+    at = vm.draw.at
+    assert labels and all(s in vm.draw.shown for s in labels) and "Pip" in vm.draw.shown
+    said = [s for s in app.last_page if s in vm.draw.shown]
+    assert said and max(at[s][1] for s in said) < min(at[s][1] for s in labels)     # her last words stay above
 
 
-def test_a_person_says_one_line_on_the_map_and_then_the_dex_opens():
+def test_a_person_hails_you_at_the_top_of_their_own_page():
     app, vm = game("Dry Wells", 12, 6, "right")
     bark = next(n for n in app.w.npcs if n["id"] == "pip")["bark"]
     press(app, "a")
-    assert app.mode == "world" and app.page == bark[:2] and len(bark) <= 2
-    press(app, "a")
-    assert app.mode == "talk" and app.page[0].startswith("Pip: My Yipper pup")
+    assert app.mode == "talk" and app.sheet and leaves(app)[0] == " / ".join(bark)
+    assert " ".join(app.page).startswith("Hey, courier!  My Yipper pup")     # (her name is over it once)
 
 
 def test_b_at_a_choice_leaves_the_conversation_for_later():
@@ -118,7 +119,7 @@ def test_a_boss_has_his_say_on_the_dex_after_the_fight():
         press(app, "a")                                         # the fight, then his pages
         limit -= 1
     assert "beat:vex" in app.w.flags and "Walk away, Vex. Don't come back." in [c[2] for c in app.tk.shown]
-    assert "DEX LINK" in vm.draw.shown and "Boss Vex" in vm.draw.shown and "talk" not in maps
+    assert "Boss Vex" in vm.draw.shown and "talk" not in maps
     press(app, "b")                                             # not now: the road is open anyway
     assert app.mode == "world" and not app.w.flags & {"vex_exiled", "vex_robbed", "vex_redeemed", "vex_tried"}
 
@@ -254,10 +255,10 @@ def test_a_new_message_chimes_on_the_map():
 Pip: Take this luck with you.
 ! karma+5
 """)
-    press(app, "a", "a")                                        # her line on the map, then the dex
+    press(app, "a")
     assert app.mode == "talk"
     said = read_on(app)
-    assert said[0].startswith("Pip: Take this luck") and said[-1] == "Your dex chimes: / a new message."
+    assert said[1].startswith("Pip: Take this luck") and said[-1] == "Your dex chimes: / a new message."
     assert app.mode == "world" and app.mail == 2 and "MSG 2" in vm.draw.shown
 
 
@@ -346,8 +347,8 @@ def test_a_reads_a_job_on_its_own_page_of_the_dex():
     app.w.flags.update(("job:census", "job:pup"))
     jobs_page(app)
     press(app, "down", "a")                                     # Pup's Sting, the second of two
-    assert app.mode == "talk" and {"JOBS", "Pip", "Pup's Sting"} <= set(vm.draw.shown)
-    assert read_on(app) == ["Pip's pup was stung."]
+    assert app.mode == "talk" and {"Pip"} <= set(vm.draw.shown)
+    assert " ".join(read_on(app)).replace(" / ", " ") == "Pip: Pip's pup was stung."
     assert app.mode == "jobs" and "r:pup" not in app.w.flags    # (a job has its state; no unread mark)
     press(app, "up", "a")
     assert to_choice(app) == ["Got it.", "Drop this job."] and "Doc" in vm.draw.shown
@@ -360,7 +361,7 @@ def test_a_job_says_so_when_it_is_taken_finished_or_failed():
     press(app, "a")                                             # Doc's offer
     said = []
     while not (app.page is None and app.tk is not None and app.tk.shown):
-        said.append(" / ".join(app.page))
+        said += leaves(app)
         press(app, "a")
     assert said == ["Doc: I need a count of / the critters.", "New job: / Doc's Census", "Doc: Eight will do."]
     assert "job:census" in app.w.flags
@@ -380,8 +381,8 @@ def test_a_job_says_so_when_it_is_taken_finished_or_failed():
 
 def test_a_job_the_list_does_not_have_goes_by_its_id():
     app, vm = game("Dry Wells", 12, 6, "right", talk="@pip\nPip: Find my hat.\n! job.hat\nPip: Please.\n")
-    press(app, "a", "a")
-    assert read_on(app) == ["Pip: Find my hat.", "New job: / hat", "Pip: Please."]
+    press(app, "a")
+    assert read_on(app)[1:] == ["Pip: Find my hat.", "New job: / hat", "Pip: Please."]
     jobs_page(app)
     assert "No jobs yet." in vm.draw.shown                      # nothing to show it with
 
@@ -389,12 +390,12 @@ def test_a_job_the_list_does_not_have_goes_by_its_id():
 def test_the_last_line_spoken_stays_in_the_box_after_a_job_is_announced():
     hat = "@pip\nPip: Find my hat.\n! job.hat\n> I will. -> a\n> No. -> b\n=a\nPip: Thanks!\n=b\nPip: Oh.\n"
     app, vm = game("Dry Wells", 12, 6, "right", talk=hat)
-    press(app, "a", "a")
-    assert app.page == ["Pip: Find my hat."]
+    press(app, "a")
+    assert app.page[-1] == "Find my hat."
     press(app, "a")
     assert app.page == ["New job:", "hat"]
     assert to_choice(app) == ["I will.", "No."]
-    assert app.last_page == ["Pip: Find my hat."] and "Pip: Find my hat." in vm.draw.shown
+    assert app.last_page[-1] == "Find my hat." and "Find my hat." in vm.draw.shown
     assert "New job:" not in vm.draw.shown
 
 
@@ -433,7 +434,7 @@ def test_helping_pip_finishes_her_job_and_refusing_fails_it():
         press(app, "a")
         labels = to_choice(app)
         assert "job:pup" in app.w.flags and labels[0] == "Take my Antidote." and labels[-1].startswith("Sorry, kid.")
-        assert app.last_page == ["don't have."]                 # her words stay up, not the notice
+        assert app.last_page[-1] == "caps I don't have."                 # her words stay up, not the notice
         press(app, *(["down"] * (pick % len(labels)) + ["a"]))
         assert read_on(app)[0] == word and flag in app.w.flags and app.mode == "world"
 
@@ -468,7 +469,7 @@ def test_a_terminal_lists_the_storage_and_what_its_map_keeps_on_it():
     assert ys == sorted(ys) and len(set(ys)) == 3               # the storage first, then the list
     press(app, "down", "down", "a")                             # the old log
     assert app.mode == "talk" and {"TERMINAL", "Clinic", "Day 12"} <= set(vm.draw.shown)
-    assert read_on(app) == ["Day 12. The well is low / again."]
+    assert " ".join(read_on(app)).replace(" / ", " ").endswith("Day 12. The well is low again.")
     assert app.mode == "term" and "r:log1" in app.w.flags and "r:hello" not in app.w.flags
     press(app, "up", "up", "a")                                 # the critter storage
     assert app.mode == "box"

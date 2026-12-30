@@ -6,7 +6,7 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "stubs"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-from harness import boot, press, settle, tick
+from harness import leaves, boot, press, settle, tick
 from dbound import converse, data, world
 from dbound.mon import Mon
 from dbound.world import World, DIRS
@@ -54,7 +54,7 @@ def play(app, picks=(), limit=3000):
         limit -= 1
         settle(app)
         if app.page is not None:
-            seen.append(" ".join(app.page))
+            seen.append(" ".join(leaves(app)).replace(" / ", " "))
             press(app, "a")
         elif app.q:
             tick(app)

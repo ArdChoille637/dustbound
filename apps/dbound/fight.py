@@ -16,6 +16,8 @@ class Fight:
         self.bt = Battle(w.party, enemy_party, w.rnd, trainer=trainer, bag=w.bag,
                          rule=rule[0] if rule and w.allows(rule[1]) else None,
                          where=w.m.get("den", (0, "scrub"))[1])
+        self.friend = False             # the Grey Coat is on the screen
+        self.bt.friend = w.grey_luck()
         w.count("trainer" if self.bt.trainer else "wild")   # (a critter that stood on its tile: wild)
         self.dmon = [None, None]        # critter currently shown on each side
         self.disp = [0, 0]              # HP shown on each side's bar (animates)
@@ -64,6 +66,8 @@ class Fight:
                 items.append(("anim", self.a_faint(e[1])))
                 if e[1] == ENEMY:
                     last_enemy_faint = len(items)
+            elif k == "friend":
+                items.append(("do", setattr, self, "friend", e[1]))
             elif k == "send":
                 items.append(("do", self.b_send, e[1], e[2], e[3]))
         if bt.result == "win" and last_enemy_faint >= 0:
@@ -111,6 +115,10 @@ class Fight:
         w.count(r)                      # win / lose / run / caught
         for it, n in bt.used.items():
             w.count("use:" + it, n)
+        if bt.met:
+            w.stats["grey:at"] = w.fights()
+            w.count("grey:met")
+            w.flags.add("echo:grey_coat")
         items = []
         n = bt.trainer or bt.fixed      # who stood there: a trainer, or a wild critter on its tile
         told = ()                       # jobs their "won", "caught" or "lost" line moved along
@@ -127,7 +135,7 @@ class Fight:
             told = w.beat_trainer(n, bt.caps_won)
             after = n.get("after", () if bt.fixed else ["..."])
             if not isinstance(after, str):      # (a dialogue tree plays after the fade instead)
-                items += self.pg(after)
+                items += self.pg(after) if bt.fixed else self.tell(n, [" ".join(after)])
                 if "note" in n:
                     items.append(("do", self.got_note, n["note"]))
         elif r == "lose" and n:
@@ -167,13 +175,12 @@ class Fight:
             self.evict_tiles()                  # a map change without a warp
             blackbox.mark("map " + w.map)       # the blackout moved us (PLAYTEST-2, finding 5)
             who = next((n["name"] for n in w.npcs if n.get("role") == "doc"), "Doc")
-            items += self.pg(["...You wake up on a cot", "back in town."])   # Dry Wells or Tinroof
-            items += self.pg(["%s: Out cold, eh?" % who, "Your critters are fine."])
-            items += self.pg(["Don't push so hard out", "there, courier."])
+            items += self.story("OUT COLD", "...You wake up on a cot back in town.",    # Dry Wells or Tinroof
+                                "%s: Out cold, eh? Your critters are fine." % who,
+                                "Don't push so hard out there, courier.")
         elif r == "win" and trainer and (trainer.get("boss") or trainer.get("ending")):
             items += [("jingle", "victory"), ("wait", 2400)]
-            for page in trainer.get("ending", ()):
-                items += self.pg(page)
+            items.append(("do", self.auto_save))
         after = trainer.get("after") if r == "win" and trainer else None
         if isinstance(after, str):              # a dialogue tree after the fade (and any ending pages)
             items.append(("do", self.open_talk, after, trainer))

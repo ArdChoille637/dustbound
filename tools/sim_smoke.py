@@ -55,7 +55,7 @@ LAUNCH = 180
 SCENARIOS = {
     "launch": ("w40", [], ["title |", "after power-on | free "]),
     "wild": ("w60 enter*10", ["A Glowrat bursts out of / the scrub!"], ["battle wild Glowrat Lv3 |"]),
-    "trainer": ("w40 down right enter*2 down*2 enter enter*30", ["Drifter Sal: Hey! You / look like you got a",
+    "trainer": ("w40 down right enter down*2 enter enter*30", ["Drifter Sal: Hey! You / look like you got a",
                 "[mode] talk", "Drifter Sal squares up!"], ["battle sal "]),
     "boss": ("w60 enter*40", ["Boss Vex squares up!"], ["battle vex "]),
     "bossend": ("w60 enter*260", ["Marshal Cinder squares / up!", "[mode] talk",
@@ -66,7 +66,7 @@ SCENARIOS = {
     "north": ("w40 up w20", [], ["map Cactus Flats |", "map Route 2 |"]),
     "volta": ("w40 up enter*10", ["[mode] talk", "Mayor Volta squares up!"], ["battle volta "]),
     "door": ("w40 up w20", ["[at] Tinroof Clinic 4,5"], ["map Tinroof |", "map Tinroof Clinic |"]),
-    "cole": ("w40 enter*9 down enter enter", ["[page] talk | Digger Cole: A courier, / in my house. The last",
+    "cole": ("w40 enter*4 down enter enter", ["[page] talk | Digger Cole: A courier, / in my house. The last",
              "[mode] talk", "Digger Cole: Wells. / Every one deeper than", "Digger Cole: Hm. We'll / see."],
              ["map Pip's House |"]),
     "wren": ("w40 up enter*50", ["[page] talk | Scout Wren: Hold it. / This is Tinroof's road,", "[mode] talk",
@@ -94,7 +94,7 @@ SCENARIOS = {
     "sell": ("w40 enter*2 down enter enter enter", ["[mode] shopmenu", "Sold Snare x1 / for 50 caps.", "[mode] sell"], []),
     "doc": ("w40 enter*14", ["Snakebite? Keep still, / stay calm, get help.", "Added to your Field / Notes: Snakebite.",
             "Antidote's for critters. / A bitten person needs a", "You received Gilla!"], []),
-    "talk": ("w40 enter*6 down*2 enter enter*2", ["[page] world | Pip: Hey, courier!",
+    "talk": ("w40 enter*3 down*2 enter enter*2", ["[page] talk | Pip: Hey, courier!",
              "[page] talk | Pip: My Yipper pup got / stung by a Scorpling.", "New job: / Pup's Sting",
              "[mode] talk", "Job failed: / Pup's Sting", "Pip: ...Fine. Go on, / then."], []),
     "ngplus": ("w40 down enter enter*4 down*3 right*5 enter enter*9",
@@ -106,10 +106,10 @@ SCENARIOS = {
     "term": ("w40 enter*2 down enter enter*6 down*2 enter enter*2 back",
              ["The terminal flickers / to life.", "[mode] term", "[page] talk | Courier Office: Welcome / to the road, courier.",
               "[mode] talk", "Courier Office: Keep / your critters fed and", "your canteen full."], []),
-    "jobs": ("w40 enter*2 down*2 enter enter*3 enter enter enter*2 back tab down*2 enter right*2 enter enter*2 back back",
+    "jobs": ("w40 enter*2 down*2 enter enter enter enter enter back tab down*2 enter right*2 enter enter back back",
              ["[mode] term", "[page] talk | Doc: Courier. I keep a / record of every critter",
               "New job: / Doc's Census", "Doc: Good. Your dex / counts what you own.", "[mode] jobs",
-              "[page] talk | Doc wants eight kinds of / critter caught. Your dex"], []),
+              "Doc wants eight kinds of / critter caught. Your dex"], []),
     "rest": ("w40 enter enter enter", ["You rest in the shade / for a while.",
              "Your critters are / rested and ready."], ["map Proving Ground |"]),
     "ledge": ("w40 right down right*2 up left down left*4 down*4 enter",
@@ -121,13 +121,13 @@ SCENARIOS = {
              "[at] Proving Ground 5,7"], ["map Proving Ground |"]),
     "flood": ("w40 down w20 enter w20 left up", ["[at] Proving Ground 1,5", "[at] Proving Ground 1,4"],
               ["map Proving Ground |"]),
-    "beast": ("w40 enter enter*30 down*2", ["[page] world | The Yipper bares / its teeth.",
+    "beast": ("w40 enter enter*30 down*2", ["The Yipper bares / its teeth.",
               "The Yipper stands its / ground!", "Wild Yipper went down!", "It limps off into / the scrub.",
               "[at] Proving Ground 8,6"], ["battle chain Yipper Lv2 |", "battle end win |"]),
     "back": ("w40 enter enter*30 down*2", ["The Yipper stands its / ground!", "Wild Yipper went down!",
              "[at] Proving Ground 8,6"], ["battle chain Yipper Lv2 |", "battle end win |"]),
     "valve": ("w40 enter*6 up", ["[mode] talk", "A roar, deep down. The"], []),
-    "brine": ("w40 enter*60", ["[page] talk | The water heaves. A /", "Its shell locks tighter /", "Your dex chimes:"], ["battle brine ", "battle end win |"]),
+    "brine": ("w40 enter*60", ["The water heaves. A /", "Its shell locks tighter /", "Your dex chimes:"], ["battle brine ", "battle end win |"]),
     "wash": ("w40 right enter w20", ["[at] Wash Road 5,6"], ["map Wash Road |"]),
     "post": ("w40 enter*2 down*2 enter enter*2 enter w20", ["[mode] term", "[at] Dry Wells 7,9"],
              ["map Mesa Camp |", "map Dry Wells |"]),
@@ -139,10 +139,11 @@ SCENARIOS = {
     "tag": ("w40 enter*4", ["That's four. Keeper Ilse"], ["map Crane Yard |"]),
     "pair": ("w60 enter*45", ["Every third turn they", "They trade places!"], ["battle vane "]),
     "ruin": ("w40 enter*9", ["They've all come. Reed", "By dark it has a roof."], ["map Dry Wells |"]),
-    "queen": ("w40 enter*3 down enter*60", ["She's asleep. Every / scale is", "The glass glows.", "The glow wears Clawmaw"],
+    "queen": ("w40 enter*2 down enter*60", ["She's asleep. Every / scale is", "The glass glows.", "The glow wears Clawmaw"],
               ["battle queen ", "battle end win |"]),
-    "shade": ("w40 enter*9 down*2 enter*40", ["Last Courier squares up!", "Yipper", "carrying my mail"],
+    "shade": ("w40 enter*4 down*2 enter*40", ["Last Courier squares up!", "Yipper", "carrying my mail"],
               ["battle shade ", "battle end win |"]),
+    "grey": ("w60 enter*24", ["Somebody in a grey coat", "A Super Stim for each of"], ["battle wild Hornback Lv9 |"]),
     "grow": ("w60 enter*30", ["Gilla is changing..."], ["battle end win |"]),
     "continue": ("w40 enter*4", ["Your last save was / damaged, so the one",
                  "Welcome back. You're in / Route 1."],
@@ -164,6 +165,12 @@ REAL = ("launch",)
 # Scenarios that need a pocket server (server/dustlink.py): one runs beside them, and its address
 # follows the scenario's name in scenario.txt.
 SERVED = ("link",)
+
+
+def showed(want, out):
+    """Was this text on a page? The small box prints its two lines as "a / b" and a full page prints
+    whole paragraphs, so where a line broke doesn't matter."""
+    return want.replace(" / ", " ").rstrip(" /") in out.replace(" / ", " ")
 
 
 def script(spec):
@@ -272,7 +279,7 @@ def play(name, tmp, show, keys, server=""):
                 not any(s in ln for s in NOISE.get(name, ())):
             problems.append("output: " + ln.strip())
     for s in want_out:
-        if s not in out:
+        if not showed(s, out):
             problems.append("never showed: " + s)
     logtext = open(log).read() if os.path.exists(log) else ""
     for s in want_log:

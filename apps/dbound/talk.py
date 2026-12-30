@@ -33,6 +33,8 @@
 #   sick hurt                 the lead critter is poisoned; every critter with you loses 1/4 of its HP
 #   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Dry_Wells:7:9:up)
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
+from dbound import data
+
 OPS = (">=", "<=", "!=", "=", ">", "<")
 UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end")
 UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.")
@@ -274,6 +276,93 @@ class Talk:
         self.shown = []
         self.jumps = 0              # (only a loop with no choice in it can hang the game)
         self.go(c[3] if not c[4] or test(self.w, c[4]) else c[5])
+
+
+# ---------------------------------------------------------------- what a choice could lead to
+CHECKS = {"notes": "Field Notes", "lead": "Lead level", "caps": "Caps", "karma": "Karma", "kit": "Go-bag items",
+          "dex": "Critters caught", "party": "Party"}
+
+
+def _faction(k):
+    for a, b in data.FACTIONS:
+        if a == k:
+            return b
+    return k
+
+
+def _hint(t):
+    """One effect word -> (what the player is told, 1 good / 0 neither / -1 bad), or None for an
+    effect that shows nowhere."""
+    k, _, v = t.partition(".")
+    if t[:6] in ("karma+", "karma-"):
+        return ("Karma " + t[5], 1 if t[5] == "+" else -1)
+    if k == "rep":
+        up = "+" in v
+        return (_faction(v[:max(v.rfind("+"), v.rfind("-"))]) + (" +" if up else " -"), 1 if up else -1)
+    if t[:5] in ("caps+", "caps-"):
+        return (t[4:] + " caps", 1 if t[4] == "+" else -1)
+    if k in ("give", "take"):
+        return (("+" if k == "give" else "-") + v.replace("_", " "), 1 if k == "give" else -1)
+    if k == "pass" or t[:6] == "+beat:":
+        return ("No fight", 1)
+    if k == "echo":
+        return ("Remembered", 0)
+    return {"fight": ("Fight", -1), "job": ("New job", 0), "done": ("Job done", 1), "fail": ("Job lost", -1),
+            "note": ("Field Note", 1), "heal": ("Healing", 1), "sick": ("Poison", -1), "hurt": ("Injury", -1),
+            "go": ("Travel", 0), "shop": ("Trade", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
+
+
+def _ahead(nodes, w, node, stop, out):
+    """Collect the hints of everything that would happen from `node` on, as the world stands now,
+    until the next choice, the end, or back at the node `stop`."""
+    new, seen = [], []
+    try:
+        while node in nodes and node != stop and node not in seen:
+            seen.append(node)
+            ops, node = nodes[node], None
+            for op in ops:
+                if op[0] == "c":
+                    break
+                if not test(w, op[1]):
+                    continue
+                if op[0] == "g":
+                    node = op[2]
+                    break
+                if op[0] == "x":
+                    for t in op[2]:
+                        h = _hint(t)
+                        if h and h not in out:
+                            out.append(h)
+                        if t[:1] == "+" and t[1:] not in w.flags:   # (a later line may ask for it)
+                            w.flags.add(t[1:])
+                            new.append(t[1:])
+    finally:
+        for f in new:
+            w.flags.discard(f)
+    return out
+
+
+def hints(nodes, w, c, here):
+    """What choice c (a "c" op) of node `here` could lead to -> [(words, tone)]: read off the
+    tree's own effects, so it is never wrong about what the next step does. A {check} says how the
+    courier stands against it, and then what that leads to."""
+    out, to = [], c[3]
+    if c[4]:
+        ok = test(w, c[4])
+        to = to if ok else c[5]
+        t = c[4].split()[0].split("|")[0]
+        for op in OPS:
+            i = t.find(op)
+            if i > 0:
+                k = t[:i]
+                what = CHECKS.get(k) or (_faction(k[4:]) if k[:4] == "rep." else k[4:].replace("_", " "))
+                out.append(("%s %d/%s" % (what, value(w, k), t[i + len(op):]), 1 if ok else -1))
+                break
+        else:
+            out.append(("You can" if ok else "You can't yet", 1 if ok else -1))
+    _ahead(nodes, w, to, here, out)
+    out.sort(key=lambda h: h[1] == 0)           # (what the row has no room for is the small print)
+    return out or [("Just talk", 0)]
 
 
 # ---------------------------------------------------------------- lists (the dex, the terminals)

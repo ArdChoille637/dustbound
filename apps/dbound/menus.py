@@ -116,8 +116,22 @@ class Menus:
             elif it == "CHEATS":
                 return self.open_cheats()
             elif it == "QUIT":
-                return self.ask(["Quit to the title?", "Unsaved progress is lost."], self.do_quit)
+                return self.ask(["Save before you quit?", "(Back: keep playing)"], self.save_quit, self.no_save_quit)
         self.redraw()
+
+    def save_quit(self, sure=False):
+        if self.w.cheated and self.has_save and not sure:
+            return self.ask(["You used cheats. Save", "over your own game?"], lambda: self.save_quit(True))
+        if self.save():
+            return self.do_quit()
+        self.mode = "world"
+        self.say(["Save failed! Is the", "SD card in?"])
+        self.run_q()
+
+    def no_save_quit(self):
+        if self.yn_b:                   # Back: neither saved nor quit
+            return self.redraw()
+        self.do_quit()
 
     def do_save(self, sure=False):
         if self.w.cheated and self.has_save and not sure:
@@ -436,8 +450,6 @@ class Menus:
                 self.mode = "sell"
         elif k in ("a", "b"):
             self.mode = "world"
-            self.say(["%s: Come again!" % self.clerk["name"]])
-            return self.run_q()
         self.redraw()
 
     def d_shop(self):
@@ -584,7 +596,8 @@ class Menus:
         s = self.snd
         return (("MUSIC", "ON" if s.music_on else "OFF"), ("SOUND FX", "ON" if s.sfx_on else "OFF"),
                 ("VOLUME", str(s.volume)), ("SCREEN", "%d%%" % self.bright),
-                ("CHEATS", "ON" if self.opts.get("cheats") else "OFF"))
+                ("CHEATS", "ON" if self.opts.get("cheats") else "OFF"),
+                ("AUTOSAVE", "ON" if self.opts.get("auto", True) else "OFF"))
 
     def d_options(self):
         g = self.g
@@ -593,7 +606,7 @@ class Menus:
         g.center(18, "OPTIONS", S3, F_B)
         sel = self.sel.get("opt", 0)
         for i, (a, b) in enumerate(self.opt_rows()):
-            y = 48 + i * 32
+            y = 46 + i * 27
             if i == sel:
                 g.cursor(22, y + 2)
             g.text(36, y, a, S3, F_B)
@@ -608,7 +621,7 @@ class Menus:
     def k_options(self, k):
         s = self.snd
         if k in ("up", "down"):
-            self.cyc("opt", k, 5)
+            self.cyc("opt", k, 6)
         elif k == "b":
             self.save_opts()
             self.mode = "start"
@@ -624,6 +637,8 @@ class Menus:
             elif i == 4:                        # (CHEATS then stands last in the START menu)
                 self.opts["cheats"] = not self.opts.get("cheats")
                 self.sel["start"] = 0
+            elif i == 5:
+                self.opts["auto"] = not self.opts.get("auto", True)
             else:
                 j = BRIGHT.index(self.bright) if self.bright in BRIGHT else 0
                 self.set_brightness(BRIGHT[(j - d) % len(BRIGHT)])

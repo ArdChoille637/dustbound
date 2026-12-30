@@ -84,7 +84,7 @@ def play(name, scenario):
     text, log = out.getvalue(), log_of(vm)
     problems = ["output: " + ln.strip() for ln in text.splitlines()
                 if ("Traceback" in ln or "Error" in ln) and not any(s in ln for s in sim_smoke.NOISE.get(name, ()))]
-    problems += ["never showed: " + s for s in want_out if s not in text]
+    problems += ["never showed: " + s for s in want_out if not sim_smoke.showed(s, text)]
     problems += ["log.txt lacks: " + s for s in want_log if s not in log]
     if "[DbScene] sound on" not in text:
         problems.append("the sound pack was not found where the game looks for it")

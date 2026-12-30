@@ -295,11 +295,11 @@ def test_doc_heals_the_box_as_well_as_the_party():
     w.storage.append(w.make_wild("Yipper", 5))
     w.storage[0].hp, w.storage[1].status = 0, "poison"
     pages = doc_visit(app)
-    assert "Doc: I saw to the / ones in your box, too." in pages, pages
+    assert "Doc: I saw to the ones / in your box, too." in pages, pages
     for m in w.party + w.storage:
         assert m.hp == m.maxhp and m.status is None
     assert "heal" in vm.audio.played
-    assert "Doc: I saw to the / ones in your box, too." not in doc_visit(app)   # all fine now
+    assert "Doc: I saw to the ones / in your box, too." not in doc_visit(app)   # all fine now
 
 
 def after_battle(app, r, trainer):

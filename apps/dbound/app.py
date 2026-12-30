@@ -16,7 +16,7 @@ from picoware.system.buttons import (
     BUTTON_BACKSPACE, BUTTON_ESCAPE, BUTTON_X, BUTTON_K, BUTTON_M, BUTTON_TAB,
 )
 from dbound import data, art, blackbox, savefile, notes, world
-from dbound.ui import Gfx, pages, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
+from dbound.ui import Gfx, pages, leaves, S0, S1, S2, S3, F_S, F_M, F_B, F_XL
 from dbound.scene import Overworld, BattleView
 from dbound.world import World, DIRS
 from dbound.mon import Mon
@@ -24,7 +24,7 @@ from dbound.snd import Sound
 from dbound.menus import Menus
 from dbound.fight import Fight
 from dbound.box import Box
-from dbound.converse import Converse
+from dbound.converse import Converse, TALK
 from dbound.book import Book
 
 KEYS = {
@@ -38,14 +38,15 @@ SAVE_DIR = savefile.DIR
 OPTS = SAVE_DIR + "/options.json"
 FRAME_MS = 45            # minimum time an animation frame stays on screen
 LOW_BATT = 6             # % - autosave below this (southbridge battery gauge)
+AUTO_MS = 300000         # autosave: at a map change, this much play after the last save
 BATT_MS = 30000          # read the gauge this often (the southbridge refreshes it every 20 s)
 VERSION = data.VERSION
 PORTRAITS = Book("portraits.txt")
 # What Doc says before and after handing over each Field Note (track S.1)
-DOC_SAYS = {"exhaustion": ["Doc: Heat gets couriers", "as fast as critters."],
-            "bleeding": ["Doc: One more thing", "every courier needs."],
-            "snakebite": ["Doc: Met a Rattler out", "there, eh? Listen up."]}
-DOC_AFTER = {"snakebite": ["Antidote's for critters.", "A bitten person needs a", "doctor, fast."]}
+DOC_SAYS = {"exhaustion": ["Heat gets couriers as fast as critters."],
+            "bleeding": ["One more thing every courier needs."],
+            "snakebite": ["Met a Rattler out there, eh? Listen up."]}
+DOC_AFTER = {"snakebite": ["Antidote's for critters. A bitten person needs a doctor, fast."]}
 
 
 class App(Menus, Fight, Box, Converse):
@@ -61,6 +62,8 @@ class App(Menus, Fight, Box, Converse):
         self.q = []
         self.page = None
         self.last_page = None
+        self.friend = False         # the Grey Coat is on the battle screen (fight.py)
+        self.sheet = None           # whose words the page on screen is (tell); None: the small box
         self.anim = None
         self.hold_t = 0
         self.hold_ms = 0            # current animation frame / pause length
@@ -71,6 +74,9 @@ class App(Menus, Fight, Box, Converse):
         self.clerk = {"name": "Clerk"}   # the shop npc you're talking to (its name and stock)
         self.batt = None
         self.low_saved = False
+        self.auto_due = False       # an autosave waits for the next quiet moment on the map
+        self.own_save = False       # the save on the card belongs to the run being played
+        self.auto_at = 0            # play time at the last save
         self.low_due = False        # battery is low: autosave at the next quiet moment on the map
         self.t_idle = ticks_ms()
         self.t_batt = self.t_idle   # its own timer: key presses must not put the reading off
@@ -131,6 +137,14 @@ class App(Menus, Fight, Box, Converse):
                 self.anim = None
                 self.run_q()
             return
+        if self.auto_due and self.mode == "world" and self.page is None and not self.q:
+            self.auto_due = False           # (your own save, and only while no cheat changed the game)
+            self.g.rect(0, 0, 320, 30, S3)
+            self.g.text(10, 8, "Saving...", S0, F_B)
+            self.g.d.swap()
+            self.save()
+            self.redraw()
+            return
         if self.low_due and self.mode == "world" and self.page is None and not self.q:
             self.low_due = False            # (a failed save is tried again at the next reading)
             if not self.w.cheated and self.save():      # (cheats: your own save stays as it is)
@@ -160,7 +174,8 @@ class App(Menus, Fight, Box, Converse):
             k = it[0]
             if k == "say":
                 self.page = it[1]
-                self.last_page = it[1]
+                self.sheet = it[2] if len(it) > 2 else None
+                self.last_page = it[1] if self.sheet is None or self.mode == "talk" else None
                 self.redraw()
                 return
             if k == "do":
@@ -198,6 +213,17 @@ class App(Menus, Fight, Box, Converse):
     def pg(self, lines):
         return [("say", p) for p in pages(lines)]
 
+    def tell(self, head, paras):
+        """Speech and story: queue steps that show it on pages of its own, never in the small box
+        over the map. head: (what the page is, who, about what or where, look), or an npc; a head
+        without the first is a cutscene, with "who" as its title. paras: paragraphs."""
+        if type(head) is dict:
+            head = ("", head["name"], self.w.map, head["look"])
+        return [("say", p, head) for p in leaves(paras, head[1], 8)]
+
+    def story(self, title, *paras):
+        return self.tell(("", title, "", ""), paras)
+
     def front(self, items):
         """Insert steps to run next (use from inside a queued "do" step)."""
         self.q[0:0] = items
@@ -214,9 +240,12 @@ class App(Menus, Fight, Box, Converse):
         the picture caches, collect, and draw once more instead of crashing the app."""
         for attempt in (0, 1):
             try:
-                getattr(self, "d_" + self.mode)()
-                if box and self.page is not None:
-                    self.g.textbox(self.page)
+                if box and self.page is not None and self.sheet is not None:
+                    self.d_sheet(self.sheet, self.page)
+                else:
+                    getattr(self, "d_" + self.mode)()
+                    if box and self.page is not None:
+                        self.g.textbox(self.page)
                 self.g.d.swap()
                 return
             except MemoryError as e:
@@ -345,12 +374,21 @@ class App(Menus, Fight, Box, Converse):
             ok = False
         if ok:
             w.cheated = False
+            self.own_save = True
+            self.auto_at = w.play_ms
             self.has_save = True
             self.can_ngp = "end" in w.flags
         else:
             w.count("saves", -1)
         blackbox.line("saved" if ok else "save FAILED")
         return ok
+
+    def auto_save(self):
+        """A quiet save at the next still moment on the map (tick): after a clinic, a rest, a boss,
+        and on the road once AUTO_MS of play went by. It never touches a save from another run: a
+        new game replaces that one only when the player says so."""
+        if self.own_save and not self.w.cheated and self.opts.get("auto", True):
+            self.auto_due = True
 
     def load(self):
         """-> (World or None, True if the backup had to be used)."""
@@ -437,15 +475,19 @@ class App(Menus, Fight, Box, Converse):
                     self.run_q()
                     return
                 if items[sel] == "NEW GAME+":
+                    self.own_save = False
                     self.w = w.new_game_plus(seed=ticks_ms() & 0xFFFFFF or 1)
                     w = None
                     blackbox.line("new game+ %d" % self.w.ng)
                     self.enter_world()
-                    self.say(["The Mojave, again. The", "road looks the same, but", "it remembers you."])
-                    self.say(["Critters out there are", "tougher now. Doc is", "expecting you."])
+                    self.q += self.story("NEW GAME+", "The Mojave, again. The road looks the same, but it remembers you.",
+                                         "Critters out there are tougher now. Doc is expecting you.")
+                    self.q.append(("do", self.ask, ["Save this new run now?", "It replaces the old one."],
+                                   self.do_save))
                     self.run_q()
                     return
                 self.w = w
+                self.own_save = True
                 self.enter_world()
                 if bak:
                     self.say(["Your last save was", "damaged, so the one", "before it was loaded."])
@@ -453,9 +495,10 @@ class App(Menus, Fight, Box, Converse):
             else:
                 self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
                 self.enter_world()
-                self.say(["The Mojave, years after", "the bombs fell."])
-                self.say(["Critters roam the scrub,", "and couriers who befriend", "them run the roads."])
-                self.say(["Doc at the clinic in Dry", "Wells is expecting you."])
+                self.own_save = not self.has_save
+                self.q += self.story("DUSTBOUND", "The Mojave, years after the bombs fell.",
+                                     "Critters roam the scrub, and couriers who befriend them run the roads.",
+                                     "Doc at the clinic in Dry Wells is expecting you.")
             self.run_q()
         elif k == "b":
             self.snd.stop()
@@ -464,7 +507,8 @@ class App(Menus, Fight, Box, Converse):
     def enter_world(self):
         art.drop_portraits()
         self.mode = "world"
-        self.low_saved = False
+        self.low_saved = self.auto_due = False
+        self.auto_at = self.w.play_ms
         self.snd.music(self.w.m.get("music", "town"))
         blackbox.mark("map " + self.w.map)
         self.mail = 0
@@ -515,7 +559,10 @@ class App(Menus, Fight, Box, Converse):
             elif k == "wild":
                 self.q.append(("do", self.start_battle, [self.w.make_wild(e[1], e[2])], None))
             elif k == "text":
-                self.say(e[1])
+                if len(e) > 2:                  # somebody's words, not a sign or a find
+                    self.q += self.tell(e[2], [" ".join(e[1])])
+                else:
+                    self.say(e[1])
             elif k == "flood":                  # the wash runs: going in is the courier's own choice
                 self.q.append(("do", self.ask, ["The water's running", "fast. Turn back?"],
                                self.flood_back, self.flood_in))
@@ -538,13 +585,12 @@ class App(Menus, Fight, Box, Converse):
                 self.say(["The terminal flickers", "to life."])
                 self.q.append(("do", self.open_term))
             elif k == "shop":
-                self.say(["%s: Welcome!" % e[1]["name"], "Take a look around."])
+                self.q += self.tell(e[1], ["Welcome! Take a look around."])
                 self.q.append(("do", self.open_shop, e[1]))
             elif k == "note":
                 self.q.append(("do", self.got_note, e[1]))
-            elif k == "tree":                   # their one line on the map, then the dex opens
-                self.say(e[2].get("bark", ()))
-                self.q.append(("do", self.open_talk, e[1], e[2]))
+            elif k == "tree":                   # (their bark opens the first page of it)
+                self.q.append(("do", self.open_talk, e[1], e[2], None, TALK, None, True))
         self.run_q()
 
     def flood_back(self):
@@ -590,32 +636,35 @@ class App(Menus, Fight, Box, Converse):
         self.snd.sfx("door")
         self.q[0:0] = [("anim", self.a_fade())]
         blackbox.mark("map " + self.w.map)
+        if self.w.play_ms - self.auto_at > AUTO_MS:
+            self.auto_save()
 
     def trainer_talk(self, n):
         b = n.get("before", () if n.get("wild") else ["Let's battle!"])   # (a critter just fights)
         if isinstance(b, str):                  # a dialogue tree: it can end in a fight or not
-            self.front(self.pg(n.get("bark", ())) + [("do", self.open_talk, b, n)])
+            self.front([("do", self.open_talk, b, n, None, TALK, None, True)])
             return
-        self.front(self.pg(b) + [("do", self.start_battle, self.w.trainer_team(n), n)])
+        self.front((self.pg(b) if n.get("wild") else self.tell(n, [" ".join(b)])) + [("do", self.start_battle, self.w.trainer_team(n), n)])
 
     def doc_heal(self, n):
         """Any clinic: heal everything you own and wake up here after a blackout. Dry Wells'
         Doc also hands out Field Notes and, after the boss, the starters you didn't pick."""
         w = self.w
-        who = n["name"]
         boxed = w.heal_all()                    # party and box (the jingle below is the show)
         w.rest_here()
-        items = (self.pg(["%s: Let me patch" % who, "up your critters."])
+        items = (self.tell(n, ["Let me patch up your critters."])
                  + [("do", w.count, "doc"), ("jingle", "heal"), ("wait", 1300)]
-                 + (self.pg(["%s: I saw to the" % who, "ones in your box, too."]) if boxed else [])
-                 + self.pg(["%s: Good as new." % who, "Come back any time."]))
+                 + self.tell(n, (["I saw to the ones in your box, too."] if boxed else [])
+                             + ["Good as new. Come back any time."])
+                 + [("do", self.auto_save)])
         if n["id"] == "doc":
             nid = w.doc_note()                  # one Field Note per visit
             if nid:
-                items += self.pg(DOC_SAYS.get(nid, [])) + [("do", self.got_note, nid)] + self.pg(DOC_AFTER.get(nid, []))
+                items += self.tell(n, DOC_SAYS.get(nid, ())) + [("do", self.got_note, nid)] \
+                    + self.tell(n, DOC_AFTER.get(nid, ()))
             gift = w.doc_gift()                 # after the boss: the starters you didn't pick
             if gift:
-                items.append(("do", self.doc_give, gift))
+                items.append(("do", self.doc_give, gift, n))
         self.front(items)
 
     def rest_spot(self):
@@ -625,28 +674,29 @@ class App(Menus, Fight, Box, Converse):
             return
         self.w.camp()
         self.front(self.pg(["You rest in the shade", "for a while."]) + [("jingle", "heal"), ("wait", 1300)]
-                   + self.pg(["Your critters are", "rested and ready."]))
+                   + self.pg(["Your critters are", "rested and ready."]) + [("do", self.auto_save)])
 
-    def doc_give(self, sp):
+    def doc_give(self, sp, n):
         w = self.w
         if not w.room():
-            self.front(self.pg(["Doc: A %s needs a" % sp, "home, but you're full.",
-                                "Free a spot in the box."]))
+            self.front(self.tell(n, ["A %s needs a home, but you're full. Free a spot in the box." % sp]))
             return
         where = w.add_caught(Mon(sp, 5, w.rnd))
         w.count("gifts")
-        self.front(self.pg(["Doc: Since you ran Vex", "off, folks trust you.",
-                            "This %s needs a" % sp, "courier. Take it."])
+        self.front(self.tell(n, ["Since you ran Vex off, folks trust you.",
+                                 "This %s needs a courier. Take it." % sp])
                    + [("jingle", "heal")]
                    + self.pg(["You received %s!" % sp] + (["It went to the box."] if where == "storage" else [])))
 
     def got_note(self, nid):
         """A person, sign or page hands you a Field Note: show its lesson and, the first time,
         add it to the collection (track S.1)."""
-        items = self.pg(notes.lines(self.vm.storage, nid))
+        title = next((n[1] for n in data.NOTES if n[0] == nid), nid)
+        items = self.tell(("FIELD NOTE", title, "", "note"), [" ".join(notes.lines(self.vm.storage, nid))])
         if self.w.find_note(nid):       # kept even if the card misread: the NOTES screen retries
-            title = next((n[1] for n in data.NOTES if n[0] == nid), nid)
             items += [("sfx", "item")] + self.pg(["Added to your Field", "Notes: %s." % title])
+        if self.mode == "talk":         # (what they said last stays up while you choose)
+            items.append(("do", setattr, self, "last_page", self.last_page))
         self.front(items)
 
     # ---- animations (generators: each yield shows one frame for N ms)

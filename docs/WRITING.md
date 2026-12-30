@@ -10,11 +10,11 @@ The tools it mentions are described in [AUTHORING.md](AUTHORING.md).
 
 | What | Limit | Checked by |
 |---|---|---|
-| A line in the text box | 24 characters. Longer lines wrap at a space by themselves | `talk_check.py` warns about a single word over 24 |
+| A row of text | 24 characters. Longer lines wrap at a space by themselves | `talk_check.py` warns about a single word over 24 |
 | A page | 2 lines. The player presses A for the next page | |
 | A dialogue line | Any length, but each line starts a new page. Aim for 1 or 2 pages (up to about 48 characters) | |
 | A choice label | 36 characters, 4 choices at most | `talk_check.py` (error) |
-| A bark (the one thing a person says on the map before the dex opens) | 1 page: 2 lines of 24 | `map_check.py` warns |
+| A bark (the line a person hails the courier with, at the top of their page) | 1 page: 2 lines of 24 | `map_check.py` warns |
 | An entry of a list (MESSAGES on the dex, a terminal) | Who: 18 characters. About what: 27. Both together: 32 | `talk_check.py` (error) |
 | A job's name | 24 characters | `talk_check.py` (error) |
 | Fixed lines in `maps.txt` (signs, plain NPC lines) | 24 characters each | `talk_check.py` warns |
@@ -180,9 +180,17 @@ question, Ines hands over the book, and `bo_told` is the second witness. The ter
 ### Where a conversation plays
 
 No conversation opens over the map or over a battle. Every tree plays on its own page of the dex:
-who is talking and their portrait at the top, the choices under them, the words in the text box.
+who is talking and their portrait at the top and the words below, eight rows to a page. Since v1.9
+that goes for everybody's plain lines and for story pages too (a dark page with a title); the small
+box over the map is only for signs, finds and notices.
 
-- **On the road** a person says one short thing on the map, their **bark** (`bark` in `maps.txt`),
+**What a choice could lead to.** Under every choice the game writes what picking it does next: karma,
+standing, caps, items, a fight, a job, "Remembered" (an `echo.`), and how the courier stands against
+a `{check}` ("Field Notes 1/3"). It reads this off the tree's own effects, up to the next choice
+(`talk.hints`), so there is nothing to write and it is never wrong. A choice that does nothing but
+talk says "Just talk". Put an effect behind one more choice when it should come as a surprise.
+
+- **On the road** a person opens with one short thing, their **bark** (`bark` in `maps.txt`),
   and then the dex opens with their tree. A person with something new to say can carry a small
   speech bubble over their head (`mark` in `maps.txt`).
 - **B at a choice leaves the conversation for later.** Nothing is lost: the person keeps waiting,

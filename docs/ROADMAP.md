@@ -422,3 +422,10 @@ guide, and the decision of whether to share it publicly (D4).
   caps, items, notes, karma, standing, no fights on roads, easy wins and New Game+. A cheated game asks before it
   replaces a save of your own, and the save report says so (counter `cheats`). The page is a file of its own, loaded
   only while it is open (a second exception to the rule against new game files).
+- **v1.9.0-alpha.1** (2026-12-30), from the owner's play report. Speech, notes and story have full pages of their own,
+  never the small box; every choice says what it could lead to (`talk.hints`); the game saves itself after a clinic, a
+  rest, a boss and every five minutes of road (OPTIONS, AUTOSAVE), but never over another run's save, and NEW GAME+ and
+  QUIT offer to save. The Grey Coat keeps away on the road and now and then steps into a fight that goes badly: a
+  Super Stim for every critter still standing, and nobody asleep or poisoned (never in link battles or the balance
+  runs). The game's modules are compiled without line numbers, which gives about 5 KB back. On the 32-bit heap model
+  the title has 97 KB free and play 73 to 88 KB (largest block 11 KB) with the least heap playtest 3 saw.

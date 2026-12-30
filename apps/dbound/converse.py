@@ -2,26 +2,27 @@
 # dex's MESSAGES page and the lists both read from talk.txt. A tree from talk.txt or the ending
 # from ending.txt plays through talk.Talk. Nothing with choices is drawn over the map or a
 # battle: a tree has the screen to itself, with who is talking at the top, the choices under
-# them and the text in the usual box (A turns the page; the last line spoken stays while you
-# choose). B at a choice leaves a conversation for later, unless a trainer stopped you. Screen
+# them, what each could lead to under it, and the text on a page of its own (App.tell; A turns
+# the page; the last page spoken stays while you choose). B at a choice leaves a conversation for later, unless a trainer stopped you. Screen
 # effects ("fight", "note.heat", "title.Dry_Wells", ...) are run here.
 from dbound import talk, blackbox, art
 from dbound.book import Book
 from dbound.menus import window
-from dbound.ui import S0, S1, S2, S3, F_S, F_M, F_B
+from dbound.ui import S0, S1, S2, S3, HP_G, HP_R, F_S, F_M, F_B
 
 TALK = Book("talk.txt")
 ENDING = Book("ending.txt")
-CHOICE_PITCH = 22
+CHOICE_PITCH = 34            # a choice and, under it, what it could lead to
+ROW = 23                     # a row of text on a full page
 DEX_PAGES = ("dex", "msgs", "jobs", "notes")            # the dex's pages, as modes...
 DEX_NAMES = ("CRITTERS", "MESSAGES", "JOBS", "NOTES")   # ...and as their tabs say it
 
 
 class Converse:
-    def open_talk(self, tid, npc=None, done=None, book=TALK, head=None):
+    def open_talk(self, tid, npc=None, done=None, book=TALK, head=None, bark=False):
         """Start tree tid on the dex's conversation page. npc is who's talking (for "fight");
         done() runs when it ends. head: (page title, who, about what) for a tree that isn't a
-        person in front of you. A tree the card can't give us falls back to a plain line, so the
+        person in front of you. bark: open with the line they hail you with. A tree the card can't give us falls back to a plain line, so the
         game always goes on."""
         tk = talk.load(book, self.vm.storage, tid, self.w)
         self.tk = tk
@@ -32,9 +33,10 @@ class Converse:
         self.tk_prev = self.mode if self.mode not in ("talk", "yesno") else "world"
         self.mode = "talk"
         self.last_page = None                   # (whatever was said on the map stays there)
+        self.tk_bark = " ".join(npc.get("bark", ())) if bark else ""
         if tk is None:
             blackbox.line("talk %s unreadable" % tid)
-            self.front(self.pg(["..."]) + [("do", self.talk_end)])
+            self.front(self.tell(self.tk_head, ["..."]) + [("do", self.talk_end)])
             return
         self.w.count("talks")
         self.talk_next()
@@ -43,14 +45,18 @@ class Converse:
         tk = self.tk
         ev = tk.step()
         k = ev[0]
-        if k == "say":                          # each line starts its own page (a new speaker)
-            items = []
-            for ln in ev[1]:
-                items += self.pg(ln)
-            self.front(items + [("do", self.talk_next)])
-        elif k == "choose":
+        bark, self.tk_bark = self.tk_bark, ""
+        if k == "say":                          # each line of the tree is a paragraph
+            head = ("", self.tk_title, "", "") if self.tk_title else self.tk_head
+            self.front(self.tell(head, ([bark] if bark else []) + ev[1]) + [("do", self.talk_next)])
+            return
+        if bark:                                # (a tree that opens with something else)
+            self.front(self.tell(self.tk_head, [bark]))
+        if k == "choose":
             self.mode = "talk"
             self.tk_sel = 0
+            here = tk.node
+            self.tk_hints = [talk.hints(tk.nodes, self.w, c, here) for c in tk.shown]
             self.redraw()
         elif k == "fx":
             self.talk_fx(ev[1])
@@ -312,21 +318,26 @@ class Converse:
         if hint:
             g.right(312, 12, hint, S1, F_S)
 
-    def d_talk(self):
+    def d_sheet(self, head, rows, more=True):
+        """A full page of speech or story. A head with nobody and no place is a cutscene: light
+        words on a dark page, under their title."""
         g = self.g
-        tk = self.tk
-        pick = self.page is None and tk is not None and tk.shown
-        if self.tk_title and not pick:          # an ending slide: its title card
+        what, who, about, look = head
+        if not (what or about or look):
             g.clear(S3)
-            g.rect(40, 96, 240, 2, S2)
-            g.center(108, self.tk_title, S0, F_B)
-            g.rect(40, 134, 240, 2, S2)
+            g.center(20, who, S0, F_B)
+            g.rect(40, 44, 240, 2, S2)
+            ink, y = S0, 64
         else:
-            head, who, about, look = self.tk_head
-            self.dex_head(head, "B: later" if pick and self.tk_free else "")
+            self.dex_head(what or about)
             g.rect(12, 42, 72, 72, S3)
             g.rect(14, 44, 68, 68, S1)
-            if look:                            # the person, at twice their size on the map
+            if look == "note":                  # a page of the courier's notebook
+                g.rect(28, 50, 42, 56, S3)
+                g.rect(30, 52, 38, 52, S0)
+                for i in range(6):
+                    g.rect(35, 60 + i * 7, 28 if i % 3 else 20, 2, S2)
+            elif look:                          # the person, at twice their size on the map
                 g.rects(art.sprite_runs(look, "down"), 16, 46, 4)
             else:                               # nobody to show: a screen with lines on it
                 g.rect(24, 54, 48, 34, S3)
@@ -336,19 +347,55 @@ class Converse:
                 g.rect(32, 75, 16, 2, S3)
                 g.rect(40, 88, 16, 6, S3)
                 g.rect(30, 94, 36, 4, S3)
-            g.text(96, 50, who, S3, F_B)
-            g.text(96, 76, about, S2, F_M)
+            g.text(96, 56, who, S3, F_B)
+            if what:
+                g.text(96, 82, about, S2, F_M)
             g.rect(12, 122, 296, 2, S3)
-        if self.page is not None:
-            return
-        if pick:
-            for i, c in enumerate(tk.shown):
-                y = 134 + i * CHOICE_PITCH
-                if i == self.tk_sel:
-                    g.cursor(12, y)
-                g.text(26, y, c[2], S3, F_M)
-        if pick or self.last_page:
-            g.textbox(self.last_page or (), more=False)
+            ink, y = S3, 131
+        for s in rows:
+            if s:
+                g.text(16, y, s, ink, F_B)
+            y += ROW
+        if more:
+            g.rect(296, 309, 12, 2, ink)
+            g.rect(298, 311, 8, 2, ink)
+            g.rect(300, 313, 4, 2, ink)
+
+    def d_talk(self):
+        """A choice: who is asking on the title bar, their last words, and the ways to answer. Under
+        each stands what it could lead to right now (talk.hints)."""
+        g = self.g
+        tk = self.tk
+        said = self.last_page or ()
+        if self.page is not None or tk is None or not tk.shown:     # (a notice, or a pause)
+            return self.d_sheet(("", self.tk_title, "", "") if self.tk_title else self.tk_head, said, False)
+        _, who, _, look = self.tk_head
+        self.dex_head("", "B: later" if self.tk_free else "")
+        x = 10
+        if look:
+            g.rect(4, 0, 30, 30, S1)
+            g.rects(art.sprite_runs(look, "down"), 3, 0, 2, 30)
+            x = 42
+        g.text(x, 8, who, S0, F_B)
+        top = 314 - len(tk.shown) * CHOICE_PITCH
+        said = said[-((top - 44) // 20):]
+        y = 40
+        for s in said[1:] if said and not said[0] else said:
+            if s:
+                g.text(16, y, s, S3, F_B)
+            y += 20
+        g.rect(12, top - 8, 296, 2, S3)
+        for i, c in enumerate(tk.shown):
+            y = top + i * CHOICE_PITCH
+            if i == self.tk_sel:
+                g.cursor(12, y)
+            g.text(26, y, c[2], S3, F_M)
+            x = 26
+            for s, tone in self.tk_hints[i]:
+                if x + 6 * len(s) > 314:
+                    break
+                g.text(x, y + 15, s, HP_G if tone > 0 else HP_R if tone < 0 else S2, F_S)
+                x += 6 * len(s) + 12
 
     def k_talk(self, k):
         tk = self.tk

@@ -50,6 +50,8 @@
 #   pan     - on the Long Pan with the water nearly gone: it runs low, then out
 #   gas     - on Mine Level 2 below the bad air: the critter stops, and so does the courier
 #   dell    - facing Shift Boss Dell with a Lv40 Clawmaw: his fight, and the ground that kicks
+# Release 1.9:
+#   grey    - a wild fight going badly, and a good heart: the Grey Coat steps in
 #   grow    - a Gilla one fight short of changing: a wild Glowrat, and then a Beadback
 # Raider country (v1.6):
 #   patrol  - on Char Flats two steps from Raider Dray, who walks up and down: into his sight
@@ -220,6 +222,14 @@ def _start(vm):
                      "wash": ("Wash Road", 5, 6, "right"), "post": ("Mesa Camp", 8, 5, "up")}[sc])
         a.enter_world()
         a.redraw()
+    elif sc == "grey":
+        w.party += [Mon("Tinker", 9, w.rnd), Mon("Yipper", 7, w.rnd)]
+        w.party[0].hp, w.party[1].status, w.party[1].sleep = 7, "sleep", 3
+        w.load_map("Route 1", 2, 2, "down")
+        a.enter_world()
+        a.start_battle([w.make_wild("Hornback", 9)], None)
+        a.bt.friend = 256
+        a.run_q()
     elif sc in ("pan", "gas", "dell", "grow"):
         w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "beat:quill", "beat:sura", "quill_open"))
         if sc == "pan":
@@ -389,7 +399,13 @@ def run(vm):
             _shown = pg
             if _app.page:
                 from gc import mem_alloc  # heap in use when the page shows (64-bit sim sizes)
-                print("[page]", _app.mode, "|", " / ".join(_app.page), "| heap", mem_alloc())
+                if _app.sheet is None:
+                    print("[page]", _app.mode, "|", " / ".join(_app.page), "| heap", mem_alloc())
+                else:                   # a full page: a line for each paragraph, with its speaker
+                    who = _app.sheet[1] + ": " if any(_app.sheet[2:]) else ""
+                    for para in "\n".join(_app.page).split("\n\n"):
+                        para = para.replace("\n", " ")
+                        print("[page]", _app.mode, "|", (para if para.startswith(who) else who + para), "| heap", mem_alloc())
             else:
                 print("[mode]", _app.mode)
         w = _app.w                      # ...and of every cell stood on, for checking where a walk led

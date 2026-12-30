@@ -87,7 +87,7 @@ item 3 4 Super_Stim                   something to pick up (item 3 4 note:boil i
 npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the name
   if !vex_redeemed                    only there while this holds
   talk @pip                           what they say: a tree in talk.txt, or line|line
-  bark Pip: Hey, courier!             said on the map before the tree opens on the dex (one page)
+  bark Pip: Hey, courier!             the first lines of the page, above what the tree says
   mark !pip_helped !pip_refused       a speech bubble over their head while this holds
   role shop                           doc heals and hands out starters, shop trades
   stock Stim Snare                    what this shop sells (without it: data.SHOP)
@@ -127,7 +127,7 @@ Rules of the format:
 - A map uses at most 10 kinds of tile, its border and what its locks open to included: the tile
   cache holds no more.
 - A line the game doesn't know stops the map from loading. The check below says which.
-- A tree never plays over the map: the person says their `bark`, then the dex opens with the tree
+- A tree never plays over the map: it opens on a full page that starts with the person's `bark`
   ([WRITING.md](WRITING.md), "Where a conversation plays"). A bark goes with `talk @tree` or
   `before @tree`; plain `line|line` talk needs none.
 

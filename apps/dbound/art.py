@@ -251,7 +251,7 @@ SPR = {
 LOOKS = {   # (hat shade, body shade)
     "player": (1, 2), "doc": (3, 0), "clerk": (2, 1), "elder": (0, 1),
     "drifter": (2, 2), "prospector": (1, 1), "boss": (3, 2),
-    "kid": (1, 0), "stranger": (2, 2),          # hand-drawn in portraits.txt
+    "kid": (1, 0), "stranger": (2, 2), "grey": (3, 1),          # hand-drawn in portraits.txt
     "mayor": (3, 1),
     "critter": (1, 2),                          # a wild critter on its tile: hand-drawn, too
     "operator": (0, 2),
