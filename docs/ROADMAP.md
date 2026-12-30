@@ -334,12 +334,12 @@ guide, and the decision of whether to share it publicly (D4).
   pocket server runs the match with the game's own rules. It is one Python file for a phone or a
   computer, or a folder for a small board that opens its own WiFi (`tools/make_server.py` packs
   both). START has a new entry, LINK: a name from a list, up to three critters, everyone at level
-  20, a match against the next person or against the server's trainer. The same server hands a
-  page to any phone's browser, so the second player needs no PicoCalc. A lost connection picks up
-  where it stopped; 90 seconds of silence lose the match. Nothing of a match reaches the save, and
-  there is no text to type. `link.py` is loaded only while LINK is open: 13 KB on the 32-bit heap
-  model, given back on closing. New simulator scenario: link. No real PicoCalc, phone or board has
-  tried it yet.
+  20 with the same talents (the bosses' own critters stay out), a match against the next person or
+  against the server's trainer. The same server hands a page to any phone's browser, so the second
+  player needs no PicoCalc. A lost connection picks up where it stopped; 90 seconds of silence lose
+  the match. Nothing of a match reaches the save, and there is no text to type. `link.py` is loaded
+  only while LINK is open: 13 KB on the 32-bit heap model, given back on closing. New simulator
+  scenario: link. No real PicoCalc, phone or board has tried it yet.
 - **Next:** playtest 4 on the PicoCalc, the foundation release
   ([PLAYTEST-4-CHECKLIST.md](PLAYTEST-4-CHECKLIST.md)): what only the device can answer about
   v1.3, the memory numbers first. Then the first new areas. (Playtest 3 was the 12-28 run of
