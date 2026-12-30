@@ -43,6 +43,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "talks", "blackouts",                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
             "parts", "relays",                     # v1.4: Bo's scrap parts, relay boxes brought back
             "flood:back", "flood:swept",           # v1.4: turned back at a running wash, or went in
+            "cheats",                              # v1.8.1: times the CHEATS page changed something
             "evolved",                             # v1.5: critters that changed form
             "water", "thirst", "gas:in",           # v1.5: steps since the last drink, times it ran out, bad air
             "rest")                                 # v1.3.0: rests at a rest spot
@@ -524,6 +525,8 @@ def describe(d, w):
         L.append("USED: %s  |  Doc visits %d, rests %d, saves %d, released %d" % (
             ", ".join("%s x%d" % u for u in used) or "no items", n.get("doc", 0), n.get("rest", 0), n.get("saves", 0),
             n.get("released", 0)))
+        if n.get("cheats"):
+            L.append("CHEATS: used %d times, so levels, tries and play time say little about the balance" % n["cheats"])
     L.append("WHERE: %s (%d,%d) facing %s  |  %d steps  |  %d caps" % (w.map, w.px, w.py, w.face, w.steps, w.caps))
     fights = [n for m in MAPS.values() for n in m["npcs"] if "team" in n]
     from talk_check import talked_past

@@ -9,6 +9,9 @@ from dbound.ui import pages, S0, S3, TEXT_Y
 class Fight:
     def start_battle(self, enemy_party, trainer):
         w = self.w
+        if w.easy:                      # CHEATS: EASY WINS
+            for m in enemy_party:
+                m.hp = 1
         rule = trainer.get("rule") if trainer else None
         self.bt = Battle(w.party, enemy_party, w.rnd, trainer=trainer, bag=w.bag,
                          rule=rule[0] if rule and w.allows(rule[1]) else None,

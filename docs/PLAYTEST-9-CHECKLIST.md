@@ -1,14 +1,17 @@
 # Playtest 9 checklist (v1.8, the crater)
 
-What only the PicoCalc can answer about v1.8.0. [PLAYTEST-8-CHECKLIST.md](PLAYTEST-8-CHECKLIST.md)
+What only the PicoCalc can answer about v1.8.1. [PLAYTEST-8-CHECKLIST.md](PLAYTEST-8-CHECKLIST.md)
 still holds for the fort; this list is what is new. A save with Marshal Cinder beaten finds the south gate of
 Dry Wells open. Afterwards run
 `python3 tools/evaluate_save.py <the card's picoware/dustbound/save.json>`.
 
+To get to a chapter quickly, turn CHEATS on in OPTIONS ([README](../README.md#cheats-for-testing)). Levels, tries and
+play time only mean something in a game without them.
+
 ## Memory
 
-- [ ] The title says **v1.8.0**, and the game starts. Lowest free heap at the title and in play:
-  the model expects about 101 KB and 76 KB after a launch as tight as the worst of 12-28.
+- [ ] The title says **v1.8.1**, and the game starts. Lowest free heap at the title and in play:
+  the model expects about 99 KB and 75 KB after a launch as tight as the worst of 12-28.
 - [ ] No `ERROR` line in the report after a full session.
 - [ ] `maps.txt` holds 104 maps. Note the slowest door (Queen's Hollow is the very last).
 - [ ] The ending is read in two pieces now. Is there a pause between Raising Day's slide and the next?

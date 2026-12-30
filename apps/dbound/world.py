@@ -198,6 +198,8 @@ class World:
         self.ng = 0                 # New Game+ cycle: 0 on the first run (save "ng")
         self.past = {}              # the last run's numbers, for New Game+ (save "pa")
         self.crew = []              # and its last party: (species, level, [moves]) (save "crew")
+        self.peace = self.easy = False      # CHEATS (menus.py), never saved: walk past everyone; win
+        self.cheated = False        # a cheat changed this game, and the save on the card has none yet
         self.moved = ""             # set by from_dict when the saved position was no longer valid
         self.heal = HEAL_SPOT       # where a blackout wakes you: the last clinic that healed you
         self.load_map(*data.START)
@@ -419,6 +421,8 @@ class World:
             return ev
         ev += self.storm_warning()
         self.march()
+        if self.peace:
+            return ev
         spot = self.spotted()
         if spot:
             ev.append(spot)
@@ -591,6 +595,8 @@ class World:
         w.past["notes"] = talk.value(self, "notes")
         w.past["t"] = self.play_ms // 1000
         w.crew = [(m.species, m.level, list(m.moves)) for m in self.party]
+        if "cheats" in self.stats:
+            w.count("cheats")
         w.load_map(*data.START)         # again, now that NG+-only people can show up
         return w
 

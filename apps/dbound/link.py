@@ -165,6 +165,9 @@ class Link:
         """The battery is nearly empty. The map saves the solo game then, so do it from here, too,
         in the middle of a match as well."""
         a = self.a
+        if self.w.cheated:              # (cheats.py: your own save stays as it is)
+            a.low_due = False
+            return
         seat, a.w, a.low_due = a.w, self.w, False       # (a failed save is tried again at the next reading)
         a.low_saved = self.flat = a.save()
         a.w = seat

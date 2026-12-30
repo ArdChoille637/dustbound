@@ -61,6 +61,8 @@
 # The crater (v1.8):
 #   queen   - in Queen's Hollow: wake the Glass Queen, a pair of critters that don't glow
 #   shade   - in Dry Wells on a second run: the last courier, with the last run's party
+# The testers' page (v1.8.1):
+#   cheats  - the START menu with CHEATS in it: to chapter 9 and on to another place
 # Battles over WiFi:
 #   link    - the START menu, on a WiFi whose gateway is the pocket server that sim_smoke.py runs
 # tools/sim_smoke.py runs all of them.
@@ -174,6 +176,11 @@ def _start(vm):
         a.opts["link"] = {"name": "FLINT"}
         _slow = 6000
         w.load_map("Route 1", 6, 20, "up")
+        a.enter_world()
+        a.open_start()
+    elif sc == "cheats":
+        a.opts["cheats"] = True
+        w.load_map("Dry Wells", 7, 9, "up")
         a.enter_world()
         a.open_start()
     elif sc == "cole":

@@ -186,6 +186,26 @@ Type matchups (attacker → defender):
 
 "No effect" covers status moves too: a VENOM move can't poison or stun a TECH critter.
 
+## Cheats for testing
+
+Turn **CHEATS** on in START, OPTIONS. It then stands last in the START menu, and the choice is remembered.
+
+| Row | What it does |
+|---|---|
+| GO TO CHAPTER | the start of one of 12 chapters: the bosses before it beaten, your critters raised to its level, a short party filled up to four. It works backwards too |
+| GO TO A PLACE | any of the maps, beside one of its doors, with the story as it stands |
+| ADD A CRITTER | any critter, at your first critter's level |
+| BOSS TRIES | how many tries the bosses before the next GO TO CHAPTER took: that decides which roads are open |
+| NO FIGHTS ON ROADS | nothing jumps out and nobody stops you. Talk to a trainer to fight |
+| EASY WINS | whoever you fight starts with 1 HP |
+| HEAL EVERYONE, LEVELS, CAPS, FILL THE BAG, ALL FIELD NOTES | at once. LEVELS goes by 5 and gives the form and moves of the new level |
+| KARMA and the six standings | up or down by 1 |
+| START NEW GAME+ | a second run with this party behind you |
+
+The two ON/OFF rows last until you load a game. The first time you SAVE a cheated game over one of your own the game asks, and until
+then it doesn't save by itself on a low battery. The save report (`tools/evaluate_save.py`) says when a save was cheated.
+The chapters are lines in `apps/dbound/cheats.txt`.
+
 ## Hardware
 
 Dustbound uses the PicoCalc's PWM stereo audio, battery gauge, backlight, microSD, real-time clock
@@ -247,7 +267,7 @@ tools/check.sh
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, door, cole, wren, aim, medic, trader,
   lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, valve,
-  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, pair, ruin, queen, shade, and
+  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, pair, ruin, queen, shade, cheats, and
   rest, ledge, lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.

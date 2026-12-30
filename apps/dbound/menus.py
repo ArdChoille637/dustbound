@@ -84,18 +84,21 @@ class Menus:
         self.mode = "start"
         self.redraw()
 
+    def start_items(self):
+        return START_ITEMS + (("CHEATS",) if self.opts.get("cheats") else ())
+
     def d_start(self):
         self.d_world()
-        self.g.menu(168, 36, 152, START_ITEMS, self.sel.get("start", 0))
+        self.g.menu(168, 36, 152, self.start_items(), self.sel.get("start", 0))
 
     def k_start(self, k):
         if k in ("up", "down"):
-            self.cyc("start", k, len(START_ITEMS))
+            self.cyc("start", k, len(self.start_items()))
         elif k in ("b", "start"):
             self.mode = "world"
         elif k == "a":
             self.snd.sfx("blip")
-            it = START_ITEMS[self.sel.get("start", 0)]
+            it = self.start_items()[self.sel.get("start", 0)]
             if it == "CRITTERS":
                 return self.open_party("view")
             if it == "BAG":
@@ -110,11 +113,15 @@ class Menus:
                 self.mode = "options"
             elif it == "LINK":
                 return self.open_link()
+            elif it == "CHEATS":
+                return self.open_cheats()
             elif it == "QUIT":
                 return self.ask(["Quit to the title?", "Unsaved progress is lost."], self.do_quit)
         self.redraw()
 
-    def do_save(self):
+    def do_save(self, sure=False):
+        if self.w.cheated and self.has_save and not sure:
+            return self.ask(["You used cheats. Save", "over your own game?"], lambda: self.do_save(True))
         self.mode = "world"
         self.g.textbox(["Saving..."], more=False)
         self.g.d.swap()
@@ -138,6 +145,17 @@ class Menus:
             blackbox.error("link", e)
             self.say(["Not enough memory. Save,", "then switch off and on."] if isinstance(e, MemoryError)
                      else ["No WiFi in this device."])
+            self.run_q()
+
+    def open_cheats(self):
+        """The testers' page. Like LINK it is loaded here and unloads itself when it closes."""
+        self.free_memory()
+        try:
+            from dbound.cheats import Cheats
+            Cheats(self)
+        except MemoryError as e:
+            blackbox.error("cheats", e)
+            self.say(["Not enough memory. Save,", "then switch off and on."])
             self.run_q()
 
     def do_quit(self):
@@ -565,7 +583,8 @@ class Menus:
     def opt_rows(self):
         s = self.snd
         return (("MUSIC", "ON" if s.music_on else "OFF"), ("SOUND FX", "ON" if s.sfx_on else "OFF"),
-                ("VOLUME", str(s.volume)), ("SCREEN", "%d%%" % self.bright))
+                ("VOLUME", str(s.volume)), ("SCREEN", "%d%%" % self.bright),
+                ("CHEATS", "ON" if self.opts.get("cheats") else "OFF"))
 
     def d_options(self):
         g = self.g
@@ -574,7 +593,7 @@ class Menus:
         g.center(18, "OPTIONS", S3, F_B)
         sel = self.sel.get("opt", 0)
         for i, (a, b) in enumerate(self.opt_rows()):
-            y = 52 + i * 36
+            y = 48 + i * 32
             if i == sel:
                 g.cursor(22, y + 2)
             g.text(36, y, a, S3, F_B)
@@ -589,7 +608,7 @@ class Menus:
     def k_options(self, k):
         s = self.snd
         if k in ("up", "down"):
-            self.cyc("opt", k, 4)
+            self.cyc("opt", k, 5)
         elif k == "b":
             self.save_opts()
             self.mode = "start"
@@ -602,6 +621,9 @@ class Menus:
                 s.sfx_on = not s.sfx_on
             elif i == 2:
                 s.set_volume(s.volume + 10 * d)
+            elif i == 4:                        # (CHEATS then stands last in the START menu)
+                self.opts["cheats"] = not self.opts.get("cheats")
+                self.sel["start"] = 0
             else:
                 j = BRIGHT.index(self.bright) if self.bright in BRIGHT else 0
                 self.set_brightness(BRIGHT[(j - d) % len(BRIGHT)])

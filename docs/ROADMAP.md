@@ -418,3 +418,7 @@ guide, and the decision of whether to share it publicly (D4).
   simulator scenes are new: queen, shade. On the 32-bit heap model the title has 101 KB free and play 76 to 91 KB
   (largest block 16 KB) with the least heap playtest 3 saw; the PicoCalc itself has not run it yet
   ([PLAYTEST-9-CHECKLIST.md](PLAYTEST-9-CHECKLIST.md)).
+- **v1.8.1-alpha.1** (2026-12-29): a CHEATS page for testers, turned on in OPTIONS: chapters, places, critters, levels,
+  caps, items, notes, karma, standing, no fights on roads, easy wins and New Game+. A cheated game asks before it
+  replaces a save of your own, and the save report says so (counter `cheats`). The page is a file of its own, loaded
+  only while it is open (a second exception to the rule against new game files).

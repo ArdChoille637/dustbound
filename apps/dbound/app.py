@@ -133,7 +133,7 @@ class App(Menus, Fight, Box, Converse):
             return
         if self.low_due and self.mode == "world" and self.page is None and not self.q:
             self.low_due = False            # (a failed save is tried again at the next reading)
-            if self.save():
+            if not self.w.cheated and self.save():      # (cheats: your own save stays as it is)
                 self.low_saved = True
                 self.q.append(("sfx", "item"))
                 self.say(["Battery low! Your game", "was saved automatically."])
@@ -344,6 +344,7 @@ class App(Menus, Fight, Box, Converse):
             blackbox.error("save", e)
             ok = False
         if ok:
+            w.cheated = False
             self.has_save = True
             self.can_ngp = "end" in w.flags
         else:
