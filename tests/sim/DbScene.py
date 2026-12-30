@@ -46,6 +46,11 @@
 #   brine   - in the Deep Tank, still full, facing Old Brine with a Lv40 Clawmaw
 #   wash    - on Wash Road in a storm: the low ground runs, and going round is the way
 #   post    - in Mesa Camp at the terminal, the relay boxes mended: the courier post to Dry Wells
+# The underground (v1.5), on the game's own maps:
+#   pan     - on the Long Pan with the water nearly gone: it runs low, then out
+#   gas     - on Mine Level 2 below the bad air: the critter stops, and so does the courier
+#   dell    - facing Shift Boss Dell with a Lv40 Clawmaw: his fight, and the ground that kicks
+#   grow    - a Gilla one fight short of changing: a wild Glowrat, and then a Beadback
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -104,7 +109,7 @@ def _start(vm):
     print("[DbScene] scenario", sc)
     from dbound import world
     from dbound.world import World
-    from dbound.mon import Mon
+    from dbound.mon import Mon, exp_for
     world.mount(vm.storage)             # (a World made before the App exists needs the maps too)
     if sc == "continue":
         from json import dumps
@@ -181,6 +186,26 @@ def _start(vm):
                      "wash": ("Wash Road", 5, 6, "right"), "post": ("Mesa Camp", 8, 5, "up")}[sc])
         a.enter_world()
         a.redraw()
+    elif sc in ("pan", "gas", "dell", "grow"):
+        w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "beat:quill", "beat:sura", "quill_open"))
+        if sc == "pan":
+            w.stats["water"] = 43
+        elif sc == "dell":
+            w.party[0] = Mon("Clawmaw", 40, w.rnd)
+        elif sc == "grow":
+            w.party[0] = Mon("Gilla", 21, w.rnd)
+            w.party[0].exp = exp_for(22) - 1
+        w.load_map(*{"pan": ("Long Pan", 8, 14, "up"), "gas": ("Mine Level 2", 11, 6, "down"),
+                     "dell": ("Mine Level 1", 9, 7, "up"), "grow": ("Glass Gate", 8, 8, "up")}[sc])
+        a.enter_world()
+        a.redraw()
+        if sc == "grow":
+            a.start_battle([Mon("Glowrat", 8, w.rnd)], None)
+            a.run_q()
+        elif sc == "dell":
+            n = next(n for n in w.npcs if n["id"] == "dell")
+            a.start_battle(w.trainer_team(n), n)
+            a.run_q()
     elif sc in ("term", "jobs"):
         w.load_map("Clinic", 8, 2, "up")
         a.enter_world()
@@ -204,13 +229,15 @@ def _start(vm):
             w.party[0] = Mon("Clawmaw", 40, w.rnd)
         else:                           # a lone Lv2 critter: reaches the blackout quickly
             w.party[0] = Mon("Glowrat", 2, w.rnd)
-        if sc == "bossend":             # the last boss: Operator Quill
-            w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "storms"))
-            w.load_map("Relay Room", 4, 5, "up")
+        if sc == "bossend":             # the last boss: Foreman Brack
+            w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "storms", "beat:quill", "quill_open",
+                            "beat:sura", "sura_both", "beat:dell", "dell_talked", "dell_up", "job:below"))
+            w.party[0] = Mon("Clawmaw", 60, w.rnd)
+            w.load_map("Deep Vein", 8, 6, "up")
         else:
             w.load_map("Cactus Flats", 5, 6, "up")
         a.enter_world()
-        n = next(n for n in w.npcs if n["id"] == ("quill" if sc == "bossend" else "vex"))
+        n = next(n for n in w.npcs if n["id"] == ("brack" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
         a.run_q()
     elif sc in ("gate", "north", "volta", "medic", "trader", "door", "wren"):

@@ -63,17 +63,37 @@ With Mayor Volta beaten, Tinroof's water flows.
 [quill_sold] The warnings went to whoever could pay. The wash took a cart in August. They hadn't paid.
 [quill_fixed] There is a lamp in the relay room that isn't theirs. They keep it lit.
 [done:relayline] The mail ran on time from Dry Wells to the mesa.
+-> pan
+=pan
+! title.The_Pan
+[!beat:sura] The caravans sat in their ring, and waited, and trusted nobody's sky.
+[sura_both] Sura's people listened to the tower, and carried double. In a dry year they lost nobody.
+[sura_eyes] Two lookouts stood on every rise from the mesa to the glass. They married, some of them.
+[sura_paid] The caravans paid their scout, on time, and never asked the scout to supper.
+[done:pan] Dace ran the pan for ten more years, and stopped in every bit of shade.
+[fail:pan] Dace never ran again. He asked every courier who came by if they were the one.
+-> glass
+=glass
+! title.Glasswater
+[!beat:brack] The mine under Glasswater went on digging, a week away from the end of it.
+[brack_shut] They closed the mine and built the school roof out of its rails. It rang when it rained.
+[brack_shared] The crews dug slowly, and propped every step. It took them eleven years to reach the glass.
+[brack_sold] The digging never stopped. One spring night the hill came down. Everyone was at supper. That was luck, and they knew it.
+[done:below] Ansel, Bettany and Cobb had supper together every year, on the same Tuesday.
+[beat:brack !done:below] Three names stayed on Glasswater's chalkboard until the crews went back down for them.
+[done:doors] After that, when the ground shook, the whole street knocked on three doors first.
+[passed:sura passed:dell passed:brack] Three people were in the courier's way, and not one of them was fought.
 -> notes
 =notes
 ! title.Field_Notes
-[notes>=15] Every page of the Field Notes was filled. Doc copied them out for the school.
-[notes>=7 notes<15] The Field Notes stayed half written, but what was there kept people alive.
-[notes<7] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
+[notes>=22] Every page of the Field Notes was filled. Doc copied them out for the school.
+[notes>=10 notes<22] The Field Notes stayed half written, but what was there kept people alive.
+[notes<10] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
 -> critters
 =critters
 ! title.Critters
-[dex>=20] Every critter from the flats to the mesa called the courier a friend.
-[dex>=8 dex<20] The courier's critter log filled up, page after page.
+[dex>=28] Nearly every critter from the flats to the deep vein called the courier a friend.
+[dex>=8 dex<28] The courier's critter log filled up, page after page.
 [dex<8] The courier traveled light, with a few loyal critters.
 [n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
 [n.blackouts>=3] The courier fell many times on the road, and got up every time.

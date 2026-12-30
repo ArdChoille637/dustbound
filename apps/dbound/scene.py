@@ -103,6 +103,12 @@ class Overworld:
                 g.rect(X + 18, Y - 9, 2, 2, S3)
         self.runs(art.sprite_runs("player", w.face, step), PX, PY - LIFT)
         self.hud(w, hud)
+        wat = w.water()
+        if wat is not None:             # open desert: what is left of your water, as a gauge
+            g.rect(6, TOP + 6, 68, 14, S3)
+            g.rect(8, TOP + 8, 64, 10, S0)
+            if wat:
+                g.rect(9, TOP + 9, 62 * wat // 100, 8, S2 if wat > 25 else HP_R)
 
     def hud(self, w, info):
         """Top bar: map name | real-time clock (if set) | battery (southbridge) | unread

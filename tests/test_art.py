@@ -1,6 +1,9 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps"))
-from dbound import art
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import art_tool
+from dbound import art, data
+art.PIXELS = art_tool.rows_of            # as in the game: portraits.txt first, then the shapes in art.py
 
 
 def paint(rects, n):
@@ -23,7 +26,7 @@ def mirrored(grid, n):
 
 
 def test_portraits_paint_their_grid_exactly():
-    for sp in art.CREATURES:
+    for sp in data.DEX:
         grid = list(art.creature_grid(sp))
         assert paint(art.creature(sp), 40) == grid
         assert paint(art.creature(sp, True), 40) == mirrored(grid, 40)
@@ -31,7 +34,7 @@ def test_portraits_paint_their_grid_exactly():
 
 def test_portraits_are_small():
     # the whole point: no 14 KB blit buffers (that ran out of memory on the PicoCalc)
-    for sp in art.CREATURES:
+    for sp in data.DEX:
         assert len(art.creature(sp)) < 1200
 
 
@@ -50,9 +53,10 @@ def test_the_first_ten_portraits_kept_their_pixels_when_the_ops_became_text():
 
 
 def test_every_species_has_a_portrait_of_its_own():
-    from dbound import data
-    assert set(art.CREATURES) == set(data.SPECIES)
-    grids = [bytes(art.creature_grid(sp)) for sp in art.CREATURES]
+    on_card = {sp for sp in data.SPECIES if art_tool.rows_of("critter:" + sp)}
+    assert set(art.CREATURES) == set(data.DEX[:16])         # (the rest would cost heap: portraits.txt)
+    assert set(art.CREATURES) | on_card == set(data.SPECIES)
+    grids = [bytes(art.creature_grid(sp)) for sp in data.DEX]
     assert len(set(grids)) == len(grids)
     assert art.creature_grid("Nobody") == art.creature_grid("Glowrat")      # (the stand-in, if ever)
 
@@ -98,6 +102,8 @@ def test_sprites_paint_their_rows():
     for look, (hat, body) in art.LOOKS.items():
         for face in ("down", "up", "left", "right"):
             for step in (0, 1, 2):
+                if art.pixels("look:" + look):
+                    continue                    # (hand-drawn: tests/test_rpg_tools.py)
                 rows = art.SPR["left" if face in ("left", "right") else face]
                 want = []
                 for y in range(16):

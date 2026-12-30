@@ -355,7 +355,9 @@ def test_every_dex_entry_can_be_obtained():
     """1.5: wild (before or after the boss), the starter you pick, or Doc's gifts."""
     wild = {sp for m in MAPS.values() for t in (m["wild"], m.get("wild_post", ())) for _, sp, _ in t}
     wild |= {e[0] for m in MAPS.values() for n in m["npcs"] if "wild" in n for e in n.get("team2", n["team"])}
-    assert set(data.DEX) <= wild | set(data.STARTERS)       # (Old Brine can be snared once it is back)
+    have = wild | set(data.STARTERS)                        # (Old Brine can be snared once it is back)
+    have |= {data.SPECIES[sp][6][1] for sp in have if len(data.SPECIES[sp]) > 6}            # (1.5: next forms)
+    assert set(data.DEX) <= have, set(data.DEX) - have
 
 
 # ---- Drop A content rules (Route 2, Tinroof, Mayor Volta)
@@ -396,8 +398,8 @@ def test_every_move_has_a_user_and_every_species_keeps_a_stab_attack():
     for sp, s in data.SPECIES.items():
         for lv in range(3, 41):                   # (Glowrat learns its first RAD move at Lv3)
             assert any(data.MOVES[mv][1] and data.MOVES[mv][0] in s[0] for mv in Mon(sp, lv).moves), (sp, lv)
-        # engine:R3: base AGI 64+ makes a high-crit move a sure crit; only Burrowl may have one
-        if s[1][3] >= 64 and sp != "Burrowl":
+        # engine:R3: base AGI 64+ makes a high-crit move a sure crit; only Burrowl and its next form may
+        if s[1][3] >= 64 and sp not in ("Burrowl", "Barrowl"):
             assert not any(data.MOVES[mv][4] == "high_crit" for _, mv in s[4]), sp
     looks = {n["look"] for m in MAPS.values() for n in m["npcs"]}
     assert looks <= set(art.LOOKS), looks - set(art.LOOKS)
@@ -539,7 +541,8 @@ def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():
                     assert 0 <= y < len(r) and 0 <= x < len(r[0]) and data.TILES[r[y][x]][1] \
                         and (x, y) not in npcs, (mname, n["id"], x, y)
     # engine:R3: at base AGI 64 a high-crit move is a sure crit; only the two shipped species are there
-    assert {sp for sp, s in data.SPECIES.items() if s[1][3] >= 64} == {"Burrowl", "Yipper"}
+    assert {sp for sp, s in data.SPECIES.items() if s[1][3] >= 64} == {
+        "Burrowl", "Yipper", "Barrowl", "Yowler"}                # (and what the two become, v1.5)
 
 
 # ---- 1.3: maps live on the card (maps.txt), and the game holds one at a time
@@ -642,7 +645,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
         assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
         assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
         assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
-        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 31
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 56
     finally:
         world.mount(CARD)
 

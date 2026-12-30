@@ -137,8 +137,19 @@ class Fight:
                 items += [("sfx", "item")] + self.pg(["It dropped a scrap part!"])
         for t in told:
             items += self.job_says(t)
+        for m in w.party:
+            if r in ("win", "caught") and not m.fainted and m.next_form():
+                items += self.pg(["%s is changing..." % m.species]) + [("do", self.evolve, m)]
         items.append(("do", self.leave_battle, r, n))
         self.front(items)
+
+    def evolve(self, m):
+        old = m.species
+        m.evolve()
+        self.w.own(m.species)
+        self.w.count("evolved")
+        art.drop_portraits()
+        self.front([("sfx", "levelup"), ("wait", 700)] + self.pg(["%s became" % old, "%s!" % m.species]))
 
     def leave_battle(self, r, trainer):
         blackbox.mark("battle end " + r)    # before the portraits are dropped: battle-time heap

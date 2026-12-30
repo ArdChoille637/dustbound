@@ -546,6 +546,13 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [beat:brine !beat:quill] tower_quiet | Town Hall | The tower is quiet | clerk
 [beat:quill !quill_open !quill_left !quill_sold] quill_after | Operator Quill | About the tower | operator
 [quill_open|quill_left|quill_sold !done:relayline] relay_ask | Assistant Pell | Three dead boxes | clerk
+[quill_open|quill_left|quill_sold !job:letter !beat:sura] letter_ask | Operator Quill | A letter for Sura | operator
+[beat:sura !sura_talked] sura_after | Master Sura | The next voice | caravan
+[beat:sura !met_marrow] glass_call | Chief Marrow | We need hands | mayor
+[beat:dell !dell_talked] dell_after | Shift Boss Dell | Tell me what | miner
+[beat:dell !job:below] below_call | Medic Imre | Three empty cots | doc
+[beat:brack !brack_shut !brack_shared !brack_sold] brack_after | Foreman Brack | Behind that wall | foreman
+[job:census3 !done:census3 dex>=24] census_24 | Doc | Twenty-four kinds! | doc
 
 # A job: its tree is what the JOBS page reads out, its second field who gave it, its third its
 # name. A tree takes it with job.<id>, finishes it with done.<id> or fails it with fail.<id>.
@@ -562,6 +569,14 @@ ledger | Clerk Nettie | The Well Ledger | clerk
 bounty | Town Hall | Bounty Board | clerk
 census2 | Doc | Sixteen Kinds | doc
 relayline | Assistant Pell | Relay Line | clerk
+letter | Operator Quill | The Letter | operator
+pan | Runner Dace | Down on the Pan | drifter
+cracks | Chief Marrow | Count the Cracks | mayor
+doors | Chief Marrow | Three Doors | mayor
+gasleak | Lampmaker Orla | Smell of Gas | clerk
+canary | Linnet | Little Bat | kid
+below | Medic Imre | Three Below | doc
+census3 | Doc | Two Dozen Kinds | doc
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -630,7 +645,22 @@ Doc: Not sixteen yet. Try the Waterworks, and the wash past it.
 ! done.census2 give.Field_Kit give.Wire_Snare give.Wire_Snare give.Wire_Snare rep.town+1 echo.census_done
 Doc: Sixteen. I ran out of page. A Field Kit and three Wire Snares, and my name on your list of friends.
 =done2
-Doc: Sixteen kinds on file. The next page is ruled and waiting.
+[done:census3] -> done3
+[job:census3 dex>=24] -> report3
+[job:census3] -> wait3
+Doc: Sixteen kinds on file. The next page is ruled and waiting. It has room for twenty-four.
+> Then I'll fill it. -> take3
+> Not now, Doc. -> no
+=take3
+! job.census3
+Doc: A critter that changes form counts twice. Once for each.
+=wait3
+Doc: Not twenty-four yet. Try the pan, and what lives under it.
+=report3
+! done.census3 give.Field_Kit give.Field_Kit give.Pick-Me-Up give.Wire_Snare give.Wire_Snare rep.town+1 echo.census_24
+Doc: Twenty-four. I'd shake your hand, but I'm holding both pages down.
+=done3
+Doc: Twenty-four kinds on file. I've ordered more paper.
 
 @census_ready
 Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
@@ -1263,14 +1293,20 @@ You work by lamplight. He hands you the wire before you ask for it. The relay cl
 Operator Quill: It was never the relay. Was it. ...I'll write to you. Let me hear it run a while.
 =nofix
 Operator Quill: With what? A canteen and good wishes? Come back with a proper bag.
--> ask
+-> nofix3
+=nofix3
+> All right. I'll go and pack one. -> pack
+> Open the door, Quill. -> go
+=pack
+Operator Quill: Bring a lamp. It's dark behind the relay.
+! go.Radio_Mesa:8:3:down
 =again
 Operator Quill: Still here? So's the storm.
 > {kit>=4} [Go-bag] Let me fix the relay. -> fix | nofix2
 > Open the door, Quill. -> go
 =nofix2
 Operator Quill: With that bag? No.
--> go
+-> nofix3
 =go
 Operator Quill: The roof's open and the sky's angry. Lightning likes the quick ones. Let's see whose are quicker.
 ! fight
@@ -1302,7 +1338,7 @@ Operator Quill: Rest. I'd forgotten the word. ...Pell's sums are better than min
 Operator Quill: You're selling thunder. All right, courier. It's your tower. I hope you sleep up here.
 -> done
 =done
-! ending
+Operator Quill: East of here there's a pan with no shade in it. Fill everything you've got.
 =later
 [quill_open] Operator Quill: Clear till four. Then get under a roof. A real one.
 [quill_left] Operator Quill: I slept nine hours. I dreamed about nothing at all.
@@ -1381,7 +1417,13 @@ The courier post runs between Dry Wells, Tinroof and Mesa Camp. Ask any of their
 Courier Post: The mail cart leaves when you do. Where to?
 > Dry Wells -> wells
 > Tinroof -> tin
+> Mesa Camp and further east -> east
+> Stay here. -> stay
+=east
+Courier Post: How far east?
 > Mesa Camp -> mesa
+> [beat:sura] Caravan Ring -> ring
+> [beat:dell] Glasswater -> glass
 > Stay here. -> stay
 =wells
 ! go.Dry_Wells:7:9:up
@@ -1389,5 +1431,952 @@ Courier Post: The mail cart leaves when you do. Where to?
 ! go.Tinroof:6:9:up
 =mesa
 ! go.Mesa_Camp:5:7:up
+=ring
+! go.Caravan_Ring:9:4:up
+=glass
+! go.Glasswater:10:4:up
 =stay
 Courier Post: Suit yourself.
+
+# ================================================================ the underground (v1.5)
+@term_ring
+ring_log | Caravan Ring | The water count
+[done:relayline] post | Courier Post | Ride along
+
+@term_glass
+glass_board | Glasswater | Who's where
+[done:relayline] post | Courier Post | Ride along
+
+@term_post
+post_log | Command Post | Shake log
+mine_log | Command Post | The mine's own count
+
+@ring_log
+Caravan Ring. Cups in, cups out. A cup each every quarter hour on the road, and nobody saves theirs for later.
+[!beat:sura] Forecast from the mesa: we don't read those any more.
+[beat:sura] Forecast from the mesa: read out at supper. We still carry double.
+
+@glass_board
+Glasswater. If you're reading this, chalk your name here so nobody digs for you.
+[done:doors] Marit, Wen, Ode: all seen, all fine.
+[!done:doors] Marit, Wen, Ode: has anybody seen them?
+[done:below] Ansel, Bettany, Cobb: HOME. Somebody drew three suns.
+[!done:below] Ansel, Bettany, Cobb: still down the mine.
+
+@post_log
+Shake log. The big one, then eleven more. They get smaller. They don't get polite.
+Two of the eleven knocked down walls that stood through the first one.
+
+@mine_log
+Props ordered this year: 40. Props drawn from the store: 212.
+[done:cracks] Under it, in Chief Marrow's hand: And now I know why.
+[!done:cracks] Someone should ask where the other props come from.
+
+# ---------------------------------------------------------------- chapter 5: the pan
+@letter_ask
+=start
+[job:letter] -> where
+Operator Quill: Courier. There's a letter. I've written it nine times. It's for Sura, the Caravan Master.
+Operator Quill: I'm the one who told her to sit still and wait for rain.
+> I'll carry it. -> take
+> Tell her yourself. -> bye
+=take
+! job.letter +letter
+Operator Quill: East, past the pan. And courier? She may not want it. Carry it anyway.
+=where
+Operator Quill: Sura camps at the Caravan Ring, on the far side of the pan.
+=bye
+Operator Quill: I will. When I can stand on that road without hearing the kettle.
+
+@letter
+[done:letter] -> done
+Quill's letter to Caravan Master Sura is in your bag, sealed with tape.
+[!dace_safe] They say her runner, Dace, is still out on Bone Flats, north of Pan's Edge.
+[done:pan] She'll have heard who brought Dace in.
+=done
+[echo:sura_letter] Sura read it twice and folded it small. She put it with the kettle.
+[!echo:sura_letter] Sura read it after the fight. She said it should have come first.
+
+@nim
+=start
+[met_nim] -> ask
+Wayfinder Nim: Mesa behind you, pan in front. Out there the ground's flat, the sky's flat, and so are the ones who hurry.
+! +met_nim
+[has.Canteen] Wayfinder Nim: A proper canteen. Good. That's three times the road in one bag.
+[!has.Canteen] Wayfinder Nim: No canteen? Then you've got about sixty steps in you between one shade and the next.
+-> ask
+=ask
+> Which road is mine? -> roads
+> How does the water work? -> water
+> Who's past the pan? -> who
+> I'm ready. -> bye
+=roads
+Wayfinder Nim: Long Pan's open to anyone. The Trade Road's for couriers who took a few tries at the mesa.
+[tier.quill>=3] Wayfinder Nim: And you look like you've earned the Shade Walk. South. Nobody will laugh.
+[tier.quill=2] Wayfinder Nim: That's you. East, and keep to the right of the carts.
+[tier.quill=1] Wayfinder Nim: You walked right through it, I heard. North, then. There's a runner overdue up there.
+-> ask
+=water
+Wayfinder Nim: Watch the thin line up top. When it's low, find shade. A rock will do. A tent's better.
+Wayfinder Nim: And don't save it. Folks have been found with water still in the bottle.
+-> ask
+=who
+Wayfinder Nim: Sura's caravan. They used to run the whole desert. Now they sit in a ring and trust nobody's sky.
+-> ask
+=bye
+Wayfinder Nim: Drink first. Then be ready.
+
+@dace
+=start
+[dace_safe] -> gone
+[job:pan] -> ask
+A runner lies by the trail in full sun. Dry skin, hot as a stove. He's talking to somebody who isn't there.
+! job.pan
+-> ask
+=ask
+> Shade first. Cool him with water. -> cool
+> Make him drink a whole canteen. -> drink
+> {has.Whistle} [Whistle] Shade, then blow. -> whistle | nowhistle
+> Keep walking. -> leave
+=drink
+! hurt
+He can't swallow right. He coughs, thrashes, and knocks your lead critter flat. That isn't what he needs.
+-> ask
+=whistle
+You drag him behind the rocks, soak his shirt, and blow three times. Then three more. Riders come at a run.
+! done.pan +dace_safe karma+2 rep.mesa+1 note.heat give.Super_Stim echo.saved_dace
+Outrider: That's Dace. Two hours, and we'd have been digging. Sura will hear who did this.
+=nowhistle
+You have nothing to blow. You'd better start with the shade.
+-> ask
+=cool
+You drag him behind the rocks, soak his shirt and neck, and fan him with your hat until the riders find you both.
+! done.pan +dace_safe karma+1 rep.mesa+1 note.heat echo.saved_dace
+Outrider: That's Dace! He's cooler already. Sura will hear who did this.
+=leave
+> He'll be fine. -> left
+> No. Wait. -> ask
+=left
+! fail.pan +dace_safe karma-2 rep.mesa-1 echo.left_dace
+You walk on. Behind you, a long while later, riders find him. They also find your tracks.
+=gone
+[echo:saved_dace] The riders have him on a cart, under a wet blanket. He's asking them what day it is.
+[!echo:saved_dace] The riders are lifting him onto a cart. Nobody looks at you.
+
+@pan
+[done:pan] -> done
+[fail:pan] -> failed
+Runner Dace is down with heatstroke on Bone Flats. Shade first. Cool him. No long drinks.
+=done
+Dace is sitting up at the Caravan Ring, asking what day it is.
+=failed
+You kept walking. The riders got to Dace. It was close.
+
+@reth
+=start
+[n.lost:reth>=1] -> again
+Auntie Reth: Sit, sit. You've had a hard time of it. It's written all over your boots.
+Auntie Reth: There's a wind at Sura's that slows the quick ones. Fast critters swing second in it. Bring somebody heavy.
+Auntie Reth: Now let me see how you stand up. Gently.
+-> go
+=again
+Auntie Reth: Shade's still here. So am I. Up you get.
+-> go
+=go
+! fight
+
+@reth_after
+=start
+[reth_gift] -> later
+! +reth_gift give.Canteen give.Super_Stim sfx.item
+Auntie Reth: That'll do. Take this canteen. If you've got one, carry two. I'd carry three if I had the knees.
+Auntie Reth: Heavy ones first, remember. Slow is a kind of strong.
+=later
+Auntie Reth: Heavy ones first. And drink something.
+
+@gorse
+=start
+[note:sips] -> later
+Drover Gorse: Everybody thinks it's about how much you carry. It's about when you drink it.
+! note.sips
+Drover Gorse: We ring a bell. Every quarter hour, one cup, thirsty or not. Nobody's fallen off a cart since.
+=later
+[!beat:sura] Drover Gorse: Sura rang that bell for two days straight, with nothing in the cups. She doesn't sit down much now.
+[beat:sura] Drover Gorse: She sat down yesterday! On a chair! I nearly rang the bell.
+
+@sura
+=start
+[n.lost:sura>=1] -> again
+Caravan Master Sura: You've come from the mesa. I can smell the lightning on you.
+[past:sura_letter] Caravan Master Sura: ...You're carrying something of mine. No. How would I know that?
+-> ask
+=ask
+> {job:letter} [Letter] This is from Quill. -> letter | noletter
+> What happened to your caravan? -> what
+> I need the road east. -> road
+> Then let's settle it. -> go
+=what
+Caravan Master Sura: A voice on the radio said rain. So we stopped, and we waited, like good people. Two days. Nine of us.
+Caravan Master Sura: I gave the children my cup and told them I'd had mine. I'll never stop for a voice again.
+-> ask
+=road
+Caravan Master Sura: The ground is breaking open out there. I'm not sending one more person anywhere on somebody's say-so.
+-> ask
+=noletter
+Caravan Master Sura: Is there? Then where is it?
+-> ask
+=letter
+[done:pan] -> read
+Caravan Master Sura: From him. And you walk in here with it while my runner is lying out on the flats.
+[fail:pan] Caravan Master Sura: You passed him. My riders read tracks, courier. Put that paper away and stand up.
+[!fail:pan] Caravan Master Sura: Bring Dace home. Then I'll read anything you like.
+[fail:pan] -> go
+> I'll bring him home. -> fetch
+> No. We settle it now. -> go
+=fetch
+Caravan Master Sura: West, on the flats. Take water. For both of you.
+! go.Caravan_Ring:13:3:down
+=read
+Caravan Master Sura: You're the one who pulled Dace out of the sun. ...Give it here.
+She reads it standing. Then she reads it sitting down. Outside, somebody rings the quarter-hour bell.
+! pass.sura done.letter karma+1 echo.sura_letter sfx.item
+Caravan Master Sura: He says he was wrong. Nobody on that radio ever said that before. Take the road.
+=again
+Caravan Master Sura: Back again. At least you're not a voice.
+> {job:letter} [Letter] This is from Quill. -> letter | noletter
+> Then let's settle it. -> go
+=go
+Caravan Master Sura: The wind's up, and it holds back the quick ones. My people learned that. Yours will.
+! fight
+
+@sura_after
+=start
+[sura_talked] -> later
+[!passed:sura] Caravan Master Sura: Enough. ...You didn't stop once to ask anybody if it was safe. I used to be like that.
+[job:letter !done:letter] -> letter
+-> ask
+=letter
+You hold out Quill's letter. She reads it in the wreck of her tent, and laughs once, and wipes her face.
+! done.letter karma+1
+Caravan Master Sura: You could have led with this, courier.
+-> ask
+=ask
+Caravan Master Sura: So. When the next voice says stop, what do I tell my people?
+> Listen to it. And carry double. -> both
+> Trust your own eyes. -> eyes
+> [karma<=-3] Tell them to pay me to scout. -> pay
+=both
+! +sura_talked +sura_both karma+1 rep.mesa+2 echo.sura_both
+Caravan Master Sura: Listen, and be ready for it to be wrong. ...That's just sense, isn't it. It took me a year to get there.
+-> done
+=eyes
+! +sura_talked +sura_eyes rep.mesa+1
+Caravan Master Sura: Eyes, then. We'll post two on every rise. It's more work. I like work.
+-> done
+=pay
+! +sura_talked +sura_paid caps+400 karma-2 rep.mesa-2 echo.sura_paid
+Caravan Master Sura: Ha. A fee. All right. That, I understand.
+-> done
+=done
+Caravan Master Sura: Go east, to Glasswater. The ground dropped out from under them, and they've stopped answering.
+=later
+[sura_both] Caravan Master Sura: The mesa said rain. We listened. We carried double. It rained. The children danced in it.
+[sura_eyes] Caravan Master Sura: Two on every rise. They wave at each other. It's the best idea we ever had.
+[sura_paid] Caravan Master Sura: Your fee's in the tin, courier. Count it if you like. I did.
+
+# ---------------------------------------------------------------- chapter 6: Glasswater
+@glass_call
+Chief Marrow: Anyone on this band. This is Glasswater. We've had a big shake, and we need hands.
+Chief Marrow: Come by the Glass Gate, past the Caravan Ring. Boots, gloves, water. Don't come hungry.
+
+@una
+=start
+[met_una] -> ask
+Glazier Una: There. That was a little one. This whole country melted once and set crooked, and now it's settling.
+! +met_una
+-> ask
+=ask
+> Which road is mine? -> roads
+> What happened to Glasswater? -> town
+> What do I do if it shakes? -> shake
+> Thanks. -> bye
+=roads
+Glazier Una: Shard Ridge is the long way, over the top. Ore Road's the straight way, if the carts let you.
+[tier.sura>=3] Glazier Una: You've had it rough. Slag Walk's kept clear for the hurt. South. Tell Bram I said so.
+[tier.sura=2] Glazier Una: East for you, on the Ore Road.
+[tier.sura=1] Glazier Una: You're in good shape. Take the ridge. We need someone to look at the dunes.
+-> ask
+=town
+Glazier Una: Half of it's down. They built it out of glass and brick, on top of a mine. It was so pretty.
+-> ask
+=shake
+Glazier Una: Get low. Get under something. Hang on to it. People who run get hit by what they run past.
+-> ask
+=bye
+Glazier Una: Watch your feet. And your head.
+
+@bram
+=start
+[n.lost:bram>=1] -> again
+Old Miner Bram: Forty years underground, and I'm the one who got out. So I sit here and tell people things.
+Old Miner Bram: Dell's ground kicks every third turn. You'll hear it groan first. That's when you get low.
+Old Miner Bram: A critter that hardens up on the groan doesn't feel the kick. Try it on me.
+-> go
+=again
+Old Miner Bram: Groan, then low. You'll get it.
+-> go
+=go
+! fight
+
+@bram_after
+=start
+[bram_gift] -> later
+! +bram_gift give.Field_Kit give.Pick-Me-Up sfx.item
+Old Miner Bram: There you go. Take these. I was saving them for a bad day, and I've had it.
+=later
+Old Miner Bram: Groan, then low. Works in a kitchen, too. Get under the table.
+
+@marrow
+=start
+[job:cracks !done:cracks prop_a prop_b prop_c prop_d] -> count
+[job:doors !done:doors door_marit door_wen door_ode] -> doors_in
+[met_marrow] -> ask
+Chief Marrow: I'm Marrow. I was the baker till Tuesday. Now I'm whatever this is. We've got
+The floor jumps. Cups walk off the table. Somebody shouts.
+> Get down. Under the table. Hold on. -> drop
+> Run for the door! -> run
+=run
+! hurt
+You make it four steps. A shelf doesn't miss. When it stops, Marrow is looking at you from under the table.
+Chief Marrow: Under here, courier. Every time. Not out there.
+-> after
+=drop
+! karma+1
+You hit the floor, get under, and hang on to a table leg. The shelf comes down where you were standing.
+Chief Marrow: Well. You I can use.
+-> after
+=after
+! +met_marrow note.quake
+Chief Marrow: That was a small one. The mine's shift boss, Dell, says the ground's fine and wants his crews back in.
+Chief Marrow: Three of them are still down there from the first one. I'll tell the guard to let you through.
+-> ask
+=ask
+> [!job:cracks !beat:dell] Are the mine's props sound? -> cracks
+> [!job:doors] What else needs doing? -> doors
+> What are you short of? -> short
+> I'm on my way. -> bye
+=cracks
+! job.cracks
+Chief Marrow: Dell swears by his props. Go and count the cracked ones on Level One. There are four I worry about.
+Chief Marrow: Put your hand on each. If you've got the count, he can't tell you it's fine.
+-> ask
+=doors
+! job.doors note.neighbors
+Chief Marrow: Three doors nobody's knocked on. Marit, up by the post. Wen, by the rubble. Old Ode, down in the corner.
+Chief Marrow: They won't come and ask. That kind never does. So you go to them.
+-> ask
+=short
+Chief Marrow: Sleep. Also water, gloves and people who do one thing and then come back and say so.
+-> ask
+=count
+! done.cracks give.Field_Kit give.Super_Stim rep.glass+2 echo.counted_cracks
+Chief Marrow: All four? Cracked through? And he's got people walking under them. Thank you. Now it's written down.
+-> ask
+=doors_in
+! done.doors karma+1 rep.glass+2 give.Pick-Me-Up give.Super_Stim echo.knocked_doors
+Chief Marrow: All three. Good. You know, I've got forty strong people here, and nobody thought to knock.
+-> ask
+=bye
+[beat:brack] Chief Marrow: Go home, courier. Or stay. There's bread. I'm a baker again.
+[!beat:brack] Chief Marrow: Low, under, hold on. Say it back to me. Good.
+
+@orla
+=start
+[done:gasleak] -> gone
+[job:gasleak] -> ask
+Lampmaker Orla: My cat's in the house. Something's hissing in there, and it smells of bad eggs. I just need a light to see by.
+! job.gasleak
+-> ask
+=ask
+> No match! Out, and up the street. -> out
+> Light the lamp. I'll go in. -> lamp
+> Wait. I'll find the switch inside. -> switch
+> Give me a minute. -> bye
+=lamp
+! hurt
+Whump. A blue flash, no bigger than a hat. Your lead critter shakes off the singe. It could have been the house.
+Lampmaker Orla: That was one breath of it. There's a whole room in there.
+-> ask
+=switch
+Your hand is on the switch when your critter bites your sleeve and hauls you back out by it.
+! hurt
+Lampmaker Orla: What? It's only a switch. ...Oh. A switch makes a spark.
+-> ask
+=out
+You walk Orla to the far end of the street, and only then do you both start shouting for Tolly.
+! done.gasleak note.gasleak karma+1 rep.glass+2 echo.no_match
+Tolly shuts the valve at the street. They prop the door and wait. Then a cat walks out, bored.
+Lampmaker Orla: I had the match in my hand. ...Go in, courier, when it's aired. Take what's in the cupboard.
+=bye
+Lampmaker Orla: A minute, then. I'm holding the match.
+=gone
+Lampmaker Orla: Let it air a while yet. And no, I'm not lighting anything.
+
+@gasleak
+[done:gasleak] -> done
+Lampmaker Orla's house in Glasswater smells of gas, and Orla wants to strike a match.
+=done
+Out first, no sparks, then call. Orla's house is still a house.
+
+@marit
+=start
+[door_marit] -> later
+[!job:doors] -> plain
+Potter Marit: Thirty years of pots in there. That wall's leaned since my wedding.
+> That crack's new. Come away from it. -> crack
+> Let me carry some out with you. -> carry
+> Suit yourself. -> bye
+=crack
+[note:after] -> crack2
+Potter Marit: Everything's cracked, dear. It's pottery.
+-> bye
+=crack2
+Potter Marit: More shaking? ...I felt that one last night. All right. All right. I'll take the blue one and go.
+! +door_marit +marit_left
+Chief Marrow's cook finds her a chair by the stove at the post.
+=carry
+You stay at the door. She hands out four pots, no more, and steps out after the fourth. The wall sighs behind her.
+! +door_marit +marit_pots karma+1
+Potter Marit: ...It never made that noise before.
+=bye
+Potter Marit: I'll be right here.
+=plain
+Potter Marit: Thirty years of pots in there. If you see the Chief, tell her I'm busy.
+=later
+[marit_pots] Potter Marit: Four pots. I thought I needed them all. I needed four.
+[!marit_pots] Potter Marit: I took the blue one. It's the ugliest. I don't know why.
+
+@wen
+=start
+[door_wen] -> later
+[!job:doors] -> plain
+Joiner Wen taps one ear again: no use. Behind them, the wall has a crack you could post a letter in.
+> SHOUT IT. -> shout
+> Face Wen, talk plainly, and point. -> face
+> Come back later. -> bye
+=shout
+Wen steps back from you and puts both hands up. Loud isn't the same as clear.
+-> bye
+=face
+You stand where Wen can see your mouth. You point at the crack, the roof, the street. Wen looks up. Wen's eyes go wide.
+! +door_wen karma+1 rep.glass+1
+Wen writes on a slate: FELT THE SHAKE. DIDN'T HEAR THE BELL. NOBODY CAME. Then, under it: YOU CAME.
+=bye
+Wen goes back to sorting nails by feel.
+=plain
+Joiner Wen nods to you, taps an ear, shakes their head, and goes back to sorting nails.
+=later
+Wen's slate: PUT A FLAG ON THE BELL. NOW I SEE IT RING.
+
+@ode
+=start
+[door_ode] -> later
+[!job:doors] -> plain
+Granny Ode: I know this town by its walls. Now I put my hand out, and they've moved.
+> Take her by the wrist and lead on. -> grab
+> Say who you are, and offer an arm. -> arm
+=grab
+Granny Ode: Hands off! I'm blind, not luggage. Try that again, and start with your name.
+-> start2
+=start2
+> Say who you are, and offer an arm. -> arm
+=arm
+She takes your elbow. You tell her each step before you take it. Bricks here. A rope. Eleven steps to the stove.
+! +door_ode karma+1
+Granny Ode: Eleven. Good. Now I know it again.
+=plain
+Granny Ode: That's not a step I know. A courier's boots. Mind the bricks, they've moved.
+=later
+Granny Ode: Eleven steps to the stove, four to the door. It's a small house, but it holds still.
+
+@doors
+[done:doors] -> done
+Three neighbors nobody has checked on. Chief Marrow is at the Command Post.
+[door_marit] Marit: out and safe.
+[!door_marit] Marit is by the post, up on the north street.
+[door_wen] Wen: out and safe.
+[!door_wen] Wen is on the east side, by the rubble.
+[door_ode] Ode: out and safe.
+[!door_ode] Ode is in the southwest corner.
+[door_marit door_wen door_ode] All three. Tell the Chief.
+=done
+Three doors, three knocks, three people by the stove.
+
+@linnet
+=start
+[done:canary] -> later
+[bird] -> back
+[bird_free] -> free
+[job:canary] -> wait
+Linnet: Peep's my bat. She's tiny. She rides in Da's crew and goes all quiet when the air's bad, and then they come out.
+Linnet: She flew off when it shook. I bet she's in the mine. I'm not allowed. Will you look?
+! job.canary note.badair
+Linnet: If she's quiet, don't go past her. That's the rule.
+=wait
+Linnet: She'll be on Level One. She likes the crates.
+=back
+! done.canary -bird karma+1 rep.glass+1 give.Pick-Me-Up give.Wake-Up echo.found_peep
+Linnet: PEEP! You found her! Was she quiet? Did you stop? You stopped. Da says people never stop.
+=free
+! done.canary rep.glass+1 give.Super_Stim echo.freed_peep
+Linnet: You let her go? With the others? ...Is she loud? If she's loud, she's happy. OK. OK.
+=later
+[echo:found_peep] Linnet: Peep says hello. That was the squeak.
+[echo:freed_peep] Linnet: I heard her last night! She's the loudest one.
+
+@peep
+=start
+[bird|bird_free] -> gone
+A bat the size of a thumb, asleep on a crate. A ribbon on one foot. Beyond her the tunnel air hangs still.
+> Pick her up, and go no further. -> take
+> Untie the ribbon. Let her go. -> free
+> Step past her for a look. -> past
+> Leave her. -> bye
+=take
+! +bird sfx.item
+She yawns, clings to your collar, and starts to chatter as soon as you turn back.
+=free
+! +bird_free sfx.item
+The ribbon slips off. She circles once, joins the dark shapes up by the roof, and starts up a racket.
+=past
+! hurt
+Ten steps on, your head swims, and your critters sag. Nothing smelled wrong. You crawl back to the crate.
+Peep, still asleep, had it right.
+=bye
+She sleeps on.
+=gone
+An empty crate. The air past it still doesn't move.
+
+@canary
+[done:canary] -> done
+[bird] -> have
+[bird_free] -> freed
+Linnet's bat Peep is somewhere on Mine Level 1. When she goes quiet, the air's bad.
+=have
+Peep is riding on your collar. Linnet is in Glasswater.
+=freed
+You let Peep go with the wild ones. Linnet in Glasswater should hear it from you.
+=done
+[!echo:freed_peep] Peep is home. She's loud.
+[echo:freed_peep] Peep lives in the roof of Level One now. She's loud.
+
+@prop_a
+[prop_a] -> done
+[!job:cracks] -> plain
+A crack runs up it, floor to roof. You can fit a caps coin in it. You chalk a 1 on the post.
+! +prop_a count.props
+[prop_b prop_c prop_d] -> all
+=all
+That's all four. Chief Marrow should see this. So should Dell.
+=plain
+A pine prop holding up a great deal of hill.
+=done
+Your chalk mark. The crack is wider than your chalk mark now.
+
+@prop_b
+[prop_b] -> done
+[!job:cracks] -> plain
+Number 14 is split at the foot, and somebody has painted over the split. You chalk it.
+! +prop_b count.props
+[prop_a prop_c prop_d] -> all
+=all
+That's all four. Chief Marrow should see this. So should Dell.
+=plain
+A pine prop. Fresh paint, for a mine.
+=done
+Your chalk mark, on the fresh paint.
+
+@prop_c
+[prop_c] -> done
+[!job:cracks] -> plain
+The steel has bowed a finger's width. That hum is the weight on it. You chalk it, softly.
+! +prop_c count.props
+[prop_a prop_b prop_d] -> all
+=all
+That's all four. Chief Marrow should see this. So should Dell.
+=plain
+A steel prop, humming to itself.
+=done
+Still humming. A little higher.
+
+@prop_d
+[prop_d] -> done
+[!job:cracks] -> plain
+Two props, because the first one broke. Now the second one has. You chalk them both and count them as one.
+! +prop_d count.props
+[prop_a prop_b prop_c] -> all
+=all
+That's all four. Chief Marrow should see this. So should Dell.
+=plain
+Two props, side by side, like old friends.
+=done
+Your chalk marks, side by side.
+
+@cracks
+[done:cracks] -> done
+Four props on Mine Level 1 that Chief Marrow worries about. Put a hand on each and chalk it.
+[prop_a] Northwest corner: cracked.
+[!prop_a] One is in the northwest corner.
+[prop_b] Number 14, northeast: cracked.
+[!prop_b] One is in the northeast room.
+[prop_c] The steel one, by the west rail: bowed.
+[!prop_c] One is by the west rail, on a block of stone.
+[prop_d] The pair in the southeast: cracked.
+[!prop_d] One is in the southeast corner.
+[prop_a prop_b prop_c prop_d] All four counted. Tell the Chief, or tell Dell to his face.
+=done
+Four props, four cracks, written down where nobody can paint over it.
+
+@dell
+=start
+[n.lost:dell>=1] -> again
+Shift Boss Dell: Mind the cart. If you're from the Chief, the answer's the same. The ground's fine.
+[past:counted_cracks] Shift Boss Dell: Why are you looking at my props like that? Nobody looks at my props.
+-> ask
+=ask
+> {prop_a prop_b prop_c prop_d} [Props] I counted. -> count | nocount
+> Three of your people are down there. -> three
+> Why keep the shift on? -> why
+> Out of the way, Dell. -> go
+=three
+Shift Boss Dell: I know how many. I know their kids' names. If I stop the shift, Brack stops the pay, and then what do they eat?
+-> ask
+=why
+Shift Boss Dell: Foreman Brack says the vein's a week off. A week! Then everybody's roof gets fixed. He's always a week off.
+-> ask
+=nocount
+Shift Boss Dell: Counted what? Go on. Which props? You can't tell me, so don't tell me.
+> Then I'll go and count them. -> tally
+> Out of the way, Dell. -> go
+=tally
+Shift Boss Dell: Count all you like. They're props. They prop.
+! go.Mine_Level_1:1:7:right
+=count
+You read him your chalk marks. Northwest, split. Fourteen, painted over. The steel, bowed. The pair, both gone.
+Shift Boss Dell: ...I painted fourteen. He said it'd worry people. It should have worried me.
+! pass.dell karma+1 echo.counted_cracks sfx.item
+Shift Boss Dell: SHIFT'S OFF! Everybody up! ...I've wanted to shout that for a year.
+=again
+Shift Boss Dell: Still fine. The ground's still fine. Don't look at the roof.
+> {prop_a prop_b prop_c prop_d} [Props] I counted. -> count | nocount
+> Out of the way, Dell. -> go
+=go
+Shift Boss Dell: Feel it groan? When it does that, get low. It kicks.
+! fight
+
+@dell_after
+=start
+[dell_talked] -> later
+[!passed:dell] Shift Boss Dell: Stop. Stop. The roof's... It isn't fine, is it. It hasn't been fine since spring.
+! note.after
+Shift Boss Dell: Brack's down on the Deep Vein with a crew that takes the props out behind them. Saves wood, he says.
+-> ask
+=ask
+Shift Boss Dell: What do I do? Tell me something to do.
+> Get everyone up, and keep them up. -> up
+> Go and tell the Chief. All of it. -> tell
+> Nothing. You've done enough. -> nothing
+=up
+! +dell_talked +dell_up karma+1 rep.glass+2
+Shift Boss Dell: Up. Yes. And I'll stand at the gate so nobody goes back for their lunch.
+-> done
+=tell
+! +dell_talked +dell_told rep.glass+1
+Shift Boss Dell: She'll take my hat. ...She should. All right. I'll walk over there before I think about it.
+-> done
+=nothing
+! +dell_talked +dell_left karma-1
+Shift Boss Dell: ...Fair. That's fair.
+-> done
+=done
+Shift Boss Dell: The Drift, the Rail Cut, the ladder. They all go down. Three people, courier. Bring them up.
+=later
+[done:below] Shift Boss Dell: All three. I counted them through the gate myself. I counted twice.
+[!done:below dell_up] Shift Boss Dell: Nobody's gone back in. Somebody tried for a sandwich.
+[!done:below !dell_up] Shift Boss Dell: They're still down there. The pipe's still knocking.
+
+# ---------------------------------------------------------------- chapter 7: the mine
+@below_call
+=start
+Medic Imre: Courier. The gate's open, and I have three empty cots. Ansel, Bettany, Cobb. Drillers, all of them.
+[!job:below] -> take
+Medic Imre: Go as low as it takes. Come by the tent if you want to talk it through.
+=take
+! job.below
+Medic Imre: I need eyes down there, not heroes. Look, listen, then move. In that order.
+
+@imre
+=start
+[done:below] -> done
+[job:below] -> ask
+[!beat:dell] -> early
+! job.below
+Medic Imre: Three drillers are still down. Ansel, Bettany, Cobb. I've got cots, hands and no legs. You're the legs.
+-> ask
+=ask
+> Someone's trapped. What do I do? -> trapped
+> Someone's bleeding. -> bleeding
+> Someone's too sleepy. -> sleepy
+> Where would they be? -> where
+=trapped
+Medic Imre: Listen for knocking, and knock back. Shouting fills your mouth with dust. Theirs too.
+-> ask
+=bleeding
+Medic Imre: Press. Hard. With whatever's clean. Then don't let go to see if it's working.
+! note.bleeding
+-> ask
+=sleepy
+Medic Imre: Underground? That's the air, not the hour. Don't go in after them. Too many who die that way went in to help.
+Medic Imre: Get the air moving. There's a fan on Level Two. When your critter will walk in, so can you.
+-> ask
+=where
+[!out_a] Medic Imre: Ansel was on the pumps, on the Flooded Level.
+[!out_b] Medic Imre: Bettany was on Level Two, near the ladder.
+[!out_c] Medic Imre: Cobb was on Level Two as well. He'd find a dark corner to sit in. Take a lamp.
+Medic Imre: Look, listen, then move.
+=early
+Medic Imre: Broken wrists, cut feet, one goat. Everyone wears boots in the kitchen now. Nobody used to.
+=done
+Medic Imre: Three cots, all full, all complaining. It's the best noise I ever heard.
+
+@ansel
+=start
+[out_a] -> gone
+[!job:below] -> first
+-> ask
+=first
+! job.below
+-> ask
+=ask
+Three taps, a rest, three taps. A wall of timber and rock lies between you and whoever is making them.
+> Shout that help is here! -> shout
+> Knock back. Three taps. -> knock
+> Pull out the big beam at the bottom. -> beam
+=shout
+! hurt
+Your shout brings down a curtain of dust. When you've stopped choking, the tapping has stopped too. Then: tap. Tap. Tap.
+-> ask
+=beam
+! hurt
+The pile shifts, and a rock the size of a stove rolls past you. This wants props, and people who know how.
+-> ask
+=knock
+! note.trapped
+Tap, tap, tap, very fast. Someone's happy. You chalk the spot, go up for Tolly's crew, and bring them back to it.
+They prop the roof before they touch a stone. Then they lift small rocks off the top, until a hand comes through.
+! +out_a karma+1 rep.glass+1 echo.ansel_out sfx.item
+Driller Ansel: I had a scarf over my mouth and a wrench for the pipe. My gran taught me that. Is it still Tuesday?
+[out_b out_c] -> all
+=gone
+Ansel is on his feet, with a crew all round him and a blanket on. He taps you on the arm. Three times.
+=all
+! done.below rep.glass+3 karma+1 give.Field_Kit give.Super_Stim echo.three_out
+That's the third. All three are out, and up in Glasswater someone starts ringing the bell.
+
+@bettany
+=start
+[out_b] -> gone
+[!job:below] -> first
+-> ask
+=first
+! job.below
+-> ask
+=ask
+Driller Bettany sits against the wall, holding one arm with the other. Her sleeve is dark and wet.
+> Press a clean cloth on it, hard. -> press
+> [has.Med_Tin] Gloves on. Bandage. Press hard. -> tin
+> Take a quick look under the sleeve. -> look
+> Get her walking. It'll keep. -> walk
+=look
+Driller Bettany: Ow! It had nearly stopped! ...It hasn't stopped.
+-> ask
+=walk
+! hurt
+She makes six steps and folds up. Your lead critter breaks her fall. First things first.
+-> ask
+=press
+You press down with your clean shirt and count out loud. At two hundred you want to look. You don't. At six hundred she laughs.
+-> out
+=tin
+Gloves, pad, both hands, all your weight. You don't lift it to look. By and by the pad stops getting wetter.
+! karma+1
+-> out
+=out
+! +out_b karma+1 rep.glass+1 note.bleeding echo.bettany_out sfx.item
+Driller Bettany: You talk to yourself when you count. Did you know? Give me your shoulder. I know the ladder.
+[out_a out_c] -> all
+=gone
+Driller Bettany: Go on. I'm only getting my breath. I'm still pressing, see?
+=all
+! done.below rep.glass+3 karma+1 give.Field_Kit give.Super_Stim echo.three_out
+That's the third. All three are out, and up in Glasswater someone starts ringing the bell.
+
+@cobb
+=start
+[out_c] -> gone
+[!job:below] -> first
+-> ask
+=first
+! job.below
+-> ask
+=ask
+Driller Cobb is sitting in the dark, smiling.
+[!fan] The air ahead is thick and warm. Your lead critter plants its feet in front of you and won't let you by.
+[fan] A cold draft blows past you both. Your lead critter trots in ahead of you, tail up, and looks back.
+> [!fan] Go in and haul him out. -> haul
+> Call him to come to you. -> call
+> [!fan] Get this air moving first. -> air
+> [fan] The air's good. Up you get. -> up
+=haul
+! hurt
+Three steps in, your head swims. Your critter drags you back by the sleeve. Now there'd be two of you to find.
+-> ask
+=call
+Driller Cobb: Mm? Five more minutes. ...You sound far away. It's nice in here.
+-> ask
+=air
+You don't go in after him. Somewhere on this level there's a big fan with a crank, over by the west wall.
+You shout for him to keep talking, and go.
+=up
+You get a shoulder under his arm and walk him out along the draft, talking about lunch. By the tracks he starts to argue.
+! +out_c karma+1 rep.glass+1 echo.cobb_out sfx.item
+Driller Cobb: I was comfortable! ...I was, wasn't I. That's not good, is it. I've got a terrible headache. Thank you.
+[out_a out_b] -> all
+=gone
+Driller Cobb: Everything's so loud out here. Good loud. I'm going up.
+=all
+! done.below rep.glass+3 karma+1 give.Field_Kit give.Super_Stim echo.three_out
+That's the third. All three are out, and up in Glasswater someone starts ringing the bell.
+
+@below
+[done:below] -> done
+Three drillers are still in the mine. Medic Imre has a cot for each.
+[out_a] Ansel: out.
+[!out_a] Ansel: the Flooded Level, below the Old Drift. Follow the tapping.
+[out_b] Bettany: out.
+[!out_b] Bettany: Level Two, by the ladder.
+[out_c] Cobb: out.
+[!out_c] Cobb: a dark corner of Level Two. A lamp would help. So would the fan.
+=done
+Ansel, Bettany and Cobb are home. The roof over the Deep Vein has nobody under it but Brack's crew.
+
+@fan
+[fan] -> on
+You lean on the crank. It gives, then runs. The blades blur, and a cold draft comes down from the ladder.
+! +fan sfx.door
+Somewhere past the wall, the still air starts to move.
+=on
+The fan is running. You can feel the draft on your neck.
+
+@isk
+=start
+[n.lost:isk>=1] -> again
+Ladderman Isk: Sit on the step a minute. It's the only good air in the mine, and it's free.
+Ladderman Isk: Brack's roof is loose. When a digger hits, half the hill comes with it. So bring your own diggers.
+Ladderman Isk: Get his three out first, and he's got nobody left to shore that roof for show. It goes easier. Now, up.
+-> go
+=again
+Ladderman Isk: The air's still free. Again?
+-> go
+=go
+! fight
+
+@isk_after
+=start
+[isk_gift] -> later
+! +isk_gift give.Field_Kit give.Wire_Snare sfx.item
+Ladderman Isk: You climb all right. Take these. I'm done carrying them up and down.
+=later
+Ladderman Isk: Diggers against diggers. And if your critter won't go on, you don't either.
+
+@brack
+=start
+[n.lost:brack>=1] -> again
+Foreman Brack: Whoever you are, stand back from the face. We're a week off. Less.
+[past:three_out] Foreman Brack: You've been down here before. You had three people with you. I dreamed that. Didn't I?
+-> ask
+=ask
+> {done:below} [Three] They're home. All of them. -> home | nohome
+> You're pulling the props. -> props
+> What's in the vein? -> vein
+> Put the pick down, Brack. -> go
+=props
+Foreman Brack: Wood costs. The town wanted a new roof on the school, and I said I'd pay for it. I SAID it. So wood costs.
+-> ask
+=vein
+Foreman Brack: Glass so clear you could read through a foot of it. My father saw it once. He was a week off, too.
+-> ask
+=nohome
+Foreman Brack: Who's home? My three are on the pumps. They're fine. They'd have said.
+> Then I'll go and ask them. -> fetch
+> Put the pick down, Brack. -> go
+=fetch
+Foreman Brack: You do that. Tell them a week.
+! go.Mine_Level_2:16:14:up
+=home
+Foreman Brack: ...Ansel? And Bettany? And the boy? You saw them. You saw them breathing.
+He sets the pick down very carefully, as if it might go off. Then he looks at the roof, for the first time in a while.
+! pass.brack karma+1 echo.brack_down sfx.item
+Foreman Brack: I kept digging so I wouldn't hear the pipe. Do you understand? I could hear it the whole time.
+=again
+Foreman Brack: A week off. Come back in a week.
+> {done:below} [Three] They're home. All of them. -> home | nohome
+> Put the pick down, Brack. -> go
+=go
+[!done:below] Foreman Brack: You want this roof? You can have this roof!
+[done:below] Foreman Brack: Then I'll finish it alone. I don't need the roof. I need a week!
+! fight
+
+@brack_after
+=start
+[brack_shut|brack_shared|brack_sold] -> later
+[!passed:brack] Foreman Brack: ...Listen. It's quiet. When did it get so quiet?
+[passed:brack] Foreman Brack: Three times I went to the pipe. Three times I came back and dug instead.
+[!done:below] Foreman Brack: My three. Go and get my three. Please. I'll wait here, and I won't touch a thing.
+Foreman Brack: It's right behind that wall, you know. The clear glass. So it's your say, courier. What happens to it?
+-> ask
+=ask
+> Close it. Nobody else goes under. -> shut
+> Give it to the crews, props first. -> shared
+> [karma<=-3] It's mine now. Keep digging. -> sold
+=shut
+! +brack_shut echo.shut_mine karma+1 rep.glass+2
+Foreman Brack: Shut it. ...My father would have hated that. My mother would have baked you something.
+[!done:below] Nobody fills a thing until the three are up. A crew stands at the shaft mouth with the ropes, waiting on you.
+[done:below] They fill the shaft mouth with the town's own rubble. It uses up most of the rubble.
+-> done
+=shared
+! +brack_shared echo.shared_mine karma+1 rep.glass+3
+Foreman Brack: The crews. They'll go slow. They'll spend it all on wood. ...Good. That's good.
+Prop number one goes in the next morning. Everybody signs it.
+-> done
+=sold
+! +brack_sold echo.sold_mine caps+800 karma-3 rep.glass-4
+Foreman Brack: Yours. And the props? ...No. No, I didn't think so. I know that look. I've worn it.
+-> done
+=done
+! ending
+=later
+[brack_shut] Foreman Brack: I'm learning to bake. Marrow says I'm a week off.
+[brack_shared] Foreman Brack: They let me carry timber. Forty props this week, and every one's staying in.
+[brack_sold] Foreman Brack: The pipe's knocking again. Can't you hear it?
+
+@census_24
+Doc: Twenty-four kinds? I had to tape two pages together. Come by the clinic, courier, and bring your dex.
+
+@census3
+[done:census3] -> done
+Doc wants twenty-four kinds on file. Critters that change form count as new kinds.
+[dex>=24] You have them. Report at the terminal in Doc's clinic.
+=done
+Twenty-four kinds on file, on two pages taped together.

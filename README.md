@@ -8,7 +8,8 @@ A Game Boy-style critter-catching RPG set in the post-war Mojave, for the
 
 You're a courier in the desert town of Dry Wells. Pick a partner critter from Doc, explore the scrub,
 snare wild critters, beat the raiders on Route 1, take back Cactus Flats from Boss Vex, then follow
-Route 2 north to the town of Tinroof and its mayor.
+Route 2 north to the town of Tinroof and its mayor, and the roads east of it to a silent radio tower, a
+thirsty caravan and a mine that won't stop shaking.
 
 | | | |
 |---|---|---|
@@ -119,6 +120,12 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
   only FERAL, SCALE and GRIT attacks use). An aimed shot costs 2 AP and misses a little more often.
 - Mayor Volta in Tinroof is built for a Lv15 lead with three Lv13 critters. Her Sparkjaw shrugs off
   FERAL, SCALE, TECH and VENOM hits and fears RAD and GRIT, so catch some of Route 2's critters first.
+- **Critters change.** Nine kinds, the starters among them, take a new form after the battle that brings
+  them to a certain level (19 to 22). They keep their moves and their wounds, and the dex counts both.
+- **Open desert.** East of Mesa Camp some roads have no shade. A thin gauge under the top bar shows your water: when it is gone
+  your critters weaken as you walk. A rest spot, a town or any shaded road fills it, and a canteen makes
+  it last three times as long.
+- **Bad air.** In the old mine your critter stops before air it can't breathe. Trust it.
 - **Rest spots.** The lean-to beside Route 2 is a rest spot: face it and press A, and the critters
   with you are healed, as often as you like. It doesn't see to the box, and a blackout still wakes
   you at the last clinic.
@@ -176,6 +183,7 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-2.md](docs/PLAYTEST-2.md): v1.1.0 on the PicoCalc, with the device's own log and memory numbers.
 - [docs/PLAYTEST-4-CHECKLIST.md](docs/PLAYTEST-4-CHECKLIST.md): what to check on the PicoCalc for v1.3.
 - [docs/PLAYTEST-5-CHECKLIST.md](docs/PLAYTEST-5-CHECKLIST.md): the same for v1.4, Storm season.
+- [docs/PLAYTEST-6-CHECKLIST.md](docs/PLAYTEST-6-CHECKLIST.md): the same for v1.5, The underground.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
@@ -219,7 +227,8 @@ tools/check.sh
   [docs/AUTHORING.md](docs/AUTHORING.md).
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, door, cole, wren, aim, medic, trader,
-  lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, and
+  lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, valve,
+  brine, wash, post, pan, gas, dell, grow, and
   rest, ledge, lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.

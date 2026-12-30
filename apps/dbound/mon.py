@@ -15,6 +15,7 @@ def team(entries, rnd):
 
 
 class Mon:
+
     def __init__(self, species, level, rnd=None, moves=None, dvs=None):
         self.species = species
         self.level = level
@@ -103,6 +104,18 @@ class Mon:
                         msgs.append("%s forgot %s and" % (self.species, gone))
                         msgs.append("learned %s!" % m)
         return msgs
+
+    def next_form(self):
+        """The species this one is ready to become (data.SPECIES' last field), or None."""
+        e = data.SPECIES[self.species]
+        return e[6][1] if len(e) > 6 and self.level >= e[6][0] else None
+
+    def evolve(self):
+        """Become the next form: same DVs, moves and scars, new body."""
+        old = self.maxhp
+        self.species = self.next_form()
+        self.calc()
+        self.hp += self.maxhp - old
 
     # ---- save/load
     def to_dict(self):

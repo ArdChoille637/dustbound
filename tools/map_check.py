@@ -43,6 +43,7 @@ LEDGES = {"v": (0, 1), "<": (-1, 0), ">": (1, 0)}       # a ledge tile and the o
 USAGE = {
     "music": ("track", 1, 1, ()), "border": ("tile", 1, 1, ()), "indoor": ("", 0, 0, ()),
     "terminal": ("the list's name in talk.txt", 1, 1, ()), "flood": ("condition", 1, 99, ()),
+    "gas": ("condition", 1, 99, ()), "dry": ("", 0, 0, ()),
     "lock": ("x y", 2, 2, (0, 1)), "open": ("tile", 1, 1, ()),
     "rate": ("0 to 255", 1, 1, (0,)), "wild": ("weight Species level", 3, 3, (0, 2)),
     "wildif": ("condition", 1, 99, ()), "warp": ("x y Map x y facing", 6, 6, (0, 1, 3, 4)),
@@ -60,7 +61,7 @@ USAGE = {
     "back": ("condition", 1, 99, ()),
     "den": ("tiles [words]", 1, 99, ()), "rule": ("name [condition]", 1, 99, ()),
 }
-TOP = ("music", "border", "indoor", "terminal", "flood", "den", "rate", "wild", "wildif", "warp", "lock", "sign",
+TOP = ("music", "border", "indoor", "terminal", "flood", "gas", "dry", "den", "rate", "wild", "wildif", "warp", "lock", "sign",
        "item", "npc")
 UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
 # (the rest: under an npc)
@@ -366,6 +367,12 @@ def lint(path=MAPS_TXT):
             cond(m["flood"], W(at["flood"]))
             if "w" not in kinds:
                 Wn(at["flood"], "a flood line but no low ground (w) on this map")
+        if "gas" in m:
+            cond(m["gas"], W(at["gas"]))
+        if ("gas" in m) != ("g" in kinds):
+            Wn(at.get("gas", at0), "bad air needs both: tiles (g) and a gas line saying while it holds")
+        if "dry" in m and "indoor" in m:
+            Wn(at["dry"], "water runs down in open desert (dry), not indoors")
         if "den" in m:
             for ch in m["den"][0]:
                 if not data.TILES.get(ch, ("", False))[1]:
@@ -640,6 +647,12 @@ def lint(path=MAPS_TXT):
             p = min(pit, key=lambda q: (q[1], q[0]))
             out.append(("error", W(at["row", p[1]]), "no way out from %s: a ledge drops you there and nothing "
                         "leads back to a way out" % (p,)))
+        if "gas" in m:                          # bad air may be the short way, never the only way
+            foul = dict(m, rows=[r.replace("g", "#") for r in m["rows"]])
+            cut = {p for p in seen if walkable(foul, *p)} - reach(foul, {p for p in ways[name] if walkable(foul, *p)})
+            if cut:
+                p = min(cut, key=lambda q: (q[1], q[0]))
+                out.append(("error", W(at["row", p[1]]), "%s is cut off by bad air: nobody gets through it" % (p,)))
         if "flood" not in m:
             continue
         # ---- the same map under water: low ground may be the short way, never the only way

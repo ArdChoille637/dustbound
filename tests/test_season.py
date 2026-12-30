@@ -146,13 +146,13 @@ def test_old_brine_comes_back_to_be_snared_after_the_tower():
 
 
 # ---------------------------------------------------------------- chapter 4: Radio Mesa
-def test_quill_can_be_beaten_and_each_answer_about_the_tower_ends_the_story():
+def test_quill_can_be_beaten_and_each_answer_about_the_tower_is_kept():
     for pick, flag, karma, caps in (("Everyone", "quill_open", 1, 0), ("Let Pell", "quill_left", 0, 0),
                                     ("Whoever pays", "quill_sold", -3, 500)):
         a, w = game("beat:volta", "beat:brine", "storms")
         w.karma = -3
         meet(a, "Relay Room", "quill", "Open the door", pick)
-        assert {"beat:quill", flag, "end"} <= w.flags and w.has_note("lightning"), pick
+        assert {"beat:quill", flag} <= w.flags and "end" not in w.flags and w.has_note("lightning"), pick
         assert w.karma == -3 + karma and "relay_ask" in listed(a, "inbox")
 
 
@@ -164,10 +164,10 @@ def test_a_packed_bag_talks_quill_round_and_a_thin_one_does_not():
     for it in ("Canteen", "Lamp", "Whistle", "Radio"):
         w.bag[it] = 1
     meet(a, "Relay Room", "quill", "[Go-bag]")
-    assert {"beat:quill", "passed:quill"} <= w.flags and "end" not in w.flags
+    assert {"beat:quill", "passed:quill"} <= w.flags
     assert "quill_after" in listed(a, "inbox")           # who the warnings belong to can be settled
     meet(a, "Relay Room", "quill", "Let Pell")           # to his face or over the dex
-    assert "end" in w.flags and "quill_after" not in listed(a, "inbox")
+    assert "quill_left" in w.flags and "quill_after" not in listed(a, "inbox")
 
 
 # ---------------------------------------------------------------- the jobs
@@ -316,8 +316,8 @@ def test_three_relay_boxes_bring_back_the_courier_post():
         meet(a, where, who)
     assert "done:relayline" in w.flags and w.stats["relays"] == 3
     for term, pick, town in (("term_mesa", "Dry Wells", "Dry Wells"), ("term_clinic", "Tinroof", "Tinroof"),
-                             ("term_mesa", "Mesa Camp", "Mesa Camp")):
-        read(a, term, "post", pick)
+                             ("term_mesa", "further east", "Mesa Camp")):
+        read(a, term, "post", *((pick, town) if pick != town else (pick,)))
         assert w.map == town and not w.blocked(w.px, w.py)
 
 

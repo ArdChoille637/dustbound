@@ -515,6 +515,9 @@ class App(Menus, Fight, Box, Converse):
             elif k == "flood":                  # the wash runs: going in is the courier's own choice
                 self.q.append(("do", self.ask, ["The water's running", "fast. Turn back?"],
                                self.flood_back, self.flood_in))
+            elif k == "gas":
+                self.q += [("sfx", "poison"), ("anim", self.a_flash())]
+                self.say(["Bad air! Your head", "swims. You back out."])
             elif k == "swept":
                 self.q += [("sfx", "poison"), ("anim", self.a_flash())]
                 self.say(["Water comes down the", "wash and drags you back!"])

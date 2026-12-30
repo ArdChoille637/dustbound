@@ -23,6 +23,9 @@ STRUGGLE = "Struggle"
 RULES = {
     "shell": "Its shell locks tighter with every turn!",      # END and INT +1 a turn
     "storm": "Lightning walks the ridge. It strikes whoever moves first!",    # 1 in 3: stunned
+    "sand": "Blowing sand! The slower critter gets its blow in first.",
+    "quake": "The ground isn't done shaking. Brace when it groans!",    # every 3rd turn: 1/8 of max HP
+    "cavein": "The roof is loose. GRIT moves bring half of it down!",   # GRIT moves hit x1.5
 }
 
 
@@ -63,6 +66,8 @@ class Battle:
         self.trainer = trainer = None if self.fixed else trainer            # on its tile: wild rules
         # (trainer: an npc dict from the map, or None for wild)
         self.rule = rule                # the ground's own rule (RULES), or None
+        self.turns = 0                  # full turns so far (the aftershocks count them)
+        self.braced = [False, False]    # who raised END this turn, and keeps its feet in one
         self.where = where              # what wild critters come out of
         # a wild boss: it fights with its head, and no snare holds it until it is back
         self.big = bool(self.fixed and self.fixed.get("boss"))
@@ -108,6 +113,10 @@ class Battle:
 
     def arena(self, ev):
         """The ground's rule, once at the end of every turn that leaves both critters standing."""
+        braced, self.braced = self.braced, [False, False]
+        self.turns += 1
+        if self.rule == "quake" and self.turns % 3 == 2 and not self.result:
+            ev.append(("text", "The ground groans..."))    # (also when yours just went down)
         if not self.rule or self.result or self.need_switch:
             return
         if self.rule == "shell" and self.e.st["def"] < 6:
@@ -122,6 +131,15 @@ class Battle:
                 ev.append(("sfx", "crit"))
                 ev.append(("status", s))
                 ev.append(("text", "Lightning! %s is stunned!" % self.name(s)))
+        elif self.rule == "quake" and self.turns % 3 == 0:
+            ev += [("sfx", "crit"), ("text", "Aftershock!")]
+            for s in (PLAYER, ENEMY):
+                m = self.side(s).mon
+                if braced[s]:
+                    ev.append(("text", "%s braced for it." % self.name(s)))
+                elif m.hp > 1:                  # (it knocks nobody out)
+                    m.hp = max(1, m.hp - max(1, m.maxhp // 8))
+                    ev.append(("hp", s, m.hp, m.maxhp))
 
     def eff_speed(self, side):
         m = side.mon
@@ -180,6 +198,8 @@ class Battle:
                 x, y = x // 4, y // 4
             dmg = min(997, (2 * lv // 5 + 2) * power * max(1, x) // max(1, y) // 50) + 2
             if mtype in m.types:
+                dmg += dmg // 2
+            if mtype == data.GRIT and self.rule == "cavein":
                 dmg += dmg // 2
             for tt in t.types:
                 dmg = dmg * data.CHART[mtype].get(tt, 10) // 10
@@ -282,6 +302,8 @@ class Battle:
         if isinstance(emove, tuple):        # items go before moves, as the player's do
             first = ENEMY
         else:
+            if self.rule == "sand":
+                ps, es = es, ps
             first = PLAYER if ps > es or (ps == es and self.rnd(2) == 0) else ENEMY
         order = (PLAYER, ENEMY) if first == PLAYER else (ENEMY, PLAYER)
         for s in order:
@@ -515,6 +537,8 @@ class Battle:
         dmg = min(997, (2 * lvl // 5 + 2) * power * a // d // 50) + 2
         if mtype and mtype in m.types:
             dmg += dmg // 2
+        if mtype == data.GRIT and self.rule == "cavein":
+            dmg += dmg // 2
         e10 = 10
         if mtype:
             for tt in t.types:
@@ -562,6 +586,8 @@ class Battle:
                 ev.append(("text", "Nothing happened!"))
                 return
             me.st[k] = min(6, me.st[k] + n)
+            if k == "def":
+                self.braced[s] = True
             ev.append(("text", "%s's %s %s!" % (self.name(s), {"def": "END", "atk": "STR", "spd": "AGI"}[k],
                                                  "rose sharply" if n > 1 else "rose")))
         elif eff == "heal_half":

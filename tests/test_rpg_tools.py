@@ -120,7 +120,7 @@ def test_talk_check_plays_and_exports():
 def test_talk_check_knows_the_lists():
     tc = os.path.join("tools", "talk_check.py")
     rc, out = py(ROOT, tc)
-    assert rc == 0 and " trees, 8 lists, 0 errors, 0 warnings" in out.splitlines()[-1], out
+    assert rc == 0 and " trees, 11 lists, 0 errors, 0 warnings" in out.splitlines()[-1], out
     rc, out = py(ROOT, tc, "--play", "inbox", "--flags", "beat:vex")     # what the dex would list
     lines = [" ".join(ln.split()) for ln in out.splitlines()]
     assert rc == 0 and "shows vex_after Boss Vex: What now, courier?" in lines, out

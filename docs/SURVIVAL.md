@@ -169,17 +169,25 @@ The same lessons are played, too: a boy who stopped where he was last seen (Stay
 clean wet (Rat Mess), a cart that goes round the wash or through it (Water Run), and a storm that
 is won indoors. Not built: a dust storm as an event, and wildfire.
 
+**Built in v1.5 (Respond).** Seven notes: `sips` (Drover Gorse), `quake` (Chief Marrow), `after` (Shift Boss
+Dell), `gasleak` (Lampmaker Orla), `neighbors` (Chief Marrow), `trapped` (Driller Ansel) and `badair` (Linnet).
+Each was read at its source on 2026-12-29: CDC NIOSH, Ready.gov, Earthquake Country Alliance, PHMSA and BLM.
+All of them are played as well: a runner with heatstroke wants shade and cooling and never a long drink, the
+floor shakes in the middle of a conversation, a house full of gas is left before anyone calls for help, a wall
+of rubble is answered with knocks, a wound is pressed and not looked at, and nobody goes into still air after
+a sleepy driller until the fan runs and the critter walks in by itself. Not built: the radiation plume, and triage, whose rules have not been checked.
+
 ## New systems (track S)
 
 | # | Work | Size | Lands in | Done when |
 |---|---|---|---|---|
 | S.1 | **Field Notes.** A collection screen like the dex ("NOTES 3/40"). Notes come from signs, hidden spots, people and events. Reading one shows its pages. The first 8 notes go on today's maps | S-M | v1.1 | Each note has a checked source, and a test fails any note without one or with a line over 24 characters. A save keeps found notes. **Built in v1.1.1**: Start → NOTES. The text is `apps/dbound/notes.txt`, the table is `data.NOTES`, the source links are `tools/note_sources.py`, and `tests/test_notes.py` holds the rules. Where each note is: the old-timer (heat), Doc on your first visit (heat exhaustion), on a later visit (bleeding), and first of all once you've met a Rattler (snakebite, with the Antidote line), the Route 1 sign (water), a paper on a Route 1 cactus (lost), Prospector Moe once beaten (rat droppings), a page in Cactus Flats (safe water) |
-| S.2 | **Desert conditions.** A canteen of sips that drains in the open desert. At zero the party loses HP while walking, the way poison works in Gen 1. Shade and wells restore it | M | Drop A | In the simulator, playing it safe (sip, rest in shade, refill) costs less than pushing on |
+| S.2 | **Desert conditions.** A canteen of sips that drains in the open desert. At zero the party loses HP while walking, the way poison works in Gen 1. Shade and wells restore it | M | Drop A | In the simulator, playing it safe (sip, rest in shade, refill) costs less than pushing on. **Built in v1.5.0** as the `dry` line of a map |
 | S.3 | **The go-bag.** Kit items that each have a real use and a game use. The flashlight opens dark mines (the way Gen 1 needed Flash), the whistle signals for rescue, and the radio warns of events. The bag lists what's still missing | M | Drop A | A complete bag is the key to Drop B. **Built in v1.4.0:** `World.kit`, the job The Go-Bag; the lamp opens dark floors, the radio warns of storms, three items halve what a hazard costs and four win Quill over |
 | S.4 | **Hazard events.** Flash flood, dust storm and lightning (A). Earthquake, gas leak and radiation plume (B). The outage and its aftermath (C). Each is warned about first, and each is won by the safe move | L | A to C | Every event has a winning safe move and a soft, explained failure. **Flash flood and lightning built in v1.4.0** (the washes flood with the weather; storm rule in Quill's fight) |
 | S.5 | **Helping others.** Bleeding control at the clinic, a heatstroke rescue, a generator in a garage, a family's meeting plan | M | B, C | Each one is won by doing what the source says |
 | S.6 | **The reveal.** After the ending, each note gets a real-world page with the official advice and who gives it. A last page lists 911, Poison Help (1-800-222-1222) and the Disaster Distress Helpline (call or text 1-800-985-5990) | S | C | Every page names its source |
-| S.7 | **Learning counters.** The save counts safe and unsafe choices per hazard (`flood:back`, `flood:swept`, ...). `evaluate_save.py` reports them, so each playtest shows what was learned | S | With S.4 | The report shows the counters. **`flood:back` and `flood:swept` are counted since v1.4.0** |
+| S.7 | **Learning counters.** The save counts safe and unsafe choices per hazard (`flood:back`, `flood:swept`, ...). `evaluate_save.py` reports them, so each playtest shows what was learned | S | With S.4 | The report shows the counters. **`flood:back` and `flood:swept` are counted since v1.4.0**, `thirst` and `gas:in` since v1.5.0 |
 
 ## Accuracy rules
 
@@ -233,9 +241,13 @@ is won indoors. Not built: a dust storm as an event, and wildfire.
 - Floods: [NWS, Turn Around Don't Drown](https://www.weather.gov/safety/flood-turn-around-dont-drown)
 - Dust storms: [ADOT, Pull Aside, Stay Alive](https://azdot.gov/news/when-dust-storms-hit-pull-aside-stay-alive), [NWS Tucson, monsoon safety](https://www.weather.gov/twc/MonsoonSafety)
 - Lightning: [NWS, lightning safety](https://www.weather.gov/safety/lightning-safety-overview)
+- Drinking in heat: [CDC NIOSH, heat stress recommendations](https://www.cdc.gov/niosh/heat-stress/recommendations/index.html)
+- Old mines: [BLM, dangers at abandoned mine lands](https://www.blm.gov/programs/aml-environmental-cleanup/aml/dangers)
+- Going in after someone: [NIOSH 86-110, confined spaces](https://archive.cdc.gov/www_cdc_gov/niosh/docs/86-110/default.html) ("More than 60% of confined space fatalities occur among would-be rescuers")
+- Neighbors: [Ready.gov, extreme heat](https://www.ready.gov/heat)
 - Wildfire: [US Fire Administration, wildfire evacuation](https://www.usfa.fema.gov/wui/outreach/wildfire-evacuation.html), [Ready for Wildfire, Ready Set Go](https://www.readyforwildfire.org/prepare-for-wildfire/ready-set-go/)
 - Earthquakes: [Earthquake Country Alliance, Drop, Cover, and Hold On](https://www.earthquakecountry.org/step5/), [Ready.gov, earthquakes](https://www.ready.gov/earthquakes)
-- Gas leaks: [Ready.gov, recovering from disaster](https://www.ready.gov/recovering-disaster)
+- Gas leaks: [PHMSA, responding to pipeline emergencies](https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse), [Ready.gov, recovering from disaster](https://www.ready.gov/recovering-disaster)
 - Radiation: [CDC, get inside](https://www.cdc.gov/radiation-emergencies/response/get-inside.html)
 - Generators: [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
 - Food after an outage: [USDA FSIS, keep your food safe during emergencies](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies)

@@ -82,7 +82,7 @@ def test_data_integrity():
             assert all((n["x"], n["y"]) != (dx, dy) for n in MAPS[dst]["npcs"]), (name, wp)
             assert len(wp) == 4 or (len(wp) == 6 and isinstance(wp[4], str) and wp[5]), (name, wp)
             for t in (wp[4].split() if len(wp) > 4 else ()):                    # a gate nobody can open:
-                assert any(c in t for c in "<>=.|!") or t in sets or t in trees, (name, wp)   # a flag no win sets
+                assert any(c in t for c in "<>=.|!") or t in sets or t in trees or t[:5] == "done:", (name, wp)   # a flag no win sets
         assert sum(w for w, _, _ in m["wild"]) in (0, 100), name
         assert bool(m["wild"]) == (m["rate"] > 0), name        # a table needs a rate to be met at all,
         assert not m["wild"] or any(ch in r for r in m["rows"] for ch in m.get("den", ",")[0]), name     # and scrub to be met in
@@ -826,7 +826,7 @@ def test_burrowl_gets_rend_at_12_and_a_lighter_crit_move_before_it():
     assert mon("Burrowl", 15).moves == ["Lunge", "Dust Cloud", "Rend", "Grind"]
     rake, rend = data.MOVES["Rake"], data.MOVES["Rend"]
     assert rake[0] == data.FERAL and rake[4] == "high_crit" and rake[1] < rend[1] and rake[2] == 100
-    assert [sp for sp, s in data.SPECIES.items() if any(mv == "Rake" for _, mv in s[4])] == ["Burrowl"]
+    assert [sp for sp, s in data.SPECIES.items() if any(mv == "Rake" for _, mv in s[4])] == ["Burrowl", "Barrowl"]
     m = mon("Burrowl", 11)                    # levelling up from Lv6 learns the same moves
     g = mon("Burrowl", 6)
     g.gain_exp(exp_for(11) - g.exp)

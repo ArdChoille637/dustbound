@@ -42,6 +42,8 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "talks", "blackouts",                  # v1.3.0: conversations, blackouts (and lost:<trainer>)
             "parts", "relays",                     # v1.4: Bo's scrap parts, relay boxes brought back
             "flood:back", "flood:swept",           # v1.4: turned back at a running wash, or went in
+            "evolved",                             # v1.5: critters that changed form
+            "water", "thirst", "gas:in",           # v1.5: steps since the last drink, times it ran out, bad air
             "rest")                                 # v1.3.0: rests at a rest spot
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1

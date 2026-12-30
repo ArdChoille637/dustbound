@@ -64,6 +64,8 @@ music route                           its track (town, route, ...)
 border T                              the tile drawn beyond the edges (none: black)
 terminal term_clinic                  what the map's terminals (tile "P") list: a list in talk.txt
 flood sky=2                           while this holds, the map's low ground (tile "w") is water
+dry                                   open desert: the courier's water runs down here
+gas !fan                              while this holds, the map's bad air (tile "g") is shut
 den _: dark                           wild critters are met on these tiles too, and "the dark" is
                                       what they burst out of (without the line: scrub)
 |TTTTTT==TTTTTT                       a row of tiles, one character each, behind a "|"
@@ -221,10 +223,30 @@ the go-bag. Put `flood sky=2` on a map with a wash, and give the wash a dry way 
 
 **A boss with a rule, and a boss that is a critter** (v1.4). `rule <name> [condition]` under a
 trainer or a critter changes the fight for as long as the condition holds, so something the courier
-does on the map can take the rule away. There are two: `shell` (the enemy's END goes up a stage
-every turn, up to the limit) and `storm` (one turn in three lightning stuns the faster of the two).
+does on the map can take the rule away. There are five: `shell` (the enemy's END goes up a stage
+every turn, up to the limit), `storm` (one turn in three lightning stuns the faster of the two), `sand`
+(the slower one strikes first), `quake` (every third turn an aftershock takes an eighth of both
+critters' HP, never the last of it; the ground groans the turn before, and whoever raises END in the turn
+after that keeps its feet) and `cavein` (GRIT moves hit half as hard again, for both sides).
 A `critter` with `boss` fights like a trainer's critter and can't be snared until it is `back`. The
 effect `pass.<id>` in a tree settles a boss without a fight.
+
+**Open desert** (v1.5). On a map with the line `dry` the courier's water runs down with every step: 60
+steps, or 180 with a Canteen in the go-bag. With 15 steps left the game says so. After the last one every
+critter in the party loses a sixteenth of its HP each six steps, never the last point. A rest spot fills it, and
+so does any map without the line. The water carries over from one such map to the next. Keep every way
+across two of them at 45 steps or less (`tests/test_mine.py` measures each), and put shade where a courier would stray to.
+
+**Bad air** (v1.5). Tile `g` looks like the floor around it. While the map's `gas` condition holds nobody gets
+in: the critter in the lead stops one step before it and says so, and the step after that backs the courier
+out and costs HP. Once the condition ends (a fan, a job) it is plain floor. Like low ground, bad air may be
+the short way but never the only way, and the check refuses a place it cuts off.
+
+**Critters that change** (v1.5). A species in `data.SPECIES` may end with `(level, "Next Form")`. The change
+comes after a won battle (or a catch) that leaves the critter on its feet at that level or above. It keeps its moves, its
+wounds and its place, and learns from the new form's list from then on. Give the new form a place in
+`data.DEX` and a portrait. New portraits go in `portraits.txt`, not in `art.py`: only the first sixteen
+critters are drawn in code, because every one of those takes half a kilobyte of memory all the time.
 
 **Ground with rules of its own** (v1.3). Most tiles are either floor or wall. These seven do
 more:

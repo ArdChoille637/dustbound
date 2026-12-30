@@ -356,3 +356,18 @@ guide, and the decision of whether to share it publicly (D4).
   warning was lost when the sky turned on a map edge, Doc's second census message counted as read,
   Tam could be sent home again and again, and two lines gave poor advice in a storm and about
   fouled water.
+- **v1.5.0-alpha.1** (2026-12-29, "The underground", chapters 5 to 7 of the expansion plan). 25 new maps (56 in
+  all), thirteen critters (34 in all), three bosses, eight jobs and seven Field Notes, all placeholders in text
+  and art. East of Mesa Camp lies open desert where the courier's water runs down, then the Caravan Ring and
+  its master Sura, who sat two days in the sun on Quill's word; then Glasswater, a town after an
+  earthquake, and the mine under it, where Shift Boss Dell swears the props are sound and Foreman Brack is
+  pulling them out. Each road forks by the tries the last boss took, as before. Every boss has a rule of the
+  ground (blowing sand, aftershocks, a loose roof) and a way round the fight that costs work: a letter and
+  a runner brought home, four cracked props counted, three drillers rescued. Brack's question now ends the
+  story, and the back of the mine opens onto Moe's Claim and Route 1. Nine critters change form at Lv19 to
+  22. The courier post goes on to the Ring and Glasswater. `balance_sim.py --targets` holds the three
+  bosses and all 21 road fights to numbers, `tests/test_under.py` pins the rules, `tests/test_mine.py` plays
+  the chapters and every job on the real maps, and four simulator scenes are new: pan, gas, dell, grow.
+  Portraits after the first sixteen moved to `portraits.txt` on the card, so 18 critters cost no memory. On the
+  32-bit heap model the title has 108 KB free and play about 85 KB (largest block 22 KB) with the least heap
+  playtest 3 saw; the PicoCalc itself has not run it yet ([PLAYTEST-6-CHECKLIST.md](PLAYTEST-6-CHECKLIST.md)).

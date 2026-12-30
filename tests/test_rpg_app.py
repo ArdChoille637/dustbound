@@ -277,15 +277,21 @@ def test_boss_ending_save_and_new_game_plus():
     w.flags.update(("beat:brine", "drained", "storms"))
     tick(a, "a")
     drive(a, ["Open the door", "Everyone"])
+    assert "end" not in w.flags and a.mode == "world"
+    w.heal_all()
+    w.load_map("Deep Vein", 8, 6, "up")                     # and on to Foreman Brack, under the ground
+    w.flags.update(("beat:sura", "sura_both", "beat:dell", "done:below"))
+    tick(a, "a")
+    drive(a, ["Put the pick down", "Give it to the crews"])
     t = text(a)
     for s in ("Only glow and rock", "what does a mayor do", "Open taps", "The tower called every", "Vex swept", "Pip's Yipper",
-              "Tinroof's water flows", "kept her chair", "The end of the road"):
+              "Tinroof's water flows", "kept her chair", "carried double", "The crews dug slowly", "The end of the road"):
         assert s in t, s
     assert {"end", "beat:volta", "volta_kept", "echo:kept_volta"} <= w.flags
-    assert w.karma == 8 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3
+    assert w.karma == 9 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3 and w.rep["glass"] == 3
     st = a.vm.storage
     saved = json.loads(st.files["picoware/dustbound/save.json"])        # YES to "save your legacy"
-    assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 8
+    assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 9
 
     b = new_app(st)                                          # back at the title
     assert b.title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME")
@@ -296,7 +302,7 @@ def test_boss_ending_save_and_new_game_plus():
     assert v.ng == 1 and not v.party and v.map == "Dry Wells"
     assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= v.flags
     assert "echo:redeemed_vex" not in v.flags and "boss" not in v.flags and "end" not in v.flags
-    assert v.past["karma"] == 8 and v.ng_levels() == 2
+    assert v.past["karma"] == 9 and v.ng_levels() == 2
     assert any(n["id"] == "stranger" for n in v.npcs)        # NG+ only
     assert "it remembers you" in text(b)
     v.load_map("Dry Wells", 11, 12, "right")

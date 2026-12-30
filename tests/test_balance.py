@@ -33,6 +33,13 @@ def test_storm_season_targets():
         assert not bad, "Storm season targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
 
 
+def test_underground_targets():
+    """1.5: Sura in the wind, Dell between aftershocks, Brack with his roof up and down, their roads."""
+    for seed in (1, 2):
+        bad = bs.misses4(bs.targets4(n=2400, seed=seed))
+        assert not bad, "Underground targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
 def test_economy_targets():
     bad = bs.econ_misses() + bs.econ2_misses()
     assert not bad, "1.4 economy targets missed:\n  " + "\n  ".join(bad)
@@ -139,6 +146,8 @@ def test_the_drop_a_reports_print_their_verdicts_and_main_exits_with_them():
     assert all(ln.strip() in text for ln in bad)
     bad, text = shown(bs.report_targets3, 48, 1)
     assert "Storm season targets" in text and ("ALL STORM SEASON TARGETS MET" in text) == (not bad)
+    bad, text = shown(bs.report_targets4, 48, 1)
+    assert "Underground targets" in text and ("ALL UNDERGROUND TARGETS MET" in text) == (not bad)
     _, text = shown(bs.report_economy)
     assert "The road north" in text and "Same road with one blackout on Route 2" in text and "Volta's prize =" in text
     _, text = shown(bs.report_pacing)

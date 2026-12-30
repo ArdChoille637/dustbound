@@ -581,6 +581,86 @@ def report_targets3(n, seed):
     return bad
 
 
+# ---------------------------------------------------------------- 1.5 "The underground"
+# Three bosses whose rules bend who should fight, and the roads to them. Whoever is old enough has
+# changed form (mon.evolve), starters included. Brack is played both ways: with his three drillers
+# home (no rule) and with the roof coming down, which must cost a crew something.
+POOL5 = POOL4 + ("Dustjack", "Hornback")
+POOL6 = POOL5 + ("Pickmole", "Borebot")
+POOL7 = POOL6 + ("Slagworm", "Plodshell")
+UNDER = {"sura": (23, 20, POOL5), "dell": (25, 22, POOL6), "brack": (27, 24, POOL7)}
+UNDER_BAND = (0.50, 0.85)
+UNDER_MIN = 0.35
+UNDER_SOLO = 0.30               # a lone starter one level up
+UNDER_ROADS = (((22, 19, POOL5), ("roan", "isla", "orrin", "beck", "hesper", "reth")),
+               ((24, 21, POOL6), ("corin", "perrin", "junia", "hart", "pike", "gwen", "bram", "hollis")),
+               ((26, 23, POOL7), ("pruett", "nan", "quarles", "mabry", "suki", "isk", "thorn")))
+
+
+def grown(sp, lv):
+    """The form a critter of this level has taken."""
+    while len(data.SPECIES[sp]) > 6 and lv >= data.SPECIES[sp][6][0]:
+        sp = data.SPECIES[sp][6][1]
+    return sp
+
+
+def under_rate(starter, npc_id, lv_s, lv_c, pool, n, seed, rule=None):
+    """crew_rate, with every critter in the form its level gives it."""
+    return crew_rate(grown(starter, lv_s), npc_id, lv_s, lv_c, tuple(sorted({grown(c, lv_c) for c in pool})),
+                     n, seed, rule)
+
+
+def targets4(n=2400, seed=1):
+    out = {"party": {}, "solo": {}, "loose": {}, "road": {}}
+    for sp in data.STARTERS:
+        for who, (a, b, pool) in UNDER.items():
+            rule = trainer(who)["rule"][0]
+            out["party"][who, sp] = under_rate(sp, who, a, b, pool, n // 4, seed, None if who == "brack" else rule)
+            out["solo"][who, sp] = under_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
+            if who == "brack":
+                out["loose"][sp] = under_rate(sp, who, a, b, pool, n // 4, seed, rule)
+        for (a, b, pool), ids in UNDER_ROADS:
+            for who in ids:
+                out["road"][who, sp] = under_rate(sp, who, a, b, pool, n // 12, seed)
+    return out
+
+
+def misses4(t):
+    bad = []
+    for who, (a, b, _) in UNDER.items():
+        rates = [t["party"][who, sp] for sp in data.STARTERS]
+        mean = sum(rates) / len(rates)
+        if not UNDER_BAND[0] <= mean <= UNDER_BAND[1] or min(rates) < UNDER_MIN:
+            bad.append("Lv%d+%ds crews vs %s win %s, target a mean of %.0f-%.0f%% and none under %.0f%%" % (
+                a, b, who, "/".join("%.0f%%" % (100 * r) for r in rates),
+                100 * UNDER_BAND[0], 100 * UNDER_BAND[1], 100 * UNDER_MIN))
+        for sp in data.STARTERS:
+            if t["solo"][who, sp] > UNDER_SOLO:
+                bad.append("a lone Lv%d %s beats %s %.0f%% of the time" % (a + 1, sp, who, 100 * t["solo"][who, sp]))
+    if sum(t["loose"].values()) > sum(t["party"]["brack", sp] for sp in data.STARTERS):
+        bad.append("leaving the drillers in the mine makes Brack easier")
+    for (who, sp), v in t["road"].items():
+        if v < STORM_ROAD_MIN:
+            bad.append("%s vs %s wins %.0f%%, target >= %.0f%%" % (sp, who, 100 * v, 100 * STORM_ROAD_MIN))
+    return bad
+
+
+def report_targets4(n, seed):
+    t = targets4(n, seed)
+    print("Underground targets (crews of a starter and three catches in their grown forms, no items, no aiming)")
+    for who, (a, b, _) in UNDER.items():
+        for sp in data.STARTERS:
+            print("  %-6s %-8s Lv%d+%ds %3.0f%%   alone Lv%d %3.0f%%%s" % (
+                who, sp, a, b, 100 * t["party"][who, sp], a + 1, 100 * t["solo"][who, sp],
+                "   with the roof loose %3.0f%%" % (100 * t["loose"][sp]) if who == "brack" else ""))
+    for (a, b, _), ids in UNDER_ROADS:
+        print("  roads at Lv%d+%ds: " % (a, b) + "   ".join(
+            "%s %s" % (w, "/".join("%.0f" % (100 * t["road"][w, sp]) for sp in data.STARTERS)) for w in ids))
+    bad = misses4(t)
+    print("  " + ("ALL UNDERGROUND TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    return bad
+
+
 # ---------------------------------------------------------------- 3.2: what aiming is worth
 def can_aim(bt, i, part):
     mv = data.MOVES[bt.p.mon.moves[i]]
@@ -797,7 +877,8 @@ def main(argv=None):
     elif a.aim:
         report_aim(a.n, a.seed)
     elif a.targets:
-        bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed)
+        bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed) + \
+            report_targets4(a.n, a.seed)
     elif a.pacing:
         report_pacing()
     elif a.starters:

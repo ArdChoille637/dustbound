@@ -304,7 +304,7 @@ def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
     finally:
         talk_check.effects_set = real
     assert said(found, "warn", "dark floor (:) but nothing in the game gives the lamp (+lamp)", at("|T.::")), found
-    assert len(found) == 2, found               # (and Moe's Claim, the floor it is for)
+    assert len(found) == 5, found               # (and Moe's Claim and three floors of the mine)
 
 
 def test_no_way_in_lands_on_a_dark_floor():
@@ -479,7 +479,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 31 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 56 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Dry Wells" in out and "16x14" in out and "Tinroof" in out, out
     rc, out = run("--show", "Cactus Flats")

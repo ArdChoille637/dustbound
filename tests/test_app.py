@@ -416,7 +416,7 @@ def test_the_new_simulator_scenarios_start_where_they_say():
     from dbound import data
     where = {"gate": ("Cactus Flats", None), "north": ("Cactus Flats", None), "volta": ("Tinroof", None),
              "medic": ("Tinroof Clinic", "medic"), "trader": ("Tinroof Store", "trader"),
-             "vexend": ("Cactus Flats", "vex"), "bossend": ("Relay Room", "quill"), "aim": ("Route 2", "Plodshell"),
+             "vexend": ("Cactus Flats", "vex"), "bossend": ("Deep Vein", "brack"), "aim": ("Route 2", "Plodshell"),
              "door": ("Tinroof", None), "cole": ("Pip's House", "cole"), "wren": ("Route 2", None)}
     for name, (mapname, who) in where.items():
         sc, vm = scene(), FakeVM()

@@ -969,13 +969,16 @@ terminal term_mesa
 |^..=.S.....RRR.^
 |^..=.......RRR.^
 |^..=.......WDW.^
-|^..==========..^
+|^..=============
 |^..=...........^
 |^^^=^^^^^^^^^^^^
 warp 3 0 Juniper_Ridge 12 3 left
 warp 0 6 Wash_Road 20 6 left
 warp 3 13 Linemen's_Cut 16 4 left
 warp 15 6 Radio_Mesa 9 14 up
+warp 15 11 Pan's_Edge 1 5 right
+  needs beat:quill
+  says Hatch: East is the pan.|Nobody starts across it|till the tower sings.
 warp 7 4 Mesa_Clinic 4 5 up
 warp 11 4 Mesa_Store 3 4 up
 warp 12 10 Pell's_Place 3 4 up
@@ -1153,7 +1156,7 @@ den :: dark
 |#:::::::oo:#
 |#::::::::::#
 |#__________#
-|___________#
+|____________
 |############
 rate 22
 wild 35 Murkbat 16
@@ -1162,7 +1165,945 @@ wild 20 Tincrab 16
 wild 15 Glazard 16
 wild 5 Voltick 17
 warp 0 10 Route_1 10 4 left
+warp 11 10 Deep_Vein 1 9 right
+  needs beat:brack
+  says Loose rock to the roof.|Someone's digging on the|far side.
 item 1 1 Field_Kit
 item 10 1 Pick-Me-Up
 item 5 4 Wire_Snare
 item 10 8 Super_Stim
+
+@Pan's Edge
+music route
+border o
+|oooooo=ooooooo
+|o....,=,.....o
+|o..T.,=,..T..o
+|o.....=......o
+|o.....=......o
+|==============
+|o....S=......o
+|o..T..=..z...o
+|o.....=......o
+|o,,,..=..,,,.o
+|o,,,..=..,,,.o
+|oooooo=ooooooo
+rate 24
+wild 30 Dustjack 18
+wild 25 Scorpling 18
+wild 20 Hornback 18
+wild 15 Rattler 19
+wild 10 Glazard 18
+warp 0 5 Mesa_Camp 14 11 left
+warp 6 0 Long_Pan 8 16 up
+warp 13 5 Trade_Road 1 4 right
+  needs tier.quill>=2|beat:sura
+  says Nim: Quill fell first|try? Then the Long Pan's|yours. Someone's on it.
+warp 6 11 Shade_Walk 1 4 right
+  needs tier.quill>=3|beat:sura
+  says Nim: The Shade Walk is|for tired folks. You|don't look tired enough.
+sign 5 6 PAN'S EDGE|North: Long Pan (dry)|East: Trade Road|South: Shade Walk
+npc nim 8 4 down prospector Wayfinder Nim
+  bark Nim: Stop there. How|much water have you got?
+  mark !met_nim
+  talk @nim
+item 11 1 Trail_Mix
+
+@Long Pan
+music route
+border o
+dry
+|ooo=oooooooooooooo
+|o..=....,,,......o
+|o..=....,,,......o
+|o..=......T......o
+|o..=====.........o
+|o......=....oo...o
+|o.oo...=....oo...o
+|o.oo...=.........o
+|o......=....,,,..o
+|o...T..=....,,,..o
+|o,,,...======....o
+|o,,,........=....o
+|o.....oo....=..T.o
+|o.....oo....=....o
+|o.z.........=....o
+|o.......=====....o
+|o......S=........o
+|oooooooo=ooooooooo
+rate 24
+wild 30 Dustjack 19
+wild 25 Hornback 19
+wild 20 Scorpling 19
+wild 15 Yipper 18
+wild 10 Clawmaw 19
+warp 8 17 Pan's_Edge 6 1 down
+warp 3 0 Bone_Flats 2 14 up
+sign 7 16 LONG PAN|Shade: one rock, west.|Drink on the way.
+npc roan 11 8 right drifter Saltcutter Roan
+  sight 3
+  team Hornback 21
+  team Dustjack 21
+  reward 20
+  before Roan: Salt's mine from|here to the sky. Walk|round it or fight me.
+  after Roan: You drink on a|clock, I saw. That's how|you get old out here.
+npc isla 5 5 right prospector Pan Runner Isla
+  sight 3
+  team Yipper 21
+  team Rattler 21
+  team Dustjack 20
+  reward 20
+  before Isla: I cross this pan|twice a day. Show me|what your legs have.
+  after Isla: Good. Bone Flats|next. Mind who's lying|down up there.
+item 16 1 Super_Stim
+item 1 9 Wire_Snare
+
+@Bone Flats
+music route
+border o
+dry
+|oooooooooooooooooooo
+|o.....,,,,.........o
+|o..oo.,,,,.........o
+|o..oo........oo....o
+|o............oo....o
+|o...================
+|o...=..............o
+|o...=....T....,,,..o
+|o...=.........,,,..o
+|o...=..oo.....,,,..o
+|o...=..oo..........o
+|o...=..........T...o
+|o.===....,,,.......o
+|o.=......,,,...oo..o
+|o.=S...........oo..o
+|oo=ooooooooooooooooo
+rate 24
+wild 30 Rattler 19
+wild 25 Dustjack 19
+wild 20 Flyblow 19
+wild 15 Scorpling 20
+wild 10 Glazard 20
+warp 2 15 Long_Pan 3 1 down
+warp 19 5 Caravan_Ring 1 3 right
+sign 3 14 BONE FLATS|They were cattle. They|were sure it would rain.
+npc dace 9 10 left drifter Runner Dace
+  if !dace_safe
+  bark Dace: Is it Tuesday?|I'm not even sweating.
+  mark !dace_safe
+  talk @dace
+npc orrin 12 6 up elder Bone Picker Orrin
+  sight 1
+  team Flyblow 22
+  team Glazard 21
+  reward 20
+  before Orrin: Everything ends|up mine out here. Give|it time.
+  after Orrin: You? Not today,|it seems. I'll wait.
+item 18 1 Pick-Me-Up
+item 1 1 Super_Stim
+
+@Trade Road
+music route
+border o
+dry
+|oooooooooooooooooooooooo
+|o....,,,......T.....,,,o
+|o....,,,............,,,o
+|o..T.........oo........o
+|========================
+|o...........S..........o
+|o...oo..........,,,....o
+|o...oo....T.....,,,....o
+|oooooooooooooooooooooooo
+rate 24
+wild 30 Dustjack 18
+wild 25 Yipper 19
+wild 20 Rattler 18
+wild 15 Hornback 19
+wild 10 Voltick 19
+warp 0 4 Pan's_Edge 12 5 left
+warp 23 4 Caravan_Ring 1 6 right
+sign 12 5 TRADE ROAD|Caravans keep right.|No water till the Ring.
+npc beck 8 3 down drifter Outrider Beck
+  sight 1
+  team Dustjack 21
+  team Yipper 20
+  reward 20
+  before Beck: Road's closed to|strays. Sura's orders.|You look like a stray.
+  after Beck: Tell her I tried.|She'll ask if I tried.
+npc hesper 17 5 up drifter Outrider Hesper
+  sight 1
+  team Rattler 21
+  team Hornback 21
+  reward 20
+  before Hesper: Nobody hurries|on this road. You were|hurrying.
+  after Hesper: Slow down and|you'll live longer than|the ones who didn't.
+item 22 7 Stim
+
+@Shade Walk
+music route
+border ^
+|^^^^^^^^^^^^^^^^
+|^..z...^^......^
+|^......^^.,,,..^
+|^.........,,,..^
+|================
+|^....,,,.......^
+|^....,,,....^^.^
+|^^^^^^^^^^^^^^^^
+rate 18
+wild 40 Scorpling 17
+wild 30 Yipper 17
+wild 30 Dustjack 17
+warp 0 4 Pan's_Edge 6 10 up
+warp 15 4 Caravan_Ring 1 10 right
+npc reth 8 3 down elder Auntie Reth
+  sight 1
+  team Dustjack 19
+  reward 20
+  before @reth
+  after @reth_after
+item 14 1 Super_Stim
+item 1 6 Trail_Mix
+
+@Caravan Ring
+music town
+border o
+terminal term_ring
+|oooooooooooooooo
+|o.......RRR.RRRo
+|o.......WDP.WDWo
+|==========...=.o
+|o........=...=.o
+|o.T......=...=.o
+|================
+|o...S....=.....o
+|o........=.~~..o
+|o..T.....=.~~..o
+|==========.....o
+|o.......T......o
+|oooooooooooooooo
+warp 0 3 Bone_Flats 18 5 left
+warp 0 6 Trade_Road 22 4 left
+warp 0 10 Shade_Walk 14 4 left
+warp 9 2 Supply_Wagon 4 5 up
+warp 13 2 Sura's_Tent 3 4 up
+warp 15 6 Glass_Gate 1 5 right
+  needs beat:sura
+  says Guard: East is glass,|and the ground's been|moving. Ask Sura.
+sign 4 7 CARAVAN RING|Wagon: beds and trade|Tent: the Caravan Master
+npc teal 11 7 down kid Teal
+  if !beat:sura
+  talk Teal: We sat two days in|the sun. I counted the|kettle. It was empty.
+npc teal2 11 7 down kid Teal
+  if beat:sura
+  talk Teal: We're going to see|the glass! Sura said! I|get to hold the rope.
+npc gorse 3 8 right prospector Drover Gorse
+  bark Gorse: Sit. You're red|as a brick.
+  mark !note:sips
+  talk @gorse
+npc juke 11 11 left clerk Cook Juke
+  talk Juke: Beans. Tomorrow,|beans. Stay for beans.
+npc dace2 6 5 down drifter Runner Dace
+  if dace_safe
+  talk Dace: I don't remember|you. They say I should.|So: thank you.
+
+@Supply Wagon
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Caravan_Ring 9 3 down
+warp 5 6 Caravan_Ring 9 3 down
+npc yarrow 2 1 down doc Yarrow
+  role doc
+npc fitch 7 1 down clerk Fitch
+  role shop
+  stock Snare Wire_Snare Super_Stim Antidote Wake-Up Pick-Me-Up Trail_Mix
+
+@Sura's Tent
+music town
+indoor
+|########
+|#B____B#
+|#______#
+|#______#
+|#__==__#
+|#__mm__#
+|########
+warp 3 5 Caravan_Ring 13 3 down
+warp 4 5 Caravan_Ring 13 3 down
+npc sura 3 2 down caravan Caravan Master Sura
+  sight 1
+  team Halorat 20
+  team Scaldtail 20
+  team Rattlash 20
+  team Dustjack 21
+  heals Super_Stim 1
+  reward 35
+  boss
+  rule sand
+  lost rep.raiders-1
+  before @sura
+  after @sura_after
+  mark beat:sura !sura_talked
+
+@Glass Gate
+music route
+border ^
+|^^^^^^=^^^^^^^
+|^,,,..=.....,^
+|^,,,..=..o..,^
+|^.....=.....,^
+|^..o..=......^
+|==============
+|^....S=......^
+|^.....=..z...^
+|^..o..=......^
+|^.....=..,,,.^
+|^.....=..,,,.^
+|^^^^^^=^^^^^^^
+rate 24
+wild 30 Glazard 20
+wild 25 Pickmole 20
+wild 20 Dustjack 20
+wild 15 Plodshell 21
+wild 10 Glowrat 20
+warp 0 5 Caravan_Ring 14 6 left
+warp 6 0 Shard_Ridge 6 16 up
+warp 13 5 Ore_Road 1 5 right
+  needs tier.sura>=2|beat:dell
+  says Una: You beat Sura in|one? Shard Ridge, then.|They need eyes up there.
+warp 6 11 Slag_Walk 1 4 right
+  needs tier.sura>=3|beat:dell
+  says Una: Slag Walk's kept|clear for the hurt and|the slow. Not today.
+sign 5 6 GLASS GATE|North: Shard Ridge|East: Ore Road|South: Slag Walk
+npc una 8 4 down prospector Glazier Una
+  bark Una: Feel that? No?|You will.
+  mark !met_una
+  talk @una
+item 1 10 Super_Stim
+
+@Shard Ridge
+music route
+border ^
+|^^^^^^^^^^=^^^
+|^,,,......=..^
+|^,,,..^^..=..^
+|^.....^^..=..^
+|^...=======..^
+|^...=........^
+|^^^^=^^^vv^^^^
+|^...=........^
+|^...=....,,,.^
+|^...=....,,,.^
+|^...=====....^
+|^.,,,...=....^
+|^.,,,...=.o..^
+|^^^vv^^^=^^^^^
+|^.......=....^
+|^.....===....^
+|^....S=......^
+|^^^^^^=^^^^^^^
+rate 24
+wild 30 Glazard 21
+wild 25 Sootwing 20
+wild 20 Pickmole 21
+wild 15 Hornback 21
+wild 10 Clawmaw 21
+warp 6 17 Glass_Gate 6 1 down
+warp 10 0 Glass_Dunes 3 12 up
+sign 5 16 SHARD RIDGE|Gloves and boots. The|ground here bites.
+npc corin 9 12 left prospector Shard Hand Corin
+  sight 1
+  team Pickmole 23
+  team Glazard 22
+  reward 20
+  before Corin: Good glass up|here. My glass. Mind the|edges, and me.
+  after Corin: The ridge moved|a hand's width last|week. I measured.
+npc perrin 6 5 left drifter Lookout Perrin
+  sight 2
+  team Sootwing 22
+  team Yowler 22
+  reward 20
+  before Perrin: I watch for dust|and for couriers. I like|the dust better.
+  after Perrin: See the smoke in|the east? That's no|chimney. That's a mine.
+item 12 14 Field_Kit
+item 1 7 Pick-Me-Up
+
+@Glass Dunes
+music route
+border ^
+dry
+|^^^^^^^^^^^^^^^^^^^^
+|^.....o......,,,,..^
+|^.,,,.o......,,,,..^
+|^.,,,........,,,,..^
+|^.......============
+|^.......=......o...^
+|^..oo...=......o...^
+|^..oo...=..........^
+|^.......=....,,,...^
+|^..======....,,,...^
+|^..=...............^
+|^..=.....o....z....^
+|^..=S.....o........^
+|^^^=^^^^^^^^^^^^^^^^
+rate 24
+wild 30 Glazard 21
+wild 25 Dustjack 21
+wild 20 Rattler 21
+wild 15 Borebot 20
+wild 10 Flyblow 21
+warp 3 13 Shard_Ridge 10 1 down
+warp 19 4 Glasswater 1 3 right
+sign 4 12 GLASS DUNES|This melted once. Mind|your feet.
+npc junia 9 6 left prospector Dune Diver Junia
+  sight 1
+  team Dustjack 24
+  team Rattlash 23
+  reward 20
+  before Junia: I dive for old|glass. And you're on my|best spot.
+  after Junia: It shook, and the|whole dune rang like a|bell. I hate bells now.
+npc hart 14 5 up drifter Salvager Hart
+  sight 1
+  team Borebot 22
+  team Tincrab 22
+  reward 20
+  won rep.raiders-1
+  before Hart: Half that town|fell down. The rest can|spare a few things.
+  after Hart: Fine. Fine! I'll|carry stretchers. Is|that better? It is.
+item 18 12 Super_Stim
+item 1 1 Wire_Snare
+
+@Ore Road
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^^^^^
+|^...,,,......^^......^
+|^...,,,......^^..,,,.^
+|^.......o........,,,.^
+|^....................^
+|======================
+|^.......S............^
+|^..^^.........,,,,...^
+|^..^^....o....,,,,...^
+|^^^^^^^^^^^^^^^^^^^^^^
+rate 24
+wild 30 Pickmole 20
+wild 25 Tincrab 20
+wild 20 Glazard 20
+wild 15 Borebot 20
+wild 10 Ramshack 21
+warp 0 5 Glass_Gate 12 5 left
+warp 21 5 Glasswater 1 7 right
+sign 8 6 ORE ROAD|Loaded carts have the|right of way. All of it.
+npc pike 6 4 down drifter Ore Hauler Pike
+  sight 1
+  team Ramshack 23
+  team Pickmole 22
+  reward 20
+  before Pike: Carts first! Oh.|No cart. Well, I'm|stopped now. Come on.
+  after Pike: Dell sends us out|loaded. Nobody asked|if the road's sound.
+npc gwen 15 6 up prospector Track Walker Gwen
+  sight 1
+  team Tincrab 21
+  team Dustjack 21
+  reward 20
+  before Gwen: I check every rail|and everyone on them.|Hold still.
+  after Gwen: You're sound. The|rails aren't. I told him|that twice.
+item 20 1 Super_Stim
+
+@Slag Walk
+music route
+border ^
+|^^^^^^^^^^^^^^^^
+|^......^^......^
+|^..,,,.....^^..^
+|^..,,,.....^^..^
+|================
+|^.o.....,,,....^
+|^.....z.,,,....^
+|^^^^^^^^^^^^^^^^
+rate 18
+wild 40 Glazard 19
+wild 30 Pickmole 19
+wild 30 Tincrab 19
+warp 0 4 Glass_Gate 6 10 up
+warp 15 4 Glasswater 1 12 right
+npc bram 9 5 up prospector Old Miner Bram
+  sight 1
+  team Pickmole 21
+  reward 20
+  before @bram
+  after @bram_after
+item 14 1 Super_Stim
+item 1 6 Wake-Up
+
+@Glasswater
+music town
+border ^
+terminal term_glass
+|^^^^^^^^^^^^^^^^^^^^
+|^...RRR..RRR..RRR..^
+|^...WDW..WDP..WDW..^
+|=================..^
+|^...o.....=....oo..^
+|^...oo....=..FFFF..^
+|^.........=........^
+|====================
+|^.........=........^
+|^..RRR....=..oo....^
+|^..WDW....=..ooo...^
+|^...=.....=........^
+|===========...S....^
+|^...o..............^
+|^^^^^^^^^^^^^^^^^^^^
+warp 0 3 Glass_Dunes 18 4 left
+warp 0 7 Ore_Road 20 5 left
+warp 0 12 Slag_Walk 14 4 left
+warp 5 2 Clinic_Tent 4 5 up
+warp 10 2 Command_Post 4 5 up
+warp 15 2 Glass_Store 3 4 up
+warp 4 10 Orla's_House 3 4 up
+  needs done:gasleak
+  says It reeks of gas by the|door. Nobody should be|in there.
+warp 19 7 Mine_Level_1 1 7 right
+  needs met_marrow
+  says Guard: Mine's shut till|Chief Marrow says so.|She's at the post.
+sign 14 12 GLASSWATER|Clinic, post, store.|The mine is east.
+npc orla 6 11 left clerk Lampmaker Orla
+  if !done:gasleak
+  bark Orla: Got a light? I'm|going in for the cat.
+  mark !done:gasleak
+  talk @orla
+npc marit 12 4 left elder Potter Marit
+  bark Marit: I'm staying with|my pots.
+  mark job:doors !door_marit
+  talk @marit
+npc wen 16 8 left prospector Joiner Wen
+  bark Wen taps one ear and|shakes a head at you.
+  mark job:doors !door_wen
+  talk @wen
+npc ode 2 13 right elder Granny Ode
+  bark Ode: Who's there? It|got so quiet after.
+  mark job:doors !door_ode
+  talk @ode
+npc linnet 17 6 down kid Linnet
+  bark Linnet: Have you seen a|very small bat?
+  mark !done:canary
+  talk @linnet
+npc tolly 8 6 right prospector Bricklayer Tolly
+  if !beat:dell
+  talk Tolly: Every time I set|a brick, it shakes. So I|set them loose for now.
+npc tolly2 8 6 right prospector Bricklayer Tolly
+  if beat:dell
+  talk Tolly: Straps on every|shelf, bolts on every|wall. Let it shake now.
+
+@Clinic Tent
+music town
+indoor
+|##########
+|#B______B#
+|#__CCCC__#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Glasswater 5 3 down
+warp 5 6 Glasswater 5 3 down
+npc alder 4 1 down doc Alder
+  role doc
+npc imre 7 4 left doc Medic Imre
+  bark Imre: Can you count to|three? You're hired.
+  mark beat:dell !job:below
+  talk @imre
+
+@Glass Store
+music town
+indoor
+|########
+|#BB__BB#
+|#_CCCC_#
+|#______#
+|#______#
+|#__mm__#
+|########
+warp 3 5 Glasswater 15 3 down
+warp 4 5 Glasswater 15 3 down
+npc sable 3 1 down clerk Sable
+  role shop
+  stock Snare Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Pick-Me-Up Trail_Mix
+
+@Command Post
+music town
+indoor
+terminal term_post
+|##########
+|#B_PPPP_B#
+|#________#
+|#___CC___#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Glasswater 10 3 down
+warp 5 6 Glasswater 10 3 down
+npc marrow 3 3 down mayor Chief Marrow
+  bark Marrow: You're a runner?|Good. Mine are asleep.
+  mark !met_marrow
+  talk @marrow
+
+@Orla's House
+music town
+indoor
+|########
+|#B____B#
+|#______#
+|#__CC__#
+|#______#
+|#__mm__#
+|########
+warp 3 5 Glasswater 4 11 down
+warp 4 5 Glasswater 4 11 down
+npc orla2 2 3 right clerk Lampmaker Orla
+  talk Orla: Tolly shut it off|at the street. I still|have the match. Unlit.
+npc cat 5 2 left critter Orla's cat
+  talk The cat was fine. The|cat was never in any|danger. Ask the cat.
+item 1 2 Field_Kit
+
+@Mine Level 1
+music route
+indoor
+den _: dark
+|####_###############
+|#____#_______#_____#
+|#____#_______#_____#
+|#______###_________#
+|#______###_________#
+|#____#_______#_____#
+|###=##__#_#__##=_###
+|====================
+|#__=____________=__#
+|#__=__##____##__=__#
+|#__=__##____##__=__#
+|#__=____________=__#
+|#__==============__#
+|#_________=________#
+|#BB_______=______BB#
+|##########=#########
+rate 10
+wild 30 Murkbat 21
+wild 25 Pickmole 21
+wild 20 Borebot 21
+wild 15 Glowrat 21
+wild 10 Plodshell 21
+warp 0 7 Glasswater 18 7 left
+warp 4 0 Old_Drift 4 12 up
+  needs beat:dell
+  says Dell: That's my drift.|Nobody goes down till I|say it's sound.
+warp 19 7 Rail_Cut 1 4 right
+  needs tier.dell>=2|beat:brack
+  says Dell: One try, you had|me in. Take the Drift.|They went in that way.
+warp 10 15 Air_Shaft 6 1 down
+  needs tier.dell>=3|beat:brack
+  says Dell: The ladder's for|crews who are spent. You|look fresh to me.
+npc dell 9 6 down miner Shift Boss Dell
+  sight 1
+  team Borebot 22
+  team Halorat 22
+  team Cragback 22
+  team Plodshell 23
+  heals Super_Stim 1
+  reward 35
+  boss
+  rule quake
+  lost rep.glass-1
+  before @dell
+  after @dell_after
+  mark beat:dell !dell_talked
+npc prop_a 1 1 right prop Mine prop
+  mark job:cracks !prop_a
+  bark A pine prop, thick as|your leg.
+  talk @prop_a
+npc prop_b 18 5 left prop Mine prop
+  mark job:cracks !prop_b
+  bark A pine prop with a|painted number: 14.
+  talk @prop_b
+npc prop_c 4 9 right prop Mine prop
+  mark job:cracks !prop_c
+  bark A steel prop. It hums|if you touch it.
+  talk @prop_c
+npc prop_d 17 13 left prop Mine prop
+  mark job:cracks !prop_d
+  bark Two props, side by side.
+  talk @prop_d
+npc hollis 10 2 down miner Mucker Hollis
+  sight 2
+  team Pickmole 23
+  team Murkbat 23
+  reward 20
+  before Hollis: Shift's not|over. It never is. So|let's be quick.
+  after Hollis: Three of us are|still down there. We tap|the pipe. They tap back.
+npc peep 8 14 up critter Something small
+  if job:canary !bird !bird_free !done:canary
+  bark Something small, asleep|on a crate. It chirps.
+  mark job:canary
+  talk @peep
+item 6 13 Super_Stim
+item 18 1 Pick-Me-Up
+
+@Old Drift
+music route
+indoor
+den _: dark
+|##################
+|#::::#____#::::::#
+|#::::#____#::::::#
+|#::::_____________
+|#::::#____#::::::#
+|#####__##_##::::##
+|#_____##_______###
+|#_____##_______###
+|#__#________#____#
+|#__#________#____#
+|#______##________#
+|#______##________#
+|###___############
+|####_#############
+rate 10
+wild 30 Pickmole 22
+wild 25 Murkbat 22
+wild 20 Halorat 21
+wild 15 Slagworm 22
+wild 10 Tincrab 22
+warp 4 13 Mine_Level_1 4 1 down
+warp 17 3 Flooded_Level 1 3 right
+npc pruett 9 8 left miner Driller Pruett
+  sight 3
+  team Borebot 24
+  team Pickmole 23
+  reward 20
+  before Pruett: Brack pays|double for this vein.|Double! So move along.
+  after Pruett: He's pulling the|props behind us, to save|wood. I took the double.
+npc nan 8 4 left miner Powder Nan
+  sight 2
+  team Halorat 22
+  team Slagworm 21
+  reward 20
+  before Nan: You shook the roof|with those boots. Now|I'll shake you.
+  after Nan: Old powder sweats.|If you see a box, leave|it. Tell someone.
+item 1 1 Field_Kit
+item 16 1 Wire_Snare
+item 1 9 Super_Stim
+
+@Flooded Level
+music route
+indoor
+den _: dark
+|##################
+|#___~~~~____~~___#
+|#___~~~~____~~___#
+|____~~~~____~~___#
+|#________________#
+|#~~~__~~~~~~__~~~#
+|#~~~__~~~~~~__~~~#
+|#________________#
+|#__~~~~__~~~~____#
+|#__~~~~__~~~~____#
+|#________________#
+|#~~~~~~~~~~~~___~#
+|#~~~~~~~~~~~~___~#
+|##############_###
+rate 10
+wild 30 Mudhopper 22
+wild 25 Siltfang 22
+wild 20 Slagworm 22
+wild 15 Halorat 22
+wild 10 Plodshell 22
+warp 0 3 Old_Drift 16 3 left
+warp 14 13 Mine_Level_2 3 1 down
+npc ansel 16 1 left miner Driller Ansel
+  if !out_a
+  bark Tap. Tap. Tap. From|behind the timber.
+  mark job:below !out_a
+  talk @ansel
+npc quarles 8 8 up drifter Pump Thief Quarles
+  sight 1
+  team Siltfang 25
+  team Mudhopper 24
+  reward 20
+  won rep.raiders-1
+  before Quarles: Nobody's using|these pumps. They're all|too busy drowning.
+  after Quarles: All right! It's|running again. Hear it?|I hate a good deed.
+item 9 1 Super_Stim
+item 1 10 Pick-Me-Up
+
+@Rail Cut
+music route
+indoor
+den _: dark
+|####################
+|#____##______##____#
+|#____##______##____#
+|#__________________#
+|====================
+|#__________________#
+|#__##______##______#
+|#__##______##____B_#
+|####################
+rate 10
+wild 30 Borebot 21
+wild 25 Pickmole 21
+wild 20 Slagworm 21
+wild 15 Murkbat 22
+wild 10 Tincrab 21
+warp 0 4 Mine_Level_1 18 7 left
+warp 19 4 Mine_Level_2 1 7 right
+npc mabry 6 5 up miner Brakeman Mabry
+  sight 1
+  team Borebot 22
+  team Cragback 22
+  reward 20
+  before Mabry: Cart coming!|No. That was the roof.|Fight me, I'm nervous.
+  after Mabry: Stand by the wall|when it shakes. No. Get|low and hold on. Sorry.
+npc suki 13 3 down miner Switchhand Suki
+  sight 1
+  team Tincrab 22
+  team Slagworm 23
+  reward 20
+  before Suki: Left track, vein.|Right track, daylight. I|only send folks left.
+  after Suki: Brack says keep|the carts moving, so the|quiet doesn't get in.
+item 18 7 Super_Stim
+
+@Air Shaft
+music route
+indoor
+den _: dark
+|######_#######
+|#____#_#_____#
+|#_z____#_____#
+|#____________#
+|#____________#
+|#____###_____#
+|#____________#
+|######_#######
+rate 8
+wild 40 Murkbat 20
+wild 30 Pickmole 20
+wild 30 Borebot 20
+warp 6 0 Mine_Level_1 10 14 up
+warp 6 7 Mine_Level_2 14 1 down
+npc isk 7 4 left miner Ladderman Isk
+  sight 1
+  team Murkbat 23
+  reward 20
+  before @isk
+  after @isk_after
+item 12 1 Super_Stim
+item 1 6 Trail_Mix
+
+@Mine Level 2
+music route
+indoor
+den _: dark
+gas !fan
+|###_##########_#####
+|#_____#______#_____#
+|#_____#______#_____#
+|#__________________#
+|#___##________##___#
+|#___##________##___#
+|#__________________#
+|________________#__#
+|####__#####gg#######
+|#________#_gg______#
+|#________#_________#
+|#__________________#
+|#::::##____________#
+|#::::##______###___#
+|#::::________###___#
+|################_###
+rate 10
+wild 30 Pickmole 23
+wild 25 Slagworm 23
+wild 20 Borebot 23
+wild 15 Halorat 22
+wild 10 Murkbat 23
+warp 3 0 Flooded_Level 14 12 up
+warp 0 7 Rail_Cut 18 4 left
+warp 14 0 Air_Shaft 6 6 up
+warp 16 15 Deep_Vein 8 1 down
+npc bettany 18 1 left miner Driller Bettany
+  if !out_b
+  bark Bettany: Only my arm.|Just... a lot of it.
+  mark job:below !out_b
+  talk @bettany
+npc cobb 2 14 right miner Driller Cobb
+  if !out_c
+  bark Cobb: Five more minutes.|It's nice here. Sleepy.
+  mark job:below !out_c
+  talk @cobb
+npc fan 1 9 right valve Vent fan
+  mark !fan
+  bark A big fan with a crank.|The blades are still.
+  talk @fan
+npc thorn 8 5 down miner Timberman Thorn
+  sight 2
+  team Slagworm 22
+  team Dustjack 22
+  reward 20
+  before Thorn: I set the props.|He says which come out.|I don't sleep much.
+  after Thorn: The one by the|vein is holding up the|whole hill. He knows.
+item 18 11 Field_Kit
+item 12 1 Super_Stim
+item 9 14 Wire_Snare
+
+@Deep Vein
+music route
+indoor
+den _: dark
+|########_#######
+|#______#_#_____#
+|#______________#
+|#__::________::#
+|#__::________::#
+|#______________#
+|#____======____#
+|#____======____#
+|#______________#
+|_______________#
+|#BB_________BB_#
+|################
+rate 6
+wild 40 Slagworm 23
+wild 30 Halorat 23
+wild 30 Borebot 23
+warp 8 0 Mine_Level_2 16 14 up
+warp 0 9 Moe's_Claim 10 10 left
+  needs beat:brack
+  says Brack: Nobody leaves by|the back of my mine.
+npc brack 8 5 up foreman Foreman Brack
+  sight 2
+  team Cragback 22
+  team Borebot 22
+  team Halorat 22
+  team Slagworm 22
+  team Dustjack 23
+  heals Field_Kit 1
+  reward 40
+  boss
+  rule cavein !done:below
+  lost rep.glass-1
+  before @brack
+  after @brack_after
+  mark beat:brack !brack_shut !brack_shared !brack_sold
+item 1 1 Field_Kit
+item 14 10 Pick-Me-Up

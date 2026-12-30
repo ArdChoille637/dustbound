@@ -34,4 +34,14 @@ SOURCES = {
                   "https://www.weather.gov/twc/MonsoonSafety"]),
     "nws_lightning": ("NWS, lightning safety",
                       ["https://www.weather.gov/safety/lightning-safety-overview"]),
+    # v1.5, read 2026-12-29
+    "niosh_sips": ("CDC NIOSH, heat stress: workplace recommendations",
+                   ["https://www.cdc.gov/niosh/heat-stress/recommendations/index.html"]),
+    "ready_quake": ("Ready.gov, earthquakes; Earthquake Country Alliance, Drop, Cover, and Hold On",
+                    ["https://www.ready.gov/earthquakes", "https://www.earthquakecountry.org/step5/"]),
+    "ready_heat": ("Ready.gov, extreme heat", ["https://www.ready.gov/heat"]),
+    "phmsa_gas": ("PHMSA, recognizing and responding to pipeline emergencies",
+                  ["https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse"]),
+    "blm_mines": ("BLM, dangers at abandoned mine lands",
+                  ["https://www.blm.gov/programs/aml-environmental-cleanup/aml/dangers"]),
 }

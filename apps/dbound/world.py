@@ -18,6 +18,10 @@ NO_MAP = ["The road ahead can't be", "read from the card."]
 SKY_STEPS = 60                  # the weather (sky) turns this often, in steps; eight turns are a round
 STORM_RADIO = ["Radio: Storm in the", "hills. Keep out of the", "washes. Get indoors."]
 STORM_SIGNS = ["Thunder, in the hills.", "The wash will run soon."]
+WATER = 60                      # steps a courier's water lasts in open desert (three times that
+                                # with a canteen); shade, or any map that isn't "dry", fills it up
+WATER_LOW = ["Water's running low.", "Find some shade, soon."]
+WATER_OUT = ["The water's gone. Your", "critters can't go far", "like this. Get to shade."]
 DARK = ["It's too dark to go on", "without a lamp."]
 
 # ---------------------------------------------------------------- maps (maps.txt on the card)
@@ -64,7 +68,7 @@ def parse_map(ls):
     """A map's block (book.py lines) -> the dict the game walks on: rows, rate, wild [(weight %,
     species, level)], warps {(x, y): (map, x, y, face(, needs, lines))}, npcs [dict], signs
     {(x, y): [lines]}, items {(x, y): item} and, when the block has them, music, border, indoor,
-    terminal, flood, wild_post with its condition wild_if, notes {(x, y): note id} and locks
+    terminal, flood, gas, dry, wild_post with its condition wild_if, notes {(x, y): note id} and locks
     {(x, y): [0, 0, 0, 0, needs, lines, open tile]} (laid out like a gated warp). Raises on a
     line it doesn't know (tools/map_check.py says which)."""
     m = {"rows": [], "rate": 0, "wild": [], "warps": {}, "npcs": [], "signs": {}, "items": {}}
@@ -98,11 +102,11 @@ def parse_map(ls):
             wild = m["wild_post"] = []
         elif k == "den":                    # the tiles wild critters are met on, instead of scrub,
             m[k] = (a[0], " ".join(a[1:]) or "dark")    # and the words for it ("out of the <dark>")
-        elif k in ("music", "border", "terminal", "flood"):     # terminal: the list in talk.txt its
-            m[k] = v                                # P tiles open. flood: a condition (load_map)
+        elif k in ("music", "border", "terminal", "flood", "gas"):  # terminal: the list in talk.txt its
+            m[k] = v                        # P tiles open. flood, gas: conditions (load_map, bad_air)
         elif k == "rate":
             m[k] = int(v)
-        elif k == "indoor":
+        elif k in ("indoor", "dry"):        # dry: open desert, where water runs down
             m[k] = True
         elif k == "note" and type(cur) is tuple:    # the Field Note a sign hands out
             m.setdefault("notes", {})[cur] = v
@@ -210,6 +214,8 @@ class World:
         self.w, self.h = len(m["rows"][0]), len(m["rows"])
         self.px, self.py, self.face = x, y, face
         self.dry = None                 # the last dry cell under your boots, where a flood drags you
+        if "dry" not in m:
+            self.stats.pop("water", None)
         self.lay(False)
         self.weather()                  # (never into water: a save made on low ground loads dry)
         self.npcs = []
@@ -257,6 +263,36 @@ class World:
         if "storms" not in self.flags:
             return 0
         return (0, 0, 0, 0, 0, 1, 2, 2)[self.steps // SKY_STEPS % 8]
+
+    def bad_air(self, x, y):
+        """Is there gas on this cell? (tile "g", while the map's "gas" condition holds)"""
+        return self.tile(x, y) == "g" and talk.test(self, self.m.get("gas", ""))
+
+    def water(self):
+        """What is left of the courier's water, 0 to 100 (%), or None where it doesn't run down."""
+        if "dry" not in self.m:
+            return None
+        full = WATER * 3 if self.bag.get("Canteen", 0) else WATER
+        return max(0, 100 - self.stats.get("water", 0) * 100 // full)
+
+    def thirst(self):
+        """One more step in open desert. -> events."""
+        if "dry" not in self.m:
+            return []
+        n = self.stats["water"] = self.stats.get("water", 0) + 1
+        full = WATER * 3 if self.bag.get("Canteen", 0) else WATER
+        if n == full - 15:
+            return [("text", WATER_LOW)]
+        if n < full or (n - full) % 6:
+            return []
+        ev = []
+        if n == full:
+            self.count("thirst")
+            ev = [("text", WATER_OUT)]
+        for m in self.party:
+            if m.hp > 1:
+                m.hp = max(1, m.hp - max(1, m.maxhp // 16))
+        return [("poison",)] + ev
 
     def kit(self):
         """The go-bag: how many kinds of kept items (data.ITEMS, kind "kit") are carried."""
@@ -356,10 +392,15 @@ class World:
             return [("text", DARK)]             # (someone already in the dark can always walk out)
         if self.wet and self.tile(nx, ny) == "~" and self.m["rows"][ny][nx] == "w":
             return [("flood",)]                 # the way across is under water: the screen asks
+        if self.bad_air(nx, ny):                # one breath of it, and back out
+            self.count("gas:in")
+            self.hurt()
+            return [("gas",)]
         if self.blocked(nx, ny):
             return [("bump",)]
         if warp and get_map(warp[0]) is None:       # the card can't give us the next map
             return [("text", NO_MAP)]
+        near = self.smells()
         self.px, self.py = nx, ny
         self.steps += 1
         ev = [("sfx", "door")] if lock is not None else []      # (a lock that just gave way)
@@ -368,7 +409,10 @@ class World:
             self.load_map(*warp[:4])
             ev.append(("warp", warp[0]))
             return ev + self.storm_warning()
-        ev += self.poison_steps()
+        ev += self.poison_steps() + self.thirst()
+        if self.smells() and not near and self.lead_alive():
+            nose = next(m for m in self.party if not m.fainted)
+            ev += [("sfx", "weak"), ("text", ["%s stops dead" % nose.species, "and won't go on."])]
         if self.weather():
             ev.append(("swept",))
             return ev
@@ -389,6 +433,10 @@ class World:
                 and ("flood" in self.m or radio):
             return [("sfx", "poison"), ("text", STORM_RADIO if radio else STORM_SIGNS)]
         return []
+
+    def smells(self):
+        """Bad air right beside you: your critter knows it before you do."""
+        return "gas" in self.m and any(self.bad_air(self.px + dx, self.py + dy) for dx, dy in DIRS.values())
 
     def allows(self, needs):
         """A gated warp's requirement: any condition the dialogue knows (talk.py), such as
@@ -648,6 +696,7 @@ class World:
         """A rest spot on the road: the critters with you are healed. The box is the clinic's
         business, and a blackout still wakes you at the last clinic."""
         self.count("rest")
+        self.stats.pop("water", None)
         for m in self.party:
             m.heal_full()
 

@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.4.0-alpha.1"
+VERSION = "v1.5.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -58,10 +58,16 @@ MOVES = {
     "Thunderclap": (TECH, 80, 90, 10, "stun", 20),
     "Night Bite": (FERAL, 70, 100, 15, None, 0),
     "Acid Wash": (VENOM, 70, 95, 15, "def_down", 20),
+    "Bonecrush": (FERAL, 95, 85, 10, None, 0),
+    "Toxic Tide": (VENOM, 95, 85, 10, "poison", 20),
+    "Undertow": (SCALE, 105, 80, 5, None, 0),
+    "Fault Line": (GRIT, 110, 75, 5, None, 0),
+    "Meltdown": (RAD, 110, 75, 5, None, 0),
 }
 
 # ---------------------------------------------------------------- creatures
-# name -> (types, base (HP, STR, END, AGI, INT), catch_rate, base_exp, learnset [(level, move)], dex text)
+# name -> (types, base (HP, STR, END, AGI, INT), catch_rate, base_exp, learnset [(level, move)], dex text
+#          and, for some, (level, next form): what it becomes after the battle that brings it there)
 # Base AGI is also the crit stat: a high-crit move (Rend, Rake) crits AGI // 2 * 8 times in 256, so
 # at base AGI 64 or more it always crits. Burrowl and Yipper are over that line, Clawmaw is kept
 # under it (tests/test_battle.py pins each species). Stats, learnsets and Vex's team are tuned
@@ -72,33 +78,33 @@ SPECIES = {
     "Gilla": ((SCALE,), (45, 52, 62, 55, 45), 45, 64,
               [(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (10, "Jawlock"), (15, "Rockfall"),
                (18, "Venom Fang"), (22, "Shellslam")],
-              "Beaded desert lizard. Bites and won't let go."),
+              "Beaded desert lizard. Bites and won't let go.", (22, "Beadback")),
     "Burrowl": ((FERAL,), (40, 56, 40, 66, 45), 45, 64,
                 [(1, "Claw"), (1, "Snarl"), (7, "Rake"), (7, "Lunge"), (8, "Dust Cloud"), (12, "Rend"),
                  (15, "Grind")],
-                "Digs a burrow and watches the road all night."),
+                "Digs a burrow and watches the road all night.", (22, "Barrowl")),
     "Tinker": ((TECH,), (45, 45, 50, 45, 62), 45, 64,
                [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate"),
                 (20, "Thunderclap")],
-               "A scrap-built helper bot. Nobody knows who wound it."),
+               "A scrap-built helper bot. Nobody knows who wound it.", (22, "Tinsmith")),
     "Scorpling": ((VENOM,), (35, 55, 50, 45, 30), 190, 55,
                   [(1, "Barb"), (5, "Claw"), (10, "Neurotoxin"), (15, "Spit"), (19, "Acid Wash")],
-                  "Hides under warm rocks. Its tail tick-ticks."),
+                  "Hides under warm rocks. Its tail tick-ticks.", (20, "Scaldtail")),
     "Glowrat": ((RAD,), (30, 45, 35, 60, 45), 255, 50,
                 [(1, "Claw"), (3, "Irradiate"), (9, "Rad Haze"), (13, "Ion Beam"), (17, "Gamma Burst")],
-                "A hairless digger that glows faintly at night."),
+                "A hairless digger that glows faintly at night.", (19, "Halorat")),
     "Flyblow": ((VENOM,), (40, 35, 30, 55, 52), 200, 52,
                 [(1, "Barb"), (4, "Spit"), (11, "Neurotoxin"), (14, "Venom Fang")],
-                "Swollen drifting fly. Hums like a bad radio."),
+                "Swollen drifting fly. Hums like a bad radio.", (20, "Blightfly")),
     "Hornback": ((GRIT,), (55, 60, 58, 35, 30), 120, 70,
                  [(1, "Sandkick"), (6, "Dust Cloud"), (12, "Rockfall"), (16, "Landslide")],
-                 "Curled horns hard as river stone."),
+                 "Curled horns hard as river stone.", (21, "Cragback")),
     "Yipper": ((FERAL,), (40, 55, 35, 66, 35), 190, 56,
                [(1, "Claw"), (4, "Snarl"), (10, "Lunge"), (18, "Night Bite")],
-               "Travels in packs. Laughs at the moon."),
+               "Travels in packs. Laughs at the moon.", (19, "Yowler")),
     "Rattler": ((VENOM,), (40, 58, 40, 56, 40), 150, 62,
                 [(1, "Barb"), (7, "Spit"), (13, "Venom Fang")],
-                "Shakes its tail as a warning. Once."),
+                "Shakes its tail as a warning. Once.", (20, "Rattlash")),
     "Clawmaw": ((FERAL,), (75, 95, 70, 48, 57), 25, 150,
                 [(1, "Rend"), (1, "Jawlock"), (1, "Snarl"), (1, "Lunge")],
                 "Apex of the flats. Raiders keep one on a chain."),
@@ -140,12 +146,67 @@ SPECIES = {
     "Brineback": ((SCALE, RAD), (98, 75, 76, 25, 58), 45, 175,
                   [(1, "Tailsweep"), (1, "Jawlock"), (1, "Rockfall"), (1, "Shellslam")],
                   "Old as the dam. Its shell glows under the salt."),
+    # ---- next forms (v1.5): what the first nine become, at the level in their last field
+    "Beadback": ((SCALE, VENOM), (62, 70, 80, 60, 58), 45, 150,
+                 [(1, "Tailsweep"), (1, "Barb"), (10, "Jawlock"), (15, "Rockfall"), (18, "Venom Fang"),
+                  (22, "Shellslam"), (27, "Acid Wash"), (32, "Undertow")],
+                 "Every bead is a scale it never shed."),
+    "Barrowl": ((FERAL,), (58, 76, 55, 76, 58), 45, 150,
+                [(1, "Claw"), (1, "Snarl"), (7, "Rake"), (12, "Rend"), (15, "Grind"), (24, "Night Bite"),
+                 (31, "Bonecrush")],
+                "It moved out of the burrow and took the hill."),
+    "Tinsmith": ((TECH,), (62, 55, 66, 55, 82), 45, 150,
+                 [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate"),
+                  (20, "Thunderclap"), (30, "Arc Blast")],
+                 "It rebuilt itself from the parts that worked."),
+    "Scaldtail": ((VENOM,), (55, 75, 68, 55, 45), 90, 135,
+                   [(1, "Barb"), (5, "Claw"), (10, "Neurotoxin"), (15, "Spit"), (19, "Acid Wash"),
+                    (25, "Grind"), (31, "Toxic Tide")],
+                   "The rocks it hides under stay warm all night."),
+    "Halorat": ((RAD,), (50, 58, 50, 63, 66), 110, 130,
+                [(1, "Claw"), (3, "Irradiate"), (9, "Rad Haze"), (13, "Ion Beam"), (17, "Gamma Burst"),
+                 (24, "Night Bite"), (33, "Meltdown")],
+                "Miners once read their maps by it."),
+    "Blightfly": ((VENOM, RAD), (58, 45, 48, 60, 74), 100, 132,
+                  [(1, "Barb"), (4, "Spit"), (11, "Neurotoxin"), (14, "Venom Fang"), (22, "Ion Beam"),
+                   (31, "Toxic Tide")],
+                  "The hum became a song. Nobody likes the song."),
+    "Cragback": ((GRIT,), (76, 80, 78, 40, 40), 60, 150,
+                 [(1, "Sandkick"), (6, "Dust Cloud"), (12, "Rockfall"), (16, "Landslide"), (25, "Jawlock"),
+                  (33, "Fault Line")],
+                 "Rockslides start when it scratches its back."),
+    "Yowler": ((FERAL,), (60, 75, 50, 72, 45), 90, 132,
+               [(1, "Claw"), (4, "Snarl"), (10, "Lunge"), (18, "Night Bite"), (24, "Hackles"),
+                (30, "Bonecrush")],
+               "The pack goes quiet when this one sings."),
+    "Rattlash": ((VENOM,), (58, 78, 55, 62, 52), 75, 140,
+                 [(1, "Barb"), (7, "Spit"), (13, "Venom Fang"), (22, "Night Bite"), (30, "Toxic Tide")],
+                 "It quit warning people. They quit coming."),
+    # ---- the pan and the mine (v1.5)
+    "Dustjack": ((FERAL, GRIT), (58, 68, 50, 63, 45), 120, 118,
+                 [(1, "Claw"), (1, "Sandkick"), (14, "Lunge"), (19, "Grind"), (24, "Night Bite"),
+                  (29, "Bonecrush")],
+                 "Outruns its shadow at noon. Sleeps in it by two."),
+    "Pickmole": ((GRIT,), (66, 78, 66, 34, 40), 110, 124,
+                 [(1, "Sandkick"), (1, "Claw"), (14, "Grind"), (18, "Rockfall"), (23, "Landslide"),
+                  (31, "Fault Line")],
+                 "Digs toward the sound of other digging."),
+    "Borebot": ((TECH, GRIT), (60, 74, 74, 42, 55), 90, 130,
+                [(1, "Zap"), (1, "Grind"), (15, "Hide Up"), (20, "Laser"), (24, "Rockfall"),
+                 (28, "Thunderclap")],
+                "The shift ended years ago. Nobody told it."),
+    "Slagworm": ((SCALE, TECH), (72, 70, 80, 38, 58), 75, 138,
+                 [(1, "Pinch"), (1, "Zap"), (16, "Hide Up"), (21, "Laser"), (25, "Shellslam"),
+                  (32, "Undertow")],
+                 "It eats ore. By now it's mostly ore."),
 }
 STARTERS = ("Gilla", "Burrowl", "Tinker")
 # Dex order. (MicroPython dicts are not insertion-ordered, so never rely on SPECIES order.)
 DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornback", "Yipper",
        "Rattler", "Clawmaw", "Plodshell", "Ramshack", "Tincrab", "Glazard", "Sootwing", "Sparkjaw",
-       "Mudhopper", "Voltick", "Murkbat", "Siltfang", "Brineback")
+       "Mudhopper", "Voltick", "Murkbat", "Siltfang", "Brineback",
+       "Beadback", "Barrowl", "Tinsmith", "Scaldtail", "Halorat", "Blightfly", "Cragback", "Yowler",
+       "Rattlash", "Dustjack", "Pickmole", "Borebot", "Slagworm")
 
 # ---------------------------------------------------------------- items
 # name -> (price, kind, value, description). Kinds: "catch" (value: catch factor), "heal" (HP),
@@ -187,6 +248,7 @@ TILES = {
     "v": ("ledge", False), "<": ("ledge", False), ">": ("ledge", False),    # one-way: hopped south,
     "L": ("lock", False),           # west or east, onto the cell beyond (world.walk). A lock is
     ":": ("dark floor", True),      # shut until what its "lock" line needs holds, then open for
+    "g": ("bad air", True),         # looks like floor; nobody gets in while the "gas" line holds
     "w": ("low ground", True),      # good. Nobody walks onto a dark floor without the flag "lamp".
 }                                   # Low ground is water while the map's "flood" condition holds
 
@@ -212,6 +274,13 @@ NOTES = (
     ("washes", "Washes", "nws_flood", "the Spillway sign"),
     ("dust", "Dust storms", "nws_dust", "Driver Moss, Mesa Camp"),
     ("lightning", "Lightning", "nws_lightning", "Operator Quill, once beaten"),
+    ("sips", "Drinking in heat", "niosh_sips", "Drover Gorse, the Caravan Ring"),
+    ("quake", "Earthquakes", "ready_quake", "Chief Marrow, Glasswater"),
+    ("after", "After a quake", "ready_quake", "Shift Boss Dell, once settled"),
+    ("gasleak", "Gas leaks", "phmsa_gas", "Lampmaker Orla, Glasswater"),
+    ("neighbors", "Neighbors", "ready_heat", "Chief Marrow, for the doors"),
+    ("trapped", "Trapped", "ready_quake", "Driller Ansel, Flooded Level"),
+    ("badair", "Old mines", "blm_mines", "Linnet, Glasswater"),
 )
 DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit, in this order
 # (and "snakebite" first, once you've met a Rattler)
@@ -220,7 +289,7 @@ DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit,
 # Dialogue choices (talk.txt) and trainer wins and losses ("won" / "lost" effects above) move them;
 # the ending (ending.txt) and later conversations read them. See docs/WRITING.md.
 FACTIONS = (("town", "Dry Wells"), ("tinroof", "Tinroof"), ("mesa", "Mesa Camp"),
-            ("raiders", "Raiders"))
+            ("glass", "Glasswater"), ("raiders", "Raiders"))
 KARMA_TITLES = ((10, "Wellkeeper"), (4, "Good Hand"), (-3, "Drifter"), (-9, "Rattlesnake"),
                 (-999, "Dust Devil"))
 REP_WORDS = ((6, "Beloved"), (2, "Liked"), (-1, "Known"), (-5, "Disliked"), (-999, "Hated"))
