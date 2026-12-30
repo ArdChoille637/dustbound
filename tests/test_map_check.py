@@ -139,8 +139,8 @@ def test_people_teams_and_things():
     assert said(found, "error", "no field note 'found'", at), found
     found, at = broken("item 10 7 Antidote", "item 0 7 Antidote")
     assert said(found, "error", "lies on a tile nobody can stand on", at), found
-    found, at = broken("item 10 7 Antidote", "item 8 13 Antidote")          # where Sal stands
-    assert said(found, "error", "two things at (8, 13)", at), found
+    found, at = broken("item 10 7 Antidote", "item 10 3 Antidote")          # where Moe stands
+    assert said(found, "error", "two things at (10, 3)", at), found
     found, at = broken("  won rep.raiders-1 rep.town+1", "  won rep.raiders-1 fight")
     assert said(found, "error", "'fight' can't follow a battle", at), found
     found, at = broken("  won rep.raiders-1 rep.town+1", "  won rep.pirates-1")
@@ -479,7 +479,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 56 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 77 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Dry Wells" in out and "16x14" in out and "Tinroof" in out, out
     rc, out = run("--show", "Cactus Flats")

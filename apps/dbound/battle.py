@@ -25,8 +25,12 @@ RULES = {
     "storm": "Lightning walks the ridge. It strikes whoever moves first!",    # 1 in 3: stunned
     "sand": "Blowing sand! The slower critter gets its blow in first.",
     "quake": "The ground isn't done shaking. Brace when it groans!",    # every 3rd turn: 1/8 of max HP
+    "smoke": "Smoke! Any move that needs a good aim goes wide.",     # accuracy under 95: x3/4
+    "cut": "House rules: whatever heals yours heals theirs.",       # a healing item heals both
     "cavein": "The roof is loose. GRIT moves bring half of it down!",   # GRIT moves hit x1.5
 }
+
+AILS = ("poison", "stun", "sleep", "burn")
 
 
 def mult(stage):
@@ -192,7 +196,8 @@ class Battle:
             a, d, sa, sd = m.int, t.int, "spc", "spc"
         p = self.crit_chance(m, data.MOVES[move][4] == "high_crit", head)
         out = 0
-        for lv, x, y, w in ((m.level, a * mult(me.st[sa]) // 100, d * mult(foe.st[sd]) // 100, 256 - p),
+        sore = 2 if sa == "atk" and m.status == "burn" else 1
+        for lv, x, y, w in ((m.level, a * mult(me.st[sa]) // 100 // sore, d * mult(foe.st[sd]) // 100, 256 - p),
                             (2 * m.level, a, d, p)):
             if x > 255 or y > 255:
                 x, y = x // 4, y // 4
@@ -218,10 +223,11 @@ class Battle:
             if self.immune(t, None, mtype):   # x0 on the type chart. (A hit too weak to estimate,
                 return 0                      # 0 below, still lands for 1 or more: it scores 1.)
             dmg = self.estimate(ENEMY, move)
+            acc = self.aim(acc)
             sc = min(dmg, t.hp) * acc // 100
             if dmg >= t.hp:
                 sc += t.hp * acc // 200       # finishing blow
-            if eff in ("poison", "stun", "sleep") and not t.status and not self.immune(t, eff):
+            if eff in AILS and not t.status and not self.immune(t, eff):
                 sc += sc * chance // 200
             return max(1, sc)
         best = 0
@@ -231,11 +237,11 @@ class Battle:
         best = max(best, 4)
         if best >= t.hp:                      # it can finish the foe: just attack
             return 0
-        if eff in ("poison", "stun", "sleep"):
+        if eff in AILS:
             if t.status or self.immune(t, eff, mtype):
                 return 0
-            k = {"sleep": 12, "stun": 9, "poison": 7}[eff]
-            return best * k * acc // 1000
+            k = {"sleep": 12, "stun": 9, "poison": 7, "burn": 8}[eff]
+            return best * k * self.aim(acc) // 1000
         if eff == "heal_half":
             if m.hp * 3 < m.maxhp:
                 return best * 2
@@ -253,13 +259,15 @@ class Battle:
 
     @staticmethod
     def immune(t, eff, mtype=None):
-        """Would status effect `eff` do nothing to critter t? Poison never takes on VENOM or TECH.
+        """Would status effect `eff` do nothing to critter t? Poison never takes on VENOM or TECH, and
+        what glows (RAD) doesn't burn.
         With mtype, the type of a status move aimed at t, a x0 on the type chart counts as well."""
         if mtype:
             for tt in t.types:
                 if data.CHART[mtype].get(tt, 10) == 0:
                     return True
-        return eff == "poison" and (data.VENOM in t.types or data.TECH in t.types)
+        return (eff == "poison" and (data.VENOM in t.types or data.TECH in t.types)
+                or eff == "burn" and data.RAD in t.types)
 
     def enemy_heal(self, item, ev):
         """A boss spends one of its heals (the turn's action)."""
@@ -368,10 +376,15 @@ class Battle:
         if kind == "heal":
             if target.fainted or target.hp >= target.maxhp:
                 return [("text", "It won't have any effect.")]
-            target.hp = min(target.maxhp, target.hp + data.ITEMS[item][2])
+            got = min(target.maxhp - target.hp, data.ITEMS[item][2])
+            target.hp += got
             if target is self.p.mon:
                 ev.append(("hp", PLAYER, target.hp, target.maxhp))
             ev.append(("text", "%s recovered HP!" % target.species))
+            m = self.e.mon
+            if self.rule == "cut" and m.hp < m.maxhp:
+                m.hp = min(m.maxhp, m.hp + got)
+                ev += [("hp", ENEMY, m.hp, m.maxhp), ("text", "%s takes a cut!" % self.name(ENEMY))]
         elif kind == "cure":
             if target.status != data.ITEMS[item][2]:
                 return [("text", "It won't have any effect.")]
@@ -443,6 +456,10 @@ class Battle:
             return [("sfx", "run"), ("text", "You slipped away!")]
         return self.enemy_only([("text", "Couldn't get away!")])
 
+    def aim(self, acc):
+        """A move's accuracy on this ground."""
+        return acc * 3 // 4 if self.rule == "smoke" and acc < 95 else acc
+
     # ------------------------------------------------------------ move resolution
     def use_move(self, s, move, ev, aim=0):
         me, foe = self.side(s), self.side(1 - s)
@@ -470,7 +487,7 @@ class Battle:
         # accuracy (status moves that only raise the user's stats never miss)
         self_target = eff in ("def_up", "atk_up", "spd_up2", "heal_half")
         if not self_target:
-            thr = acc * 255 // 100
+            thr = self.aim(acc) * 255 // 100
             thr = thr * mult(me.st["acc"]) // 100 * mult(-foe.st["eva"]) // 100
             if aim:                         # an aimed shot hits 7 times in 8
                 thr = thr * 7 // 8
@@ -531,6 +548,8 @@ class Battle:
         else:
             a = a * mult(me.st[sa]) // 100
             d = d * mult(foe.st[sd]) // 100
+            if sa == "atk" and m.status == "burn":      # a burn halves STR, but not a critical hit's
+                a //= 2
         if a > 255 or d > 255:
             a, d = a // 4, d // 4
         a, d = max(1, a), max(1, d)
@@ -557,12 +576,12 @@ class Battle:
     def apply_effect(self, s, eff, ev, secondary):
         me, foe = self.side(s), self.side(1 - s)
         t = foe.mon
-        if eff in ("poison", "stun", "sleep"):
+        if eff in AILS:
             if t.status:
                 if not secondary:
                     ev.append(("text", "But it failed!"))
                 return
-            if eff == "poison" and (data.VENOM in t.types or data.TECH in t.types):
+            if self.immune(t, eff):
                 if not secondary:
                     ev.append(("text", "%s shrugs it off." % self.name(1 - s)))
                 return
@@ -571,7 +590,7 @@ class Battle:
                 t.sleep = 1 + self.rnd(7)
             ev.append(("status", 1 - s))
             ev.append(("text", "%s %s" % (self.name(1 - s), {"poison": "was poisoned!", "stun": "is stunned!",
-                                                              "sleep": "fell asleep!"}[eff])))
+                                                              "sleep": "fell asleep!", "burn": "was burned!"}[eff])))
         elif eff in ("atk_down", "acc_down", "def_down"):
             k = eff[:3]
             if foe.st[k] <= -6:
@@ -601,10 +620,10 @@ class Battle:
 
     def residual(self, s, ev):
         m = self.side(s).mon
-        if m.status == "poison" and not m.fainted:
+        if m.status in ("poison", "burn") and not m.fainted:
             m.hp = max(0, m.hp - max(1, m.maxhp // 16))
             ev.append(("hp", s, m.hp, m.maxhp))
-            ev.append(("text", "Venom eats at %s!" % self.name(s)))
+            ev.append(("text", ("Venom eats at %s!" if m.status == "poison" else "The burn stings %s!") % self.name(s)))
 
     # ------------------------------------------------------------ fainting / end of battle
     def check_faints(self, ev):

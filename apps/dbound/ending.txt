@@ -35,7 +35,7 @@ Vex walked west and kept walking. Some say he reached the coast.
 [rep.town>=6] Dry Wells grew. New families came for the water and stayed for the courier who kept the road open.
 [rep.town>=2 rep.town<6] Dry Wells held on. The road stayed open, and that was enough.
 [rep.town<2] Dry Wells shrank. The road was safe, but nobody said thanks.
-[rep.raiders>=3] The raiders never forgot who paid their tolls. They came back to collect.
+[rep.raiders>=3] Raiders stop at Dry Wells for water now, and pay for it. Nobody has quite got used to it.
 [pip_helped] Pip's Yipper pup grew into the fastest runner in the county. Pip became a courier too.
 [done:stayput] Tam taught every kid in school to stop, stay put and blow three times.
 [done:waterrun] The Cistern never dropped below its ring again.
@@ -83,17 +83,39 @@ With Mayor Volta beaten, Tinroof's water flows.
 [beat:brack !done:below] Three names stayed on Glasswater's chalkboard until the crews went back down for them.
 [done:doors] After that, when the ground shook, the whole street knocked on three doors first.
 [passed:sura passed:dell passed:brack] Three people were in the courier's way, and not one of them was fought.
+-> burn
+=burn
+! title.The_Burn_Line
+[!beat:ash] Smoke stood over the ridge west of the Flats, and nobody in Lastgreen slept well.
+[ash_watch] The bell at Lookout 9 rang early, and often, and mostly for nothing. Lastgreen baked its keeper a cake shaped like a bell.
+[ash_teach] Every winter twelve people with shovels burned one careful strip. In the bad year, the fire came to it and lay down.
+[ash_away] The Warden walked off with his list of names. The next fire was seen by a goat.
+[done:early|passed:ash] When it came, Lastgreen was gone in nine minutes. All of it. Everyone came back.
+[beat:ash !done:early !passed:ash] When it came, half of Lastgreen waited to be told.
+[done:smoke] The school kept its one clean room, and it was full every summer.
+-> scrap
+=scrap
+! title.Barter_Row
+[!beat:rook] The Quartermaster went on counting, and two thirds of it went north.
+[rook_trade] Rook kept the book, and the two thirds stayed. The Row got a roof, then a stove, then a school for sums.
+[rook_out] Every month they read the book out loud in the street. It took all day. Nobody ever stole from it again.
+[rook_deal] The two thirds went to the courier instead. Nobody on the Row saw a difference.
+[echo:paid_debt] Drifter Sal took half tolls from then on, and let the children through for nothing.
+[echo:fought_sal] Drifter Sal never went near the Scrapyard again. He sends a hat every year, to no one, with no name.
+[echo:sold_sal] There was no toll on Route 1 after that. There was no Sal, either.
+[echo:read_tags] Four names went up on the wall at Barter Row, and then forty more.
+[done:lights] Nine people in the bunkhouse woke up the next morning, and never knew that was the story.
 -> notes
 =notes
 ! title.Field_Notes
-[notes>=22] Every page of the Field Notes was filled. Doc copied them out for the school.
-[notes>=10 notes<22] The Field Notes stayed half written, but what was there kept people alive.
-[notes<10] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
+[notes>=28] Every page of the Field Notes was filled. Doc copied them out for the school.
+[notes>=12 notes<28] The Field Notes stayed half written, but what was there kept people alive.
+[notes<12] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
 -> critters
 =critters
 ! title.Critters
-[dex>=28] Nearly every critter from the flats to the deep vein called the courier a friend.
-[dex>=8 dex<28] The courier's critter log filled up, page after page.
+[dex>=34] Nearly every critter from the flats to the scrapyard called the courier a friend.
+[dex>=8 dex<34] The courier's critter log filled up, page after page.
 [dex<8] The courier traveled light, with a few loyal critters.
 [n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
 [n.blackouts>=3] The courier fell many times on the road, and got up every time.

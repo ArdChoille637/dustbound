@@ -316,7 +316,7 @@ def test_three_relay_boxes_bring_back_the_courier_post():
         meet(a, where, who)
     assert "done:relayline" in w.flags and w.stats["relays"] == 3
     for term, pick, town in (("term_mesa", "Dry Wells", "Dry Wells"), ("term_clinic", "Tinroof", "Tinroof"),
-                             ("term_mesa", "further east", "Mesa Camp")):
+                             ("term_mesa", "Further out", "Mesa Camp")):
         read(a, term, "post", *((pick, town) if pick != town else (pick,)))
         assert w.map == town and not w.blocked(w.px, w.py)
 

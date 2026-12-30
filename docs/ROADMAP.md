@@ -371,3 +371,16 @@ guide, and the decision of whether to share it publicly (D4).
   Portraits after the first sixteen moved to `portraits.txt` on the card, so 18 critters cost no memory. On the
   32-bit heap model the title has 108 KB free and play about 85 KB (largest block 22 KB) with the least heap
   playtest 3 saw; the PicoCalc itself has not run it yet ([PLAYTEST-6-CHECKLIST.md](PLAYTEST-6-CHECKLIST.md)).
+- **v1.6.0-alpha.1** (2026-12-30, "Raider country", chapters 8 and 9 of the expansion plan). 21 new maps (77 in
+  all), seven critters (41 in all), two bosses, five jobs and six Field Notes, all placeholders in text and art.
+  West of Cactus Flats lies the burned country around Lastgreen, where Warden Embry burns whole hamlets to
+  starve the next fire, and past the lookout the Scrapyard, whose Quartermaster Rook sends two thirds of
+  everything north. Each road forks by the tries the last boss took, as before. New rules: burns, raiders who walk a
+  patrol and see only the way they face, smoke that spoils any move that needs aim, and a fight where the enemy
+  heals whenever you do. Embry steps down when three houses in Lastgreen are ready to leave; Rook opens the gate to a
+  courier her own people speak for, or for 2000 caps. Drifter Sal from Route 1 is in debt there. Rook's question
+  now ends the story. `balance_sim.py --targets` holds both bosses and all 19 road fights to numbers,
+  `tests/test_raiders.py` plays the chapters, the jobs and every step of the patrols on the real maps, and three
+  simulator scenes are new: patrol, ash, tag. On the 32-bit heap model the title has 101 KB free and play 77 to
+  87 KB (largest block 19 KB) with the least heap playtest 3 saw; the PicoCalc itself has not run it yet
+  ([PLAYTEST-7-CHECKLIST.md](PLAYTEST-7-CHECKLIST.md)).

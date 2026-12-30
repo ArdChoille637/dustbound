@@ -40,6 +40,13 @@ def test_underground_targets():
         assert not bad, "Underground targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
 
 
+def test_raider_country_targets():
+    """1.6: Embry in his smoke, Rook with her cut, their roads."""
+    for seed in (1, 2):
+        bad = bs.misses5(bs.targets5(n=2400, seed=seed))
+        assert not bad, "Raider country targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
 def test_economy_targets():
     bad = bs.econ_misses() + bs.econ2_misses()
     assert not bad, "1.4 economy targets missed:\n  " + "\n  ".join(bad)

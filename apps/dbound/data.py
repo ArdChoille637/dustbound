@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.5.0-alpha.1"
+VERSION = "v1.6.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -24,7 +24,7 @@ CHART = {
 # ---------------------------------------------------------------- moves
 # name -> (type, power, accuracy %, pp, effect, effect_chance %)
 # effects: None, "poison", "stun", "sleep", "atk_down", "acc_down", "def_up", "atk_up",
-#          "spd_up2", "heal_half", "high_crit", "def_down"
+#          "spd_up2", "heal_half", "high_crit", "def_down", "burn"
 MOVES = {
     "Claw": (FERAL, 40, 100, 35, None, 0),
     "Lunge": (FERAL, 60, 95, 20, None, 0),
@@ -63,6 +63,11 @@ MOVES = {
     "Undertow": (SCALE, 105, 80, 5, None, 0),
     "Fault Line": (GRIT, 110, 75, 5, None, 0),
     "Meltdown": (RAD, 110, 75, 5, None, 0),
+    "Kindle": (RAD, 0, 85, 15, "burn", 100),            # v1.6: burns
+    "Scorch": (RAD, 60, 100, 20, "burn", 30),
+    "Firebrand": (FERAL, 80, 95, 10, "burn", 20),
+    "Slag Shot": (TECH, 80, 95, 10, "burn", 20),
+    "Cinder Rain": (RAD, 100, 80, 5, "burn", 30),
 }
 
 # ---------------------------------------------------------------- creatures
@@ -199,6 +204,35 @@ SPECIES = {
                  [(1, "Pinch"), (1, "Zap"), (16, "Hide Up"), (21, "Laser"), (25, "Shellslam"),
                   (32, "Undertow")],
                  "It eats ore. By now it's mostly ore."),
+    # ---- the burn and the scrapyard (v1.6)
+    "Sootmutt": ((FERAL, RAD), (62, 72, 56, 63, 58), 100, 140,
+                 [(1, "Claw"), (1, "Scorch"), (18, "Lunge"), (22, "Firebrand"), (26, "Night Bite"),
+                  (32, "Bonecrush")],
+                 "Slept through the fire. Woke up part of it."),
+    "Charbuck": ((GRIT, FERAL), (74, 78, 64, 56, 42), 80, 146,
+                 [(1, "Sandkick"), (1, "Claw"), (18, "Grind"), (23, "Rockfall"), (27, "Firebrand"),
+                  (33, "Landslide")],
+                 "Its antlers still smoke when it rains."),
+    "Kilnbeak": ((RAD,), (56, 52, 52, 63, 80), 90, 142,
+                 [(1, "Irradiate"), (1, "Dust Cloud"), (18, "Scorch"), (22, "Kindle"), (26, "Gamma Burst"),
+                  (34, "Cinder Rain")],
+                 "Drops hot coals to flush out its lunch."),
+    "Wickmoth": ((TECH, VENOM), (54, 40, 50, 61, 78), 100, 138,
+                 [(1, "Zap"), (1, "Barb"), (17, "Acid Wash"), (22, "Laser"), (26, "Neurotoxin"),
+                  (31, "Thunderclap")],
+                 "Drinks from old lamps. The lamps don't mind."),
+    "Magpicker": ((TECH, FERAL), (56, 70, 52, 63, 62), 100, 142,
+                  [(1, "Claw"), (1, "Zap"), (18, "Lunge"), (23, "Slag Shot"), (27, "Night Bite"),
+                   (32, "Arc Blast")],
+                  "If it shines, it's already gone."),
+    "Balebox": ((TECH,), (84, 76, 86, 24, 56), 60, 154,
+                [(1, "Zap"), (1, "Pinch"), (18, "Hide Up"), (23, "Slag Shot"), (28, "Shellslam"),
+                 (34, "Arc Blast")],
+                "It was built to crush cars. It misses cars."),
+    "Tirecoil": ((SCALE, FERAL), (70, 80, 62, 52, 40), 85, 146,
+                 [(1, "Tailsweep"), (1, "Claw"), (18, "Jawlock"), (23, "Lunge"), (27, "Shellslam"),
+                  (33, "Undertow")],
+                 "Coils in a stack of tires. Good luck guessing."),
 }
 STARTERS = ("Gilla", "Burrowl", "Tinker")
 # Dex order. (MicroPython dicts are not insertion-ordered, so never rely on SPECIES order.)
@@ -206,7 +240,8 @@ DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornbac
        "Rattler", "Clawmaw", "Plodshell", "Ramshack", "Tincrab", "Glazard", "Sootwing", "Sparkjaw",
        "Mudhopper", "Voltick", "Murkbat", "Siltfang", "Brineback",
        "Beadback", "Barrowl", "Tinsmith", "Scaldtail", "Halorat", "Blightfly", "Cragback", "Yowler",
-       "Rattlash", "Dustjack", "Pickmole", "Borebot", "Slagworm")
+       "Rattlash", "Dustjack", "Pickmole", "Borebot", "Slagworm",
+       "Sootmutt", "Charbuck", "Kilnbeak", "Wickmoth", "Magpicker", "Balebox", "Tirecoil")
 
 # ---------------------------------------------------------------- items
 # name -> (price, kind, value, description). Kinds: "catch" (value: catch factor), "heal" (HP),
@@ -222,6 +257,7 @@ ITEMS = {
     "Trail Mix": (250, "ap", 10, "Every move gets 10 AP back."),
     "Wire Snare": (250, "catch", 8, "Holds better than a Snare."),
     "Wake-Up": (120, "cure", "sleep", "Wakes a sleeping critter."),
+    "Cool Wrap": (120, "cure", "burn", "Cool, wet and clean. Soothes a burn."),
     "Field Kit": (700, "heal", 999, "Restores all of one critter's HP."),
     "Canteen": (0, "kit", 0, "Go-bag. A gallon a day, for each of you."),
     "Lamp": (0, "kit", 0, "Go-bag. Lights up dark floors."),
@@ -230,8 +266,8 @@ ITEMS = {
     "Med Tin": (0, "kit", 0, "Go-bag. Bandages and clean gloves."),
 }
 SHOP = ("Snare", "Stim", "Super Stim", "Antidote")    # what a shop sells unless its npc has "stock"
-BAG = ("Snare", "Wire Snare", "Stim", "Super Stim", "Field Kit", "Antidote", "Wake-Up", "Pick-Me-Up",
-       "Trail Mix", "Canteen", "Lamp", "Whistle", "Radio", "Med Tin")          # every item, in bag order
+BAG = ("Snare", "Wire Snare", "Stim", "Super Stim", "Field Kit", "Antidote", "Wake-Up", "Cool Wrap",
+       "Pick-Me-Up", "Trail Mix", "Canteen", "Lamp", "Whistle", "Radio", "Med Tin")          # every item, in bag order
 SELL_RATE = 2                   # items sell for price // 2 (Gen-1)
 WILD_CAPS = 3                   # a won wild fight drops 3 caps per level of the critter
 
@@ -244,6 +280,7 @@ TILES = {
     "C": ("counter", False), "#": ("inwall", False), "B": ("shelf", False), "m": ("mat", True),
     "P": ("terminal", False),       # storage terminal: A opens the box
     "^": ("cliff", False), "H": ("tower", False),
+    "t": ("burnt tree", False), "k": ("wreck", False),
     "z": ("rest spot", False),      # face it and press A: the critters with you are healed
     "v": ("ledge", False), "<": ("ledge", False), ">": ("ledge", False),    # one-way: hopped south,
     "L": ("lock", False),           # west or east, onto the cell beyond (world.walk). A lock is
@@ -281,6 +318,12 @@ NOTES = (
     ("neighbors", "Neighbors", "ready_heat", "Chief Marrow, for the doors"),
     ("trapped", "Trapped", "ready_quake", "Driller Ansel, Flooded Level"),
     ("badair", "Old mines", "blm_mines", "Linnet, Glasswater"),
+    ("goearly", "Wildfire", "usfa_wildfire", "Teacher Amity, Lastgreen"),
+    ("embers", "Embers", "calfire_embers", "Orchardist Abel, Lastgreen"),
+    ("smoke", "Smoke", "epa_smoke", "Teacher Amity, for the school"),
+    ("burns", "Burns", "medline_burns", "Medic Rowan, Lastgreen"),
+    ("wires", "Fallen wires", "esfi_wires", "Lineman Kit, Fire Road"),
+    ("generator", "Generators", "cdc_generator", "Watchman Dov, Barter Row"),
 )
 DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit, in this order
 # (and "snakebite" first, once you've met a Rattler)
@@ -289,7 +332,7 @@ DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit,
 # Dialogue choices (talk.txt) and trainer wins and losses ("won" / "lost" effects above) move them;
 # the ending (ending.txt) and later conversations read them. See docs/WRITING.md.
 FACTIONS = (("town", "Dry Wells"), ("tinroof", "Tinroof"), ("mesa", "Mesa Camp"),
-            ("glass", "Glasswater"), ("raiders", "Raiders"))
+            ("glass", "Glasswater"), ("green", "Lastgreen"), ("raiders", "Raiders"))
 KARMA_TITLES = ((10, "Wellkeeper"), (4, "Good Hand"), (-3, "Drifter"), (-9, "Rattlesnake"),
                 (-999, "Dust Devil"))
 REP_WORDS = ((6, "Beloved"), (2, "Liked"), (-1, "Known"), (-5, "Disliked"), (-999, "Hated"))

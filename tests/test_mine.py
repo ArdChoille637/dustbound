@@ -245,10 +245,10 @@ def test_the_wrong_help_hurts_and_can_be_mended():
         assert not note or w.has_note(note), who
 
 
-def test_brack_can_be_talked_down_by_three_names_and_each_answer_ends_the_story():
+def test_brack_can_be_talked_down_by_three_names_and_each_answer_settles_the_mine():
     a, w = game(*MINE)
     assert "They'd have said" in meet(a, "Deep Vein", "brack", "[Three]", "Put the pick", "Close it")
-    assert "passed:brack" not in w.flags and {"brack_shut", "end"} <= w.flags
+    assert "passed:brack" not in w.flags and "brack_shut" in w.flags and "end" not in w.flags
     a, w = game(*MINE)
     rescue(a)
     meet(a, "Deep Vein", "brack", "[Three]")
@@ -256,8 +256,7 @@ def test_brack_can_be_talked_down_by_three_names_and_each_answer_ends_the_story(
     assert "brack_after" in listed(a, "inbox")
     a.seen.clear()
     read(a, "inbox", "brack_after", "Give it")
-    assert {"brack_shared", "end"} <= w.flags and "brack_after" not in listed(a, "inbox")
-    assert "same Tuesday" in text(a)
+    assert "brack_shared" in w.flags and "end" not in w.flags and "brack_after" not in listed(a, "inbox")
     a, w = game(*MINE)
     w.karma = -3
     caps = w.caps
@@ -287,11 +286,11 @@ def test_the_third_census_counts_changed_forms():
 
 def test_the_courier_post_reaches_the_towns_you_have_reached():
     a, w = game(*PANS + ("done:relayline",))
-    read(a, "term_mesa", "post", "further east", "Mesa Camp")
+    read(a, "term_mesa", "post", "Further out", "Mesa Camp")
     assert w.map == "Mesa Camp"
     w.flags.update(("beat:sura", "beat:dell"))
     for pick, term in (("Caravan Ring", "term_glass"), ("Glasswater", "term_ring")):
-        read(a, term, "post", "further east", pick)
+        read(a, term, "post", "Further out", "East, over", pick)
         assert w.map == pick and not w.blocked(w.px, w.py)
 
 

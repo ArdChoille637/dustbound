@@ -34,7 +34,7 @@ class Mon:
             moves = moves[-4:]
         self.moves = list(moves)
         self.pp = [data.MOVES[m][3] for m in self.moves]
-        self.status = None        # None | "poison" | "stun" | "sleep"
+        self.status = None        # None | "poison" | "stun" | "sleep" | "burn"
         self.sleep = 0
         self.calc()
         self.hp = self.maxhp

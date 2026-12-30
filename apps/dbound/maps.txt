@@ -152,6 +152,7 @@ warp 11 4 Moe's_Claim 1 10 right
 warp 6 23 Dry_Wells 7 1 down
 warp 7 23 Dry_Wells 8 1 down
 npc sal 8 13 left drifter Drifter Sal
+  if !sal_away
   sight 3
   team Yipper 5
   reward 30
@@ -190,7 +191,7 @@ border T
 |T..FF==FF..T
 |T....==....T
 |T.T..==..T.T
-|T....==....T
+|=======....T
 |T,,,,==,,,,T
 |TTTTT==TTTTT
 rate 30
@@ -211,6 +212,9 @@ warp 6 0 Route_2 6 20 up
   says Vex: Nobody goes north!
 warp 5 9 Route_1 5 1 down
 warp 6 9 Route_1 6 1 down
+warp 0 7 Ash_Gate 12 5 left
+  needs beat:brack
+  says Smoke that way, and|no road on your map. Not|yet.
 npc vex 5 2 down boss Boss Vex
   sight 3
   team Rattler 8 Venom_Fang Spit Neurotoxin Dust_Cloud
@@ -2107,3 +2111,744 @@ npc brack 8 5 up foreman Foreman Brack
   mark beat:brack !brack_shut !brack_shared !brack_sold
 item 1 1 Field_Kit
 item 14 10 Pick-Me-Up
+
+@Ash Gate
+music route
+border t
+|tttttt=ttttttt
+|t,,,..=.....,t
+|t,,,..=..t..,t
+|t.....=.....,t
+|t..t..=......t
+|==============
+|t....S=......t
+|t.....=..z...t
+|t..t..=......t
+|t.....=..,,,.t
+|t.....=..,,,.t
+|tttttt=ttttttt
+rate 24
+wild 30 Yowler 25
+wild 25 Rattlash 25
+wild 20 Sootmutt 25
+wild 15 Barrowl 25
+wild 10 Charbuck 25
+warp 13 5 Cactus_Flats 1 7 right
+warp 6 0 Black_Ridge 7 16 up
+warp 0 5 Fire_Road 20 4 left
+  needs tier.brack>=2|beat:ash
+  says Alda: One try, for old|Brack? Take the ridge.|Someone has to check it.
+warp 6 11 Creek_Bed 13 4 left
+  needs tier.brack>=3|beat:ash
+  says Alda: The creek's for|the hurt and the tired.|Not you. Not today.
+sign 5 6 ASH GATE|North: Black Ridge|West: Fire Road|South: the creek
+npc alda 8 4 down prospector Lineboss Alda
+  bark Alda: Boots dry? Keep|them on. It's still hot.
+  mark !met_alda
+  talk @alda
+item 1 10 Super_Stim
+
+@Black Ridge
+music route
+border t
+|ttt=tttttttttt
+|t..=......,,,t
+|t..=..tt..,,,t
+|t..=..tt.....t
+|t..=======...t
+|t........=...t
+|tttvvtttt=tttt
+|t........=...t
+|t..,,,...=...t
+|t..,,,...=...t
+|t...======...t
+|t...=.....,,,t
+|t.t.=.....,,,t
+|tttt=ttttvvttt
+|t...=........t
+|t...====.....t
+|t......=S....t
+|ttttttt=tttttt
+rate 24
+wild 30 Sootmutt 26
+wild 25 Kilnbeak 26
+wild 20 Charbuck 26
+wild 15 Yowler 26
+wild 10 Glazard 26
+warp 7 17 Ash_Gate 6 1 down
+warp 3 0 Char_Flats 17 11 up
+sign 8 16 BLACK RIDGE|Dead trees fall without|asking. Keep walking.
+npc selby 4 12 right prospector Ash Sifter Selby
+  sight 1
+  team Kilnbeak 26
+  team Charbuck 26
+  reward 20
+  before Selby: I sift the ash|for nails. You'd be|amazed what a house|leaves.
+  after Selby: Four hundred|nails from one kitchen.|I give them back, if|they ask.
+npc orsa 6 5 right drifter Ridge Runner Orsa
+  sight 2
+  team Yowler 27
+  team Sootmutt 26
+  reward 20
+  before Orsa: Nobody comes up|here to look at the|view. There's no view.
+  after Orsa: Wind changes at|noon. Be off the ridge|by noon.
+item 1 14 Field_Kit
+item 12 7 Pick-Me-Up
+
+@Char Flats
+music route
+border t
+|tttttttttttttttttttt
+|t......,,,,....t...t
+|t..tt..,,,,..tt....t
+|t..tt..............t
+|==================.t
+|t.......t........=.t
+|t..,,,..t..tt....=.t
+|t..,,,.....tt....=.t
+|t..,,,...........=.t
+|t......tt........=.t
+|t..t...tt..,,,...=.t
+|t..........,,,...=.t
+|ttttttttttttttttt=tt
+rate 26
+wild 30 Charbuck 27
+wild 25 Sootmutt 27
+wild 20 Wickmoth 27
+wild 15 Kilnbeak 27
+wild 10 Clawmaw 27
+warp 17 12 Black_Ridge 3 1 down
+warp 0 4 Lastgreen 16 3 left
+npc dray 5 4 right boss Raider Dray
+  sight 2
+  patrol 9
+  team Sootmutt 27
+  team Rattlash 27
+  reward 25
+  won rep.raiders-1
+  before Dray: Halt! I've walked|this line all day|waiting for somebody to|halt!
+  after Dray: Nine steps out,|nine back. You could've|gone round me, you know.
+npc petra 16 6 right prospector Seed Gatherer Petra
+  sight 1
+  team Beadback 28
+  reward 20
+  before Petra: Some pines only|open in a fire. Some|people, too.
+  after Petra: I plant behind|the fire, never in|front. It's slower to be|in front.
+item 1 11 Super_Stim
+item 18 1 Wire_Snare
+
+@Fire Road
+music route
+border t
+|tttttttttttttttttttttt
+|t..,,,....t.....,,,..t
+|t..,,,....t.....,,,..t
+|t....................t
+|======================
+|t....................t
+|t.tt.....,,,....tt...t
+|t.tt.....,,,....tt...t
+|tttttttttttttttttttttt
+rate 26
+wild 30 Sootmutt 26
+wild 25 Charbuck 26
+wild 20 Kilnbeak 26
+wild 15 Yowler 26
+wild 10 Wickmoth 26
+warp 21 4 Ash_Gate 1 5 right
+warp 0 4 Lastgreen 16 7 left
+npc kit 14 5 up prospector Lineman Kit
+  bark Kit: STOP there! Look|down before you step.
+  mark !wire_seen
+  talk @kit
+npc kolt 4 4 right boss Raider Kolt
+  sight 2
+  patrol 7
+  team Yowler 27
+  team Kilnbeak 26
+  reward 25
+  won rep.raiders-1
+  before Kolt: This road's ours|till the trees grow|back.
+  after Kolt: The Quartermaster|pays by the step. I walk|very small steps.
+npc ivers 17 3 down drifter Charcoal Seller Ivers
+  sight 1
+  team Charbuck 27
+  team Cragback 26
+  reward 20
+  before Ivers: Charcoal! Fresh!|There's a lot of it|about.
+  after Ivers: Business is good.|I wish it wasn't.
+item 20 7 Super_Stim
+
+@Creek Bed
+music route
+border t
+|ttttttttttttttt
+|t....oo......zt
+|t............,t
+|t.oo..~~~..o..t
+|===============
+|t....~~~~.....t
+|t....~~~......t
+|ttttttttttttttt
+warp 14 4 Ash_Gate 6 10 up
+warp 0 4 Lastgreen 16 11 left
+npc lorne 10 3 down elder Old Hand Lorne
+  sight 1
+  team Beadback 25
+  reward 15
+  before @lorne
+  after @lorne_after
+  mark beat:lorne !lorne_gift
+item 1 6 Cool_Wrap
+
+@Lastgreen
+music town
+border t
+terminal term_green
+|tttttttttttttttttt
+|t..RRR..RRRR.....t
+|t..WDP..WWDW.....t
+|t...=.....========
+|t...=.....=......t
+|t.o.=..o..=.~~.o.t
+|t...=.....=.~~...t
+|==================
+|t.....=..........t
+|t.RRR.=..RRR..o..t
+|t.WWW.=..WWW.....t
+|t.....============
+|t....S...........t
+|tttttttttttttttttt
+warp 17 3 Char_Flats 1 4 right
+warp 17 7 Fire_Road 1 4 right
+warp 17 11 Creek_Bed 1 4 right
+warp 4 2 Packing_Shed 4 5 up
+warp 10 2 Schoolhouse 4 5 up
+warp 0 7 Lookout_Trail 12 13 left
+sign 5 12 LASTGREEN|The fire stopped here.|Shed, school, orchard.
+npc abel 3 11 up prospector Orchardist Abel
+  bark Abel: Mind the leaves.|I rake, they fall.
+  mark job:early !ready_abel
+  talk @abel
+npc hattie 10 11 up clerk Weaver Hattie
+  bark Hattie: Biscuit!|...Have you seen a goat?
+  mark job:early !ready_hattie
+  talk @hattie
+npc bas 14 5 down elder Old Bas
+  bark Bas: They'll tell us if|it's time.
+  mark job:early !ready_bas
+  talk @bas
+npc juniper 8 4 right kid Juniper
+  if !beat:ash
+  talk Juniper: The sky was|orange at bedtime. We|slept in our shoes.
+npc juniper2 8 4 right kid Juniper
+  if beat:ash
+  talk Juniper: Warden Embry|showed me how to dig a|line. It's for worms,|mostly.
+
+@Packing Shed
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Lastgreen 4 3 down
+warp 5 6 Lastgreen 4 3 down
+npc bly 2 1 down doc Bly
+  role doc
+npc tansy 7 1 down clerk Tansy
+  role shop
+  stock Snare Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Cool_Wrap Pick-Me-Up Trail_Mix
+npc rowan 7 4 left doc Medic Rowan
+  bark Rowan: Who put butter|on this? WHO?
+  mark !note:burns
+  talk @rowan
+
+@Schoolhouse
+music town
+indoor
+|##########
+|#BB____BB#
+|#__CC____#
+|#________#
+|#_C_C_C__#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Lastgreen 10 3 down
+warp 5 6 Lastgreen 10 3 down
+npc amity 3 1 down mayor Teacher Amity
+  bark Amity: Sit anywhere.|No, not on the globe.
+  mark !job:early
+  talk @amity
+
+@Lookout Trail
+music route
+border ^
+|^^^^^^=^^^^^^^
+|^.....=.....z^
+|^.,,..=..^^..^
+|^.,,..=..^^..^
+|^.....====...^
+|^........=...^
+|^^^vv^^^^=^^^^
+|^........=...^
+|^..,,,...=...^
+|^..,,,...=...^
+|^...======...^
+|^...=........^
+|^.^.=....,,..^
+|^...==========
+|^............^
+|^^^^^^^^^^^^^^
+rate 26
+wild 30 Kilnbeak 27
+wild 25 Sootmutt 27
+wild 20 Murkbat 28
+wild 15 Wickmoth 27
+wild 10 Charbuck 28
+warp 13 13 Lastgreen 1 7 right
+warp 6 0 Lookout 6 8 up
+npc boyd 2 8 right prospector Fire Hand Boyd
+  sight 2
+  patrol 6
+  team Charbuck 28
+  team Kilnbeak 27
+  reward 20
+  before Boyd: The Warden said|nobody up, and nobody|down. Which are you?
+  after Boyd: He didn't use to|light them. He used to|put them out.
+npc gail 2 5 right prospector Fire Hand Gail
+  sight 2
+  patrol 5
+  team Sootmutt 28
+  team Tinsmith 27
+  reward 20
+  before Gail: We burn a line so|the big one starves. It|works. Mostly it works.
+  after Gail: It didn't work at|Harlow's Bend. He hasn't|slept since.
+item 1 14 Field_Kit
+item 12 5 Super_Stim
+
+@Lookout
+music town
+border ^
+|^^^^^^^^^^^^
+|^....HH....^
+|^....HH....^
+|^..........^
+|^..........^
+|===.....S..^
+|^.=........^
+|^.=====....^
+|^.....=....^
+|^^^^^^=^^^^^
+warp 6 9 Lookout_Trail 6 1 down
+warp 0 5 Smelter_Fork 12 5 left
+  needs beat:ash
+  says Embry: That's raider|ground. I won't have|another name on my list.
+sign 8 5 LOOKOUT 9|Seven names are carved|under the number.
+npc ash 5 4 down warden Warden Embry
+  sight 3
+  team Dustjack 26
+  team Charbuck 26
+  team Kilnbeak 26
+  team Tinsmith 27
+  heals Field_Kit 1
+  reward 40
+  boss
+  rule smoke
+  before @ash
+  after @ash_after
+  mark beat:ash !ash_talked
+
+@Smelter Fork
+music route
+border k
+|kkkkkk=kkkkkkk
+|k.....=..kk..k
+|k.kk..=..kk..k
+|k.....=......k
+|k.....=..,,,.k
+|==============
+|k....S=..,,,.k
+|k.....=..,,,.k
+|k.kk..=......k
+|k.....=..z...k
+|k.....=......k
+|kkkkkk=kkkkkkk
+rate 24
+wild 30 Magpicker 28
+wild 25 Tirecoil 28
+wild 20 Tincrab 28
+wild 15 Halorat 28
+wild 10 Balebox 28
+warp 13 5 Lookout 1 5 right
+warp 6 0 Wreck_Row 10 8 up
+warp 0 5 Haul_Road 20 4 left
+  needs tier.ash>=2|beat:rook
+  says Rill: One try, for the|Warden? Then go the long|way. Look around.
+warp 6 11 Long_Pipe 13 3 left
+  needs tier.ash>=3|beat:rook
+  says Rill: That pipe's for|folks who are done in.|You're still standing.
+sign 5 6 SMELTER FORK|North: Wreck Row|West: Haul Road|South: a pipe
+npc rill 8 4 down kid Scrap Scout Rill
+  bark Rill: Shh. They count|heads at the Row.
+  mark !met_rill
+  talk @rill
+npc tag_a 1 10 up prop Something shiny
+  bark A tag on a chain,|half in the dirt.
+  mark job:tags !tag_a
+  talk @tag_a
+
+@Wreck Row
+music route
+border k
+|kkkkkkkkkkkkkkkkkkkk
+|k...k....k....,,,..k
+|k.......,,...k,,,..k
+|===========........k
+|k...k.....=..kk....k
+|k.........=..kk....k
+|k..,,,.k..=........k
+|k..,,,.k..=...k....k
+|k.........=........k
+|kkkkkkkkkk=kkkkkkkkk
+rate 26
+wild 30 Magpicker 29
+wild 25 Balebox 29
+wild 20 Tirecoil 29
+wild 15 Wickmoth 29
+wild 10 Tinsmith 29
+warp 10 9 Smelter_Fork 6 1 down
+warp 0 3 Tire_Maze 14 3 left
+npc odo 11 6 right prospector Hubcap Odo
+  sight 2
+  team Magpicker 29
+  team Balebox 28
+  reward 20
+  before Odo: Ninety-one hubcaps.|You're not here for my|hubcaps. Are you?
+  after Odo: Ninety-one. I|counted again while you|were busy winning.
+npc shay 2 3 right boss Raider Shay
+  sight 2
+  patrol 6
+  team Tirecoil 29
+  team Yowler 29
+  reward 25
+  won rep.raiders-1
+  before Shay: Name and business!|...Couriers never have|the right business.
+  after Shay: Rook docks us for|every one who gets by.|Go on, get by.
+npc tag_b 18 8 up prop Something shiny
+  bark A tag, wired to a|steering wheel.
+  mark job:tags !tag_b
+  talk @tag_b
+item 18 1 Field_Kit
+item 1 1 Pick-Me-Up
+
+@Tire Maze
+music route
+border o
+den . tires
+|oooooooooooooooo
+|o....o.....o...o
+|o.oo.o.ooo.o.o.o
+|o..o...o.....o..
+|oo.oooo..ooo.ooo
+|o......o.o.....o
+|o.oooo.o.o.ooo.o
+|o.o..o...o.o.o.o
+|o.o.oooooo.o.o.o
+|o.o.....o....o.o
+|o.ooooo.o.oooo.o
+|o..............o
+|ooooooo.oooooooo
+rate 12
+wild 40 Tirecoil 29
+wild 30 Magpicker 29
+wild 20 Scaldtail 29
+wild 10 Balebox 30
+warp 15 3 Wreck_Row 1 3 right
+warp 7 12 Barter_Row 7 1 down
+npc tag_c 4 7 left prop Something shiny
+  bark A tag, down inside a|stack of tires.
+  mark job:tags !tag_c
+  talk @tag_c
+npc moll 2 11 right drifter Tire Walker Moll
+  sight 1
+  team Tirecoil 30
+  reward 20
+  before Moll: Left hand on the|tires, always. You get|out of any maze that|way.
+  after Moll: Left hand. Slow,|but it works. Unless you|started in the middle.
+item 1 1 Super_Stim
+item 12 9 Trail_Mix
+
+@Haul Road
+music route
+border k
+|kkkkkkkkkkkkkkkkkkkkkk
+|k...kk.....,,,....k..k
+|k...kk.....,,,.......k
+|k....................k
+|======================
+|k====================k
+|k.......k............k
+|k..,,,..k...,,,..kk..k
+|kkkkkkkkkkkkkkkkkkkkkk
+rate 26
+wild 30 Balebox 28
+wild 25 Magpicker 28
+wild 20 Tirecoil 28
+wild 15 Rattlash 29
+wild 10 Borebot 29
+warp 21 4 Smelter_Fork 1 5 right
+warp 0 4 Barter_Row 16 5 left
+npc tolan 3 5 right boss Raider Tolan
+  sight 2
+  patrol 7
+  team Balebox 26
+  team Sootmutt 27
+  reward 25
+  won rep.raiders-1
+  before Tolan: You! In the road!|Walk like you've got a|load, or don't walk!
+  after Tolan: Fine. Go. Look|heavy, though. For my|sake.
+npc bexley 18 3 left boss Raider Bexley
+  sight 2
+  patrol 6
+  team Magpicker 29
+  team Scaldtail 28
+  reward 25
+  won rep.raiders-1
+  before Bexley: Rook wants a cut|of whatever that is.
+  after Bexley: She takes a cut|of the cut. I've done|the sums. Don't do the|sums.
+item 1 7 Super_Stim
+
+@Long Pipe
+music route
+border #
+indoor
+|###############
+|#_____________#
+|#_~~~~__~~~~~_#
+|_______________
+|#_~~~~__~~~~~_#
+|#_________z___#
+|###############
+warp 14 3 Smelter_Fork 6 10 up
+warp 0 3 Barter_Row 16 9 left
+npc zeb 7 2 down prospector Fixer Zeb
+  sight 1
+  team Balebox 27
+  reward 15
+  before @zeb
+  after @zeb_after
+  mark beat:zeb !zeb_gift
+item 1 5 Super_Stim
+
+@Barter Row
+music town
+border k
+terminal term_barter
+|kkkkkkk=kkkkkkkkkk
+|k.RRR..=..RRR....k
+|k.WDP..=..WDW....k
+|k..=...=...=.....k
+|k..=...=...=.....k
+|==================
+|k......=.........k
+|k.kk...=...oo....k
+|k.kk...=...oo..S.k
+|k......===========
+|k......=.........k
+|k......=.........k
+|kkkkkkk=kkkkkkkkkk
+warp 7 0 Tire_Maze 7 11 up
+warp 17 5 Haul_Road 1 4 right
+warp 17 9 Long_Pipe 1 3 right
+warp 3 2 Rook's_Store 4 5 up
+warp 11 2 Bunkhouse 4 5 up
+warp 0 5 Crane_Yard 18 10 left
+warp 7 12 Back_Fence 5 1 down
+  needs sal_key|beat:rook
+  says A fence, a padlock,|and a sign: STAFF AND|SNAKES ONLY.
+sign 15 8 BARTER ROW|Store, bunks, no credit.|The yard is west.
+npc ilse 13 6 left elder Keeper Ilse
+  bark Ilse: Don't lean there.|That's somebody's wall.
+  mark !done:tags
+  talk @ilse
+npc sal2 9 10 left drifter Drifter Sal
+  if job:salsdebt !done:salsdebt
+  bark Sal: Don't say my name.|Say any other name.
+  mark job:salsdebt
+  talk @sal_debt
+npc grice 14 11 left boss Collector Grice
+  if job:salsdebt !done:salsdebt
+  sight 0
+  team Magpicker 28
+  team Balebox 26
+  team Rattlash 28
+  reward 25
+  won done.salsdebt +beat:sal +sal_key -sal_away rep.raiders-1 karma+1 echo.fought_sal
+  before @grice
+  after Grice: Paid in full,|then. I'll say he|drowned. In the desert.|It'll do.
+npc cass 4 7 right clerk Pot Mender Cass
+  talk Cass: Everybody here was|a raider or a customer.|Some took turns.
+npc milo 12 4 left kid Milo
+  if !beat:rook
+  talk Milo: When I'm big I'll|run the crane. Rook says|I'm big when I can lift|it.
+npc milo2 12 4 left kid Milo
+  if beat:rook
+  talk Milo: I sat in the|crane! I didn't touch|anything. I touched one|thing.
+
+@Rook's Store
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Barter_Row 3 3 down
+warp 5 6 Barter_Row 3 3 down
+npc fenn 2 1 down doc Fenn
+  role doc
+npc osk 7 1 down clerk Osk
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Cool_Wrap Pick-Me-Up Trail_Mix
+
+@Bunkhouse
+music town
+indoor
+|##########
+|#B_B_B_B_#
+|#________#
+|#B_B_B_B_#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Barter_Row 11 3 down
+warp 5 6 Barter_Row 11 3 down
+npc dov 7 4 left prospector Watchman Dov
+  bark Dov: Power's out. Help|me drag this thing in?
+  mark !done:lights
+  talk @dov
+
+@Crane Yard
+music route
+border k
+|kkkk=kkkkkkkkkkkkkkk
+|k...=..............k
+|k.k.=..kk....kk....k
+|k...=..kk....kk....k
+|k...=..............k
+|k...==========.....k
+|k.,,.........=.....k
+|k.,,..HH..kk.=.kk..k
+|k.....HH..kk.=.kk..k
+|k............=.....k
+|k............=======
+|k..kk...,,,........k
+|k..kk...,,,........k
+|kkkkkkkkkkkkkkkkkkkk
+rate 26
+wild 30 Balebox 30
+wild 25 Magpicker 30
+wild 20 Tirecoil 30
+wild 15 Borebot 30
+wild 10 Slagworm 30
+warp 19 10 Barter_Row 1 5 right
+warp 4 0 The_Crusher 3 8 up
+npc lusk 5 4 right boss Yard Guard Lusk
+  sight 2
+  patrol 9
+  team Tirecoil 30
+  team Magpicker 30
+  reward 25
+  won rep.raiders-1
+  before Lusk: One lap, two laps,|hundred laps. You're the|first thing that moved.
+  after Lusk: Next time wait|till I've turned. I|always turn at the same|spot.
+npc keene 3 9 right boss Yard Guard Keene
+  sight 2
+  patrol 8
+  team Balebox 26
+  team Sootmutt 27
+  reward 25
+  won rep.raiders-1
+  before Keene: Stop right there.|No. There. No, THERE.
+  after Keene: Nobody ever stops|where I say.
+npc vik 17 1 left boss Yard Guard Vik
+  sight 2
+  patrol 10
+  team Rattlash 30
+  team Cragback 30
+  reward 25
+  won rep.raiders-1
+  before Vik: Rook hears|everything. She hears|you breathing. Stop|breathing.
+  after Vik: You can breathe.
+npc tag_d 18 12 up prop Something shiny
+  bark A tag, hung on a nail|as if to come back for.
+  mark job:tags !tag_d
+  talk @tag_d
+item 1 12 Field_Kit
+item 9 8 Super_Stim
+
+@The Crusher
+music town
+border k
+|kkkkkkkkkkkk
+|k..HH......k
+|k..HH......k
+|k..........k
+|k..........k
+|k.....S....k
+|k.........==
+|k..========k
+|k..=.......k
+|kkk=kkkkkkkk
+warp 3 9 Crane_Yard 4 1 down
+warp 11 6 Back_Fence 1 8 right
+  needs sal_key|beat:rook
+  says The gate's padlocked|from this side, too.
+sign 6 5 THE CRUSHER|Keep hands, tails and|opinions clear.
+npc rook 5 4 down rook Quartermaster Rook
+  sight 3
+  team Dustjack 28
+  team Tirecoil 28
+  team Kilnbeak 28
+  team Tincrab 28
+  team Balebox 29
+  heals Field_Kit 1
+  reward 45
+  boss
+  rule cut
+  before @rook
+  after @rook_after
+  mark beat:rook !rook_trade !rook_out !rook_deal
+
+@Back Fence
+music route
+border k
+|kkkkk=kkkk
+|k.....,,,k
+|k.ooo.,,,k
+|k...o....k
+|koo.o.ok.k
+|k...o.o..k
+|k.ooo.o.kk
+|k.....o..k
+|......o..k
+|k..oooo..k
+|k........k
+|kkkkkkkkkk
+rate 26
+wild 40 Tirecoil 30
+wild 30 Balebox 30
+wild 30 Magpicker 30
+warp 5 0 Barter_Row 7 11 up
+warp 0 8 The_Crusher 10 6 left
+item 8 7 Pick-Me-Up

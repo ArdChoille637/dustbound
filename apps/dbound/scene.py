@@ -10,7 +10,7 @@ from dbound.ui import S0, S1, S2, S3, HP_R, F_S, F_M, F_B, ADV, TEXT_Y
 TOP = 32                        # HUD height
 PX, PY = 128, TOP + 128         # the player's fixed screen position (view tile 4, 4)
 LIFT = 8                        # characters stand 4 GB-pixels up their tile (Game Boy look)
-STATUS = {"poison": "PSN", "stun": "STN", "sleep": "SLP"}
+STATUS = {"poison": "PSN", "stun": "STN", "sleep": "SLP", "burn": "BRN"}
 
 
 class Overworld:

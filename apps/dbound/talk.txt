@@ -142,6 +142,7 @@ Drifter Sal: Ha! That runt? Let's go!
 @sal_after
 [echo:paid_sal] Drifter Sal: Thanks for the caps, friend.
 [!echo:paid_sal] Drifter Sal: Road's all yours.
+[echo:paid_debt|echo:fought_sal] Drifter Sal: Yours above anyone's. I sleep at night now. Both ears down.
 
 @moe_after
 =start
@@ -553,6 +554,10 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [beat:dell !job:below] below_call | Medic Imre | Three empty cots | doc
 [beat:brack !brack_shut !brack_shared !brack_sold] brack_after | Foreman Brack | Behind that wall | foreman
 [job:census3 !done:census3 dex>=24] census_24 | Doc | Twenty-four kinds! | doc
+[beat:brack !beat:ash] green_call | Teacher Amity | Smoke on the ridge | mayor
+[beat:ash !ash_talked] ash_after | Warden Embry | Somebody's name | warden
+[beat:ash !job:salsdebt] sal_call | Drifter Sal | Don't read this aloud | drifter
+[beat:rook !rook_trade !rook_out !rook_deal] rook_after | Quartermaster Rook | Closing time | rook
 
 # A job: its tree is what the JOBS page reads out, its second field who gave it, its third its
 # name. A tree takes it with job.<id>, finishes it with done.<id> or fails it with fail.<id>.
@@ -577,6 +582,11 @@ gasleak | Lampmaker Orla | Smell of Gas | clerk
 canary | Linnet | Little Bat | kid
 below | Medic Imre | Three Below | doc
 census3 | Doc | Two Dozen Kinds | doc
+early | Teacher Amity | Go Early | mayor
+smoke | Teacher Amity | The Clean Room | mayor
+salsdebt | Drifter Sal | Sal's Debt | drifter
+tags | Keeper Ilse | Four Tags | elder
+lights | Watchman Dov | Lights On | prospector
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -1417,13 +1427,23 @@ The courier post runs between Dry Wells, Tinroof and Mesa Camp. Ask any of their
 Courier Post: The mail cart leaves when you do. Where to?
 > Dry Wells -> wells
 > Tinroof -> tin
-> Mesa Camp and further east -> east
+> Further out -> far
+> Stay here. -> stay
+=far
+Courier Post: East or west?
+> Mesa Camp -> mesa
+> [beat:sura] East, over the pan -> east
+> [beat:ash] West, past the burn -> west
 > Stay here. -> stay
 =east
 Courier Post: How far east?
-> Mesa Camp -> mesa
-> [beat:sura] Caravan Ring -> ring
+> Caravan Ring -> ring
 > [beat:dell] Glasswater -> glass
+> Stay here. -> stay
+=west
+Courier Post: How far west?
+> Lastgreen -> green
+> [barter_seen] Barter Row -> barter
 > Stay here. -> stay
 =wells
 ! go.Dry_Wells:7:9:up
@@ -1435,6 +1455,10 @@ Courier Post: How far east?
 ! go.Caravan_Ring:9:4:up
 =glass
 ! go.Glasswater:10:4:up
+=green
+! go.Lastgreen:4:6:up
+=barter
+! go.Barter_Row:7:6:up
 =stay
 Courier Post: Suit yourself.
 
@@ -1450,6 +1474,16 @@ glass_board | Glasswater | Who's where
 @term_post
 post_log | Command Post | Shake log
 mine_log | Command Post | The mine's own count
+
+@term_green
+green_board | Lastgreen | Who's ready
+green_log | Lastgreen | The night of the fire
+[done:relayline] post | Courier Post | Ride along
+
+@term_barter
+barter_board | Barter Row | Wanted, for sale
+rook_log | Quartermaster | The count
+[done:relayline] post | Courier Post | Ride along
 
 @ring_log
 Caravan Ring. Cups in, cups out. A cup each every quarter hour on the road, and nobody saves theirs for later.
@@ -2365,7 +2399,7 @@ Prop number one goes in the next morning. Everybody signs it.
 Foreman Brack: Yours. And the props? ...No. No, I didn't think so. I know that look. I've worn it.
 -> done
 =done
-! ending
+Foreman Brack: Out the back, past Moe's, there's smoke in the west. I could see it from the shaft mouth. Every night.
 =later
 [brack_shut] Foreman Brack: I'm learning to bake. Marrow says I'm a week off.
 [brack_shared] Foreman Brack: They let me carry timber. Forty props this week, and every one's staying in.
@@ -2380,3 +2414,658 @@ Doc wants twenty-four kinds on file. Critters that change form count as new kind
 [dex>=24] You have them. Report at the terminal in Doc's clinic.
 =done
 Twenty-four kinds on file, on two pages taped together.
+
+# ---------------------------------------------------------------- chapter 8: the Burn Line
+@green_call
+Teacher Amity: To any courier on the road. I teach at Lastgreen, west of Cactus Flats. There's smoke on the ridge again.
+Teacher Amity: Nobody here will pack until somebody makes them. Would you be somebody?
+
+@alda
+=start
+[met_alda] -> ask
+Lineboss Alda: You came up out of a hole in Moe's hill? Then you've missed the news. Everything west of here burned in June.
+! +met_alda
+-> ask
+=ask
+> Which road do I take? -> roads
+> Who set it? -> who
+> What do I watch for? -> watch
+> Thanks. -> bye
+=roads
+Lineboss Alda: North is Black Ridge and the flats behind it. Long, and hot underfoot.
+[tier.brack>=2|beat:ash] Lineboss Alda: West is the Fire Road. Raiders walk it, up and down, up and down.
+[tier.brack>=3|beat:ash] Lineboss Alda: South there's a creek bed. It didn't burn. Old Lorne sits there and gives advice.
+-> ask
+=who
+Lineboss Alda: Lightning, says the Warden. The Warden, says everybody else. He burns a strip so the next fire has nothing to eat.
+Lineboss Alda: It's a real thing, a burned strip. But you need the wind on your side. He'd stopped asking the wind.
+-> ask
+=watch
+Lineboss Alda: Raiders on patrol. They only see the way they're facing. Let them turn, then walk.
+Lineboss Alda: And burns. A burned critter hits at half strength. Carry a wet wrap.
+-> ask
+=bye
+Lineboss Alda: Go round the dead trees, not under.
+
+@kit
+=start
+[wire_seen] -> later
+Lineman Kit: See that wire across the ditch? Is it live?
+> Hard to say. I'll go and look. -> look
+> Push it aside with a branch. -> push
+> It's a wire. So it's live. -> live
+=look
+! hurt
+Your lead critter gets to the wet ground first. There's a crack like a whip, and you both sit down hard, a long way back.
+Lineman Kit: That was the ground. Not the wire. The ground.
+-> live
+=push
+! hurt
+Lineman Kit: Not with a branch. Not with anything! Look at your critter's fur. It's all standing up.
+-> live
+=live
+! +wire_seen note.wires
+Lineman Kit: They're all live till a lineman says so. Thirty-five feet back. If you're too close, little steps, feet together.
+Lineman Kit: And if it's lying on your cart, stay in the cart and shout. Now go round.
+=later
+Lineman Kit: Still live. Still thirty-five feet.
+
+@lorne
+=start
+[n.lost:lorne>=1] -> again
+Old Hand Lorne: Sit where it's green. You've had a time of it. So did this creek.
+[!beat:ash] Old Hand Lorne: The Warden fights in smoke. In smoke, a big fancy swing goes wide. A plain one lands.
+[beat:ash] Old Hand Lorne: You've met the Warden's smoke, then. In smoke, a big fancy swing goes wide. A plain one lands.
+Old Hand Lorne: Look at your moves, courier. The ones that never miss are the ones you want. Now show me a plain one.
+-> go
+=again
+Old Hand Lorne: Creek's still here. Up you get. Plain ones, now.
+-> go
+=go
+! fight
+
+@lorne_after
+=start
+[lorne_gift] -> later
+! +lorne_gift give.Cool_Wrap give.Cool_Wrap give.Field_Kit sfx.item
+Old Hand Lorne: Plain and good. Take these wraps. Cool and wet, for burns. Butter's for bread.
+=later
+Old Hand Lorne: Ninety-five in a hundred or better, or don't swing it in smoke.
+
+@amity
+=start
+[job:early] -> hub
+Teacher Amity: You're the somebody! Good. Listen. The last fire, they waited for the bell. The bell was on fire.
+Teacher Amity: Three houses still say they'll wait to be told. Abel, Hattie and Bas. I want them ready to go before anyone tells them.
+! job.early
+-> hub
+=hub
+> {ready_abel ready_hattie ready_bas !done:early} [Three] They're ready. -> early | notyet
+> [!done:smoke] Why is it so smoky in here? -> smoke
+> What does ready look like? -> ready
+> I'll be back. -> bye
+=notyet
+[done:early] Teacher Amity: I know. I checked their shoes. By the door, all of them.
+[!done:early] Teacher Amity: Not all three. I taught sums, courier.
+-> hub
+=ready
+Teacher Amity: A bag by the door. Shoes by the bag. Two roads you know in the dark. And you go when you smell it, not when you see it.
+! note.goearly
+-> hub
+=early
+! done.early karma+1 rep.green+3 give.Field_Kit give.Pick-Me-Up echo.green_ready
+Teacher Amity: All three? Old Bas, too? We did a practice run last night. Nine minutes. Somebody forgot their trousers. Nine minutes!
+-> hub
+=smoke
+[!job:smoke] Teacher Amity: Because the ridge is burning and the school is made of gaps. The little ones cough all through sums.
+! job.smoke
+Teacher Amity: We can't fix the whole school. Could we fix some of it?
+> One room, with its windows shut. -> room
+> Open it all up, let it blow through. -> blow
+> Burn some sage, to clear the air. -> sage
+> Let me think. -> hub
+=blow
+! hurt
+You open every window. The smoke comes in by all of them and sits down at the desks. Your critters wheeze.
+Teacher Amity: It's worse out there than in here. That was the lesson, then.
+-> smoke
+=sage
+Teacher Amity: More smoke? For the smoke? ...No candles either. Sit down, courier.
+-> smoke
+=room
+You pick the back room, one window, and hang wet sheets... no. You tape the gaps, and set a fan behind a filter from Tansy's shed.
+! done.smoke note.smoke karma+1 rep.green+2 give.Super_Stim give.Trail_Mix echo.clean_room
+Teacher Amity: One good room. No frying in it, no candles, no sweeping up a cloud. And the door still opens, if we have to run.
+-> hub
+=bye
+Teacher Amity: Good. Walk, don't run. Unless you smell it.
+
+@early
+[done:early] -> done
+Lastgreen is waiting to be told to leave. Get three houses ready to go before that.
+[ready_abel] Abel: ready.
+[!ready_abel] Orchardist Abel, on the west side, by the leaves.
+[ready_hattie] Hattie: ready, goat and all.
+[!ready_hattie] Weaver Hattie, on the south street, calling a goat.
+[ready_bas] Bas: ready.
+[!ready_bas] Old Bas, on the bench by the pond.
+[ready_abel ready_hattie ready_bas] All three are ready. Tell Teacher Amity.
+=done
+Lastgreen can be gone in nine minutes. Everybody knows two roads.
+
+@smoke
+[done:smoke] -> done
+The schoolhouse in Lastgreen is full of smoke. Teacher Amity wants the children breathing.
+=done
+One clean room, one shut window, no candles.
+
+@abel
+=start
+[ready_abel] -> later
+[!job:early] -> plain
+Orchardist Abel: I've got a hose on the roof and a bucket by the well. I'm staying. Flames that high? They'll never jump the road.
+> What about sparks? In those leaves? -> sparks
+> Then get a second bucket. -> bucket
+> Suit yourself. -> bye
+=bucket
+Orchardist Abel: Two buckets! Now we're... Hm. That spark went right over both of them.
+-> sparks
+=sparks
+! note.embers
+A spark lands in the gutter while he's talking. The gutter is full of leaves. He puts it out with his hat, slowly.
+Orchardist Abel: ...It doesn't have to jump the road, does it. It only has to spit.
+> Clear five feet all round. Then pack -> clear
+> Rake it all up against the wall. -> pile
+=pile
+Orchardist Abel: Against the wall. My wooden wall. You didn't grow up near trees, did you?
+-> clear
+=clear
+! +ready_abel karma+1
+You rake the leaves away from the house and pull them out of the gutter. Then he packs. It's one bag. It's mostly apples.
+Orchardist Abel: The house has a chance now. And I don't have to stand here and watch it take it.
+=bye
+Orchardist Abel: I always do.
+=plain
+Orchardist Abel: Thirty years of apples, and the fire stopped at my fence. I'd like to say I did something.
+=later
+Orchardist Abel: Clean gutters. I sleep better. The bag's by the door.
+
+@hattie
+=start
+[ready_hattie] -> later
+[!job:early] -> plain
+Weaver Hattie: I can't pack, I can't find Biscuit. If the fire comes I'll have to go and look for her.
+> Find her now, before there's a fire. -> now
+> It's only a goat. -> only
+> Tie her up in the shed. -> tie
+=only
+! karma-1
+Weaver Hattie: It's only a courier. ...That's what I'd say if you got lost.
+-> now
+=tie
+Weaver Hattie: Tied up? In a shed? With a fire coming? No. If I go, she goes.
+-> now
+=now
+! +ready_hattie karma+1
+You look behind the school, and the goat is eating a map. You practice, all three of you: rope, cart, road. Biscuit gets it in two.
+Weaver Hattie: Her feed's in the cart, and a rope with her name on it. If we have to go, we go early. She's slow.
+=plain
+Weaver Hattie: Biscuit! She does this. She ate the bell rope, you know. That's why nobody heard the bell.
+=later
+Weaver Hattie: She sleeps in the cart now. She thinks we're going somewhere nice.
+
+@bas
+=start
+[ready_bas] -> later
+[!job:early] -> plain
+Old Bas: They'll tell us when it's time. In June they told us, didn't they? With the bell.
+> When did the bell ring, Bas? -> bell
+> You're right. They will. -> right
+> And if the road's shut by then? -> road
+=right
+Old Bas: That's what I said to Marta next door. ...Marta waited. She got out with her hair on fire. Well, her hat.
+-> bell
+=bell
+Old Bas: ...When the church was burning. No. After. It rang after.
+-> road
+=road
+Old Bas: There's only the one road. East, past the wires.
+> Show me a second one. -> two
+> One's plenty. -> one
+=one
+Old Bas: It was plenty till the tree fell on it. Hm. Hm! No, it wasn't.
+-> two
+=two
+! +ready_bas karma+1 note.goearly
+He walks you behind the pond, to a cow path you'd never have seen. It comes out by the creek. He hasn't been down it in years.
+Old Bas: Two roads. And I don't wait for a bell. If I smell it, I'm on this path. Marta laughed at me. Then she asked where it goes.
+=plain
+Old Bas: Good bench, this. You can see the ridge. You can always see the ridge.
+=later
+Old Bas: I walked the cow path again. I put a chair halfway.
+
+@rowan
+=start
+[note:burns] -> later
+Medic Rowan: Butter. On a burn. Every time. Somebody's gran said so, and now it's a sandwich. What would you put on it?
+> Ice. Lots of it. -> ice
+> Cool water. Running. A good while. -> cool
+> Pop the blister first. -> pop
+=ice
+Medic Rowan: Then you've got a burn and a frozen bit. Cool. Not cold.
+-> cool
+=pop
+Medic Rowan: Nature made that a bandage. Leave it be. Start with water.
+-> cool
+=cool
+! note.burns give.Cool_Wrap sfx.item
+Medic Rowan: Cool running water, ten minutes, fifteen if you can stand still. Then something clean over it, loose. That's all it ever wanted.
+Medic Rowan: A big one, or a deep one, or on a face: you bring them to me. Fast. Here, take a wrap.
+=later
+Medic Rowan: Water. Not butter. I'm having it painted on the wall.
+
+@green_board
+Lastgreen. In June we lost eleven roofs and no people. Teacher Amity says the second part was luck.
+[done:early] Three bags by three doors. Practice run: nine minutes.
+[!done:early] Bags packed: the school's. That's all so far.
+
+@green_log
+9:10, smoke on the ridge. 9:40, somebody says it's far off. 10:30, somebody says it again.
+11:05, the road east is shut by a tree. 11:06, everybody packs at once.
+
+@ash
+=start
+[n.lost:ash>=1] -> again
+Warden Embry: Seven names under that number. The Bend had an hour's warning. I gave it to them myself. They finished their supper.
+[past:green_ready] Warden Embry: ...I dreamed a town that left before I rang. Bags by the door. Odd thing to dream.
+-> ask
+=ask
+> {ready_abel ready_hattie ready_bas} [Ready] Lastgreen will go. -> ready | notready
+> So you burn them out first? -> why
+> Who lit the June fire? -> june
+> Put the torch down, Warden. -> go
+=why
+Warden Embry: A strip of black ground stops a fire. If there's a house on the strip, there's one less house to bury. That's sums.
+-> ask
+=june
+Warden Embry: The wind turned. It was a good line, and the wind turned. ...I wrote it down. I write them all down.
+-> ask
+=notready
+Warden Embry: Will it? Who? When? By which road? You don't know. Nobody ever knows, and then it's eleven o'clock.
+> Give me a day. I'll get them ready. -> day
+> Put the torch down, Warden. -> go
+=day
+Warden Embry: A day. They'll waste it. Prove me wrong. I'd like that more than you know.
+! go.Lookout_Trail:6:1:down
+=ready
+You tell him. Abel's gutters. Hattie's goat in the cart. Old Bas and the cow path. Nine minutes, in the dark.
+Warden Embry: Bas? Bas packed? ...Nine minutes.
+! pass.ash karma+1 echo.ash_ready sfx.item
+Warden Embry: Then what have I been doing up here? No, don't answer. I'll put the torch in the bucket. You go and see to that smelter.
+=again
+Warden Embry: Still smoky. Still here. So am I.
+> {ready_abel ready_hattie ready_bas} [Ready] Lastgreen will go. -> ready | notready
+> Put the torch down, Warden. -> go
+=go
+Warden Embry: You can't see your hand in this. I've worked in it for thirty years. Swing carefully.
+! fight
+
+@ash_after
+=start
+[ash_talked] -> later
+[!passed:ash] Warden Embry: Enough. I'm so tired I could sleep standing. I've tried it. You dream of bells.
+Warden Embry: I know fire. It's all I know. What do you do with a man like that?
+-> ask
+=ask
+> Watch the ridge. Ring early. -> watch
+> Teach them to burn a line right. -> teach
+> Go away, and don't come back. -> away
+=watch
+! +ash_talked +ash_watch echo.ash_watch karma+1 rep.green+2
+Warden Embry: Ring early. Even if I'm wrong nine times in ten? ...Yes. All right. I'd like to be wrong.
+=teach
+! +ash_talked +ash_teach echo.ash_teach karma+1 rep.green+1
+Warden Embry: In winter. With the wind written down, and twelve people with shovels, and nobody's house. I remember how that goes.
+=away
+! +ash_talked +ash_away echo.ash_away karma-1
+Warden Embry: That's what I'd do. ...Somebody should oil the bell.
+=later
+[ash_watch] Warden Embry: Quiet morning. Rang twice last week. Both wrong. They thanked me!
+[ash_teach] Warden Embry: Twelve shovels. Nobody's leaning on one. I'm very strict.
+[ash_away] Warden Embry: I'm going. I'm only looking at it once more.
+
+# ---------------------------------------------------------------- chapter 9: the Scrapyard
+@rill
+=start
+[met_rill] -> ask
+Scrap Scout Rill: You're not a raider. You're not NOT a raider. I can't tell. That's good, nobody else will either.
+! +met_rill
+-> ask
+=ask
+> Which road do I take? -> roads
+> Who runs the Scrapyard? -> who
+> How do I get past the guards? -> guards
+> Thanks. -> bye
+=roads
+Scrap Scout Rill: North's Wreck Row, then the tires. It's the long way. I got lost in the tires for a day once. It was great.
+[tier.ash>=2|beat:rook] Scrap Scout Rill: West's the Haul Road. Two of them walk it, and they never look behind them.
+[tier.ash>=3|beat:rook] Scrap Scout Rill: South there's a pipe. Uncle Zeb's in it. He fixes things. He'll fix you.
+-> ask
+=who
+Scrap Scout Rill: Quartermaster Rook. She doesn't hit people. She writes them down. It's worse.
+-> ask
+=guards
+Scrap Scout Rill: They go so many steps and then they turn round. Count them. Go when they've got their back to you.
+-> ask
+=bye
+Scrap Scout Rill: You never saw me. I'm not even here.
+
+@zeb
+=start
+[n.lost:zeb>=1] -> again
+Fixer Zeb: Mind your head. Both of you. You look like something I'd get asked to fix.
+[!beat:rook] Fixer Zeb: Rook's house rules: whatever heals yours in a fight, she takes the same for hers. So don't. Heal before. Heal after.
+[beat:rook] Fixer Zeb: No more house rules, I hear. Heal when you like, then. I still say before, and after.
+Fixer Zeb: Six fresh critters, and swap them. Swapping's free. Show me you can swap.
+-> go
+=again
+Fixer Zeb: Still a pipe. Still mine. Again.
+-> go
+=go
+! fight
+
+@zeb_after
+=start
+[zeb_gift] -> later
+! +zeb_gift give.Pick-Me-Up give.Trail_Mix give.Super_Stim sfx.item
+Fixer Zeb: Good as new. Nearly. Take these, and use them before you walk in, not after.
+=later
+[!beat:rook] Fixer Zeb: Remember. She takes a cut of everything you patch up in there.
+[beat:rook] Fixer Zeb: No cut on a bandage now. I had to sit down when I heard.
+
+@sal_call
+=start
+Drifter Sal: It's Sal. From the road. The toll? ...I owe some people in Barter Row. Six hundred caps. They want it, or they want me.
+> I'll come and find you. -> yes
+> Not my problem, Sal. -> no
+=yes
+! job.salsdebt +sal_away
+Drifter Sal: You will? Barter Row, south side, behind the wall. I'll be the one who isn't there.
+=no
+! job.salsdebt +sal_away
+Drifter Sal: No. No, it isn't. ...I'm behind the south wall in Barter Row. In case it gets to be.
+
+@salsdebt
+[done:salsdebt] -> done
+Drifter Sal owes the Scrapyard six hundred caps. He's hiding behind the south wall in Barter Row.
+Collector Grice is looking for him, twenty steps away, in the wrong direction.
+=done
+One line in Collector Grice's book is crossed out: Drifter Sal, six hundred.
+[echo:paid_debt] You paid it. Sal is back on Route 1, charging tolls, but smaller ones.
+[echo:fought_sal] Grice went home without it. Sal is back on Route 1 and keeps looking behind him.
+[echo:sold_sal] You pointed. Grice nodded. Nobody has seen Sal on Route 1 since.
+
+@sal_debt
+=start
+[done:salsdebt] -> gone
+Drifter Sal: Sh! He's right over there. I took thirty caps off a hundred people and I still owe six hundred. How does that work?
+-> ask
+=ask
+> {caps>=600} [600 caps] Here. Go home. -> pay | short
+> I'll talk to him. -> talk
+> [karma<=0] Hey, Grice! He's over here! -> sell
+> Sit tight. -> bye
+=short
+Drifter Sal: That's... That's not six hundred. I appreciate you holding it out like that, though.
+-> ask
+=pay
+! caps-600 done.salsdebt +beat:sal +sal_key -sal_away karma+2 echo.paid_debt sfx.item
+Drifter Sal: You... Nobody ever paid ME a toll. Here. It's the key to the back fence. Don't ask how. Don't ask what bit me, either.
+=talk
+Drifter Sal: Talk? To Grice? He's by the other wall. He's got three critters and they've all got opinions.
+=sell
+! done.salsdebt caps+300 karma-3 rep.raiders+3 echo.sold_sal
+Grice counts three hundred into your hand. Sal looks at you the whole way across the yard. He doesn't shout.
+=bye
+Drifter Sal: Tight. Yes. I can do tight.
+=gone
+[!echo:sold_sal] Drifter Sal: I'm going, I'm going! I'm just getting my hat.
+[echo:sold_sal] Only a hat, behind a wall.
+
+@grice
+=start
+[done:salsdebt] -> gone
+Collector Grice: Looking for a man named Sal. Bad hat. Owes six hundred. You seen a bad hat?
+> He's done owing you. -> go
+> Never heard of him. -> no
+=no
+Collector Grice: Shame. There's three hundred in it. I'll be here. I'm always here.
+! end
+=go
+Collector Grice: Oh, it's like that. All right. Then it's you that owes.
+! fight
+=gone
+Collector Grice: That one's closed. I like a closed one.
+! end
+
+@ilse
+=start
+[done:tags] -> later
+[job:tags] -> ask
+Keeper Ilse: People leave things here. Mostly themselves. I keep the names, so somebody has them.
+Keeper Ilse: Four tags are out there still. The fork, the wrecks, the tires, the crane yard. My knees don't go there any more.
+! job.tags
+-> ask
+=ask
+> {tag_a tag_b tag_c tag_d} [Four] All of them. -> four | few
+> Who were they? -> who
+> I'll keep looking. -> bye
+=few
+Keeper Ilse: Not four. That's all right. They're not in a hurry.
+-> ask
+=who
+Keeper Ilse: Drivers. The last trucks out before the war stopped here for fuel. There wasn't any. So they made a town out of the trucks.
+-> ask
+=four
+Keeper Ilse: Let me see. ...Yes. Yes. Oh, him. Do you want to do it, or shall I?
+> Read them out loud. -> read
+> [karma<=0] Rook pays by weight, for tags. -> weigh
+=read
+You read four names to a wall. Behind you, one by one, people come out of the bunkhouse and take off their hats.
+! done.tags karma+2 rep.raiders+2 give.Field_Kit give.Field_Kit echo.read_tags sfx.item
+Keeper Ilse: Half of these are raiders' grandparents, you know. They'd forgotten. Now they'll have to be nicer. Or at least quieter.
+=weigh
+! done.tags karma-2 caps+400 echo.sold_tags
+Keeper Ilse: By weight. ...Go on, then. I wrote them down while you were talking.
+=bye
+Keeper Ilse: They'll wait.
+=later
+[echo:read_tags] Keeper Ilse: Someone left flowers. In this place! I think they're made of cans.
+[!echo:read_tags] Keeper Ilse: I've still got the names. You can't weigh those.
+
+@tags
+[done:tags] -> done
+Keeper Ilse in Barter Row wants four tags brought back from the yards.
+[tag_a] The Smelter Fork: found.
+[!tag_a] One is at the Smelter Fork.
+[tag_b] Wreck Row: found.
+[!tag_b] One is in Wreck Row.
+[tag_c] The Tire Maze: found.
+[!tag_c] One is in the Tire Maze.
+[tag_d] The Crane Yard: found.
+[!tag_d] One is in the Crane Yard.
+[tag_a tag_b tag_c tag_d] That's all four. Keeper Ilse will want to see them.
+=done
+[echo:read_tags] Four names, read out loud.
+[!echo:read_tags] Four tags, sold by weight.
+
+@tag_a
+=start
+[tag_a] -> done
+[!job:tags] -> plain
+BAKER, J. The clasp is bent, as if somebody pulled it off in a hurry.
+! +tag_a count.tags sfx.item
+[tag_b tag_c tag_d] -> all
+=all
+That's four. Keeper Ilse will want them.
+=plain
+A name tag on a chain. Somebody hung on to it, once. You leave it where it is.
+=done
+Only the mark where it was.
+
+@tag_b
+=start
+[tag_b] -> done
+[!job:tags] -> plain
+OKORO, M. It was wired to the wheel so the wheel would have a name on it.
+! +tag_b count.tags sfx.item
+[tag_a tag_c tag_d] -> all
+=all
+That's four. Keeper Ilse will want them.
+=plain
+A name tag on a chain. Somebody hung on to it, once. You leave it where it is.
+=done
+Only the mark where it was.
+
+@tag_c
+=start
+[tag_c] -> done
+[!job:tags] -> plain
+LINDQVIST, P. There's a second one behind it, no name, child's size. You take both.
+! +tag_c count.tags sfx.item
+[tag_a tag_b tag_d] -> all
+=all
+That's four. Keeper Ilse will want them.
+=plain
+A name tag on a chain. Somebody hung on to it, once. You leave it where it is.
+=done
+Only the mark where it was.
+
+@tag_d
+=start
+[tag_d] -> done
+[!job:tags] -> plain
+REYES, T. Hung at the right height for a tall person. It's been polished.
+! +tag_d count.tags sfx.item
+[tag_a tag_b tag_c] -> all
+=all
+That's four. Keeper Ilse will want them.
+=plain
+A name tag on a chain. Somebody hung on to it, once. You leave it where it is.
+=done
+Only the mark where it was.
+
+@dov
+=start
+[done:lights] -> later
+[job:lights] -> ask
+Watchman Dov: The line's down, the bunkhouse is freezing, and I've got nine people and one generator. It's loud, but it's warm.
+! job.lights
+-> ask
+=ask
+Watchman Dov: So. In here by the stove, or in the doorway, so we can shut the door on the noise?
+> In here. It's warmer. -> inside
+> In the doorway, door open. -> doorway
+> Outside. Twenty feet off. Long cord. -> outside
+> Hang on a minute. -> bye
+=inside
+! hurt
+Ten minutes, and it's lovely, and your head hurts, and Dov's laughing at nothing. Your critter drags you both out by the boots.
+Watchman Dov: I couldn't smell a thing. That's carbon monoxide. If your head hurts, get out, everybody, and call for help.
+-> ask
+=doorway
+! hurt
+The wind changes. It all comes in, and nobody notices, because there's nothing to notice. Your critter does. You get everyone out.
+-> ask
+=outside
+You pace it off, well clear of the door and the windows and the vent, and you point the pipe at the desert.
+! done.lights note.generator karma+1 rep.raiders+2 give.Pick-Me-Up give.Super_Stim echo.lights_on
+Watchman Dov: Twenty feet. I'd have had it by the stove. There's nine of us in here. ...I'd have had it by the stove.
+=bye
+Watchman Dov: Don't be long. I'm going to start pulling it.
+=later
+Watchman Dov: It's loud, and it's far away, and everybody woke up this morning. That's my whole report.
+
+@lights
+[done:lights] -> done
+The bunkhouse in Barter Row has no power, and Watchman Dov has a generator to put somewhere.
+=done
+Outside, twenty feet from every door, window and vent. Nine people woke up.
+
+@barter_board
+! +barter_seen
+Wanted: tires. For sale: tires. Lost: one hat, bad. Do not ask Grice.
+[beat:rook] House rules, new: nobody takes a cut of a bandage.
+[!beat:rook] House rules: the Quartermaster takes a cut. Of what? Of it.
+
+@rook_log
+Quartermaster's count. In: scrap, caps, water. Out: a third to the yard, two thirds north, to the Marshal.
+[beat:rook] A note, in another hand: What does the Marshal send back? Then, under it: Nothing. I checked.
+[!beat:rook] Two thirds. Every month. Somebody has underlined it so hard the pen went through.
+
+@rook
+=start
+[n.lost:rook>=1] -> again
+Quartermaster Rook: Courier. One. Critters, up to six. Boots, worn. I've already written you down, so let's be quick.
+[past:rook_even] Quartermaster Rook: ...That's odd. You're in the book already. Paid in full. In my own hand.
+-> ask
+=ask
+> {rep.raiders>=3} [Raiders] Ask your people about me. -> known | stranger
+> {caps>=2000} [2000 caps] What does the gate cost? -> buy | broke
+> Where does it all go? -> where
+> Close the book, Rook. -> go
+=where
+Quartermaster Rook: A third stays. Two thirds goes north to Marshal Cinder, at the fort. He says it's for walls. I've never seen a wall.
+-> ask
+=stranger
+Quartermaster Rook: I did. They said, who?
+-> ask
+=broke
+Quartermaster Rook: Two thousand. You've got less than that. I can hear it, when you walk.
+-> ask
+=known
+Quartermaster Rook: I did. It's not all good. It's not all bad, either, and they said it without being asked. That's rare.
+! pass.rook echo.rook_even sfx.item
+Quartermaster Rook: So I'm closing your line in the book. Even. I don't write that often.
+=buy
+! caps-2000 pass.rook echo.rook_even sfx.item
+Quartermaster Rook: You could have bought a farm. ...There. Even. First one this year.
+=again
+Quartermaster Rook: You again. I've had to start a second page.
+> {rep.raiders>=3} [Raiders] Ask your people about me. -> known | stranger
+> {caps>=2000} [2000 caps] What does the gate cost? -> buy | broke
+> Close the book, Rook. -> go
+=go
+Quartermaster Rook: House rules. You heal one, I heal one. I take a cut of everything. It's only fair.
+! fight
+
+@rook_after
+=start
+[rook_trade|rook_out|rook_deal] -> later
+[!passed:rook] Quartermaster Rook: Well. That's a loss. I'll have to find a column for it.
+[passed:rook] Quartermaster Rook: I added it up again last night. Two thirds, for eleven years. I could have built the walls.
+Quartermaster Rook: So who keeps the book now, courier? It has to be somebody. A yard with no book is only a pile.
+-> ask
+=ask
+> You do. But it all stays here. -> trade
+> The Row does. All of them. Out loud. -> out
+> [karma<=-3] I do. Two thirds, to me. -> deal
+=trade
+! +rook_trade echo.rook_trade karma+1 rep.raiders+2
+Quartermaster Rook: Stays here. He'll notice. He'll come and ask me why. ...I'd like to see him do the sum.
+-> done
+=out
+! +rook_out echo.rook_out karma+1 rep.raiders+1
+Quartermaster Rook: Out loud? In front of everyone? They'll argue for a week. ...They'll know what it costs, though. All right.
+-> done
+=deal
+! +rook_deal echo.rook_deal karma-3 caps+1000 rep.raiders-3
+Quartermaster Rook: Of course. Same book, new name on the front. I'll need you to spell it.
+-> done
+=done
+Quartermaster Rook: Go carefully. The fort's a day north, and the Marshal can count to one. That's you.
+! ending
+=later
+[rook_trade] Quartermaster Rook: Three thirds. I had to rule a new column. I like it.
+[rook_out] Quartermaster Rook: They argued for nine days. Then somebody bought a crane part. Together!
+[rook_deal] Quartermaster Rook: Your two thirds. It's all there. It's always all there.

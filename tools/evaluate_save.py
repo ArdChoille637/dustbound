@@ -47,7 +47,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "rest")                                 # v1.3.0: rests at a rest spot
 ENDS = ("win", "lose", "run", "caught")    # every battle ends in exactly one of these
 OLD_PRIZES = {"sal": 100, "moe": 125, "vex": 660}   # caps each trainer paid before v1.1.1
-STATUSES = (None, "poison", "stun", "sleep")
+STATUSES = (None, "poison", "stun", "sleep", "burn")
 FACES = ("up", "down", "left", "right")
 OK, WARN, ERR = "ok", "warn", "error"
 

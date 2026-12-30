@@ -221,7 +221,7 @@ def test_each_town_has_people_in_its_street_and_in_every_room():
             door = [p for p, wp in MAPS[maps[0]]["warps"].items() if wp[0] == m]
             assert len(door) == 1 and MAPS[maps[0]]["rows"][door[0][1]][door[0][0]] == "D", m
             assert {wp[:3] for wp in MAPS[m]["warps"].values()} == {(maps[0], door[0][0], door[0][1] + 1)}, m
-    assert len(MAPS) == 56
+    assert len(MAPS) == 77
 
 
 def test_pips_father_points_to_her_and_thanks_a_courier_who_helped_once():

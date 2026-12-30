@@ -93,6 +93,7 @@ npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the
   stock Stim Snare                    what this shop sells (without it: data.SHOP)
   note heat                           the Field Note they hand out
   sight 4                             a trainer: how far they see you (3 without it)
+  patrol 7                            a trainer who walks: 7 cells the way they face, and back
   team Rattler 9                      one line per critter: species, level
   team Clawmaw 12 Rend Dust_Cloud     ...and, when given, its moves
   heals Stim 1                        the item they use on a hurt critter, and how many
@@ -223,11 +224,13 @@ the go-bag. Put `flood sky=2` on a map with a wash, and give the wash a dry way 
 
 **A boss with a rule, and a boss that is a critter** (v1.4). `rule <name> [condition]` under a
 trainer or a critter changes the fight for as long as the condition holds, so something the courier
-does on the map can take the rule away. There are five: `shell` (the enemy's END goes up a stage
+does on the map can take the rule away. There are seven: `shell` (the enemy's END goes up a stage
 every turn, up to the limit), `storm` (one turn in three lightning stuns the faster of the two), `sand`
 (the slower one strikes first), `quake` (every third turn an aftershock takes an eighth of both
 critters' HP, never the last of it; the ground groans the turn before, and whoever raises END in the turn
-after that keeps its feet) and `cavein` (GRIT moves hit half as hard again, for both sides).
+after that keeps its feet), `cavein` (GRIT moves hit half as hard again, for both sides), `smoke` (a move with
+an accuracy under 95 hits three times where it hit four, for both sides) and `cut` (a healing item that
+mends the courier's critter mends the enemy's by as much).
 A `critter` with `boss` fights like a trainer's critter and can't be snared until it is `back`. The
 effect `pass.<id>` in a tree settles a boss without a fight.
 
@@ -241,6 +244,15 @@ across two of them at 45 steps or less (`tests/test_mine.py` measures each), and
 in: the critter in the lead stops one step before it and says so, and the step after that backs the courier
 out and costs HP. Once the condition ends (a fan, a job) it is plain floor. Like low ground, bad air may be
 the short way but never the only way, and the check refuses a place it cuts off.
+
+**Patrols** (v1.6). `patrol <cells>` under a trainer makes them pace: one step for every step the courier
+takes, that many cells the way they face, a turn on the spot, and back. They see only the way they are
+facing, wait for whatever stands in their way, and stop where they are beaten. The whole line has to be floor
+without a way out on it (the check looks), and a patroller beaten anywhere on it must leave every road
+open. `tests/test_raiders.py` tries each place, and also that a courier who counts can pass without a fight.
+
+**Burns** (v1.6). A status like poison: a sixteenth of the HP each turn, and FERAL, SCALE and GRIT moves hit at half
+strength (a critical hit doesn't care). RAD critters don't burn. A Cool Wrap cures it.
 
 **Critters that change** (v1.5). A species in `data.SPECIES` may end with `(level, "Next Form")`. The change
 comes after a won battle (or a catch) that leaves the critter on its feet at that level or above. It keeps its moves, its

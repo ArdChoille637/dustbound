@@ -20,3 +20,9 @@ gasleak|Smell gas? Leave. Touch|no switch. Light no|match. Call for help|from fa
 neighbors|Rough times? Check on|family, neighbors, and|anyone older.
 trapped|Trapped? Cover your|mouth. Bang on a pipe or|whistle. Don't shout.
 badair|Old mine? Stay out.|Bad air mostly has no|smell. It can be right|by the way in.
+goearly|Smoke on the ridge? Go|early. Don't wait to be|told. Know two ways out.
+embers|Embers burn houses.|Clear dry leaves from|5 feet all round it.
+smoke|Thick smoke: one clean|room, shut windows. No|candles, frying, vacuum.
+burns|Cool, running water for|10 to 15 minutes. No ice|or butter.
+wires|A wire down is a live|wire. Stay 35 feet back,|and never touch it.
+generator|Generators run outside,|20 feet from any door,|window or vent.

@@ -141,7 +141,7 @@ text is a first draft. Every line fits the 24-character box.
 A few more lessons are wanted but **not yet checked**, so they stay out until they are: why washes
 flood under blue skies, scorpion safety (shaking out boots, glowing under UV light), Gila monsters,
 coyotes, desert nights and hypothermia, defensible-space distances (the sources gave different
-numbers), mold cleanup, downed power lines, potassium iodide, and the basics of CERT triage.
+numbers; v1.6 uses only CAL FIRE's five feet), mold cleanup, potassium iodide, and the basics of CERT triage.
 
 ## Things the game must not teach by accident
 
@@ -176,6 +176,13 @@ All of them are played as well: a runner with heatstroke wants shade and cooling
 floor shakes in the middle of a conversation, a house full of gas is left before anyone calls for help, a wall
 of rubble is answered with knocks, a wound is pressed and not looked at, and nobody goes into still air after
 a sleepy driller until the fan runs and the critter walks in by itself. Not built: the radiation plume, and triage, whose rules have not been checked.
+
+**Built in v1.6 (Wildfire, and the lights out).** Six notes: `goearly` (Teacher Amity), `embers` (Orchardist Abel),
+`smoke` (Teacher Amity), `burns` (Medic Rowan), `wires` (Lineman Kit) and `generator` (Watchman Dov). Each was read
+at its source on 2026-12-30: the US Fire Administration, CAL FIRE, EPA, MedlinePlus, ESFI and the CDC. They are played
+as well: three houses are made ready to leave before anyone tells them to, dry leaves are raked away from a
+wall, one room of a school is kept clean of smoke, a fallen wire is left alone at 35 feet, a burn gets cool water and
+not butter or ice, and a generator goes twenty feet from the door. Not built: food after an outage (planned for v1.7).
 
 ## New systems (track S)
 
@@ -246,10 +253,14 @@ a sleepy driller until the fan runs and the critter walks in by itself. Not buil
 - Going in after someone: [NIOSH 86-110, confined spaces](https://archive.cdc.gov/www_cdc_gov/niosh/docs/86-110/default.html) ("More than 60% of confined space fatalities occur among would-be rescuers")
 - Neighbors: [Ready.gov, extreme heat](https://www.ready.gov/heat)
 - Wildfire: [US Fire Administration, wildfire evacuation](https://www.usfa.fema.gov/wui/outreach/wildfire-evacuation.html), [Ready for Wildfire, Ready Set Go](https://www.readyforwildfire.org/prepare-for-wildfire/ready-set-go/)
+- Embers: [CAL FIRE, home hardening](https://www.fire.ca.gov/home-hardening)
+- Smoke: [EPA, how to create a cleaner air room at home](https://www.epa.gov/wildfires/how-create-cleaner-air-room-home)
+- Burns: [MedlinePlus, minor burns](https://medlineplus.gov/ency/patientinstructions/000662.htm)
+- Fallen wires: [ESFI, downed power lines](https://www.esfi.org/downed-power-lines/)
 - Earthquakes: [Earthquake Country Alliance, Drop, Cover, and Hold On](https://www.earthquakecountry.org/step5/), [Ready.gov, earthquakes](https://www.ready.gov/earthquakes)
 - Gas leaks: [PHMSA, responding to pipeline emergencies](https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse), [Ready.gov, recovering from disaster](https://www.ready.gov/recovering-disaster)
 - Radiation: [CDC, get inside](https://www.cdc.gov/radiation-emergencies/response/get-inside.html)
-- Generators: [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
+- Generators: [CDC, use a generator safely](https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html), [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
 - Food after an outage: [USDA FSIS, keep your food safe during emergencies](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies)
 - Poison Help: [HRSA, Poison Help](https://poisonhelp.hrsa.gov/)
 - Disaster distress: [SAMHSA, Disaster Distress Helpline](https://www.samhsa.gov/find-help/helplines/disaster-distress-helpline)

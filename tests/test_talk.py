@@ -279,7 +279,7 @@ def test_vex_choices_shape_the_ending():
     assert "Vex swept Doc's clinic" in good and "cried over" in good and "Dry Wells grew" in good
     assert "Pip became a courier" in good and "good hand" in good and "end" in w.flags
     bad, _ = ending(flags=("vex_robbed", "pip_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
-    assert "ran with worse crews" in bad and "shrank" in bad and "came back to collect" in bad
+    assert "ran with worse crews" in bad and "shrank" in bad and "quite got used to it" in bad
     assert "dust storm" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
 
 

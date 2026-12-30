@@ -119,7 +119,23 @@ The underground (v1.5) added these:
 | Shift Boss Dell | Mine Level 1, boss | `@dell`, `@dell_after` | `passed:dell` (four props counted), or a fight; then `dell_up`, `dell_told` or `dell_left` |
 | Medic Imre | Clinic Tent | `@imre`, `@below_call` in MESSAGES | the job `below` |
 | Ansel, Bettany, Cobb | Flooded Level, Mine Level 2 | `@ansel`, `@bettany`, `@cobb` | `out_a`, `out_b`, `out_c`; the third to come out ends the job, whoever it is |
-| Foreman Brack | Deep Vein, boss | `@brack`, `@brack_after` | `passed:brack` (all three home), or a fight; then `brack_shut`, `brack_shared` or `brack_sold`, and the ending |
+| Foreman Brack | Deep Vein, boss | `@brack`, `@brack_after` | `passed:brack` (all three home), or a fight; then `brack_shut`, `brack_shared` or `brack_sold` (until v1.6 this played the ending) |
+
+Raider country (v1.6) added these:
+
+| Person | Where | Dialogue | Choices it records |
+|---|---|---|---|
+| Lineboss Alda, Scrap Scout Rill | Ash Gate, Smelter Fork | `@alda`, `@rill` | nothing: they explain the three roads |
+| Lineman Kit | Fire Road | `@kit` | `wire_seen` |
+| Old Hand Lorne, Fixer Zeb | the sheltered roads | `@lorne`, `@zeb` and `_after` | `lorne_gift`, `zeb_gift`; each teaches the next boss's rule |
+| Teacher Amity | Schoolhouse, `@green_call` in MESSAGES | `@amity` | the jobs `early` and `smoke` |
+| Orchardist Abel, Weaver Hattie, Old Bas | Lastgreen | `@abel`, `@hattie`, `@bas` | `ready_abel`, `ready_hattie`, `ready_bas` |
+| Medic Rowan | Packing Shed | `@rowan` | the note on burns, once |
+| Warden Embry | Lookout, boss | `@ash`, `@ash_after` | `passed:ash` (all three houses ready: `echo:ash_ready`), or a fight; then `ash_watch`, `ash_teach` or `ash_away` |
+| Drifter Sal, Collector Grice | Barter Row, `@sal_call` in MESSAGES | `@sal_debt`, `@grice` | the job `salsdebt`: `echo:paid_debt`, `echo:fought_sal` or `echo:sold_sal`; the first two give `sal_key` (the back fence) and bring Sal back to Route 1 |
+| Keeper Ilse | Barter Row | `@ilse`, the tags `@tag_*` | the job `tags`: `echo:read_tags` or `echo:sold_tags` |
+| Watchman Dov | Bunkhouse | `@dov` | the job `lights` |
+| Quartermaster Rook | The Crusher, boss | `@rook`, `@rook_after` | `passed:rook` (raider standing 3+, or 2000 caps: `echo:rook_even`), or a fight; then `rook_trade`, `rook_out` or `rook_deal`, and the ending |
 
 **The pump bill.** Bo, Ines and Rusk each know a piece of how Volta
 prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
@@ -290,12 +306,13 @@ Doc has your count on file.
 - See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
   `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
 
-Twenty jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
+Twenty-five jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
 and Pup's Sting (Pip in Dry Wells; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
 Mess (Moe), Stay Put (Baker Bea), Loose Chain (Vex), Bo's Parts, Water Run (Doc), The Well Ledger
 (Clerk Nettie), Bounty Board (Tinroof's town hall), Sixteen Kinds (Doc) and Relay Line (Pell). From v1.5: The Letter (Quill), Down on the Pan (Runner
 Dace), Count the Cracks and Three Doors (Chief Marrow), Smell of Gas (Orla), Little Bat (Linnet), Three Below
-(Medic Imre) and Two Dozen Kinds (Doc).
+(Medic Imre) and Two Dozen Kinds (Doc). From v1.6: Go Early and The Clean Room (Teacher Amity), Sal's Debt (Drifter
+Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov).
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 
@@ -319,8 +336,8 @@ Dace), Count the Cracks and Three Doors (Chief Marrow), Smell of Gas (Orla), Lit
 ## 5. Consequences and the ending
 
 The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
-starts with `! title.Name` and picks its lines with conditions. After Boss Vex, `@vex_after` asks
-what to do with him and runs `ending`. The last slide runs `legacy`. Preview any outcome with
+starts with `! title.Name` and picks its lines with conditions. After Quartermaster Rook,
+`@rook_after` asks who keeps the book and runs `ending`. The last slide runs `legacy`. Preview any outcome with
 `python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
 
 What feeds the ending today:
@@ -334,6 +351,8 @@ What feeds the ending today:
 | Critters | critters caught; losing to Vex at least once; 3+ blackouts | Critters |
 | The pan | Sura's question, Dace | The Pan |
 | The mine | Brack's question, the three drillers, the three doors | Glasswater |
+| The Burn Line | the question to Embry, the three houses | The Burn Line |
+| The Scrapyard | Rook's question, Sal, the tags | Barter Row |
 | The courier | karma | The Courier |
 | A road walked before | New Game+ | The Courier |
 

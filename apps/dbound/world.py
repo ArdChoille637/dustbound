@@ -118,7 +118,7 @@ def parse_map(ls):
             cur[6] = v
         elif type(cur) is not dict:
             raise ValueError("not a map line: " + ln)
-        elif k in ("sight", "reward"):
+        elif k in ("sight", "reward", "patrol"):    # patrol: paces that many cells and back
             cur[k] = int(v)
         elif k in ("role", "flag", "won", "lost", "caught", "if", "note", "mark", "back"):
             cur[k] = v
@@ -417,6 +417,7 @@ class World:
             ev.append(("swept",))
             return ev
         ev += self.storm_warning()
+        self.march()
         spot = self.spotted()
         if spot:
             ev.append(spot)
@@ -481,6 +482,22 @@ class World:
         """Beaten, and not back: someone whose "back" line held when you walked in fights once
         more this visit (load_map marks them)."""
         return ("beat:" + n["id"]) in self.flags and "again" not in n
+
+    def march(self):
+        """Everyone on patrol takes a step when you do: so many cells the way they face, then a
+        turn on the spot, then back. They wait for whatever is in the way, and stop once beaten."""
+        for n in self.npcs:
+            if "patrol" not in n or self.beaten(n):
+                continue
+            left = n.get("left", n["patrol"])
+            if not left:
+                n["face"] = {"up": "down", "down": "up", "left": "right", "right": "left"}[n["face"]]
+                n["left"] = n["patrol"]
+                continue
+            dx, dy = DIRS[n["face"]]
+            x, y = n["x"] + dx, n["y"] + dy
+            if (x, y) != (self.px, self.py) and not self.blocked(x, y):
+                n["x"], n["y"], n["left"] = x, y, left - 1
 
     def spotted(self):
         for n in self.npcs:
@@ -813,8 +830,8 @@ class World:
                 dx, dy = DIRS[n["face"]]                # of you (also when it is back for more)
                 if not w.blocked(x + dx, y + dy):
                     n["x"], n["y"] = x + dx, y + dy
-            elif n and "team" not in n and "role" not in n:     # someone who moved in since the
-                w.npcs.remove(n)            # save was made is out this visit, not standing on you
+            elif n and ("patrol" in n or "team" not in n and "role" not in n):   # someone who moved in
+                w.npcs.remove(n)            # since the save, or whose rounds start there: out this visit
         else:                       # a map that changed under the save: wake up at the clinic
             w.moved = "%s %s,%s" % (name, x, y)
             w.load_map(*w.heal)

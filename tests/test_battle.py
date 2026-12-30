@@ -429,7 +429,7 @@ def test_trainer_ai_never_wastes_a_status_move_on_an_immune_foe():
 
 def test_ai_and_engine_agree_on_status_immunity():
     # Every foe-targeting status move against every species: the engine's "shrugs it off" and
-    # immune() say the same thing, and today that is exactly VENOM (Neurotoxin) against TECH.
+    # immune() say the same thing: VENOM (Neurotoxin) against TECH, and a burn against RAD (1.6).
     for sp in data.DEX:
         for mv in sorted(data.MOVES):
             mtype, power, _, _, eff, _ = data.MOVES[mv]
@@ -442,7 +442,8 @@ def test_ai_and_engine_agree_on_status_immunity():
             b.use_move(ENEMY, mv, ev)
             shrug = ev[-1] == ("text", "%s shrugs it off." % sp)
             assert shrug == Battle.immune(t, eff, mtype), (sp, mv)
-            assert shrug == (mtype == data.VENOM and data.TECH in t.types), (sp, mv)
+            assert shrug == ((mtype == data.VENOM and data.TECH in t.types)
+                             or (eff == "burn" and data.RAD in t.types)), (sp, mv)
             if shrug:
                 assert t.status is None and not any(b.p.st.values()), (sp, mv)
                 assert b.ai_score(mv) == 0, (sp, mv)

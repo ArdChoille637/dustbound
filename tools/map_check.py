@@ -53,7 +53,7 @@ USAGE = {
     "role": ("doc or shop", 1, 1, ()), "if": ("condition", 1, 99, ()), "talk": ("@tree or line|line", 1, 99, ()),
     "before": ("@tree or line|line", 1, 99, ()), "after": ("@tree or line|line", 1, 99, ()),
     "bark": ("line|line", 1, 99, ()), "mark": ("condition", 1, 99, ()),
-    "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)),
+    "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)), "patrol": ("cells", 1, 1, (0,)),
     "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
     "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
@@ -65,7 +65,7 @@ TOP = ("music", "border", "indoor", "terminal", "flood", "gas", "dry", "den", "r
        "item", "npc")
 UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
 # (the rest: under an npc)
-TRAINER_ONLY = ("sight", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after", "back", "rule")
+TRAINER_ONLY = ("sight", "patrol", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after", "back", "rule")
 
 
 def nm(s):
@@ -547,6 +547,14 @@ def lint(path=MAPS_TXT):
                 E(n, "sight and reward can't be less than 0")
             if wild and "reward" in npc:
                 Wn(at["npc", i, "reward"], "a wild critter pays no prize: put caps+N in its won line")
+            if "patrol" in npc and npc["face"] in FACES:
+                dx, dy = DIRV[FACES.index(npc["face"])]
+                for j in range(1, npc["patrol"] + 1):
+                    p = (npc["x"] + dx * j, npc["y"] + dy * j)
+                    if not walkable(m, *p) or p in m["warps"]:
+                        E(at["npc", i, "patrol"], "%s can't walk %d cells %s from their post: %s is in the way"
+                          % (who, npc["patrol"], npc["face"], p))
+                        break
             for k in ("won", "lost", "caught"):
                 for t in npc.get(k, "").split():
                     if t in talk.UI_FX or t.startswith(talk.UI_PRE):

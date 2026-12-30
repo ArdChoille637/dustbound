@@ -692,18 +692,18 @@ class Menus:
         y = 74
         g.text(24, y, "STANDING", S2, F_S)
         for key, name in data.FACTIONS:
-            y += 18
+            y += 16
             v = w.rep.get(key, 0)
             g.text(24, y, name, S3, F_M)
             g.right(296, y, "%s (%+d)" % (w.rep_word(v), v), S3, F_M)
-        y += 30
+        y += 24
         g.text(24, y, "THE ROAD SO FAR", S2, F_S)
         n = w.stats
         t = w.play_ms // 1000
         for a, b in (("Play time", "%d:%02d" % (t // 3600, t // 60 % 60)),
                      ("Battles won", str(n.get("win", 0))), ("Battles lost", str(n.get("lose", 0))),
                      ("Critters caught", str(n.get("caught", 0))), ("Talks", str(n.get("talks", 0)))):
-            y += 18
+            y += 16
             g.text(24, y, a, S3, F_M)
             g.right(296, y, b, S3, F_M)
         g.text(16, 300, "B back", S2, F_S)

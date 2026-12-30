@@ -126,6 +126,10 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
   your critters weaken as you walk. A rest spot, a town or any shaded road fills it, and a canteen makes
   it last three times as long.
 - **Bad air.** In the old mine your critter stops before air it can't breathe. Trust it.
+- **Patrols.** Some raiders in the west walk up and down. They take a step when you do and see only the way they
+  are facing: count, and go when they turn.
+- **Burns.** A burned critter hurts a little every turn and hits at half strength with FERAL, SCALE and GRIT moves. A
+  Cool Wrap sees to it.
 - **Rest spots.** The lean-to beside Route 2 is a rest spot: face it and press A, and the critters
   with you are healed, as often as you like. It doesn't see to the box, and a blackout still wakes
   you at the last clinic.
@@ -184,6 +188,7 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-4-CHECKLIST.md](docs/PLAYTEST-4-CHECKLIST.md): what to check on the PicoCalc for v1.3.
 - [docs/PLAYTEST-5-CHECKLIST.md](docs/PLAYTEST-5-CHECKLIST.md): the same for v1.4, Storm season.
 - [docs/PLAYTEST-6-CHECKLIST.md](docs/PLAYTEST-6-CHECKLIST.md): the same for v1.5, The underground.
+- [docs/PLAYTEST-7-CHECKLIST.md](docs/PLAYTEST-7-CHECKLIST.md): the same for v1.6, Raider country.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
@@ -228,7 +233,7 @@ tools/check.sh
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, door, cole, wren, aim, medic, trader,
   lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, valve,
-  brine, wash, post, pan, gas, dell, grow, and
+  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, and
   rest, ledge, lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.

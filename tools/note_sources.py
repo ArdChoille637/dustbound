@@ -44,4 +44,13 @@ SOURCES = {
                   ["https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse"]),
     "blm_mines": ("BLM, dangers at abandoned mine lands",
                   ["https://www.blm.gov/programs/aml-environmental-cleanup/aml/dangers"]),
+    # v1.6, read 2026-12-30
+    "usfa_wildfire": ("USFA, wildfire evacuation", ["https://www.usfa.fema.gov/wui/outreach/wildfire-evacuation.html"]),
+    "calfire_embers": ("CAL FIRE, home hardening", ["https://www.fire.ca.gov/home-hardening"]),
+    "epa_smoke": ("EPA, how to create a cleaner air room at home",
+                  ["https://www.epa.gov/wildfires/how-create-cleaner-air-room-home"]),
+    "medline_burns": ("MedlinePlus, minor burns", ["https://medlineplus.gov/ency/patientinstructions/000662.htm"]),
+    "esfi_wires": ("ESFI, downed power lines", ["https://www.esfi.org/downed-power-lines/"]),
+    "cdc_generator": ("CDC, use a generator safely",
+                      ["https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html"]),
 }
