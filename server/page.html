@@ -100,8 +100,8 @@ main{max-width:880px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
 <script>
 "use strict";
 // {"sp": {species: {t: types, l: [[level, move]...], x: dex line, p: picture, w: 1 if it can be snared}},
-//  "mv": {move: [type, power, AP, 1 if it has no head shot]}}
-const G = /*DATA*/{sp: {}, mv: {}}/*END*/;
+//  "mv": {move: [type, power, AP, 1 if it has no head shot]}, "st": {status: its short word}}
+const G = /*DATA*/{sp: {}, mv: {}, st: {}}/*END*/;
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 
@@ -204,7 +204,8 @@ function pickScreen() {
   const go = [plain("Fight someone", () => join(0)), plain("Practice", () => join(1), "")];
   go.forEach((b) => { b.disabled = !picks.length; });
   tell("Pick up to three critters. The first one goes out first.");
-  deck(row(3, cards), row(1, [key(words(`You are ${name}. Tap for another name.`, 2, ""), `You are ${name}. Tap for another name.`, next, "flat")]), row(2, go, "last"));
+  const who = `You are ${name}. Tap for another name.`;
+  deck(row(1, [key(words(who, 2, ""), who, next, "flat")]), row(3, cards), row(2, go, "last"));
 }
 
 // ---- a match
@@ -277,13 +278,12 @@ function waiting() {
 }
 
 // ---- what happened, line by line
-const SHORT = {poison: "PSN", stun: "STN", sleep: "SLP"};
 function plate(s) {
   const m = seat[s], p = $("plate" + s);
   p.hidden = $("pic" + s).hidden = !m;
   if (!m) return;
   p.querySelector(".nm").innerHTML = words(m.sp);
-  p.querySelector(".lv").innerHTML = words(SHORT[m.st] || "L" + m.lv, 2, SHORT[m.st] ? m.st : "level " + m.lv);
+  p.querySelector(".lv").innerHTML = words(G.st[m.st] || "L" + m.lv, 2, G.st[m.st] ? m.st : "level " + m.lv);
   p.querySelector(".hp").className = "hp" + (m.hp * 4 <= m.max ? " low" : "");
   p.querySelector("i").style.width = (m.hp > 0 ? Math.max(2, 100 * m.hp / m.max) : 0) + "%";
   if (!s) p.querySelector(".num").innerHTML = words(`${m.hp}/${m.max}`, 2, `${m.hp} of ${m.max} HP`);

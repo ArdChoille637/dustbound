@@ -105,13 +105,15 @@ const SCENES = {
     await a.evaluate(() => { window.first = document.querySelectorAll('#deck button')[4]; });
     for (let i = 0; i < 40; i++) { await a.clock.runFor(200); await new Promise((r) => setTimeout(r, 8)); }
     const same = await a.evaluate(() => window.first.isConnected);
+    // every status that the game knows shows beside the name, instead of the level
+    const ails = await a.evaluate(() => Object.keys(G.st).map((k) => { seat[0].st = k; plate(0); return document.querySelector('#plate0 .lv .sr').textContent; }));
     await key(a, 'Aim: Head').tap();
     const why = await said(a);
     await key(a, 'Give up').tap();
     for (let i = 0; i < 20; i++) { await a.clock.runFor(200); await new Promise((r) => setTimeout(r, 8)); }
     const asked = await ready('Fight on')(a);
     await key(a, 'Fight on').tap();
-    return { same, why, asked, back: await ready('Aim: Body')(a) };
+    return { same, ails, why, asked, back: await ready('Aim: Body')(a) };
   },
 
   // a server that is gone, and one that is back but knows nothing of the match
@@ -225,13 +227,15 @@ const SCENES = {
     for (const [width, height] of [[320, 568], [664, 320]]) {
       const a = await phone(b, url, { width, height });
       const wide = () => a.evaluate(() => document.documentElement.scrollWidth);
+      await until(a, ready('You are'), 'the name');
+      const name = await key(a, 'You are').boundingBox(), go = await key(a, 'Practice').boundingBox();
       await pick(a, ['Hornback', 'Plodshell', 'Burrowl']);
       const first = await wide();
       await key(a, 'Practice').tap();
       await until(a, says('Orders for'), 'orders');
       const mine = await a.locator('#plate0').boundingBox(), foe = await a.locator('#pic1').boundingBox();
       const move = await a.locator('.row').nth(1).locator('button').last().boundingBox();
-      out.push({ width, height, wide: Math.max(first, await wide()), apart: mine.y - foe.y - foe.height, moves: move.y + move.height });
+      out.push({ width, height, named: go.y - name.y - name.height, wide: Math.max(first, await wide()), apart: mine.y - foe.y - foe.height, moves: move.y + move.height });
     }
     return out;
   },

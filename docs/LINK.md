@@ -143,10 +143,10 @@ the memory that was free.
 
 - `server/dustlink.py`: the server. `Hub` has the requests and answers in its docstring, `Duel` the
   rules for two people on top of the game's own `battle.py`. It runs under CPython and MicroPython.
-- `server/page.html`: the page for browsers. `tools/make_server.py` puts critters, moves and portraits
-  into it.
+- `server/page.html`: the page for browsers. `tools/make_server.py` puts critters, portraits, moves
+  and statuses into it, straight from the game's tables.
 - `apps/dbound/link.py`: LINK in the game. The only game module that is not loaded at the start:
-  START, LINK loads it and closing it takes it out of memory again (13 KB).
+  START, LINK loads it and closing it takes it out of memory again (14 KB).
 - `LINK` in both files is the version of what goes over the line. Raise it in both when an older game
   could no longer follow.
 - Tests: `tests/test_link.py` (the game against a real server), `test_link_server.py` (the rules and

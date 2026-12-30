@@ -338,7 +338,7 @@ guide, and the decision of whether to share it publicly (D4).
   against the server's trainer. The same server hands a page to any phone's browser, so the second
   player needs no PicoCalc. A lost connection picks up where it stopped; 90 seconds of silence lose
   the match. Nothing of a match reaches the save, and there is no text to type. `link.py` is loaded
-  only while LINK is open: 13 KB on the 32-bit heap model, given back on closing. New simulator
+  only while LINK is open: 14 KB on the 32-bit heap model, given back on closing. New simulator
   scenario: link. No real PicoCalc, phone or board has tried it yet.
 - **Next:** playtest 4 on the PicoCalc, the foundation release
   ([PLAYTEST-4-CHECKLIST.md](PLAYTEST-4-CHECKLIST.md)): what only the device can answer about

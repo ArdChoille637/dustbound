@@ -1,7 +1,7 @@
 """LINK in the START menu (dbound/link.py) run headless against a real pocket server: finding it,
 picking critters, whole matches, a lost connection, and that nothing of it reaches the solo game.
 Game and server share one thread and one clock: every frame of the game is a step of the server."""
-import gc, json, os, sys, types, weakref
+import gc, json, os, socket, sys, types, weakref
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "stubs"))
 sys.path.insert(0, os.path.join(HERE, "..", "server"))
@@ -64,11 +64,11 @@ def here(srv):
     return "127.0.0.1:%d" % srv.ports[0]
 
 
-def nobody():
-    """An address where nothing listens."""
-    srv = serve()
-    srv.close()
-    return here(srv)
+def nobody(held=[]):
+    """An address where nothing listens, and nothing else can: this keeps the port."""
+    held.append(socket.socket())
+    held[-1].bind(("127.0.0.1", 0))
+    return "127.0.0.1:%d" % held[-1].getsockname()[1]
 
 
 def linked(srv, opts=None, party=("Gilla", "Tinker", "Hornback", "Yipper"), wifi=None):
@@ -527,6 +527,19 @@ def test_waiting_for_the_other_player_and_giving_up_on_it():
     assert app.mode == "link"
     go(app, srv, lambda: srv.hub.matches == [], "the free seat")
     go(app, srv, lambda: shows(app, "Nobody is waiting yet."), "the usual words again")
+    srv.close()
+
+
+def test_giving_up_before_the_server_has_answered_leaves_no_seat_behind():
+    srv = serve()
+    app, vm = found(srv)
+    row(app, "FIGHT")
+    press(app, "a")
+    for _ in range(3):
+        tick(app)                                       # the question is on its way ...
+    press(app, "b")
+    go(app, srv, lambda: shows(app, "Nobody is waiting yet."), "the usual words again", limit=60)
+    assert srv.hub.matches == []                        # ... and what it got is given back
     srv.close()
 
 
@@ -1068,6 +1081,81 @@ def test_a_greeting_that_makes_no_sense_is_no_server():
         go(app, srv, lambda: shows(app, "Nobody is waiting yet."), "the server")
         press(app, "b")
         srv.close()
+
+
+def test_an_answer_without_an_end_is_cut_off():
+    ear = socket.socket()
+    ear.bind(("127.0.0.1", 0))
+    ear.listen(4)
+    app, vm = linked(None, wifi=Wifi("127.0.0.1:%d" % ear.getsockname()[1]))
+    for _ in range(3):
+        tick(app)
+    c = ear.accept()[0]
+    c.sendall(b"x" * 20000)
+    for _ in range(10):                                 # half a second: long before it gives up waiting
+        tick(app)
+    assert "ValueError no answer" in log_of(vm)
+    press(app, "b")
+    c.close()
+    ear.close()
+
+
+def test_every_connection_is_closed():
+    # CPython closes what nobody holds any more. MicroPython doesn't, and a PicoCalc has only a few to give
+    made = []
+
+    class Socket(socket.socket):
+        def __init__(self, *a):
+            socket.socket.__init__(self, *a)
+            made.append(self)
+    srv = serve()
+    app, vm, rival = match(srv)
+    sys.modules["dbound.link"].socket = types.SimpleNamespace(socket=Socket, getaddrinfo=socket.getaddrinfo)
+    orders(app, srv, rival)
+    for _ in range(200):
+        tick(app)
+        srv.step(0)
+    press(app, "a", "a")
+    orders(app, srv, rival)
+    press(app, "down", "right", "a", "a")               # RUN, YES
+    assert app.mode == "link"
+    press(app, "b")
+    assert app.mode == "start" and len(made) > 5 and [s.fileno() for s in made] == [-1] * len(made)
+    srv.close()
+
+
+def test_the_clock_may_start_over():
+    # ticks_ms() does that after 12 days
+    was = utime.NOW[0]
+    srv = serve()
+    asked = []
+    real = srv.hub.answer
+    srv.hub.answer = lambda q: asked.append(utime.NOW[0]) or real(q)
+    app, vm = found(srv)
+    try:
+        utime.NOW[0] = (1 << 30) - 3000
+        lk(app).hang()
+        go(app, srv, lambda: asked[-1] > (1 << 30) + 3000, "a question after it")
+        assert lk(app).found
+        utime.NOW[0] = (2 << 30) - 1000                 # a question that nobody answers
+        lk(app).hang()
+        lk(app).wait = 0
+        for _ in range(60):
+            tick(app)
+        assert "link %s: no answer" % here(srv) in log_of(vm)
+        settings.Settings.wifi_settings = {"ssid": "Mo's Phone", "password": "tumbleweed"}
+        vm.wifi.wlan.up = vm.wifi.wlan.takes = False    # a WiFi that is gone
+        utime.NOW[0] = (3 << 30) - 5000
+        lk(app).hang()
+        for _ in range(20 * 25):
+            tick(app)
+        assert len(vm.wifi.wlan.joined) == 2            # ... and is tried again after 15 s
+    finally:
+        settings.Settings.wifi_settings = None
+        del settings.Settings.wifi_settings
+        press(app, "b")
+        srv.close()
+        utime.NOW[0] = was
 
 
 def test_a_page_on_screen_is_not_cut_short_by_news():

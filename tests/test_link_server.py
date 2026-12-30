@@ -43,6 +43,14 @@ def test_both_choose_and_the_faster_critter_moves_first_on_either_side():
         assert d.over is None and d.need == [False, False]
 
 
+def test_of_two_equally_fast_critters_either_may_go_first():
+    first = []
+    for seed in range(40):
+        d = duel([mon("Yipper", 20, ["Lunge"])], [mon("Yipper", 20, ["Lunge"])], seed)
+        first.append(used(d.round([["m", 0, 0], ["m", 0, 0]]))[0][0])
+    assert 10 <= sum(first) <= 30, first
+
+
 def test_a_switch_comes_before_any_move_and_the_new_critter_takes_the_hit():
     for swapper in (0, 1):
         mine = [mon("Tinker", 20, ["Zap"]), mon("Hornback", 20, ["Sandkick"])]
@@ -228,18 +236,36 @@ def test_the_server_builds_the_critters_itself_so_an_edited_save_gains_nothing()
     assert h.answer({"op": "join", "team": [{"s": "Clawmaw", "l": 20}]}) == {"err": "team"}
 
 
+class learning:
+    """While it lasts these critters learn just this, whatever a release of the game gives them."""
+    def __init__(self, **moves):
+        self.now, self.was = moves, {sp: data.SPECIES[sp] for sp in moves}
+
+    def __enter__(self):
+        for sp, m in self.now.items():
+            data.SPECIES[sp] = self.was[sp][:4] + (m,) + self.was[sp][5:]
+
+    def __exit__(self, *_):
+        data.SPECIES.update(self.was)
+
+
 def test_a_young_critter_knows_what_it_would_have_learned_by_the_servers_level():
     h = hub(20)
-    r = join(h, "COYOTE", mon("Gilla", 5), mon("Yipper", 12, ["Lunge", "Claw"]), mon("Hornback", 30, ["Landslide"]))
-    assert r["team"][0][3] == ["Tailsweep", "Hide Up", "Rockfall", "Venom Fang"]
+    with learning(Gilla=[(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (15, "Rockfall"), (20, "Spit"), (21, "Rend")],
+                  Yipper=[(1, "Claw"), (4, "Snarl"), (10, "Lunge")],
+                  Hornback=[(1, "Sandkick"), (5, "Barb"), (12, "Dust Cloud"), (15, "Rockfall"), (18, "Landslide")]):
+        r = join(h, "COYOTE", mon("Gilla", 5), mon("Yipper", 12, ["Lunge", "Claw"]), mon("Hornback", 30, ["Landslide"]))
+    assert r["team"][0][3] == ["Tailsweep", "Hide Up", "Rockfall", "Spit"]
     assert r["team"][1][3] == ["Lunge", "Claw", "Snarl"]                    # its own first, as it knows them
-    assert r["team"][2][3] == ["Landslide"] + ["Sandkick", "Dust Cloud", "Rockfall"]
+    assert r["team"][2][3] == ["Landslide"] + ["Barb", "Dust Cloud", "Rockfall"]
 
 
 def test_with_level_0_they_fight_as_they_are():
     h = hub(0)
-    r = h.answer({"op": "join", "team": [{"s": "Clawmaw", "l": 12, "m": ["Rend"], "d": [15, 99, -4, 3, 2]},
-                                         {"s": "Gilla", "l": 5, "m": ["Hide Up", "Venom Fang"]}, {"s": "Yipper", "l": 9999}]})
+    with learning(Clawmaw=[(1, "Rend"), (1, "Snarl")], Gilla=[(1, "Tailsweep"), (1, "Hide Up"), (18, "Venom Fang")],
+                  Yipper=[(1, "Claw"), (4, "Snarl"), (10, "Lunge")]):
+        r = h.answer({"op": "join", "team": [{"s": "Clawmaw", "l": 12, "m": ["Rend"], "d": [15, 99, -4, 3, 2]},
+                                             {"s": "Gilla", "l": 5, "m": ["Hide Up", "Venom Fang"]}, {"s": "Yipper", "l": 9999}]})
     m = h.matches[0].teams[0]
     assert [(c.species, c.level, c.moves) for c in m] == [
         ("Clawmaw", 12, ["Rend"]), ("Gilla", 5, ["Hide Up"]), ("Yipper", 100, ["Claw", "Snarl", "Lunge"])], r

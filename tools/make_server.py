@@ -24,6 +24,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 sys.path[0:0] = [os.path.join(ROOT, "apps"), os.path.join(ROOT, "tools"), os.path.join(ROOT, "server")]
 import art_tool                                         # noqa: E402
 from dbound import art, data                            # noqa: E402
+from dbound.scene import STATUS                         # noqa: E402
 from dustlink import BOSSES                             # noqa: E402
 
 # (each after what it imports: the one-file server loads them in this order)
@@ -64,14 +65,14 @@ def picture(sp):
 
 
 def page_data():
-    """The page's G: every critter and every move, straight from the game's tables."""
+    """The page's G: every critter, move and status, straight from the game's tables."""
     art.PIXELS = art_tool.rows_of                       # hand-drawn portraits count, as in the game
     sp = {}
     for k in data.DEX:
-        types, _, rate, _, learns, text = data.SPECIES[k]
+        types, _, rate, _, learns, text = data.SPECIES[k][:6]
         sp[k] = {"t": types, "l": learns, "x": text, "w": int(rate > BOSSES), "p": picture(k)}
     mv = {k: [m[0], m[1], m[3], int(m[4] == "high_crit")] for k, m in data.MOVES.items()}
-    return json.dumps({"sp": sp, "mv": mv}, separators=(",", ":"))
+    return json.dumps({"sp": sp, "mv": mv, "st": STATUS}, separators=(",", ":"))
 
 
 def main():

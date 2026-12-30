@@ -1,9 +1,12 @@
 """tools/make_server.py: the pocket server as a folder for a board and as one file for a phone,
 each started on its own, away from this checkout; and the critters it puts into the page."""
-import base64, json, os, re, shutil, socket, subprocess, sys, tempfile, time
+import base64, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path[0:0] = [os.path.join(ROOT, "apps"), os.path.join(ROOT, "tools")]
+import art_tool                                         # noqa: E402
 from dbound import art, data                            # noqa: E402
+from dbound.scene import STATUS                         # noqa: E402
+art.PIXELS = art_tool.rows_of                           # hand-drawn portraits count, as in the game
 OUT = tempfile.mkdtemp(prefix="dbserver")
 PAGE = os.path.join(OUT, "dustbound-server", "page.html")
 
@@ -39,7 +42,8 @@ def runs(cmd, cwd):
     port = free_port()
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     p = subprocess.Popen(cmd + [str(port)], cwd=cwd, env=env, text=True,
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))   # (tests in the background ignore it)
     try:
         for _ in range(100):
             time.sleep(0.05)
@@ -55,10 +59,10 @@ def runs(cmd, cwd):
             c.sendall(b"GET / HTTP/1.1\r\n\r\n")
             assert c.makefile("rb").read().endswith(read(PAGE))
     finally:
-        p.send_signal(2)                # Ctrl-C
+        p.send_signal(signal.SIGINT)    # Ctrl-C
         out = p.communicate(timeout=10)[0]
     assert p.returncode == 0 and "Traceback" not in out, out
-    assert re.search(r"http://[0-9.]+:%d\b" % port, out), out
+    assert re.search(r"http://([0-9.]+|ADDRESS):%d\b" % port, out), out        # (ADDRESS: no network here)
     return out
 
 
@@ -81,7 +85,8 @@ def test_the_page_carries_every_critter_and_move_as_the_game_has_them():
     assert cut.sub("", page) == cut.sub("", src)         # (nothing else in it changes)
     g = json.loads(cut.search(page).group(1))
     assert list(g["sp"]) == list(data.DEX) and sorted(g["mv"]) == sorted(data.MOVES)
-    for sp, (types, _, rate, _, learns, text) in data.SPECIES.items():
+    assert g["st"] == STATUS
+    for sp, (types, _, rate, _, learns, text, *_) in data.SPECIES.items():
         x = g["sp"][sp]
         assert (x["t"], x["l"], x["x"]) == (list(types), [list(m) for m in learns], text), sp
         assert x["w"] == (rate > 25), sp                # the bosses' own can't be picked
@@ -90,7 +95,19 @@ def test_the_page_carries_every_critter_and_move_as_the_game_has_them():
         assert [b[i // 4] >> (6 - 2 * (i % 4)) & 3 for i in range(1600)] == [v if v < 4 else 0 for v in grid], sp
     for mv, (t, power, _, ap, eff, _) in data.MOVES.items():
         assert g["mv"][mv] == [t, power, ap, int(eff == "high_crit")], mv
-    assert len(page) < 48000 and not re.search(r"https?://|src=|url\(", page)      # one file, no network but the server
+    assert len(src) < 24000                             # (its data grows with the game)
+    assert not re.search(r"https?://|src=|url\(", page)  # one file, no network but the server
+
+
+def test_a_critter_may_have_more_to_it_than_the_page_shows():
+    import make_server
+    was, keep = data.SPECIES["Gilla"], art.PIXELS
+    data.SPECIES["Gilla"] = was[:6] + ((22, "Burrowl"),)        # (as from release 1.5 on: what it grows into)
+    try:
+        x = json.loads(make_server.page_data())["sp"]["Gilla"]
+        assert (x["t"], x["x"], x["w"]) == (list(was[0]), was[5], 1) and x["l"] == [list(m) for m in was[4]]
+    finally:
+        data.SPECIES["Gilla"], art.PIXELS = was, keep
 
 
 def test_every_letter_of_the_page_has_its_eight_rows():

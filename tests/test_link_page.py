@@ -4,7 +4,7 @@ containers have them). Without them these tests are skipped, and the last line s
 import json, os, shutil, subprocess, sys, tempfile, time
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-from test_make_server import ask, free_port             # noqa: E402
+from test_make_server import STATUS, ask, free_port     # noqa: E402
 OUT = tempfile.mkdtemp(prefix="dbpage")
 skipped = []
 
@@ -63,6 +63,7 @@ def test_the_keys_stay_put_while_nothing_happens():
     if saw:
         assert saw["same"] and saw["asked"] and saw["back"], saw
         assert saw["why"].startswith("Head: "), saw
+        assert saw["ails"] == list(STATUS), saw         # each of the game's statuses has its short word
 
 
 def test_a_server_that_is_gone_or_has_forgotten_is_said_plainly():
@@ -103,6 +104,7 @@ def test_an_old_browser_will_do():
 
 def test_a_small_phone_and_one_held_sideways_show_what_matters():
     for s in visit("small") or ():
+        assert s["named"] >= 0, s                       # who you are is said before you scroll
         assert s["wide"] <= s["width"], s               # nothing sticks out
         assert s["apart"] >= 0, s                       # no name runs into the other one's picture
         assert s["moves"] <= s["height"], s             # and nobody has to look for the moves
