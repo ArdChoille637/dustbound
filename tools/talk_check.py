@@ -558,9 +558,9 @@ def script():
     for mname, m in MAPS.items():
         for xy, s in m["signs"].items():
             L.append("- %s %s: %s" % (mname, xy, " / ".join(s)))
-    L += ["", "## Critter log entries (data.py, SPECIES)", ""]
+    L += ["", "## Critter log entries (apps/dbound/dex.txt)", ""]
     for sp in data.DEX:
-        L.append("- **%s**: %s" % (sp, data.SPECIES[sp][5]))
+        L.append("- **%s**: %s" % (sp, " ".join(Book("dex.txt").block(CARD, sp))))
     L += ["", "## Items (data.py, ITEMS)", ""]
     for it, v in data.ITEMS.items():
         L.append("- **%s**: %s" % (it, v[3]))

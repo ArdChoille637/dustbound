@@ -224,13 +224,15 @@ the go-bag. Put `flood sky=2` on a map with a wash, and give the wash a dry way 
 
 **A boss with a rule, and a boss that is a critter** (v1.4). `rule <name> [condition]` under a
 trainer or a critter changes the fight for as long as the condition holds, so something the courier
-does on the map can take the rule away. There are seven: `shell` (the enemy's END goes up a stage
+does on the map can take the rule away. There are nine: `shell` (the enemy's END goes up a stage
 every turn, up to the limit), `storm` (one turn in three lightning stuns the faster of the two), `sand`
 (the slower one strikes first), `quake` (every third turn an aftershock takes an eighth of both
 critters' HP, never the last of it; the ground groans the turn before, and whoever raises END in the turn
 after that keeps its feet), `cavein` (GRIT moves hit half as hard again, for both sides), `smoke` (a move with
-an accuracy under 95 hits three times where it hit four, for both sides) and `cut` (a healing item that
-mends the courier's critter mends the enemy's by as much).
+an accuracy under 95 hits three times where it hit four, for both sides), `cut` (a healing item that
+mends the courier's critter mends the enemy's by as much), `pair` (every third turn the enemy brings in the next
+critter still standing, fresh) and `fire` (a critter that stays in for three turns burns, on both sides; one that
+can't burn doesn't mind).
 A `critter` with `boss` fights like a trainer's critter and can't be snared until it is `back`. The
 effect `pass.<id>` in a tree settles a boss without a fight.
 

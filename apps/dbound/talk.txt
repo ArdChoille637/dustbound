@@ -558,6 +558,11 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [beat:ash !ash_talked] ash_after | Warden Embry | Somebody's name | warden
 [beat:ash !job:salsdebt] sal_call | Drifter Sal | Don't read this aloud | drifter
 [beat:rook !rook_trade !rook_out !rook_deal] rook_after | Quartermaster Rook | Closing time | rook
+[rook_trade|rook_out|rook_deal !met_wynn !beat:vane] fort_call | Widow Sanna | One sack short | elder
+[beat:vane !vane_talked] vane_after | Captain Vane | Captains of what? | boss
+[job:census4 !done:census4 dex>=30] census_30 | Doc | Thirty kinds! | doc
+[beat:cinder !cinder_broken !cinder_led !cinder_peace] cinder_after | Marshal Cinder | The last question | marshal
+[beat:cinder !job:raise] raise_call | Old-timer | They came at night | elder
 
 # A job: its tree is what the JOBS page reads out, its second field who gave it, its third its
 # name. A tree takes it with job.<id>, finishes it with done.<id> or fails it with fail.<id>.
@@ -587,6 +592,11 @@ smoke | Teacher Amity | The Clean Room | mayor
 salsdebt | Drifter Sal | Sal's Debt | drifter
 tags | Keeper Ilse | Four Tags | elder
 lights | Watchman Dov | Lights On | prospector
+proof | Mason Reed | Two Thirds of What | prospector
+cold | Cook Barnaby | The Cold Box | clerk
+drops | Medic Adair | Drops in a Barrel | doc
+census4 | Doc | Thirty Kinds | doc
+raise | Old-timer | Raising Day | elder
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -670,7 +680,24 @@ Doc: Not twenty-four yet. Try the pan, and what lives under it.
 ! done.census3 give.Field_Kit give.Field_Kit give.Pick-Me-Up give.Wire_Snare give.Wire_Snare rep.town+1 echo.census_24
 Doc: Twenty-four. I'd shake your hand, but I'm holding both pages down.
 =done3
-Doc: Twenty-four kinds on file. I've ordered more paper.
+[done:census4] -> done4
+[job:census4 dex>=30] -> report4
+[job:census4] -> wait4
+Doc: Twenty-four kinds on file. The new paper came. It's a lot of paper.
+Doc: Thirty kinds. Then I'll believe this desert is a place where things live.
+> Thirty. All right. -> take4
+> Not now, Doc. -> no
+=take4
+! job.census4
+Doc: Try the yards in the west, and the hills past them. I'm told there's a hawk that follows fires.
+=wait4
+Doc: Not thirty yet. Look at who has changed form, and who still could.
+=report4
+! done.census4 give.Field_Kit give.Field_Kit give.Pick-Me-Up give.Wire_Snare give.Wire_Snare rep.town+2 +hunt_crown echo.census_30
+Doc: Thirty. I started this list the week after the war, to have something to count that wasn't us.
+Doc: One line's still empty. Something big in the Slag Hills that marches by itself. Go and look, for me?
+=done4
+Doc: Thirty kinds. I read it to the patients. It helps them sleep. I don't take it personally.
 
 @census_ready
 Doc: My terminal says you're at eight kinds. Come by the clinic and log them. I owe you for it.
@@ -1444,6 +1471,7 @@ Courier Post: How far east?
 Courier Post: How far west?
 > Lastgreen -> green
 > [barter_seen] Barter Row -> barter
+> [gate_seen] Gate Camp -> gate
 > Stay here. -> stay
 =wells
 ! go.Dry_Wells:7:9:up
@@ -1459,6 +1487,8 @@ Courier Post: How far west?
 ! go.Lastgreen:4:6:up
 =barter
 ! go.Barter_Row:7:6:up
+=gate
+! go.Gate_Camp:4:3:up
 =stay
 Courier Post: Suit yourself.
 
@@ -1892,6 +1922,9 @@ Potter Marit: Thirty years of pots in there. If you see the Chief, tell her I'm 
 
 @wen
 =start
+[job:raise raise_clear !raise_wen] -> raise
+-> usual
+=usual
 [door_wen] -> later
 [!job:doors] -> plain
 Joiner Wen taps one ear again: no use. Behind them, the wall has a crack you could post a letter in.
@@ -1909,6 +1942,20 @@ Wen writes on a slate: FELT THE SHAKE. DIDN'T HEAR THE BELL. NOBODY CAME. Then, 
 Wen goes back to sorting nails by feel.
 =plain
 Joiner Wen nods to you, taps an ear, shakes their head, and goes back to sorting nails.
+=raise
+You draw it for Wen in the dust: a house, a fire, a square of clear ground. Wen looks at the square for a while.
+> {door_wen} [Friend] You came to mind first. -> gift | slow
+> [caps>=250] Timber for a house. 250 caps. -> buy
+> Never mind the house just now. -> usual
+=slow
+Wen's slate: I DON'T KNOW YOU. WOOD IS 250. NOTHING PERSONAL.
+-> raise
+=buy
+! caps-250 +raise_wen count.hands sfx.item
+Wen's slate: GOOD WOOD. STRAIGHT. I WILL BRING IT MYSELF, SO NOBODY DROPS IT.
+=gift
+! +raise_wen count.hands rep.glass+1 sfx.item
+Wen's slate: YOU CAME FOR ME. NOW I COME. Then, smaller: ALSO I HAVE TOO MUCH WOOD.
 =later
 Wen's slate: PUT A FLAG ON THE BELL. NOW I SEE IT RING.
 
@@ -2494,6 +2541,27 @@ Old Hand Lorne: Ninety-five in a hundred or better, or don't swing it in smoke.
 
 @amity
 =start
+[job:raise raise_clear !raise_hands] -> raise
+-> usual
+=raise
+Teacher Amity: Dry Wells? A whole house, in one night? What do they need?
+> {done:early} [Nine minutes] Everyone you've got. -> come | early2
+> [has.Trail_Mix>=2] Two Trail Mix, for the walk. -> feed
+> [caps>=200] 200 caps, for the cart. -> cart
+> Something else first. -> usual
+=early2
+Teacher Amity: They're not even ready to leave their own houses. They'd need fetching. Or feeding. Feeding works.
+-> raise
+=feed
+! take.Trail_Mix take.Trail_Mix +raise_hands count.hands sfx.item
+Teacher Amity: Trail mix! Watch this. ...There. Eleven volunteers, and Bas.
+=cart
+! caps-200 +raise_hands count.hands sfx.item
+Teacher Amity: That's two carts there and back. They'll sing. I'm sorry in advance.
+=come
+! +raise_hands count.hands rep.green+1 sfx.item
+Teacher Amity: Bags, shoes, two roads. We'll be gone in nine minutes. In the right direction, this time!
+=usual
 [job:early] -> hub
 Teacher Amity: You're the somebody! Good. Listen. The last fire, they waited for the bell. The bell was on fire.
 Teacher Amity: Three houses still say they'll wait to be told. Abel, Hattie and Bas. I want them ready to go before anyone tells them.
@@ -2999,9 +3067,14 @@ Wanted: tires. For sale: tires. Lost: one hat, bad. Do not ask Grice.
 [!beat:rook] House rules: the Quartermaster takes a cut. Of what? Of it.
 
 @rook_log
+[job:proof !p_count] -> copy
 Quartermaster's count. In: scrap, caps, water. Out: a third to the yard, two thirds north, to the Marshal.
 [beat:rook] A note, in another hand: What does the Marshal send back? Then, under it: Nothing. I checked.
 [!beat:rook] Two thirds. Every month. Somebody has underlined it so hard the pen went through.
+=copy
+! +p_count count.papers sfx.item
+Eleven years of two thirds, sent north, for walls. Your dex takes a copy of every page.
+[p_wall p_cellar] That's all three papers.
 
 @rook
 =start
@@ -3063,9 +3136,750 @@ Quartermaster Rook: Out loud? In front of everyone? They'll argue for a week. ..
 Quartermaster Rook: Of course. Same book, new name on the front. I'll need you to spell it.
 -> done
 =done
-Quartermaster Rook: Go carefully. The fort's a day north, and the Marshal can count to one. That's you.
-! ending
+Quartermaster Rook: The north gate's open. The fort's a day up that road, and the Marshal can count to one. That's you.
 =later
 [rook_trade] Quartermaster Rook: Three thirds. I had to rule a new column. I like it.
 [rook_out] Quartermaster Rook: They argued for nine days. Then somebody bought a crane part. Together!
 [rook_deal] Quartermaster Rook: Your two thirds. It's all there. It's always all there.
+
+# ================================================================ the fort (v1.7)
+@fort_call
+Widow Sanna: Is this thing on? I'm at Gate Camp, outside the Marshal's fort. My two boys are in his Stockade.
+Widow Sanna: We were one sack short. One. The road starts at the Crusher's north gate. Please.
+
+@term_gate
+gate_board | Gate Camp | Who is waiting
+[job:proof] proof_board | Gate Camp | An empty nail
+[done:relayline] post | Courier Post | Ride along
+
+@term_keep
+keep_log | The Keep | Stores, in ink
+keep_order | Marshal Cinder | Standing orders
+
+@gate_board
+! +gate_seen
+[!beat:cinder] Gate Camp. Forty-one waiting. For a cousin, for a cart, for a word with somebody.
+[!beat:cinder] Do not lean on the fort wall. We mean it. It moves.
+[beat:cinder] Gate Camp. Three waiting. They say they like it here now.
+
+@proof_board
+=start
+[done:proof] -> done
+A nail in a board, at the height people read at. Nothing's on it.
+> {p_count p_wall p_cellar} [Three papers] Hang them up. -> hang | few
+> Leave the nail alone. -> bye
+=few
+You have the nail. You don't have all three papers. A rumour won't hang on a nail.
+=hang
+You hang them in a row. The count. The drawing. The list from the cellar. Somebody reads them out for those who can't.
+! done.proof karma+1 rep.raiders+2 give.Field_Kit caps+200 echo.hung_papers
+Nobody shouts. It gets very quiet, and then a guard comes down from the gate to see why, and reads them too.
+=bye
+It'll be there.
+=done
+[echo:hung_papers] Three papers on a nail. The corners are soft from fingers.
+[!echo:hung_papers] The papers went to the Marshal himself. Somebody has hung a hat here.
+
+@keep_log
+Stores. Tins: 9,000. Grain: 212 sacks. Blankets: 600. Opened this year: none. By order.
+Under it, small, in pencil: They have started to smell. I haven't told him.
+
+@keep_order
+Order 1: Nobody goes hungry again. Order 2: Nobody touches the stores.
+[beat:cinder] Somebody has crossed out Order 2.
+[!beat:cinder] Nobody seems to have read both on the same day.
+
+# ---------------------------------------------------------------- chapter 10: the Rust Road
+@wynn
+=start
+[met_wynn] -> ask
+Carter Wynn: I drove for the fort. Two thirds of everything, up this hill, in this cart. You're going up there without a cart?
+! +met_wynn
+-> ask
+=ask
+> Which road do I take? -> roads
+> Who runs the fort? -> who
+> [!beat:vane] How do I get in? -> in
+> Thanks. -> bye
+=roads
+Carter Wynn: North, over the Slag Hills and the Cable Flats. It's long. There's nobody at the top but birds and scouts.
+[tier.rook>=2|beat:vane] Carter Wynn: West is the Toll Road. Two on patrol and a man with a form.
+[tier.rook>=3|beat:vane] Carter Wynn: East there's the old drain. It was cut off and bricked up years ago, so no water gets in. A drain that still works? Never. Not even on a dry day.
+-> ask
+=who
+[beat:cinder] Carter Wynn: Nobody runs it! Somebody ought to. You might get asked.
+[!beat:cinder] Carter Wynn: Marshal Cinder. Two captains under him, four lieutenants under them, and everybody else is just there for the soup.
+-> ask
+=in
+Carter Wynn: The captains won't see you till all four lieutenants have. Two of them will talk, if you've got something worth hearing.
+Carter Wynn: The other two won't. Don't take it to heart.
+-> ask
+=bye
+Carter Wynn: Mind the slag. It holds the heat for days.
+
+@ansa
+=start
+[n.lost:ansa>=1] -> again
+Old Drummer Ansa: Dum, dum, CHANGE. Dum, dum, CHANGE. Sit down, you're off the beat.
+[!beat:vane] Old Drummer Ansa: Two captains, one line. Every third turn they trade places. Whoever you were winding up to hit is gone.
+[beat:vane] Old Drummer Ansa: You've met the captains, then. Every third turn they trade places. Whoever you were winding up to hit is gone.
+Old Drummer Ansa: So count. Big swing on one, big swing on two. On three, do something you won't mind wasting. Show me you can count.
+-> go
+=again
+Old Drummer Ansa: From the top. One, two.
+-> go
+=go
+! fight
+
+@ansa_after
+=start
+[ansa_gift] -> later
+! +ansa_gift give.Field_Kit give.Super_Stim give.Pick-Me-Up sfx.item
+Old Drummer Ansa: That's it. That's the beat. Take these. Patch up on the third one, when they're busy changing.
+=later
+Old Drummer Ansa: One, two, CHANGE.
+
+@reed
+=start
+[job:proof job:raise raise_clear !raise_reed] -> hub2
+[job:proof] -> ask
+Mason Reed: I'm a mason. I built the Marshal's wall. Go on, look at it. ...You can't, can you? There isn't one.
+Mason Reed: He had me draw it. Eleven years ago. Then he said, next month. I've still got the drawing. I never got the stone.
+Mason Reed: Two thirds of everything, for walls. So where did it go? If I had that on paper, all of it, I'd hang it on that board.
+! job.proof
+[job:raise raise_clear !raise_reed] -> hub2
+-> ask
+=ask
+> [!p_wall] Can I take the drawing? -> wall
+> Where would the rest be? -> rest
+> [job:raise !raise_clear !raise_reed] I might need a mason. -> soon
+> See you, Reed. -> bye
+=wall
+! +p_wall count.papers sfx.item
+Mason Reed: Take it. Look at the corners, though. They're lovely corners.
+-> ask
+=rest
+[!p_count] Mason Reed: What went in: that's the Quartermaster's count. It's on the terminal in Barter Row.
+[!p_cellar] Mason Reed: What it turned into: that's in the Keep, wherever he keeps it. Down, I'd guess. People hide things down.
+[p_count p_cellar p_wall !done:proof] Mason Reed: You've got it all! Hang it on the board in the terminal here.
+[p_count p_cellar p_wall !done:proof !beat:cinder] Mason Reed: Or show it to his face. I couldn't.
+[done:proof] Mason Reed: It's out. Everyone knows. I feel about ten years lighter. Eleven.
+-> ask
+=soon
+Mason Reed: For Dry Wells? Clear the ground first. Safely, mind. I don't build on nails.
+-> ask
+=hub2
+Mason Reed: I heard about Dry Wells. That was his last order. The last thing that wall ever cost.
+> {done:proof} [Proof] Come and build something. -> come | unsure
+> [caps>=300] I can pay. 300 caps. -> pay
+> [!p_wall !done:proof] About that drawing... -> wall
+> Later, Reed. -> bye
+=unsure
+Mason Reed: I want to. But every time I pick up a trowel I think, who's this really for? Finish the papers. Or pay me. I'd understand being paid.
+[!job:proof] Mason Reed: What papers? The drawing, for a start. And the Quartermaster's count, and whatever's in his cellar.
+[!job:proof] -> newjob
+-> hub2
+=newjob
+! job.proof
+-> hub2
+=pay
+! caps-300 +raise_reed count.hands sfx.item
+Mason Reed: Paid up front! I don't know where to look. I'll be on the next cart down.
+=come
+! +raise_reed count.hands sfx.item
+Mason Reed: Something with people in it? Yes. Yes! I'll bring the string and the good level.
+=bye
+Mason Reed: I'll be here. Not building.
+
+@proof
+[done:proof] -> done
+Two thirds of everything went north for walls. Three papers would show where it really went.
+[p_count] The Quartermaster's count: copied.
+[!p_count] The Quartermaster's count is on the terminal in Barter Row.
+[p_wall] The drawing of a wall: in your bag.
+[!p_wall] Mason Reed in Gate Camp has the drawing of the wall.
+[p_cellar] The cellar's list: written down.
+[!p_cellar] Whatever it was spent on is somewhere in Rustgate Keep.
+[p_count p_wall p_cellar] That's all three. Hang them on the board in Gate Camp's terminal.
+[p_count p_wall p_cellar !beat:cinder] Or show them to the Marshal.
+=done
+[echo:hung_papers] Three papers, on a nail, where everyone could read them.
+[!echo:hung_papers] Three papers, on the Marshal's own table.
+
+@noor
+=start
+[note:stress] -> ask
+Listener Noor: People come in here with a sore foot. It's never the foot. When did you last sleep?
+> I'm fine. -> fine
+> I keep seeing it. The bad bits. -> bad
+> I don't remember. -> sleep
+=fine
+Listener Noor: Mm. Everyone who comes in here is fine. I've got a whole tent of fine.
+-> tell
+=bad
+Listener Noor: Yes. That happens. It's not weakness, it's a head doing its work with the lights off.
+-> tell
+=sleep
+Listener Noor: That's an answer, too.
+-> tell
+=tell
+Listener Noor: Big feelings after a big thing are normal. Sad, angry, jumpy, nothing at all. Sleep. Eat. Move about. Tell someone you trust.
+Listener Noor: And if it goes on for weeks and won't let go, you ask for help. Same as you would for a foot.
+! note.stress karma+1
+-> ask
+=ask
+> How do you help somebody else? -> help
+> Does it stop? -> stop
+> Thank you, Noor. -> bye
+=help
+Listener Noor: Sit down next to them. Don't fix it. Ask, and then don't talk. It's harder than fighting raiders.
+[!posy_heard] Listener Noor: There's a girl out by the south road who says she isn't tired. You could practise.
+-> ask
+=stop
+Listener Noor: It gets quieter. Then one day you notice you were thinking about soup.
+-> ask
+=bye
+Listener Noor: Come back when it's not your foot.
+
+@posy
+=start
+[posy_heard] -> later
+Posy: I'm not tired. I'm keeping watch. If I keep watch, then it doesn't happen again.
+> Go to bed, kid. -> bed
+> You're being silly. It's over. -> silly
+> Can I keep watch with you? -> sit
+=bed
+Posy: You go to bed.
+=silly
+Posy: You weren't there.
+She turns her back. After a while you notice you're the one who's embarrassed.
+=sit
+You sit down. She doesn't say anything for a long time. Then she says all of it, very fast, about the night the riders came.
+You don't fix it. You say, that sounds really scary. You say, I'm glad you told me.
+! +posy_heard note.stress karma+1 echo.sat_with_posy
+Posy: ...Could you do the next bit of watching? Just till morning.
+=later
+Posy: I slept! A whole one. Noor says I can have a turn at listening when I'm bigger.
+
+# ---------------------------------------------------------------- the fort yard
+@harrow
+=start
+[n.lost:harrow>=1] -> again
+Lieutenant Harrow: State your business. If it's the pay, there isn't any. If it's the wall, there isn't one.
+-> ask
+=ask
+> {rook_trade|rook_out} [Rook] The two thirds have stopped. -> count | nocount
+> There isn't one? -> wall
+> Step aside, Lieutenant. -> go
+> I'll come back. -> bye
+=wall
+Lieutenant Harrow: I guard a drawing. I've saluted it. I've got a medal for it.
+-> ask
+=nocount
+Lieutenant Harrow: Have they? Says who? As long as somebody's paying two thirds, somebody's getting two thirds, and I'm his.
+-> ask
+=count
+Lieutenant Harrow: Stopped? Rook stopped? She's never been a day late in eleven years. ...Then there's no pay coming. For anyone. Ever.
+! pass.harrow rep.raiders+1 sfx.item
+Lieutenant Harrow: I've got a sister with a turnip farm. I'm going to go and look at a turnip. Tell the captains I said dismissed.
+=again
+Lieutenant Harrow: Business? Still?
+-> ask
+=bye
+Lieutenant Harrow: Dismissed. No, that's what I say to soldiers. Goodbye.
+! go.Fort_Yard:9:12:up
+=go
+! fight
+
+@harrow_after
+[passed:harrow] Lieutenant Harrow: I'm packed. It was one bag. Eleven years, one bag.
+[!passed:harrow] Lieutenant Harrow: I'll be honest, I was hoping somebody would.
+
+@sabine
+=start
+[n.lost:sabine>=1] -> again
+Lieutenant Sabine: You came through the burn. I can smell it on you. I'm from Harlow's Bend. There isn't one, now.
+Lieutenant Sabine: The Marshal took me in. He said it would never happen again. So I stand here, and it never does.
+-> ask
+=ask
+> {done:early|passed:ash} [Lastgreen] They're ready there now. -> ready | notready
+> Is anyone safer, in here? -> safer
+> Step aside, Lieutenant. -> go
+> I'll come back. -> bye
+=safer
+Lieutenant Sabine: I am. ...I am.
+-> ask
+=notready
+Lieutenant Sabine: Are they? Bags by the door? Two roads out? I'd have heard. We'd ALL have heard.
+-> ask
+=ready
+You tell Sabine about the bags by the doors, and the goat, and nine minutes in the dark.
+Lieutenant Sabine: Nobody rang? They just went? ...We had an hour. We had a whole hour, and we were waiting for somebody like him.
+! pass.sabine karma+1 rep.green+1 sfx.item
+Lieutenant Sabine: Do they need anyone? I could check the shoes. I'd be good at the shoes.
+=again
+Lieutenant Sabine: Still smoke on you.
+-> ask
+=bye
+Lieutenant Sabine: Do that. I'll be here. That's the whole job.
+! go.Fort_Yard:9:12:up
+=go
+! fight
+
+@sabine_after
+[passed:sabine] Lieutenant Sabine: I leave in the morning. West. I've got my shoes by the door.
+[!passed:sabine] Lieutenant Sabine: So it can happen here, too. I think I knew.
+
+@barnaby
+=start
+[done:cold] -> later
+[job:cold] -> hub
+Cook Barnaby: The lights went at midnight. It's three now. I've got sixty for breakfast and a cold box I'm scared of.
+! job.cold
+-> hub
+=hub
+[!cold_box] -> box
+-> cans
+=box
+Cook Barnaby: Milk, eggs, half a Hornback. It's been shut the whole time. Three hours. What do I do with it?
+> Taste a bit of everything. -> taste
+> Keep looking in, to check on it. -> peek
+> Leave it shut. Cook it by four. -> shut
+> Give me a minute. -> bye
+=taste
+! sick
+Your lead critter gets there first. It licks an egg and lies down.
+Cook Barnaby: It smelled all right! ...It didn't taste of anything. That's the trouble, isn't it? You can't taste it.
+-> box
+=peek
+Every time the door opens, a little cloud of cold falls out on the floor. By the fourth look there's no cloud.
+Cook Barnaby: It's losing it. I'm letting it all out. Shut, then. But for how long?
+-> box
+=shut
+! +cold_box sfx.door
+Cook Barnaby: Four hours, shut. That gives me one. Right! Eggs for sixty. Wim! The gas ring!
+-> cans
+=cans
+Cook Barnaby: Now the tins. The boys sneaked them up from the Marshal's cellar. He doesn't know. This one's gone round. Like a ball. It hisses a bit.
+> Boil it for a good long time. -> boil
+> Out. Don't open it. All of those. -> out
+> [karma<=0] They're only raiders. -> serve
+> Give me a minute. -> bye
+=boil
+Cook Barnaby: I'll just get the opener. It's ticking. Is it meant to tick?
+You're both behind the table when it goes. The ceiling is going to need a wash. So is Wim.
+! hurt
+-> cans
+=out
+You carry them out at arm's length, the round ones, the leaking ones and the dented ones, and put them where nothing can dig them up.
+! done.cold note.food karma+1 rep.raiders+2 give.Field_Kit give.Trail_Mix give.Trail_Mix echo.cold_box
+Cook Barnaby: That's half my shelf. ...That's half of HIS shelf. Has anyone looked at the rest of it?
+=serve
+! done.cold note.food karma-2 rep.raiders-3 caps+150 echo.bad_soup
+Cook Barnaby: Well, if you're sure. ...By noon the whole fort is sitting down, and not to eat.
+=bye
+Cook Barnaby: A minute's fine. It's hours I'm worried about.
+=later
+[!echo:bad_soup] Cook Barnaby: Sixty breakfasts, and everybody stood up afterwards. I count that now.
+[echo:bad_soup] Cook Barnaby: I'm on potatoes. By myself. For ever.
+
+@cold
+[done:cold] -> done
+The fort's kitchen lost its power at midnight. Cook Barnaby has a cold box, a shelf of tins and sixty for breakfast.
+[cold_box] The cold box is dealt with. The tins aren't.
+=done
+[!echo:bad_soup] A shut box, an early breakfast, and the round tins out of the door.
+[echo:bad_soup] Nobody in the fort has asked for soup since.
+
+@adair
+=start
+[done:drops] -> later
+[job:drops] -> hub
+[!beat:cinder] Medic Adair: They lock up farmers here, and I'm locked up with them, because I said so out loud. Look at this barrel.
+[beat:cinder] Medic Adair: The doors are open, and half of them are too ill to walk through. Look at this barrel. This is why.
+Medic Adair: Ditch water. It's all they send down. Half of them are ill from it. Help me make it fit to drink.
+! job.drops
+-> hub
+=hub
+[drops_clear] -> clean
+Medic Adair: First thing. It's brown, and there's a leaf.
+> It'll settle. Hand out the cups. -> cups
+> Pour it through clean cloth. -> cloth
+> Give me a minute. -> bye
+=cups
+! sick
+Your lead critter tries it for everybody. Then it very much wishes it hadn't.
+-> hub
+=cloth
+! +drops_clear sfx.door
+You let the mud sink, and pour the top through a folded shirt, twice. The barrel's clear.
+Medic Adair: Clear. Not clean. Don't mix those up. The things that make you ill are too small to see.
+-> clean
+=clean
+Medic Adair: Best is a rolling boil, a full minute. But there's no wood. There's this shelf from the laundry.
+> The lemon one. It smells clean. -> lemon
+> Plain bleach, by the label. -> plain
+> [caps>=150] I'll buy firewood. 150. -> wood
+> Give me a minute. -> bye
+=lemon
+Medic Adair: No. No scent, no colour, no added anything. What's nice on a shirt isn't nice in a person.
+-> clean
+=plain
+Medic Adair: Plain. Good. The label says how many drops for how much water. Drops! Not a glug. Stir it. Now what?
+> Drink up! -> now
+> We wait. Half an hour. -> wait
+=now
+Medic Adair: Not yet! It hasn't done its work yet. It needs thirty minutes. Tell them a story.
+-> wait
+=wait
+Thirty minutes is a long time to look at a barrel. Then Adair bends over it and sniffs, and nods. Just a faint smell of swimming.
+! done.drops note.bleach karma+1 rep.raiders+1 give.Antidote give.Field_Kit give.Super_Stim echo.eight_drops
+Medic Adair: Cups! One line! No pushing!
+=wood
+! caps-150 done.drops note.bleach karma+1 rep.raiders+1 give.Antidote give.Field_Kit give.Super_Stim echo.boiled_barrel
+The guard sells you his own chair, in pieces. It boils, and rolls, and you count to sixty out loud with eleven farmers.
+Medic Adair: Best way there is. And when there's no chair, it's the plain bleach, by the label, and thirty minutes. Remember it.
+=bye
+Medic Adair: They're thirsty now. I can't keep them off it for long.
+=later
+[!beat:cinder] Medic Adair: Nobody's ill. It's very dull. I love it.
+[beat:cinder] Medic Adair: The door's open. I'm staying a day or two. Somebody has to empty the barrel.
+
+@drops
+[done:drops] -> done
+The farmers in the fort's Stockade get ditch water. Medic Adair wants it fit to drink.
+[drops_clear] It's clear now. Clear isn't clean.
+=done
+[echo:boiled_barrel] A rolling boil, a full minute, and one chair.
+[!echo:boiled_barrel] Plain bleach by the label, a stir, and thirty minutes.
+
+# ---------------------------------------------------------------- the two captains
+@holt
+[!beat:vane] Captain Holt: Vane says you're not to. ...That's all. I do the ends.
+[beat:vane vane_gate] Captain Holt: The gate's open. It squeaks. Vane likes the squeak.
+[beat:vane vane_home] Captain Holt: We're going. Vane can't find the other boot.
+[beat:vane vane_mine] Captain Holt: Your gate. Your squeak.
+[beat:vane !vane_gate !vane_home !vane_mine] Captain Holt: Vane wants a word. I'll have the last one.
+
+@vane
+=start
+[n.lost:vane>=1] -> again
+Captain Vane: That's far enough. I'm Captain Vane. This is Captain Holt. There's one line, and we both...
+Captain Holt: ...hold it.
+[past:vane_even] Captain Vane: Have we done this before? You came in, and nobody...
+[past:vane_even] Captain Holt: ...hit anybody.
+-> ask
+=ask
+> {passed:harrow passed:sabine} [Yard] Look out of the window. -> look | nolook
+> Why two of you? -> two
+> Out of the way, both of you. -> go
+> Not today. -> bye
+=two
+Captain Vane: The Marshal had one captain once. That captain thought for himself. So now...
+Captain Holt: ...there's two, and we check.
+-> ask
+=nolook
+Captain Vane: At what? Four lieutenants who lost a fight? They'll be back at their posts by...
+Captain Holt: ...supper.
+-> ask
+=look
+Harrow is crossing the yard with one bag. Sabine is sitting on the step, putting on a good pair of shoes. Nobody has hit them.
+Captain Vane: They're leaving. On their own feet. Nobody leaves. Holt, nobody ever...
+Captain Holt: ...asked if they could.
+! pass.vane karma+1 echo.vane_even sfx.item
+Captain Vane: Eleven years I've held this gate shut. I never once looked which way it was locked. Go through, courier.
+=again
+Captain Vane: Again? One line, two captains, and you just...
+Captain Holt: ...keep coming.
+> {passed:harrow passed:sabine} [Yard] Look out of the window. -> look | nolook
+> Out of the way, both of you. -> go
+> Not today. -> bye
+=bye
+Captain Vane: Then it's the yard for you. Mind the...
+Captain Holt: ...step.
+! go.Fort_Yard:10:1:down
+=go
+Captain Vane: Every third turn, Holt.
+Captain Holt: I know. I do the counting.
+! fight
+
+@vane_after
+=start
+[vane_talked] -> later
+[!passed:vane] Captain Vane: That's the line broken. I always wondered what it would feel like. It feels like...
+[!passed:vane] Captain Holt: ...a sit-down.
+Captain Vane: Four lieutenants gone, and a gate nobody's afraid of. So what are we captains of, courier?
+-> ask
+=ask
+> The gate. Keep it open. -> gate
+> Nothing. Go home. -> home
+> [karma<=-3] You work for me now. -> mine
+=gate
+! +vane_talked +vane_gate echo.vane_gate karma+1 rep.raiders+1
+Captain Vane: Open? All night? Then anybody could just...
+Captain Holt: ...come in. Yes. I think that's what it's for.
+=home
+! +vane_talked +vane_home echo.vane_home karma+1
+Captain Vane: Home. We're from the same street. I never said. The street's still there. I...
+Captain Holt: ...I write to it.
+=mine
+! +vane_talked +vane_mine echo.vane_mine karma-2 caps+500 rep.raiders-2
+Captain Vane: One captain over the two captains. That makes...
+Captain Holt: ...three. It doesn't get better, does it?
+=later
+[vane_gate] Captain Vane: Somebody came through at midnight with a pie. Just to see if they could. It was...
+[vane_gate] Captain Holt: ...apple.
+[vane_home] Captain Vane: We leave when Holt's finished...
+[vane_home] Captain Holt: ...folding.
+[vane_mine] Captain Vane: Gate's shut, as ordered. By you, this time.
+
+# ---------------------------------------------------------------- chapter 11: Rustgate
+@merle
+=start
+[met_merle] -> ask
+Stable Hand Merle: You're inside! Nobody gets inside. Hold this bucket. If you've got a bucket, you work here.
+! +met_merle
+-> ask
+=ask
+> Which way to the Keep? -> roads
+> What's he like, the Marshal? -> who
+> [!beat:cinder] Is there any other way to end this? -> other
+> Thanks for the bucket. -> bye
+=roads
+Stable Hand Merle: North, through the barracks and along the wall. It's the long way. They're bored in there. Bored is worse than angry.
+[tier.vane>=2|beat:cinder] Stable Hand Merle: West is the main stair. Two hundred and six steps, and a guard who counts them.
+[tier.vane>=3|beat:cinder] Stable Hand Merle: East is the kitchens. Osric bakes there. You look like you need bread.
+-> ask
+=who
+[beat:cinder] Stable Hand Merle: He asked ME how I was. Then he waited, to hear. I dropped the bucket.
+[!beat:cinder] Stable Hand Merle: Polite. He asks if you've eaten. Then he writes down that you have.
+-> ask
+=other
+Stable Hand Merle: If the raiders spoke up for you, he'd have to listen. Or if somebody showed him what's in his own cellar.
+Stable Hand Merle: It's under the Keep. Nobody's told him. We drew straws. Then we lost the straws.
+-> ask
+=bye
+Stable Hand Merle: Give it back when you're done. It's a good bucket.
+
+@osric
+=start
+[n.lost:osric>=1] -> again
+Baker Osric: Shut the door, you'll drop my loaves. Mind the floor by the oven. You can stand on it. You can't STAY on it.
+[!beat:cinder] Baker Osric: The Marshal's room is over my ovens. Same floor. Two turns, warm feet. Three turns, you're toast.
+[beat:cinder] Baker Osric: You've stood in the Marshal's room, then. Same floor as this. Two turns, warm feet. Three turns, you're toast.
+Baker Osric: So nobody stays. In, hit, hit, out, next one in. Like loaves. And whatever already glows or burns inside doesn't mind it. Go on. Show me loaves.
+-> go
+=again
+Baker Osric: Second batch. The first one's never right.
+-> go
+=go
+! fight
+
+@osric_after
+=start
+[osric_gift] -> later
+! +osric_gift give.Cool_Wrap give.Cool_Wrap give.Cool_Wrap give.Field_Kit give.Trail_Mix sfx.item
+Baker Osric: Loaves! In and out. Take the wraps, for the feet. And eat something. He'll ask you if you have.
+=later
+Baker Osric: In, hit, hit, out.
+
+@tins
+=start
+[p_cellar] -> done
+Shelves to the ceiling. Tins, grain, blankets, eleven years of it. The tins at the back have swollen up like footballs.
+The grain has a floor of its own, and the floor is moving. The mice have eaten better than anyone in Dry Wells.
+-> ask
+=ask
+> Write down what's here. -> write
+> Open one, to be sure. -> open
+> Leave it. -> bye
+=open
+You don't. You hold it, and it's warm, and round, and it ticks. You put it back very, very gently.
+-> ask
+=write
+! +p_cellar count.papers sfx.item
+Tins, 9,000: spoiled, near enough all. Grain, 212 sacks: mice. Blankets, 600: those are fine. Nobody has ever been given one.
+[p_count p_wall] That's all three papers.
+=bye
+It isn't going anywhere. That's what's wrong with it.
+=done
+You've written it all down. It doesn't look any better.
+
+@cinder
+=start
+[n.lost:cinder>=1] -> again
+Marshal Cinder: Courier. Sit. Have you eaten? ...No. Nobody has, when I ask. It's why I ask.
+[past:cinder_peace] Marshal Cinder: I had a dream about an open door. I've had the hinges checked.
+Marshal Cinder: The first winter, my town had an empty store. Two hundred of us in October. Forty in March. It will not be empty again.
+-> ask
+=ask
+> {rep.raiders>=5} [Raiders] Ask yours what they want. -> speak | silent
+> {p_count p_wall p_cellar} [Papers] Read these. -> read | noread
+> Your store's no use if it's shut. -> why
+> About you, Marshal... -> more
+=more
+Marshal Cinder: What about me?
+> Then I'll open it myself. -> go
+> I need to think. -> bye
+> One more thing. -> ask
+=why
+Marshal Cinder: If I open it, they'll come. All of them. And then it's empty, and it's March. You weren't there.
+Marshal Cinder: So nobody opens it. That's how you keep people safe. You keep it from them.
+-> ask
+=silent
+Marshal Cinder: Mine? They want what I tell them. And they've told me they don't know you.
+-> ask
+=noread
+Marshal Cinder: Read what? You've got pockets full of string, courier. If you're going to accuse a man, bring paper.
+-> ask
+=speak
+He opens the door to shout at them, and they're all there. Guards, cooks, stable hands. Somebody's holding a bucket.
+Someone says: We're hungry, sir. We've been hungry the whole time. We live upstairs from the food.
+! pass.cinder karma+1 echo.cinder_heard sfx.item
+Marshal Cinder: ...Upstairs. You never said. No. I never asked you. I asked if you'd eaten, and I wrote down yes.
+=read
+[!done:proof] -> read2
+Marshal Cinder: I've heard of these. Hung on a nail, down at the camp. I said they were lies. Give them here.
+-> read3
+=read2
+He reads the count first, and nods. He reads the drawing, and smiles a little. He reads the cellar twice.
+-> read3
+=read3
+Marshal Cinder: Spoiled? All of it? But I kept it so carefully. I didn't let anybody...
+! pass.cinder done.proof karma+1 echo.cinder_read sfx.item
+Marshal Cinder: ...I didn't let anybody. That's it, isn't it? Nine thousand tins, and I let them go bad so that nobody would go without.
+=again
+Marshal Cinder: You came back. Did you eat first? You should always eat first.
+-> ask
+=bye
+Marshal Cinder: Think, then. I had a whole winter for it.
+! go.Rustgate_Keep:6:1:down
+=go
+Marshal Cinder: Then you're the winter. Mind the floor. It's the only warm thing in this house.
+! fight
+
+@cinder_after
+=start
+[cinder_broken|cinder_led|cinder_peace] -> later
+[!passed:cinder] Marshal Cinder: There. It's empty after all. I only ever kept the one room warm.
+[passed:cinder] Marshal Cinder: I've been down there. I took a lamp. I opened every shelf. I should have done it ten years ago.
+Marshal Cinder: There are four hundred people in this fort and I'm not fit to lead a cart. What happens to them now?
+-> ask
+=ask
+> Send them home. All of them. -> broken
+> {rep.raiders>=2|echo:cold_box|echo:hung_papers} [Raiders] Share it. All of it. -> peace | notyet
+> [karma<=-3] They follow me now. -> led
+> Dry Wells first. Then I'll say. -> wait
+=wait
+[job:raise !done:raise] Marshal Cinder: Yes. That was my order. The last one I gave. Go and mend it, if it mends. The question will keep.
+[!job:raise] Marshal Cinder: Dry Wells. Have you heard from them? ...Read your messages, courier. I gave an order. I can't take it back.
+[done:raise] Marshal Cinder: I heard you raised it again. In a day! ...Go on, then. Walk round it once more. The question will keep.
+=notyet
+Marshal Cinder: With whom? Raiders share with people they trust. They look at you and count their knives. I would know.
+Marshal Cinder: Do something for them first. Not for me. For them.
+[!done:cold] Marshal Cinder: The cook's in trouble again. He always is. Start there. Then ask me again.
+[done:cold !done:proof] Marshal Cinder: There's a nail on a board, down at Gate Camp. They want something true to hang on it. Start there.
+[done:cold done:proof] Marshal Cinder: They'd have to like you a good deal better than they do.
+-> ask
+=broken
+! +cinder_broken echo.cinder_broken karma+1 rep.town+2 rep.raiders-1
+Marshal Cinder: Home. Some of them won't remember the way. ...Give them the blankets. The blankets are good.
+-> done
+=peace
+! +cinder_peace echo.cinder_peace karma+2 rep.raiders+3 rep.town+1
+Marshal Cinder: Open the gate, open the store, and ask the towns to supper? With what? There's nothing left that's fit to...
+Marshal Cinder: ...They'd bring something. That's what you're saying. People would each bring something. Oh. OH. You can do that?
+-> done
+=led
+! +cinder_led echo.cinder_led karma-3 caps+2000 rep.raiders+1 rep.town-3
+Marshal Cinder: I see. Yes. You'll want the chair. It's by the window. You can see everyone coming, and none of them can see you.
+-> done
+=done
+Marshal Cinder: Have you eaten, courier? ...I'm not writing it down. I only wondered.
+! ending
+=later
+[cinder_broken] Marshal Cinder: It's quiet. I've been giving out blankets. One man gave me one back. He said I looked cold.
+[cinder_peace] Marshal Cinder: Forty kinds of soup! They argue about it! I sit at the end and pass the bread.
+[cinder_led] Marshal Cinder: Is the chair comfortable? No. No, it never was.
+
+@census_30
+Doc: Thirty kinds? Sit down before you tell me. No, I meant me. I'm sitting down. Bring the dex.
+
+@census4
+[done:census4] -> done
+Doc wants thirty kinds on file. Critters that change form count as new kinds.
+[dex>=30] You have them. Report at the terminal in Doc's clinic.
+=done
+Thirty kinds on file.
+[hunt_crown] Doc has heard of something big in the Slag Hills that marches by itself.
+
+# ---------------------------------------------------------------- Raising Day
+@raise_call
+=start
+Old-timer: Courier. We're all alive. I'm saying that first, because you'd want it first.
+Old-timer: Riders came the night you were up at the fort. The Marshal's last order. The house by the south road is down.
+! job.raise
+Old-timer: Nobody was in it. They'd gone when they smelled the smoke. Somebody taught them that. Come home when you can.
+
+@raise
+[done:raise] -> done
+Riders burned a house in Dry Wells, by the south road, the night you were at the fort. It wants raising again.
+[!raise_clear] First somebody has to clear the ruin, and not get hurt doing it.
+[raise_clear] The ground is clear.
+[raise_clear !raise_reed] A builder: Mason Reed, at Gate Camp.
+[raise_clear !raise_wen] Timber: Joiner Wen, in Glasswater.
+[raise_clear !raise_hands] Hands: Teacher Amity, in Lastgreen, knows how to get people out of bed.
+[raise_reed raise_wen raise_hands] Everyone's here! Go and look at the ruin.
+=done
+[!raise_open] One house, put back just as it was, by people from four towns.
+[raise_open] One house with nobody's name on it, and a key that hangs outside.
+
+@ruin
+=start
+[!job:raise] -> look
+[raise_reed raise_wen raise_hands] -> all
+[raise_clear] -> wait
+Burned beams, wet plaster, nails. People are standing round it with their sleeves rolled up and nothing on their hands.
+-> ask
+=look
+! job.raise
+Riders burned this the night you were at the fort. The Old-timer says nobody was in it. It wants raising again.
+-> ask
+=ask
+> Dive in. Many hands! -> dive
+> Dry it with a fire inside. -> dry
+> Gear on first. Then in pairs. -> gear
+> Not yet. -> bye
+=dive
+! hurt
+Your lead critter puts a foot through a board with a nail in it. Then somebody lifts a beam alone, and sits down holding their back.
+-> ask
+=dry
+Everyone looks at you. Everyone looks at the burned house. Somebody quietly takes the matches out of your hand.
+-> ask
+=gear
+Masks, goggles, thick gloves, boots with a sole. Two people to every heavy beam. A rest when anyone says rest.
+Everything wet goes out into the sun the same day, before the mold gets a say.
+! +raise_clear note.cleanup karma+1 rep.town+1 give.Field_Kit sfx.door
+Old-timer: Clear, and nobody bled. Now we need a builder, timber and hands. You know people, courier. I never did meet a courier who knew so many people.
+=wait
+A clean, square patch of ground.
+[!raise_reed] A builder: Mason Reed, at Gate Camp.
+[!raise_wen] Timber: Joiner Wen, in Glasswater.
+[!raise_hands] Hands: Teacher Amity, in Lastgreen.
+=all
+They've all come. Reed has string. Wen has a cart of timber. Half of Lastgreen is asking where the kettle is.
+Old-timer: So what are we raising? It's your day. You say.
+> The same house. Same door. -> same
+> A house for whoever needs it. -> open
+> Let me think. -> bye
+=same
+! done.raise +raise_same karma+1 rep.town+3 give.Field_Kit give.Field_Kit caps+300 echo.raised_same
+By dark it has a roof. The family walks in, and the door sticks where it always stuck. Someone laughs until they cry.
+Old-timer: Four towns in one street. I've been here sixty years. That's never happened. Not even for a funeral.
+=open
+! done.raise +raise_open karma+2 rep.town+2 rep.raiders+1 give.Pick-Me-Up give.Pick-Me-Up give.Field_Kit echo.raised_open
+By dark it has a roof, six beds, water for three days, and a shelf that says TAKE ONE, LEAVE ONE. The family moves in next door.
+Old-timer: A store with no lock. The Marshal should see this. ...No. I mean it. Somebody should show him.
+=bye
+It'll keep, a little while.

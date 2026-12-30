@@ -135,7 +135,24 @@ Raider country (v1.6) added these:
 | Drifter Sal, Collector Grice | Barter Row, `@sal_call` in MESSAGES | `@sal_debt`, `@grice` | the job `salsdebt`: `echo:paid_debt`, `echo:fought_sal` or `echo:sold_sal`; the first two give `sal_key` (the back fence) and bring Sal back to Route 1 |
 | Keeper Ilse | Barter Row | `@ilse`, the tags `@tag_*` | the job `tags`: `echo:read_tags` or `echo:sold_tags` |
 | Watchman Dov | Bunkhouse | `@dov` | the job `lights` |
-| Quartermaster Rook | The Crusher, boss | `@rook`, `@rook_after` | `passed:rook` (raider standing 3+, or 2000 caps: `echo:rook_even`), or a fight; then `rook_trade`, `rook_out` or `rook_deal`, and the ending |
+| Quartermaster Rook | The Crusher, boss | `@rook`, `@rook_after` | `passed:rook` (raider standing 3+, or 2000 caps: `echo:rook_even`), or a fight; then `rook_trade`, `rook_out` or `rook_deal` (until v1.7 this played the ending) |
+
+The fort (v1.7) added these:
+
+| Person | Where | Dialogue | Choices it records |
+|---|---|---|---|
+| Carter Wynn, Stable Hand Merle | Rust Road, Parade Ground | `@wynn`, `@merle` | nothing: they explain the three roads |
+| Old Drummer Ansa, Baker Osric | the sheltered roads | `@ansa`, `@osric` and `_after` | `ansa_gift`, `osric_gift`; each teaches the next boss's rule |
+| Mason Reed | Gate Camp | `@reed`, `@proof_board` on the terminal | the job `proof`: `p_wall`, with `p_count` (Rook's count on Barter Row's terminal) and `p_cellar` (The Cellar); `echo:hung_papers` or `echo:cinder_read` |
+| Widow Sanna | Gate Camp, `@fort_call` in MESSAGES | fixed lines | nothing: her sons are in the Stockade until Cinder is beaten |
+| Listener Noor, Posy | Aid Tent, Gate Camp | `@noor`, `@posy` | the note on stress; `posy_heard` (`echo:sat_with_posy`) |
+| Lieutenants Harrow and Sabine | Fort Yard | `@harrow`, `@sabine` and `_after` | `passed:harrow` (Rook stopped paying), `passed:sabine` (Lastgreen is ready), or a fight |
+| Lieutenants Crowe and Maddox | Fort Yard | fixed lines | nothing: they fight |
+| Cook Barnaby | Mess Hall | `@barnaby` | the job `cold`: `cold_box`, then `echo:cold_box` or `echo:bad_soup` |
+| Medic Adair | Stockade | `@adair` | the job `drops`: `drops_clear`, then `echo:eight_drops` or `echo:boiled_barrel` |
+| Captains Vane and Holt | Gatehouse, boss | `@vane`, `@vane_after`, `@holt` | `passed:vane` (both lieutenants walked home), or a fight; then `vane_gate`, `vane_home` or `vane_mine` |
+| Marshal Cinder | War Room, boss | `@cinder`, `@cinder_after` | `passed:cinder` (raider standing 5+: `echo:cinder_heard`; or the three papers: `echo:cinder_read`), or a fight; then `cinder_broken`, `cinder_peace` (raider standing 2+, or a good breakfast, or the papers on the nail) or `cinder_led` (karma -3 or less), and the ending |
+| Old-timer, and what the riders left | Dry Wells, `@raise_call` in MESSAGES | `@ruin` | the job `raise`: `raise_clear`, then `raise_reed`, `raise_wen`, `raise_hands` (free from friends, paid from strangers), then `raise_same` or `raise_open` |
 
 **The pump bill.** Bo, Ines and Rusk each know a piece of how Volta
 prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
@@ -306,13 +323,14 @@ Doc has your count on file.
 - See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
   `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
 
-Twenty-five jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
+Thirty jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
 and Pup's Sting (Pip in Dry Wells; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
 Mess (Moe), Stay Put (Baker Bea), Loose Chain (Vex), Bo's Parts, Water Run (Doc), The Well Ledger
 (Clerk Nettie), Bounty Board (Tinroof's town hall), Sixteen Kinds (Doc) and Relay Line (Pell). From v1.5: The Letter (Quill), Down on the Pan (Runner
 Dace), Count the Cracks and Three Doors (Chief Marrow), Smell of Gas (Orla), Little Bat (Linnet), Three Below
 (Medic Imre) and Two Dozen Kinds (Doc). From v1.6: Go Early and The Clean Room (Teacher Amity), Sal's Debt (Drifter
-Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov).
+Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Thirds of What (Mason Reed), The Cold Box
+(Cook Barnaby), Drops in a Barrel (Medic Adair), Thirty Kinds (Doc) and Raising Day (Old-timer).
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 
@@ -336,8 +354,9 @@ Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov).
 ## 5. Consequences and the ending
 
 The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
-starts with `! title.Name` and picks its lines with conditions. After Quartermaster Rook,
-`@rook_after` asks who keeps the book and runs `ending`. The last slide runs `legacy`. Preview any outcome with
+starts with `! title.Name` and picks its lines with conditions. After Marshal Cinder,
+`@cinder_after` asks what becomes of his people and runs `ending`; `Dry Wells first` leaves the question waiting in
+MESSAGES. The last slide runs `legacy`. Preview any outcome with
 `python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
 
 What feeds the ending today:
@@ -353,6 +372,8 @@ What feeds the ending today:
 | The mine | Brack's question, the three drillers, the three doors | Glasswater |
 | The Burn Line | the question to Embry, the three houses | The Burn Line |
 | The Scrapyard | Rook's question, Sal, the tags | Barter Row |
+| The fort (the three main endings) | the question to Cinder; Vane's question; the papers, the barrel, the soup | Rustgate |
+| Dry Wells burned | Raising Day: the same house, or one for whoever needs it | Raising Day |
 | The courier | karma | The Courier |
 | A road walked before | New Game+ | The Courier |
 
@@ -392,7 +413,7 @@ remembering the toll you paid; Doc recognising a courier who was there for every
 | Signs | `maps.txt`, a map's `sign` lines | 3 lines of 24. A sign can hand out a Field Note (`note`) |
 | Plain NPC lines | `maps.txt`, `talk line\|line` | Fine for one-line townsfolk; anything with a choice is a tree |
 | Trainer lines | `maps.txt`, `before` / `after`: lines, or `@tree` | `before` plays as they walk up |
-| Critter log | `data.py`, `SPECIES`, last field | One or two short sentences; what a field guide would say |
+| Critter log | `apps/dbound/dex.txt`, one block a critter | One or two short sentences; what a field guide would say |
 | Items | `data.py`, `ITEMS`, last field | What it does, in plain words |
 | Field Notes | `apps/dbound/notes.txt` and `data.NOTES` | Real lessons only, each from a checked public source in `tools/note_sources.py`; see [SURVIVAL.md](SURVIVAL.md) |
 | Story intro, Doc, the shop, battle messages | `app.py`, `menus.py`, `fight.py`, `battle.py` | In code today. A writer edits the quoted strings only |

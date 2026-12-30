@@ -128,7 +128,7 @@ def test_every_patrol_can_walk_its_whole_line():
             if "patrol" in n:
                 seen += 1
                 assert len({c[:2] for c in beats(name, n)}) == n["patrol"] + 1, (name, n["id"])
-    assert seen == 10
+    assert seen == 18
 
 
 def test_a_patrol_beaten_anywhere_on_its_line_leaves_every_exit_open():
@@ -346,7 +346,7 @@ def test_rook_closes_the_line_of_a_friend_or_a_payer():
     a, w = game(*YARD)
     w.party[0] = Mon("Clawmaw", 95, w.rnd)
     assert "They said, who?" in meet(a, "The Crusher", "rook", "[Raiders]", "[2000", "Close the book", "But it all stays")
-    assert "passed:rook" not in w.flags and {"beat:rook", "rook_trade", "end"} <= w.flags
+    assert "passed:rook" not in w.flags and {"beat:rook", "rook_trade"} <= w.flags and "end" not in w.flags
     a, w = game(*YARD)
     w.rep["raiders"] = 3
     meet(a, "The Crusher", "rook", "[Raiders]")
@@ -357,12 +357,12 @@ def test_rook_closes_the_line_of_a_friend_or_a_payer():
     assert "passed:rook" in w.flags and w.caps == 100
 
 
-def test_each_answer_about_the_book_ends_the_story():
+def test_each_answer_about_the_book_closes_it():
     for pick, flag, k in (("But it all stays", "rook_trade", 1), ("Out loud", "rook_out", 1), ("Two thirds, to me", "rook_deal", -3)):
         a, w = game(*YARD + ("beat:rook", "passed:rook"))
         w.karma = -3
         read(a, "inbox", "rook_after", pick)
-        assert {flag, "end"} <= w.flags and w.karma == k - 3 and "rook_after" not in listed(a, "inbox"), pick
+        assert flag in w.flags and "end" not in w.flags and w.karma == k - 3 and "rook_after" not in listed(a, "inbox"), pick
 
 
 def sal(*more):

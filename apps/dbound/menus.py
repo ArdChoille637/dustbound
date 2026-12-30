@@ -2,6 +2,7 @@
 # bag, shop (buy and sell), options, the dex's critter and field-note pages (its other pages
 # are in converse.py), starter pick, YES/NO prompt.
 from dbound import art, data, notes
+from dbound.book import Book
 from dbound.mon import exp_for
 from dbound.ui import pages, wrap, S0, S1, S2, S3, F_S, F_M, F_B, TEXT_Y
 from dbound.scene import STATUS
@@ -21,6 +22,8 @@ def window(sel, n, rows):
     """A list of n entries on a screen that fits `rows` of them: the first entry to draw, so
     that the selected one is on screen (near the middle while there is more either way)."""
     return max(0, min(sel - rows // 2, n - rows))
+
+DEXBOOK = Book("dex.txt")
 
 
 class Menus:
@@ -260,7 +263,7 @@ class Menus:
             g.text(168, y + 3, t[0], S2, F_S)
             g.right(304, y + 2, "%d/%d" % (m.pp[i], t[3]), S3, F_M)
             y += 22
-        for i, ln in enumerate(wrap(sp[5], 48)[:2]):
+        for i, ln in enumerate(wrap(self.dex_text(m.species), 48)[:2]):
             g.text(18, 284 + i * 12, ln, S2, F_S)
 
     def k_summary(self, k):
@@ -617,7 +620,7 @@ class Menus:
         if st:
             g.portrait(art.creature(sp), 220, 64)
             g.text(206, 150, "/".join(data.SPECIES[sp][0]), S2, F_M)
-        pg = pages(data.SPECIES[sp][5] if st == 2 else ("Seen, not caught yet." if st else "No data."))
+        pg = pages(self.dex_text(sp) if st == 2 else ("Seen, not caught yet." if st else "No data."))
         i = self.sel.get("dexpg", 0) % len(pg)
         g.textbox(pg[i], more=i < len(pg) - 1)     # A turns the entry's page (Gen-1 style)
 
@@ -633,6 +636,16 @@ class Menus:
             self.sel["dexpg"] = 0
             self.mode = "start"
         self.redraw()
+
+    def dex_text(self, sp):
+        """What the dex says about a critter, read from the card (dex.txt) once each time it is shown."""
+        c = getattr(self, "_dextext", None)
+        if c is None or c[0] != sp:
+            t = DEXBOOK.block(self.vm.storage, sp)
+            if not t:                           # (an unreadable card is tried again)
+                return "..."
+            c = self._dextext = (sp, " ".join(t))
+        return c[1]
 
     # ================================================================ field notes (S.1)
     def note_text(self, nid):
@@ -733,7 +746,7 @@ class Menus:
             g.portrait(art.creature(sp), x, 52)
             g.center(138, sp, S3, F_B, x - 6, 92)
             g.center(160, data.SPECIES[sp][0][0], S2, F_M, x - 6, 92)
-        g.textbox(pages(data.SPECIES[data.STARTERS[sel]][5])[0], more=False)
+        g.textbox(pages(self.dex_text(data.STARTERS[sel]))[0], more=False)
 
     def k_starter(self, k):
         n = len(data.STARTERS)

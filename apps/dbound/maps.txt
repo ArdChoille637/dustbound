@@ -52,6 +52,14 @@ npc stranger 12 12 left stranger Stranger
   bark Stranger: ...Courier.|A word.
   mark !stranger_gift
   talk @stranger
+npc ruin 14 9 left prop What the riders left
+  if beat:cinder !done:raise
+  bark Burned beams. Wet|plaster. A kettle.
+  mark job:raise !raise_clear
+  talk @ruin
+npc newroof 10 7 down prospector Roofer Mim
+  if done:raise
+  talk Mim: One ladder, six|cousins, and nobody's|fallen off yet.
 sign 6 7 DRY WELLS|Clinic west, Post east.|Route 1 to the north.
 
 @Clinic
@@ -2800,17 +2808,20 @@ item 9 8 Super_Stim
 @The Crusher
 music town
 border k
-|kkkkkkkkkkkk
-|k..HH......k
-|k..HH......k
-|k..........k
-|k..........k
-|k.....S....k
-|k.........==
+|kkkkkkkk=kkk
+|k..HH...=..k
+|k..HH...=..k
+|k.......=..k
+|k.......=..k
+|k.....S.=..k
+|k.......====
 |k..========k
 |k..=.......k
 |kkk=kkkkkkkk
 warp 3 9 Crane_Yard 4 1 down
+warp 8 0 Rust_Road 6 9 up
+  needs beat:rook
+  says The north gate. A tag|on it says: PAID UP|COUNTS ONLY.
 warp 11 6 Back_Fence 1 8 right
   needs sal_key|beat:rook
   says The gate's padlocked|from this side, too.
@@ -2852,3 +2863,699 @@ wild 30 Magpicker 30
 warp 5 0 Barter_Row 7 11 up
 warp 0 8 The_Crusher 10 6 left
 item 8 7 Pick-Me-Up
+
+@Rust Road
+music route
+border k
+|kkkkkk=kkkkkkk
+|k,,...=..k...k
+|k,,...=..k.,,k
+|k..k..=....,,k
+|k.....=......k
+|==============
+|k....S=..,,..k
+|k..k..=..,,..k
+|k.....=......k
+|k..z..=...k..k
+|kkkkkk=kkkkkkk
+rate 24
+wild 30 Balebox 31
+wild 25 Tirecoil 31
+wild 20 Rattlash 31
+wild 15 Drumtusk 31
+wild 10 Yowler 31
+warp 6 10 The_Crusher 8 1 down
+warp 6 0 Slag_Hills 8 12 up
+warp 0 5 Toll_Road 20 4 left
+  needs tier.rook>=2|beat:vane
+  says Wynn: One try, for|Rook? You've got the|legs for the hills.
+warp 13 5 Storm_Drain 1 3 right
+  needs tier.rook>=3|beat:vane
+  says Wynn: The drain's for|the worn out. Leave them|the quiet, will you?
+sign 5 6 RUST ROAD|North: Slag Hills|West: Toll Road|East: the drain
+npc wynn 8 4 down drifter Carter Wynn
+  bark Wynn: You're going up|there? On purpose?
+  mark !met_wynn
+  talk @wynn
+item 1 9 Field_Kit
+
+@Slag Hills
+music route
+border ^
+|^^^^^^^^^^=^^^^^
+|^....,,,..=....^
+|^.^^.,,,..=.^^.^
+|^.^^......=.^^.^
+|^...=======....^
+|^...=..........^
+|^^^^=^^^^vvv^^^^
+|^...=....,,,...^
+|^...=....,,,...^
+|^...=====......^
+|^.......=..^^..^
+|^.,,....=..^^..^
+|^.,,....=......^
+|^^^^^^^^=^^^^^^^
+rate 26
+wild 30 Kilnbeak 32
+wild 25 Slagworm 32
+wild 20 Drumtusk 32
+wild 15 Flarehawk 32
+wild 10 Cragback 32
+warp 8 13 Rust_Road 6 1 down
+warp 10 0 Cable_Flats 18 10 up
+npc harl 6 11 right prospector Slag Picker Harl
+  sight 2
+  team Slagworm 30
+  team Cragback 30
+  reward 25
+  before Harl: Mind the heap.|It moves. So do I.
+  after Harl: There's good iron|in here. There's also|the other kind.
+npc tove 2 5 right drifter Ridge Scout Tove
+  sight 2
+  team Flarehawk 32
+  team Yowler 31
+  reward 25
+  before Tove: I count who goes|up. Then I count who|comes down.
+  after Tove: You've made my|sums very untidy.
+npc crown 13 1 left critter Something marching
+  if hunt_crown
+  critter Drumtusk 35
+  before Left, right, left,|right. There's nobody|else in the parade.
+  won caps+300 -hunt_crown
+  caught caps+300 -hunt_crown
+  back hunt_crown
+item 1 7 Super_Stim
+item 14 12 Pick-Me-Up
+
+@Cable Flats
+music route
+border o
+|oooooooooooooooooooo
+|o....HH....,,,.....o
+|o....HH....,,,..oo.o
+|o...............oo.o
+|===================o
+|o..,,,..HH........=o
+|o..,,,..HH..,,,...=o
+|o...........,,,...=o
+|o.oo..............=o
+|o.oo....,,,...oo..=o
+|o.......,,,...oo..=o
+|oooooooooooooooooo=o
+rate 26
+wild 30 Wickmoth 33
+wild 25 Flarehawk 33
+wild 20 Drumtusk 33
+wild 15 Rattlash 33
+wild 10 Tinsmith 33
+warp 18 11 Slag_Hills 10 1 down
+warp 0 4 Gate_Camp 16 6 left
+npc corvin 5 4 right boss Raider Corvin
+  sight 2
+  patrol 8
+  team Tirecoil 32
+  team Magpicker 32
+  reward 25
+  won rep.raiders-1
+  before Corvin: Papers! What do|you mean, what papers?
+  after Corvin: Nobody ever has|papers. I don't know why|we ask.
+npc basha 15 7 right prospector Line Cutter Basha
+  sight 2
+  team Wickmoth 33
+  reward 25
+  before Basha: Dead wires. I|check every one. I treat|every one like it isn't.
+  after Basha: Thirty-five feet.|Even now. Even these.
+item 1 10 Field_Kit
+item 17 1 Wire_Snare
+
+@Toll Road
+music route
+border k
+|kkkkkkkkkkkkkkkkkkkkkk
+|k....,,,......kk.....k
+|k.kk.,,,......kk..,,.k
+|k.................,,.k
+|======================
+|k====================k
+|k...kk.......,,,.....k
+|k...kk..S....,,,.....k
+|kkkkkkkkkkkkkkkkkkkkkk
+rate 26
+wild 30 Drumtusk 32
+wild 25 Balebox 32
+wild 20 Rattlash 32
+wild 15 Sootmutt 32
+wild 10 Magpicker 32
+warp 21 4 Rust_Road 1 5 right
+warp 0 4 Gate_Camp 16 9 left
+sign 8 7 TOLL ROAD|All goods stop here.|All of them. All.
+npc fisk 3 5 right boss Raider Fisk
+  sight 2
+  patrol 6
+  team Drumtusk 29
+  team Rattlash 30
+  reward 25
+  won rep.raiders-1
+  before Fisk: Left, right, left,|HALT! ...I always wanted|to do that.
+  after Fisk: Left, right. Go|on. I didn't see you. I|saw a bush.
+npc umber 18 3 left boss Raider Umber
+  sight 2
+  patrol 5
+  team Balebox 29
+  team Sootmutt 30
+  reward 25
+  won rep.raiders-1
+  before Umber: What's in that?|And in the OTHER one?
+  after Umber: It's one bag. I|always say that.
+npc percy 10 3 down clerk Toll Clerk Percy
+  sight 1
+  team Magpicker 30
+  team Wickmoth 30
+  reward 25
+  before Percy: Two thirds,|please. Of what? Of|everything. It's a form.
+  after Percy: I'll put you down|as one third. Sign? No?|Nobody signs.
+item 1 7 Super_Stim
+
+@Storm Drain
+music route
+border #
+indoor
+|###############
+|#_____________#
+|#_~~~~__~~~~__#
+|_______________
+|#_~~~~__~~~~__#
+|#__________z__#
+|###############
+warp 0 3 Rust_Road 12 5 left
+warp 14 3 Gate_Camp 8 11 up
+npc ansa 7 2 down elder Old Drummer Ansa
+  sight 1
+  team Drumtusk 30
+  reward 15
+  before @ansa
+  after @ansa_after
+  mark beat:ansa !ansa_gift
+item 1 5 Super_Stim
+
+@Gate Camp
+music town
+border k
+terminal term_gate
+|kkkkkkkk=kkkkkkkkk
+|k.RRR...=..RRR...k
+|k.WDP...=..WDW...k
+|k..=....=...=....k
+|k..======...=....k
+|k.......=====....k
+|k..oo...=......===
+|k..oo...=......=.k
+|k.......========.k
+|k....S..=......===
+|k.......=........k
+|k.......=........k
+|kkkkkkkk=kkkkkkkkk
+warp 17 6 Cable_Flats 1 4 right
+warp 17 9 Toll_Road 1 4 right
+warp 8 12 Storm_Drain 13 3 left
+warp 3 2 Aid_Tent 4 5 up
+warp 12 2 Camp_Store 4 5 up
+warp 8 0 Fort_Yard 9 13 up
+sign 5 9 GATE CAMP|We wait here. Bring your|own chair.
+npc reed 5 5 right prospector Mason Reed
+  bark Reed: Want to see|a wall? It's on paper.
+  mark !p_wall
+  talk @reed
+npc sanna 13 7 left elder Widow Sanna
+  if !beat:cinder
+  talk Sanna: My two boys are|in the Stockade. We were|one sack short.
+npc sanna2 13 7 left elder Widow Sanna
+  if beat:cinder
+  talk Sanna: Both of them.|Home. Thinner. They ate|the whole sack.
+npc dunn 3 10 right drifter Hauler Dunn
+  if !beat:cinder
+  talk Dunn: I bring grain up|full and take the cart|home empty. For years.
+npc dunn2 3 10 right drifter Hauler Dunn
+  if beat:cinder
+  talk Dunn: I haul grain DOWN|now. It's the same road.|It feels shorter.
+npc posy 14 10 up kid Posy
+  bark Posy: I'm not tired.
+  mark !note:stress
+  talk @posy
+
+@Aid Tent
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Gate_Camp 3 3 down
+warp 5 6 Gate_Camp 3 3 down
+npc lin 2 1 down doc Lin
+  role doc
+npc noor 7 4 left clerk Listener Noor
+  bark Noor: Sit down. No,|properly.
+  mark !note:stress
+  talk @noor
+
+@Camp Store
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Gate_Camp 12 3 down
+warp 5 6 Gate_Camp 12 3 down
+npc marl 7 1 down clerk Marl
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Antidote Wake-Up Cool_Wrap Pick-Me-Up Trail_Mix
+npc tilda 2 1 down clerk Tilda
+  talk Tilda: We sell to the|fort and we sell to you.|Same price. I checked.
+
+@Fort Yard
+music route
+border W
+|WWWWWWWWWWDWWWWWWWWW
+|W...oo....=....HH..W
+|W...oo....=....HH..W
+|W.........=........W
+|W..========........W
+|W..=...............W
+|W..=..RRRR..RRRR...W
+|W..=..WDWW..WWDW...W
+|W..=...=......=....W
+|W..============....W
+|W........=.........W
+|W..HH....=....oo...W
+|W..HH....=....oo...W
+|W........=.........W
+|WWWWWWWWW=WWWWWWWWWW
+warp 9 14 Gate_Camp 8 1 down
+warp 7 7 Mess_Hall 5 6 up
+warp 14 7 Stockade 5 6 up
+warp 10 0 Gatehouse 5 6 up
+  needs beat:harrow beat:sabine beat:crowe beat:maddox
+  says The gatehouse is|barred. Four names are|chalked on the door.
+npc harrow 12 3 down boss Lieutenant Harrow
+  sight 0
+  team Magpicker 30
+  team Balebox 29
+  team Drumtusk 30
+  reward 30
+  before @harrow
+  after @harrow_after
+npc sabine 16 9 left boss Lieutenant Sabine
+  sight 0
+  team Sootmutt 32
+  team Charbuck 31
+  team Flarehawk 32
+  reward 30
+  before @sabine
+  after @sabine_after
+npc crowe 5 3 down boss Lieutenant Crowe
+  sight 2
+  team Rattlash 32
+  team Tirecoil 32
+  team Drumtusk 32
+  reward 25
+  won rep.raiders-1
+  before Crowe: I don't talk. I'm|told it's my best|feature.
+  after Crowe: ...|...Good fight.
+npc maddox 6 10 right boss Lieutenant Maddox
+  sight 2
+  team Balebox 30
+  team Cragback 30
+  team Yowler 31
+  reward 25
+  won rep.raiders-1
+  before Maddox: Finally! I've|polished these boots for|nine years. For THIS.
+  after Maddox: My best day here|yet. Look, you scuffed|them!
+npc ebner 12 13 right boss Fort Guard Ebner
+  sight 2
+  patrol 5
+  team Tirecoil 31
+  team Rattlash 31
+  reward 25
+  won rep.raiders-1
+  before Ebner: Who goes there?|Please say nobody.
+  after Ebner: I'll write down|nobody.
+npc lysa 18 2 down boss Fort Guard Lysa
+  sight 2
+  patrol 8
+  team Wickmoth 31
+  team Magpicker 31
+  reward 25
+  won rep.raiders-1
+  before Lysa: You walked past a|sign. There's no sign? I|asked for a sign!
+  after Lysa: I'll paint it|myself, then.
+item 1 13 Field_Kit
+item 18 13 Super_Stim
+
+@Mess Hall
+music town
+indoor
+|############
+|#BB_BBBB_BB#
+|#__________#
+|#_CCC__CCC_#
+|#__________#
+|#_CCC__CCC_#
+|#__________#
+|#____mm____#
+|############
+warp 5 7 Fort_Yard 7 8 down
+warp 6 7 Fort_Yard 7 8 down
+npc barnaby 3 1 down clerk Cook Barnaby
+  bark Barnaby: Don't touch|the cold box! ...Or do?
+  mark !done:cold
+  talk @barnaby
+npc quill_b 8 1 down kid Pot Boy Wim
+  talk Wim: The big stove went|out at night. So did the|lights. So did I.
+npc ruta 5 4 down drifter Off-Duty Ruta
+  if !beat:cinder
+  talk Ruta: I signed up for|the soup. Don't tell the|Captains.
+npc ruta2 5 4 down drifter Off-Duty Ruta
+  if beat:cinder
+  talk Ruta: Now I just come|for the soup. It's a|better job.
+
+@Stockade
+music town
+indoor
+|############
+|#B__B__B__B#
+|#__________#
+|#_B______B_#
+|#__________#
+|#__________#
+|#__________#
+|#____mm____#
+|############
+warp 5 7 Fort_Yard 14 8 down
+warp 6 7 Fort_Yard 14 8 down
+npc adair 3 2 down doc Medic Adair
+  bark Adair: You've got|hands. Come here.
+  mark !done:drops
+  talk @adair
+npc sanna_a 8 2 down prospector Farmhand Ilo
+  if !beat:cinder
+  talk Ilo: One sack short, so|me and my brother are|the sack.
+npc brother 9 4 left prospector Farmhand Jaan
+  if !beat:cinder
+  talk Jaan: The lock's old.|So's the guard. We could|leave. Then they'd come|for Ma.
+
+@Gatehouse
+music town
+indoor
+|#####_######
+|#BB_____BBB#
+|#__________#
+|#__________#
+|#__________#
+|#_B______B_#
+|#__________#
+|#____mm____#
+|############
+warp 5 7 Fort_Yard 10 1 down
+warp 6 7 Fort_Yard 10 1 down
+warp 5 0 Parade_Ground 6 9 up
+  needs beat:vane
+  says Holt: That door is the|Marshal's. Ours is the|one you came in by.
+npc vane 5 3 down boss Captain Vane
+  sight 3
+  team Yowler 29
+  team Rattlash 29
+  team Kilnbeak 29
+  team Magpicker 29
+  team Drumtusk 30
+  heals Field_Kit 1
+  reward 45
+  boss
+  rule pair
+  before @vane
+  after @vane_after
+  mark beat:vane !vane_talked
+npc holt 7 3 down boss Captain Holt
+  bark Holt: Vane talks. I|finish the sentences.
+  talk @holt
+
+@Parade Ground
+music route
+border W
+|WWWWWW=WWWWWWW
+|W.....=......W
+|W..FF.=.FF...W
+|W.....=......W
+|W.....=......W
+|==============
+|W....S=......W
+|W..FF.=.FF...W
+|W.....=...z..W
+|W.....=......W
+|WWWWWW=WWWWWWW
+warp 6 10 Gatehouse 5 1 down
+warp 6 0 Barracks_Row 1 4 right
+warp 0 5 Main_Stair 11 12 up
+  needs tier.vane>=2|beat:cinder
+  says Merle: Straight up the|stair? They saw you win.|Go round, by the beds.
+warp 13 5 Kitchen_Passage 1 3 right
+  needs tier.vane>=3|beat:cinder
+  says Merle: The kitchen is|for the worn out. You|look fine to me.
+sign 5 6 PARADE GROUND|North: barracks|West: main stair|East: kitchens
+npc merle 8 4 down drifter Stable Hand Merle
+  bark Merle: Act like you're|delivering something.
+  mark !met_merle
+  talk @merle
+item 12 9 Super_Stim
+
+@Barracks Row
+music route
+border #
+indoor
+|######################
+|#BB_BB_BB_BB_BB_BB_BB#
+|#____________________#
+|#____________________#
+|_____________________#
+|#____________________#
+|#_BB_BB_BB_BB_BB_BB__#
+|#____________________#
+|###################_##
+warp 0 4 Parade_Ground 6 1 down
+warp 19 8 Wall_Walk 1 3 right
+npc quint 4 3 right boss Fort Guard Quint
+  sight 2
+  patrol 9
+  team Drumtusk 33
+  team Yowler 33
+  reward 25
+  won rep.raiders-1
+  before Quint: Out of bed! Out|of... You're not in bed.|You're not even ours.
+  after Quint: Fine. I never saw|you. I'm on nights, I|never see anybody.
+npc rowe 15 7 right boss Off-Duty Rowe
+  sight 3
+  team Magpicker 33
+  team Sootmutt 32
+  reward 25
+  won rep.raiders-1
+  before Rowe: I'm off duty. I'm|off duty! ...Oh, all|right.
+  after Rowe: This is why I|never sit near the door.
+item 1 7 Field_Kit
+item 3 1 Wake-Up
+
+@Wall Walk
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^^^
+|^...HH........HH...^
+|^...HH........HH...^
+|===================^
+|^......S.........==^
+|^................==^
+|^^^^^^^^^^^^^^^^^^=^
+warp 0 3 Barracks_Row 19 7 up
+warp 18 6 Rustgate_Keep 1 5 right
+sign 7 4 NORTH WALL|Built by order of the|Marshal. (It's planks.)
+npc idris 3 3 right boss Wall Guard Idris
+  sight 2
+  patrol 9
+  team Flarehawk 33
+  team Rattlash 33
+  reward 25
+  won rep.raiders-1
+  before Idris: Careful! Don't|lean on the wall. Nobody|leans on the wall.
+  after Idris: It's painted. The|bricks are PAINTED. I|did the third row.
+npc colm 15 5 right prospector Painter Colm
+  sight 2
+  team Kilnbeak 33
+  team Wickmoth 33
+  reward 25
+  before Colm: Wet paint! Mind|the mortar. I only just|drew it.
+  after Colm: Eleven years of|bricks. My best work's|the ones with moss.
+item 1 5 Super_Stim
+item 12 1 Pick-Me-Up
+
+@Main Stair
+music route
+border #
+indoor
+|#_############
+|#____________#
+|#_BB______BB_#
+|#____________#
+|#____________#
+|####vv####_###
+|#____________#
+|#____________#
+|#_BB______BB_#
+|#____________#
+|####__########
+|#____________#
+|#____________#
+|###########m##
+warp 11 13 Parade_Ground 1 5 right
+warp 1 0 Rustgate_Keep 1 8 right
+npc brona 2 7 right boss Stair Guard Brona
+  sight 2
+  patrol 7
+  team Balebox 31
+  team Tirecoil 32
+  reward 25
+  won rep.raiders-1
+  before Brona: Two hundred and|six steps, twice a day.|And now you.
+  after Brona: Go up. Hold the|rail. There's no rail.
+npc jory 11 3 left drifter Runner Jory
+  sight 2
+  team Yowler 33
+  team Flarehawk 33
+  reward 25
+  before Jory: Message for the|Marshal! It says there's|a courier on the stair.
+  after Jory: I'll say it got|lost. Things do.
+item 1 12 Super_Stim
+
+@Kitchen Passage
+music route
+border #
+indoor
+|###############
+|#B_B_B_B_B_B_B#
+|#_____________#
+|_______________
+|#_CC__CC__CC__#
+|#__________z__#
+|###############
+warp 0 3 Parade_Ground 12 5 left
+warp 14 3 Rustgate_Keep 12 5 left
+npc osric 7 2 down elder Baker Osric
+  sight 1
+  team Charbuck 32
+  reward 15
+  before @osric
+  after @osric_after
+  mark beat:osric !osric_gift
+item 1 5 Trail_Mix
+
+@Rustgate Keep
+music town
+border #
+indoor
+terminal term_keep
+|######_#######
+|#B__B___B__BP#
+|#____________#
+|#____________#
+|#____________#
+|______________
+|#____________#
+|#____________#
+|___z_________#
+|#____________#
+|#B____mm____B#
+|##############
+warp 0 5 Wall_Walk 18 5 up
+warp 0 8 Main_Stair 1 1 down
+warp 13 5 Kitchen_Passage 13 3 left
+warp 6 0 War_Room 5 8 up
+warp 6 10 The_Cellar 5 1 down
+warp 7 10 The_Cellar 6 1 down
+npc stell 3 3 right boss Keep Guard Stell
+  sight 3
+  team Drumtusk 33
+  team Slagworm 33
+  reward 25
+  won rep.raiders-1
+  before Stell: Visiting hours:|never.
+  after Stell: He's upstairs.|He's always upstairs.
+npc varro 10 7 left boss Keep Guard Varro
+  sight 2
+  team Flarehawk 33
+  team Balebox 32
+  reward 25
+  won rep.raiders-1
+  before Varro: Nobody comes up|here. We play cards. Are|you any good at cards?
+  after Varro: Better at this|than at cards, I hope.
+item 12 9 Field_Kit
+
+@The Cellar
+music town
+border #
+indoor
+|####__######
+|#__________#
+|#_BBBB_BBB_#
+|#__________#
+|#_BBBB_BBB_#
+|#__________#
+|#_BB_____B_#
+|#__________#
+|############
+warp 4 0 Rustgate_Keep 6 9 up
+warp 5 0 Rustgate_Keep 7 9 up
+npc tins 6 6 up prop Eleven years of tins
+  bark Shelves of tins. Round|ones. Very round.
+  mark !p_cellar
+  talk @tins
+item 10 7 Pick-Me-Up
+
+@War Room
+music town
+border #
+indoor
+|############
+|#BBB____BBB#
+|#__________#
+|#____CC____#
+|#__________#
+|#__________#
+|#_B______B_#
+|#__________#
+|#__________#
+|#____mm____#
+|############
+warp 5 9 Rustgate_Keep 6 1 down
+warp 6 9 Rustgate_Keep 6 1 down
+npc cinder 5 4 down marshal Marshal Cinder
+  sight 3
+  team Charbuck 29
+  team Cragback 29
+  team Flarehawk 29
+  team Yowler 29
+  team Drumtusk 29
+  team Clawmaw 30
+  heals Field_Kit 2
+  reward 60
+  boss
+  rule fire
+  before @cinder
+  after @cinder_after
+  mark beat:cinder !cinder_broken !cinder_led !cinder_peace

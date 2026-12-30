@@ -27,6 +27,8 @@ RULES = {
     "quake": "The ground isn't done shaking. Brace when it groans!",    # every 3rd turn: 1/8 of max HP
     "smoke": "Smoke! Any move that needs a good aim goes wide.",     # accuracy under 95: x3/4
     "cut": "House rules: whatever heals yours heals theirs.",       # a healing item heals both
+    "pair": "Two captains, one line. Every third turn they trade places!",
+    "fire": "The floor is hot! Three turns on it, and a critter starts to burn.",  # what glows doesn't
     "cavein": "The roof is loose. GRIT moves bring half of it down!",   # GRIT moves hit x1.5
 }
 
@@ -49,6 +51,7 @@ class Side:
 
     def reset(self):
         self.st = {"atk": 0, "def": 0, "spd": 0, "spc": 0, "acc": 0, "eva": 0}
+        self.stay = 0                   # turns this one has stood there (the "fire" rule counts them)
 
     @property
     def mon(self):
@@ -135,6 +138,26 @@ class Battle:
                 ev.append(("sfx", "crit"))
                 ev.append(("status", s))
                 ev.append(("text", "Lightning! %s is stunned!" % self.name(s)))
+        elif self.rule == "pair":
+            fresh, self.e.stay = self.e.stay < 0, 0
+            if fresh or self.turns % 3:         # (one just sent in for a fallen one isn't traded at once)
+                return
+            n = len(self.e.party)
+            for i in range(1, n):
+                j = (self.e.active + i) % n
+                if not self.e.party[j].fainted:
+                    self.e.active = j
+                    self.e.reset()
+                    ev += [("text", "They trade places!"), self.sent(ENEMY),
+                           ("text", "%s steps in!" % self.name(ENEMY))]
+                    break
+        elif self.rule == "fire":
+            for s in (PLAYER, ENEMY):
+                m = self.side(s).mon
+                self.side(s).stay += 1
+                if self.side(s).stay >= 3 and not m.status and not self.immune(m, "burn"):
+                    m.status = "burn"
+                    ev += [("sfx", "crit"), ("status", s), ("text", "The floor burns %s!" % self.name(s))]
         elif self.rule == "quake" and self.turns % 3 == 0:
             ev += [("sfx", "crit"), ("text", "Aftershock!")]
             for s in (PLAYER, ENEMY):
@@ -389,6 +412,8 @@ class Battle:
             if target.status != data.ITEMS[item][2]:
                 return [("text", "It won't have any effect.")]
             target.status = None
+            if target is self.p.mon:
+                self.p.stay = -1                # (the floor starts counting again from the next turn)
             ev.append(("status", PLAYER))
             ev.append(("text", "%s was cured!" % target.species))
         elif kind == "revive":
@@ -639,6 +664,7 @@ class Battle:
             if nxt >= 0:
                 self.e.active = nxt
                 self.e.reset()
+                self.e.stay = -1                # (sent in as the turn ends: it has stood for none yet)
                 self.participants = {self.p.active} if not self.p.mon.fainted else set()
                 ev.append(self.sent(ENEMY))
                 ev.append(("text", "%s lets %s loose!" % (self.trainer["name"], self.e.mon.species)))

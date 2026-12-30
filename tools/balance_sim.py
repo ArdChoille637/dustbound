@@ -669,24 +669,31 @@ POOL9 = POOL8 + ("Magpicker", "Balebox")
 RAIDER = {"ash": (29, 26, POOL8), "rook": (31, 28, POOL9)}
 RAIDER_ROADS = (((28, 25, POOL8), ("selby", "orsa", "dray", "petra", "kolt", "ivers", "lorne", "boyd", "gail")),
                 ((30, 27, POOL9), ("odo", "shay", "moll", "tolan", "bexley", "zeb", "lusk", "keene", "vik", "grice")))
+# ---------------------------------------------------------------- 1.7 "The fort"
+# The captains (vane) trade places every third turn, Cinder's floor burns whoever stands on it for three.
+POOL10 = POOL9 + ("Drumtusk", "Flarehawk")
+FORT = {"vane": (33, 30, POOL10), "cinder": (35, 32, POOL10)}
+FORT_ROADS = (((32, 29, POOL10), ("harl", "tove", "corvin", "basha", "fisk", "umber", "percy", "ansa")),
+              ((33, 30, POOL10), ("harrow", "sabine", "crowe", "maddox", "ebner", "lysa")),
+              ((34, 31, POOL10), ("quint", "rowe", "idris", "colm", "brona", "jory", "osric", "stell", "varro")))
 
 
-def targets5(n=2400, seed=1):
+def targets5(n=2400, seed=1, bosses=RAIDER, roads=RAIDER_ROADS):
     out = {"party": {}, "solo": {}, "road": {}}
     for sp in data.STARTERS:
-        for who, (a, b, pool) in RAIDER.items():
+        for who, (a, b, pool) in bosses.items():
             rule = trainer(who)["rule"][0]
             out["party"][who, sp] = under_rate(sp, who, a, b, pool, n // 4, seed, rule)
             out["solo"][who, sp] = under_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
-        for (a, b, pool), ids in RAIDER_ROADS:
+        for (a, b, pool), ids in roads:
             for who in ids:
                 out["road"][who, sp] = under_rate(sp, who, a, b, pool, n // 12, seed)
     return out
 
 
-def misses5(t):
+def misses5(t, bosses=RAIDER):
     bad = []
-    for who, (a, b, _) in RAIDER.items():
+    for who, (a, b, _) in bosses.items():
         rates = [t["party"][who, sp] for sp in data.STARTERS]
         mean = sum(rates) / len(rates)
         if not UNDER_BAND[0] <= mean <= UNDER_BAND[1] or min(rates) < UNDER_MIN:
@@ -702,18 +709,18 @@ def misses5(t):
     return bad
 
 
-def report_targets5(n, seed):
-    t = targets5(n, seed)
-    print("Raider country targets (crews of a starter and three catches in their grown forms, no items, no aiming)")
-    for who, (a, b, _) in RAIDER.items():
+def report_targets5(n, seed, bosses=RAIDER, roads=RAIDER_ROADS, name="Raider country"):
+    t = targets5(n, seed, bosses, roads)
+    print(name + " targets (crews of a starter and three catches in their grown forms, no items, no aiming)")
+    for who, (a, b, _) in bosses.items():
         for sp in data.STARTERS:
             print("  %-6s %-8s Lv%d+%ds %3.0f%%   alone Lv%d %3.0f%%" % (
                 who, sp, a, b, 100 * t["party"][who, sp], a + 1, 100 * t["solo"][who, sp]))
-    for (a, b, _), ids in RAIDER_ROADS:
+    for (a, b, _), ids in roads:
         print("  roads at Lv%d+%ds: " % (a, b) + "   ".join(
             "%s %s" % (w, "/".join("%.0f" % (100 * t["road"][w, sp]) for sp in data.STARTERS)) for w in ids))
-    bad = misses5(t)
-    print("  " + ("ALL RAIDER COUNTRY TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    bad = misses5(t, bosses)
+    print("  " + ("ALL %s TARGETS MET" % name.upper() if not bad else "MISSED:\n    " + "\n    ".join(bad)))
     return bad
 
 
@@ -934,7 +941,8 @@ def main(argv=None):
         report_aim(a.n, a.seed)
     elif a.targets:
         bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed) + \
-            report_targets4(a.n, a.seed) + report_targets5(a.n, a.seed)
+            report_targets4(a.n, a.seed) + report_targets5(a.n, a.seed) + \
+            report_targets5(a.n, a.seed, FORT, FORT_ROADS, "The fort")
     elif a.pacing:
         report_pacing()
     elif a.starters:

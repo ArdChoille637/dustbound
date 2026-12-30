@@ -53,4 +53,12 @@ SOURCES = {
     "esfi_wires": ("ESFI, downed power lines", ["https://www.esfi.org/downed-power-lines/"]),
     "cdc_generator": ("CDC, use a generator safely",
                       ["https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html"]),
+    # v1.7, read 2026-12-30
+    "fsis_power": ("USDA FSIS, keeping food safe during an emergency",
+                   ["https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/keeping-food-safe-during"]),
+    "epa_bleach": ("EPA, emergency disinfection of drinking water",
+                   ["https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water"]),
+    "cdc_cleanup": ("CDC, cleaning safely after a disaster", ["https://www.cdc.gov/natural-disasters/safety/index.html"]),
+    "cdc_stress": ("CDC, healthy ways to deal with stress after a natural disaster",
+                   ["https://www.cdc.gov/natural-disasters/teens/healthy-ways-to-deal-with-stress.html"]),
 }

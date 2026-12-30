@@ -4,6 +4,8 @@
 # comments and blank lines are skipped. Used for dialogue trees (talk.txt), the ending
 # (ending.txt), pixel portraits and sprites (portraits.txt) and the maps (maps.txt, world.py).
 # notes.txt keeps its older one-line format (notes.py).
+from gc import collect
+
 CHUNK = 1024
 ROOT = "picoware/apps/games/dbound/"            # storage path (no leading slash), beside the code
 REC = 5                                         # bytes a block takes in the index
@@ -69,7 +71,9 @@ class Book:
         dropped, to be scanned again next time."""
         try:
             if not self.at:
-                self.at = self._scan(st) or None
+                at = self._scan(st)
+                collect()                   # the scan leaves the heap full of scraps: the index stays,
+                self.at = bytearray(at) or None     # so it goes into the gap they leave, not above them
             at, tag = self.at, _tag(bid)
             for i in range(0, len(at) - REC, REC):
                 if at[i] << 8 | at[i + 1] != tag:

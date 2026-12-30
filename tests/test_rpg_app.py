@@ -289,15 +289,21 @@ def test_boss_ending_save_and_new_game_plus():
     w.flags.update(("beat:ash", "ash_watch", "done:early"))
     tick(a, "a")
     drive(a, ["Close the book", "Out loud"])
+    assert "end" not in w.flags and a.mode == "world"
+    w.heal_all()
+    w.load_map("War Room", 5, 5, "up")                      # and north, to Marshal Cinder
+    w.flags.update(("beat:vane", "vane_gate"))
+    tick(a, "a")
+    drive(a, ["About you", "open it myself", "Send them home"])
     t = text(a)
     for s in ("Only glow and rock", "what does a mayor do", "Open taps", "The tower called every", "Vex swept", "Pip's Yipper",
-              "Tinroof's water flows", "kept her chair", "carried double", "The crews dug slowly", "gone in nine minutes", "read the book out loud", "The end of the road"):
+              "Tinroof's water flows", "kept her chair", "carried double", "The crews dug slowly", "gone in nine minutes", "read the book out loud", "a blanket each", "The end of the road"):
         assert s in t, s
     assert {"end", "beat:volta", "volta_kept", "echo:kept_volta"} <= w.flags
-    assert w.karma == 10 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3 and w.rep["glass"] == 3
+    assert w.karma == 11 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3 and w.rep["glass"] == 3
     st = a.vm.storage
     saved = json.loads(st.files["picoware/dustbound/save.json"])        # YES to "save your legacy"
-    assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 10
+    assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 11
 
     b = new_app(st)                                          # back at the title
     assert b.title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME")
@@ -308,7 +314,7 @@ def test_boss_ending_save_and_new_game_plus():
     assert v.ng == 1 and not v.party and v.map == "Dry Wells"
     assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= v.flags
     assert "echo:redeemed_vex" not in v.flags and "boss" not in v.flags and "end" not in v.flags
-    assert v.past["karma"] == 10 and v.ng_levels() == 2
+    assert v.past["karma"] == 11 and v.ng_levels() == 2
     assert any(n["id"] == "stranger" for n in v.npcs)        # NG+ only
     assert "it remembers you" in text(b)
     v.load_map("Dry Wells", 11, 12, "right")

@@ -384,3 +384,15 @@ guide, and the decision of whether to share it publicly (D4).
   simulator scenes are new: patrol, ash, tag. On the 32-bit heap model the title has 101 KB free and play 77 to
   87 KB (largest block 19 KB) with the least heap playtest 3 saw; the PicoCalc itself has not run it yet
   ([PLAYTEST-7-CHECKLIST.md](PLAYTEST-7-CHECKLIST.md)).
+- **v1.7.0-alpha.1** (2026-12-30, "The fort", chapters 10 and 11 of the expansion plan). 20 new maps (97 in
+  all), two critters (43 in all), two bosses, five jobs (30 in all) and four Field Notes, all placeholders in text and art.
+  North of the Crusher lies the Rust Road to Marshal Cinder's fort, whose walls were never built and whose stores
+  nobody may open. Four lieutenants hold the yard, and two of them go home if the courier's earlier choices give them
+  a reason. New rules: two captains who trade places every third turn, and a floor that burns whoever stands on it for
+  three. Both bosses can be talked past. Cinder's question has three answers and is now the end of the story, and it
+  waits while Dry Wells, burned by the Marshal's last order, is raised again with people from four towns. The
+  critters' log entries moved from memory to the card (`dex.txt`). `balance_sim.py --targets` holds both
+  bosses and all 23 road fights to numbers, `tests/test_fort.py` plays the chapters and the jobs on the real maps, and
+  two simulator scenes are new: pair, ruin. On the 32-bit heap
+  model the title has 102 KB free and play 78 to 87 KB (largest block 18 KB) with the least heap playtest 3 saw; the
+  PicoCalc itself has not run it yet ([PLAYTEST-8-CHECKLIST.md](PLAYTEST-8-CHECKLIST.md)).

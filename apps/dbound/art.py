@@ -258,6 +258,7 @@ LOOKS = {   # (hat shade, body shade)
     "valve": (1, 2), "relay": (1, 2), "brine": (1, 2),      # things and Old Brine: hand-drawn, too
     "caravan": (0, 3), "miner": (1, 3), "foreman": (2, 3), "prop": (1, 2),      # v1.5: hand-drawn
     "warden": (3, 1), "rook": (0, 3),           # v1.6: hand-drawn
+    "marshal": (3, 3),
 }
 # walking frames: step 1 = left foot forward, step 2 = right foot forward
 FEET = {("v", 1): "....333.........", ("v", 2): ".........333....",

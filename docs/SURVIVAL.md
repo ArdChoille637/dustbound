@@ -182,7 +182,15 @@ a sleepy driller until the fan runs and the critter walks in by itself. Not buil
 at its source on 2026-12-30: the US Fire Administration, CAL FIRE, EPA, MedlinePlus, ESFI and the CDC. They are played
 as well: three houses are made ready to leave before anyone tells them to, dry leaves are raked away from a
 wall, one room of a school is kept clean of smoke, a fallen wire is left alone at 35 feet, a burn gets cool water and
-not butter or ice, and a generator goes twenty feet from the door. Not built: food after an outage (planned for v1.7).
+not butter or ice, and a generator goes twenty feet from the door.
+
+**Built in v1.7 (Afterward).** Four notes: `food` (Cook Barnaby), `bleach` (Medic Adair), `cleanup` (the ruin in Dry
+Wells) and `stress` (Listener Noor and Posy). Read at their sources on 2026-12-30: USDA FSIS, EPA and the CDC. Played as
+well: a cold box stays shut and is cooked within four hours, swollen cans go out unopened, cloudy water is
+strained and then boiled or treated with plain bleach (the game says "by the label" and never gives a number of
+drops), a ruin is cleared with gear on and two to a beam, and a girl who can't sleep is listened to, not fixed.
+The fort itself is the lesson behind the lessons: a store that nobody may open feeds nobody.
+
 
 ## New systems (track S)
 
@@ -260,6 +268,10 @@ not butter or ice, and a generator goes twenty feet from the door. Not built: fo
 - Earthquakes: [Earthquake Country Alliance, Drop, Cover, and Hold On](https://www.earthquakecountry.org/step5/), [Ready.gov, earthquakes](https://www.ready.gov/earthquakes)
 - Gas leaks: [PHMSA, responding to pipeline emergencies](https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse), [Ready.gov, recovering from disaster](https://www.ready.gov/recovering-disaster)
 - Radiation: [CDC, get inside](https://www.cdc.gov/radiation-emergencies/response/get-inside.html)
+- Food after an outage: [USDA FSIS, keeping food safe during an emergency](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/keeping-food-safe-during)
+- Bleach: [EPA, emergency disinfection of drinking water](https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water)
+- Clearing a ruin: [CDC, cleaning safely after a disaster](https://www.cdc.gov/natural-disasters/safety/index.html)
+- Stress: [CDC, healthy ways to deal with stress](https://www.cdc.gov/natural-disasters/teens/healthy-ways-to-deal-with-stress.html)
 - Generators: [CDC, use a generator safely](https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html), [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
 - Food after an outage: [USDA FSIS, keep your food safe during emergencies](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies)
 - Poison Help: [HRSA, Poison Help](https://poisonhelp.hrsa.gov/)

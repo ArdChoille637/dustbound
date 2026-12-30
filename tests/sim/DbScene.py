@@ -5,7 +5,7 @@
 #   trainer - walk into Drifter Sal's line of sight
 #   boss    - Boss Vex battle
 #   vexend  - Boss Vex vs a Lv40 Clawmaw (his pages open the gate north)
-#   bossend - Quartermaster Rook vs a Lv60 Clawmaw (ending)   lose - Vex vs a Lv2 Glowrat (blackout)
+#   bossend - Marshal Cinder vs a Lv60 Clawmaw (ending)   lose - Vex vs a Lv2 Glowrat (blackout)
 #   gate    - on the Flats below the north gate, Vex not beaten: it stays shut
 #   north   - the same after Vex: through the gate to Route 2
 #   volta   - in Tinroof, one step below Mayor Volta's line of sight
@@ -55,6 +55,9 @@
 #   patrol  - on Char Flats two steps from Raider Dray, who walks up and down: into his sight
 #   ash     - Warden Embry in his smoke, with a burned Lv60 Clawmaw: the burn stings, the fight is won
 #   tag     - in the Crane Yard at the last of the four tags
+# The fort (v1.7):
+#   pair    - Captain Vane against two Lv30 critters: the captains trade places
+#   ruin    - in Dry Wells at the burned house, everyone come to raise it: the last question
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -226,18 +229,24 @@ def _start(vm):
         w.load_map("Proving Ground", *GROUND_AT[sc])
         a.enter_world()
         a.redraw()
-    elif sc in ("patrol", "ash", "tag"):
+    elif sc in ("patrol", "ash", "tag", "pair", "ruin"):
         w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "beat:quill", "beat:sura", "beat:brack"))
         w.party[0] = Mon("Clawmaw", 60, w.rnd)
         if sc == "tag":
             w.flags.update(("beat:ash", "job:tags", "tag_a", "tag_b", "tag_c"))
+        if sc == "pair":
+            w.party = [Mon("Plodshell", 38, w.rnd), Mon("Hornback", 38, w.rnd)]
+        if sc == "ruin":
+            w.flags.update(("beat:cinder", "job:raise", "raise_clear", "raise_reed", "raise_wen", "raise_hands"))
         w.load_map(*{"patrol": ("Char Flats", 10, 4, "left"), "ash": ("Lookout", 5, 6, "up"),
-                     "tag": ("Crane Yard", 18, 11, "down")}[sc])
+                     "tag": ("Crane Yard", 18, 11, "down"),
+                     "pair": ("Gatehouse", 5, 6, "up"), "ruin": ("Dry Wells", 14, 8, "down")}[sc])
         a.enter_world()
         a.redraw()
-        if sc == "ash":
-            w.party[0].status = "burn"
-            n = next(n for n in w.npcs if n["id"] == "ash")
+        if sc in ("ash", "pair"):
+            if sc == "ash":
+                w.party[0].status = "burn"
+            n = next(n for n in w.npcs if n["id"] == {"ash": "ash", "pair": "vane"}[sc])
             a.start_battle(w.trainer_team(n), n)
             a.run_q()
     elif sc in ("boss", "bossend", "vexend", "lose"):
@@ -247,15 +256,16 @@ def _start(vm):
             w.party[0] = Mon("Clawmaw", 40, w.rnd)
         else:                           # a lone Lv2 critter: reaches the blackout quickly
             w.party[0] = Mon("Glowrat", 2, w.rnd)
-        if sc == "bossend":             # the last boss: Quartermaster Rook
+        if sc == "bossend":             # the last boss: Marshal Cinder
             w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "storms", "beat:quill", "quill_open",
-                            "beat:sura", "sura_both", "beat:brack", "beat:ash", "ash_watch"))
+                            "beat:sura", "sura_both", "beat:brack", "beat:ash", "ash_watch", "beat:rook", "rook_out",
+                            "beat:vane", "vane_gate"))
             w.party[0] = Mon("Clawmaw", 60, w.rnd)
-            w.load_map("The Crusher", 5, 6, "up")
+            w.load_map("War Room", 5, 6, "up")
         else:
             w.load_map("Cactus Flats", 5, 6, "up")
         a.enter_world()
-        n = next(n for n in w.npcs if n["id"] == ("rook" if sc == "bossend" else "vex"))
+        n = next(n for n in w.npcs if n["id"] == ("cinder" if sc == "bossend" else "vex"))
         a.q.append(("do", a.start_battle, w.trainer_team(n), n))
         a.run_q()
     elif sc in ("gate", "north", "volta", "medic", "trader", "door", "wren"):
