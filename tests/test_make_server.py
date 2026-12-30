@@ -109,7 +109,7 @@ def test_the_folder_runs_on_its_own():
     runs([sys.executable, "main.py"], os.path.join(OUT, "dustbound-server"))
 
 
-def test_the_single_file_runs_from_an_empty_folder_and_cleans_up():
+def test_the_single_file_runs_from_an_empty_folder_and_leaves_nothing_anywhere():
     make()
     empty = os.path.join(OUT, "phone")
     os.makedirs(empty, exist_ok=True)
@@ -119,8 +119,48 @@ def test_the_single_file_runs_from_an_empty_folder_and_cleans_up():
     os.environ["TMPDIR"] = tmp
     runs([sys.executable, "dustbound-server.py"], empty)
     assert os.listdir(empty) == ["dustbound-server.py"] and os.listdir(tmp) == []
+    port = free_port()                                  # closing the app or the window just kills it
+    p = subprocess.Popen([sys.executable, "dustbound-server.py", str(port)], cwd=empty, stdout=subprocess.PIPE, text=True)
+    assert "is running" in p.stdout.readline()
+    p.kill()
+    p.communicate()
+    assert os.listdir(empty) == ["dustbound-server.py"] and os.listdir(tmp) == [], os.listdir(tmp)
     text = read(os.path.join(empty, "dustbound-server.py")).decode("ascii")
     assert max(len(x) for x in text.splitlines()) <= 100
+
+
+def test_a_port_that_cannot_be_had_is_said_in_a_sentence():
+    make()
+
+    def start(*port):
+        r = subprocess.run([sys.executable, "dustbound-server.py", *port], cwd=OUT, capture_output=True, text=True, timeout=20)
+        assert r.returncode == 1 and "Traceback" not in r.stderr, r.stderr
+        return r.stderr
+    with socket.socket() as s:
+        s.bind(("0.0.0.0", 0))
+        s.listen(1)
+        port = str(s.getsockname()[1])
+        out = start(port)
+        assert "Port %s can't be had" % port in out and "Ctrl-C" in out, out
+    for odd in ("five", "70000", "0"):                  # (70000 would quietly become 4464)
+        assert start(odd) == "The port has to be a number up to 65535, for example 5000.\n"
+
+
+def test_packing_again_keeps_the_boards_own_settings():
+    # the docs ask for a new pack with every version: the password must not fall back to the published one
+    make()
+    main = os.path.join(OUT, "dustbound-server", "main.py")
+    new = read(main)
+    with open(main, "w") as f:
+        f.write(new.decode().replace('"DUSTBOUND" ', '"MOSNET"').replace('"cactus-20"', '"tumble weed \\\\ 7"')
+                .replace("LEVEL = 20", "LEVEL = 0").replace("dustlink.main(", "an_old_version("))
+    make()
+    text = read(main).decode()
+    assert 'NETWORK = "MOSNET"' in text and 'PASSWORD = "tumble weed \\\\ 7"' in text and "LEVEL = 0" in text, text
+    assert "an_old_version" not in text and "dustlink.main(NETWORK, PASSWORD, LEVEL)" in text   # (the rest is new)
+    os.remove(main)
+    make()
+    assert read(main) == new
 
 
 def test_on_an_iphone_the_page_opens_inside_the_app_that_runs_the_server():
@@ -154,6 +194,12 @@ def test_the_same_sources_give_the_same_file():
     time.sleep(2.1)                     # (zip times count in steps of two seconds)
     make()
     assert read(os.path.join(OUT, "dustbound-server.py")) == a
+
+
+def test_a_question_makes_no_folder():
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make_server.py"), "--help"], cwd=OUT,
+                       capture_output=True, text=True)
+    assert "python3 tools/make_server.py [FOLDER]" in r.stdout and not os.path.exists(os.path.join(OUT, "--help")), r
 
 
 if __name__ == "__main__":

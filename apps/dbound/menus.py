@@ -130,9 +130,10 @@ class Menus:
         try:
             from dbound.link import Link
             Link(self)
-        except MemoryError as e:
+        except (MemoryError, ImportError) as e:         # (ImportError: firmware without WiFi has no sockets)
             blackbox.error("link", e)
-            self.say(["Not enough memory. Save,", "then switch off and on."])
+            self.say(["Not enough memory. Save,", "then switch off and on."] if isinstance(e, MemoryError)
+                     else ["No WiFi in this device."])
             self.run_q()
 
     def do_quit(self):

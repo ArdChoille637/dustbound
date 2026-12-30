@@ -8,8 +8,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "server"))
 from harness import KEY, FakeVM, boot, new_game, press, tick, settle, read_on, log_of
 import utime
 import dustlink
-from dbound import data
-from dbound.app import OPTS
+from dbound import data, savefile
+from dbound.app import BATT_MS, OPTS
 from dbound.menus import START_ITEMS
 from dbound.mon import Mon
 from picoware.system import buttons, settings
@@ -199,6 +199,19 @@ def test_a_picocalc_without_wifi_says_so():
     open_link(app)
     tick(app)
     assert shows(app, "No WiFi in this device.")
+    press(app, "b")
+
+
+def test_a_picocalc_whose_firmware_knows_no_network_says_so_too():
+    app, vm = new_game()                                # (MicroPython for a Pico without WiFi has no socket module)
+    was = sys.modules["socket"]
+    sys.modules["socket"] = None
+    try:
+        open_link(app)
+    finally:
+        sys.modules["socket"] = was
+    assert read_on(app) == ["No WiFi in this device."] and app.mode == "start"
+    assert "dbound.link" not in sys.modules
 
 
 # ---- the WiFi and the server
@@ -311,6 +324,29 @@ def test_an_address_is_typed_and_kept():
     srv.close()
 
 
+def test_what_is_no_address_is_not_taken():
+    # it would count as a name, and the game would stand still while a name server is asked for it
+    app, vm = linked(None, {"host": "10.0.0.7"}, wifi=Wifi(nobody()))
+    row(app, "SERVER")
+    press(app, "a")
+    for bad in ("192.168.1.256", "192.168.1", "1.2.3.4.5", "1..2.3", "10.0.0.8:", "10.0.0.8:70000", "10.0.0.8:0", "8"):
+        digits(app, bad)
+        press(app, "a")
+        assert shows(app, bad + "_", "That is no address.") and lk(app).home == "10.0.0.7", bad
+        for _ in range(100):
+            tick(app)                                   # the words stay until something is typed
+        assert shows(app, "That is no address."), bad
+        press(app, *["b"] * len(bad))
+        assert shows(app, "Type its address and"), bad
+    digits(app, "10.0.0.8:5000")
+    press(app, "a")
+    assert lk(app).typed is None and lk(app).home == "10.0.0.8:5000"
+    press(app, "b")
+    app, vm = linked(None, {"host": "fritz.box"}, wifi=Wifi(nobody()))      # (written into options.json by hand)
+    assert lk(app).home == "" and lk(app).online(utime.NOW[0])
+    press(app, "b")
+
+
 def test_typing_can_be_called_off():
     app, vm = linked(None, {"host": "10.0.0.7"}, wifi=Wifi(nobody()))
     row(app, "SERVER")
@@ -384,7 +420,7 @@ def found(srv, opts=None, party=("Gilla", "Tinker", "Hornback", "Yipper")):
 
 
 def test_three_critters_at_the_most_go_along_in_the_order_they_were_picked():
-    srv = serve()
+    srv = serve(level=0)                                # (critters as they are)
     app, vm = found(srv)
     assert shows(app, "1 Gilla", "2 Tinker", "3 Hornback", "- Yipper")
     row(app, "- Yipper")
@@ -404,7 +440,23 @@ def test_three_critters_at_the_most_go_along_in_the_order_they_were_picked():
     go(app, srv, lambda: srv.hub.matches, "the seat")
     team = srv.hub.matches[0].teams[0]
     assert [m.species for m in team] == ["Tinker", "Yipper"] and team[1].moves == ["Snarl", "Claw"]
-    assert [m.dvs for m in team] == [app.w.party[1].dvs, app.w.party[3].dvs] and team[0].level == 20
+    assert [(m.level, m.dvs) for m in team] == [(m.level, m.dvs) for m in (app.w.party[1], app.w.party[3])]
+    srv.close()
+
+
+def test_a_bosss_own_critter_stays_at_home_when_everyone_fights_at_one_level():
+    srv = serve()
+    app, vm = found(srv, party=("Clawmaw", "Gilla", "Tinker", "Yipper"))
+    assert shows(app, "- Clawmaw", "1 Gilla", "2 Tinker", "- Yipper")
+    row(app, "- Clawmaw")
+    press(app, "a")
+    assert shows(app, "- Clawmaw", "Clawmaw is too strong", "for a fair match.")
+    assert max(len(sp) for sp in data.DEX) + len(" is too strong") <= 24
+    press(app, "b", "b", "b")
+    srv.close()
+    srv = serve(level=0)
+    app, vm = found(srv, party=("Clawmaw", "Gilla"))
+    assert shows(app, "1 Clawmaw", "2 Gilla")
     srv.close()
 
 
@@ -667,6 +719,83 @@ def test_giving_up_on_somebody_who_does_not_choose():
     srv.close()
 
 
+def test_giving_up_while_the_choice_is_still_on_its_way():
+    for anew in (False, True):                          # ... to a server that was started anew, too
+        srv = serve()
+        app, vm, rival = match(srv)
+        orders(app, srv, rival)
+        press(app, "a", "a")                            # a move, but nothing gets through just now
+        press(app, "b")
+        assert shows(app, "Give up this match?")
+        press(app, "a")
+        assert app.mode == "link" and app.bt is None
+        if anew:
+            srv.hub.matches[:] = []
+        for _ in range(100):
+            if not anew:
+                rival.turn()
+            tick(app)
+            srv.step(0)
+            assert app.mode == "link" and app.bt is None and app.page is None and lk(app).id is None, anew
+        assert shows(app, "Nobody is waiting yet.") and app.opts["link"]["vs"] == {"FLINT": [0, 1]}
+        assert anew or (rival.r["ask"], rival.r["win"]) == ("over", 1)
+        press(app, "b")
+        assert app.mode == "start"
+        srv.close()
+
+
+def test_the_end_of_the_match_closes_what_is_open_and_other_news_waits():
+    for key, what in (("b", "Give up this match?"), (None, "CRIT")):
+        srv = serve()
+        app, vm, rival = match(srv)
+        orders(app, srv)
+        if key:
+            press(app, "a", "a")
+            go(app, srv, lambda: shows(app, "Waiting for FLINT..."), "the wait")
+            press(app, "b")
+            rival.turn()                                # the turn is played, but the question comes first
+            for _ in range(60):
+                tick(app)
+                srv.step(0)
+            assert app.mode == "yesno" and shows(app, what)
+        else:
+            press(app, "right", "a")
+            assert app.mode == "party"
+        rival.say("leave")                              # (what was asked no longer matters, and YES is no loss now)
+        go(app, srv, lambda: app.mode == "battle" and app.page, "the news")
+        said = orders(app, srv)
+        assert ["FLINT left the match."] in said and shows(app, "You 1, FLINT 0."), said
+        press(app, "down", "a")
+        assert app.mode == "link" and app.yn is None
+        srv.close()
+
+
+def test_a_low_battery_saves_the_solo_game_from_link_as_well():
+    for playing in (False, True):
+        srv = serve()
+        app, vm, rival = match(srv)
+        orders(app, srv, rival)
+        if not playing:
+            press(app, "down", "right", "a", "a")       # RUN, YES
+            assert app.mode == "link"
+        lk(app).w.caps = 777
+        vm.battery.percentage = 5
+        assert savefile.SAVE not in vm.storage.files
+        for _ in range(BATT_MS // 50 + 5):
+            tick(app)
+            srv.step(0)
+        assert json.loads(vm.storage.files[savefile.SAVE])["caps"] == 777, playing
+        assert app.low_saved and app.w is (app.w if playing else lk(app).w)
+        if playing:
+            assert app.mode == "battle" and app.bstate == "menu" and app.page is None and app.w is not lk(app).w
+            press(app, "down", "right", "a", "a")
+        go(app, srv, lambda: shows(app, "Battery low! Your game", "was saved automatically."), "word of it")
+        go(app, srv, lambda: shows(app, "Nobody is waiting yet."), "the usual words again")
+        assert log_of(vm).count(" saved") == 1
+        vm.battery.percentage = 80
+        srv.close()
+
+
 def test_the_other_critters_and_switching():
     srv = serve()
     app, vm, rival = match(srv)
@@ -806,8 +935,45 @@ def test_status_and_a_draw_look_right():
     orders(app, srv, rival)
     r = rival.r
     assert shows(app, "Fight again?") and r["ask"] == "over"
-    if r["win"] == 2:
-        assert shows(app, "Nobody won.") and lk(app).tally == {}
+    srv.close()
+    srv = serve()
+    app, vm, rival = match(srv)
+    orders(app, srv, rival)
+    m = srv.hub.matches[0]
+    m.duel.over = 2
+    m.tell([("text", "Nobody is left standing.")])
+    go(app, srv, lambda: app.page, "the news")
+    press(app, "a")
+    assert shows(app, "Nobody won.", "Fight again?") and lk(app).tally == {}
+    srv.close()
+
+
+def test_health_and_ap_are_the_servers():
+    srv = serve()
+    app, vm, rival = match(srv)
+    orders(app, srv, rival)
+    me = srv.hub.matches[0].duel.side(1)
+    me.party[2].hp = 7                                  # (nothing in the game does that to a critter on the bench)
+    press(app, "a", "a")
+    orders(app, srv, rival)
+    assert app.bt.p.mon.pp == me.mon.pp != [data.MOVES[m][3] for m in me.mon.moves]
+    assert [m.hp for m in app.bt.p.party] == [m.hp for m in me.party]
+    press(app, "right", "a")
+    assert shows(app, "7/ %d" % me.party[2].maxhp)
+    srv.close()
+
+
+def test_the_others_choice_shows_soon():
+    srv = serve()
+    app, vm, rival = match(srv)
+    orders(app, srv)
+    for _ in range(3):
+        press(app, "a", "a")
+        go(app, srv, lambda: shows(app, "Waiting for FLINT..."), "the wait")
+        rival.turn()
+        go(app, srv, lambda: app.page is not None, "the turn", limit=40)        # two seconds
+        srv.hub.matches[0].duel.p.mon.hp = srv.hub.matches[0].duel.e.mon.hp = 40        # (nobody goes down here)
+        orders(app, srv)
     srv.close()
 
 
@@ -829,8 +995,8 @@ def test_a_choice_survives_a_lost_connection():
     while srv.hub.matches[0].turn < 2:
         srv.step(1)
     lk(app).hang()
-    orders(app, srv)
-    assert srv.hub.matches[0].turn == 2
+    said = orders(app, srv)
+    assert sum("Gilla used" in " ".join(p) for p in said) == 1, said
     srv.close()
 
 
@@ -867,7 +1033,10 @@ def test_a_match_that_the_server_forgot():
 
 
 def test_an_answer_that_makes_no_sense_ends_the_match_not_the_game():
-    for bad in ({"ev": [["send", 1, 5, 5, "Dragon", 20, 0]]}, {"ev": 7}, {"me": None}, {"ask": None, "ev": [[]]}):
+    for bad in ({"ev": [["send", 1, 5, 5, "Dragon", 20, 0]]}, {"ev": 7}, {"me": None}, {"ask": None, "ev": [[]]},
+                {"ev": [["text", "Fine."], ["hp", 3, 1, 1]]}, {"ev": [["hp", 0, "x", 40]]}, {"ev": [["hp", 1, 5, 0]]},
+                {"ev": [["send", 0, 5, 5, "Gilla", 20, 7]]}, {"ev": [["sfx", "hit"], ["faint", None]]},
+                {"st": [None]}, {"foe": 7}, {"ask": "over"}, {"ask": "over", "win": None}):
         srv = serve()
         app, vm, rival = match(srv)
         orders(app, srv, rival)
@@ -879,6 +1048,25 @@ def test_an_answer_that_makes_no_sense_ends_the_match_not_the_game():
         assert "ERROR in link" in log_of(vm)
         srv.hub.state = real
         go(app, srv, lambda: shows(app, "Nobody is waiting yet."), "the server")
+        srv.close()
+
+
+def test_a_greeting_that_makes_no_sense_is_no_server():
+    for bad in ({"names": None}, {"rate": "x"}, {"lv": "x"}, {"link": None}):
+        srv = serve()
+        real = srv.hub.answer
+        srv.hub.answer = lambda q: dict(real(q), **bad)
+        app, vm = linked(srv)
+        go(app, srv, lambda: shows(app, "The server sent", "something odd.") or shows(app, "The server has"), "a word about it")
+        for _ in lk(app).rows():                        # nothing here may need what it said
+            press(app, "left", "a")
+            assert app.mode == "link" and lk(app).id is None and lk(app).found is None, bad
+            if lk(app).typed is not None:
+                press(app, "b")
+            press(app, "down")
+        srv.hub.answer = real
+        go(app, srv, lambda: shows(app, "Nobody is waiting yet."), "the server")
+        press(app, "b")
         srv.close()
 
 

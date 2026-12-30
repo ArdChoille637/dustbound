@@ -4,6 +4,7 @@
 # beside a copy of the game's own dbound/__init__.py, data.py, mon.py and battle.py. The server
 # plays the battle; a player's device only sends a choice and shows what happened.
 import errno
+import io
 import json
 import random
 import socket
@@ -23,11 +24,14 @@ LOST = 90               # ... and before the match is theirs
 NAMES = ("COYOTE", "FLINT", "SAGE", "DUSTY", "COPPER", "JUNIPER", "MESA", "AGAVE", "COBALT",
          "YUCCA", "RAVEN", "TUMBLE", "BRIAR", "SLATE", "MOSS", "CINDER")
 DRILL = "SPAR-9"        # the server's own trainer, for a practice match
+BOSSES = 25             # who is this hard to snare stays out when everyone fights at one level
 
 PORT = 4748
 CONNS = 4               # connections open at once: a Pico W has room for five
 IDLE = 3                # seconds a connection may keep quiet
 LINE = 2048             # the longest request
+NAP = 5                 # seconds without a step: the server itself was asleep
+LATER = (errno.EAGAIN, 35, 10035)       # "nothing there yet", also as Apple's systems and Windows say it
 HTTP = "HTTP/1.0 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
 
 
@@ -183,7 +187,9 @@ class Hub:
       {"op": "act", "id": i, "n": k, "t": turn, "a": choice}  choose, then as poll
       {"op": "leave", "id": i}
     A critter is what a save holds: {"s": species, "l": level, "m": moves, "d": DVs}. The server
-    builds it again from its own tables, so what a device claims about it doesn't matter."""
+    builds it again from its own tables. With a level of its own it also gives everyone the same DVs
+    and the moves of that level, and leaves the bosses' own critters out: nothing that a device
+    claims helps it then. With level 0 they come as they are said to be."""
 
     def __init__(self, level, rnd, now):
         self.level = level              # everyone fights at this level; 0: as they are
@@ -197,11 +203,12 @@ class Hub:
             self.sweep()
             if op == "hi":
                 return {"game": "dustbound", "link": LINK, "v": data.VERSION, "lv": self.level,
+                        "rate": BOSSES if self.level else 0,        # critters this hard to snare stay out
                         "names": NAMES, "wait": sum(1 for m in self.matches if m.duel is None)}
             if op == "join":
                 return self.join(q)
             for m in self.matches:
-                if q["id"] in m.keys:
+                if q["id"] and q["id"] in m.keys:       # (the trainer's seat has no key)
                     s = m.keys.index(q["id"])
                     break
             else:
@@ -223,26 +230,33 @@ class Hub:
     # ---- sitting down
     def critter(self, d):
         sp, own = d["s"], max(1, min(100, int(d["l"])))
-        if sp not in data.SPECIES:
+        if sp not in data.SPECIES or (self.level and data.SPECIES[sp][2] <= BOSSES):
             return None
         lv = self.level or own
+        known = [k for at, k in data.SPECIES[sp][4] if at <= lv]
         moves = []
         for mv in d.get("m") or ():
-            if mv not in moves and any(k == mv and at <= lv for at, k in data.SPECIES[sp][4]):
+            if mv in known and mv not in moves and len(moves) < 4:
                 moves.append(mv)
+        n = len(moves)
+        for mv in reversed(known if self.level else ()):    # what it would have learned on the way there
+            if mv not in moves and len(moves) < 4:
+                moves.insert(n, mv)
         dv = d.get("d")
-        if type(dv) is list and len(dv) == 5:
+        if not self.level and type(dv) is list and len(dv) == 5:
             a, b, c, e = [max(0, min(15, int(x))) for x in dv[1:]]
         else:
             a = b = c = e = 8
         dv = ((a & 1) << 3 | (b & 1) << 2 | (c & 1) << 1 | (e & 1), a, b, c, e)
-        return Mon(sp, lv, moves=moves[:4] or None, dvs=dv)
+        return Mon(sp, lv, moves=moves or None, dvs=dv)
 
     def key(self):
         return "%04x%04x" % (self.rnd(65536), self.rnd(65536))
 
     def join(self, q):
         mark = q.get("mark")
+        if type(mark) is not int or not 0 < mark < 1 << 31:
+            mark = None                 # (it is kept, so it must be small)
         for m in self.matches:
             for s, k in enumerate(m.marks):
                 if mark and k == mark and not m.left[s]:
@@ -281,7 +295,7 @@ class Hub:
     def drill_team(self, team):
         """As many critters as the player brought, any but the bosses' own."""
         lv = self.level or sum(c.level for c in team) // len(team)
-        pick = [sp for sp in data.DEX if data.SPECIES[sp][2] > 25]
+        pick = [sp for sp in data.DEX if data.SPECIES[sp][2] > BOSSES]
         return [Mon(pick[self.rnd(len(pick))], lv, self.rnd) for _ in team]
 
     # ---- a turn
@@ -361,6 +375,12 @@ class Hub:
                         self.forfeit(m, s)
 
 
+    def woke(self):
+        """The server itself was away. Nobody could be heard then, so nobody was silent."""
+        for m in self.matches:
+            m.seen = [self.now() for _ in m.seen]
+
+
 # ---------------------------------------------------------------- the network
 class Caller:
     def __init__(self, sock, now):
@@ -370,37 +390,77 @@ class Caller:
         self.file = None                # ... and the file that goes after it
 
 
+def shut(sock):
+    try:
+        sock.close()
+    except OSError:                     # iOS took it from the app already
+        pass
+
+
 class Server:
     """One request and one answer per connection: a line of JSON, or what a browser sends. GET /
     brings the page, POST / carries the same JSON in its body. Nothing here ever waits for a
     client, so none can hold up the others: browsers open connections and then say nothing."""
 
     def __init__(self, hub, ports, page):
-        self.hub, self.page = hub, page
+        self.hub, self.page = hub, page         # page: the name of its file, or the page itself
         self.ears, self.ports, self.open = [], [], []
+        self.t, self.swept = time.time(), None
         for p in ports:
-            s = socket.socket()
             try:
-                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind(socket.getaddrinfo("0.0.0.0", p)[0][-1])
-                s.listen(CONNS)
-                s.setblocking(False)
+                self.ears.append(self.listen(p))
+                self.ports.append(p)
             except OSError as e:        # taken, or not allowed
-                s.close()
                 why = e
-                continue
-            self.ears.append(s)
-            self.ports.append(p)
         if not self.ears:
             raise why
 
+    def listen(self, port):
+        s = socket.socket()
+        try:
+            if sys.platform != "win32":         # (there it would let two servers share a port)
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(socket.getaddrinfo("0.0.0.0", port)[0][-1])
+            s.listen(CONNS)
+            s.setblocking(False)
+        except OSError:
+            s.close()
+            raise
+        return s
+
+    def reopen(self, i):
+        """An ear that went deaf. If it can't be had now, the closed one fails again at the next step."""
+        shut(self.ears[i])
+        try:
+            self.ears[i] = self.listen(self.ports[i])
+        except OSError:
+            pass
+
+    def awake(self):
+        """Was the server asleep? iOS stops the app it runs in while another is in front, and a
+        computer sleeps. Then its ears may be deaf without a word of it."""
+        t, was = time.time(), self.t
+        self.t = t
+        if not 0 <= t - was < NAP:
+            for i in range(len(self.ears)):
+                self.reopen(i)
+            self.hub.woke()
+            print("The server was asleep. Now it listens again.")
+        t = self.hub.now()
+        if t != self.swept:             # once a second
+            self.swept = t
+            self.hub.sweep()
+
     def step(self, ms=20):
         """See who knocks, hear and answer whoever is there. Sleeps ms if nobody did anything."""
+        self.awake()
         busy = False
-        for ear in self.ears:
+        for i in range(len(self.ears)):
             try:
-                s = ear.accept()[0]
-            except OSError:
+                s = self.ears[i].accept()[0]
+            except OSError as e:
+                if e.errno not in LATER:
+                    self.reopen(i)
                 continue
             busy = True
             s.setblocking(False)
@@ -412,8 +472,8 @@ class Server:
                 busy = self.serve(c) or busy
             except Exception as e:
                 if isinstance(e, OSError):
-                    if e.errno in (errno.EAGAIN, 35) and self.hub.now() - c.heard <= IDLE:
-                        continue        # nothing now (35: EAGAIN on Apple's systems)
+                    if e.errno in LATER and self.hub.now() - c.heard <= IDLE:
+                        continue
                 elif not isinstance(e, ValueError):     # (ValueError: a request that makes no sense)
                     print("Dropped a request:", repr(e))
                 self.drop(c)
@@ -422,7 +482,7 @@ class Server:
 
     def drop(self, c):
         self.open.remove(c)
-        c.sock.close()
+        shut(c.sock)
         if c.file:
             c.file.close()
 
@@ -453,9 +513,12 @@ class Server:
         if i < 0:
             return None
         if g.split(b" ", 2)[1].split(b"?")[0] != b"/":
-            return (HTTP % ("404 Not Found", "text/plain", 0)).encode()
+            return self.http("404 Not Found", "text/plain", b"")
         if g[:4] == b"GET ":
-            c.file = open(self.page, "rb")
+            try:
+                c.file = open(self.page, "rb") if isinstance(self.page, str) else io.BytesIO(self.page)
+            except OSError:
+                return self.http("404 Not Found", "text/plain", b"page.html is missing beside the server.")
             n = c.file.seek(0, 2)
             c.file.seek(0)
             return (HTTP % ("200 OK", "text/html; charset=utf-8", n)).encode()
@@ -465,8 +528,10 @@ class Server:
                 n = int(h[15:])
         if len(g) < i + 4 + n:
             return None
-        b = self.json(g[i + 4:i + 4 + n])
-        return (HTTP % ("200 OK", "application/json", len(b))).encode() + b
+        return self.http("200 OK", "application/json", self.json(g[i + 4:i + 4 + n]))
+
+    def http(self, status, kind, body):
+        return (HTTP % (status, kind, len(body))).encode() + body
 
     def json(self, b):
         try:
@@ -479,7 +544,7 @@ class Server:
         for c in list(self.open):
             self.drop(c)
         for s in self.ears:
-            s.close()
+            shut(s)
 
 
 def own_network(wifi, name, password):
@@ -492,40 +557,75 @@ def own_network(wifi, name, password):
     return ap.ifconfig()[0]
 
 
+def iphone():
+    """Is this an iPhone or an iPad? uname says iPhone15,2 or iPad13,4 there."""
+    try:
+        import os
+        return os.uname().machine[:2] == "iP"
+    except Exception:                           # Windows, or a board
+        return False
+
+
 def addresses():
-    """Where a phone or a computer can be reached, as far as it can tell. Asking for a way to
-    another device sends nothing; the first one is a guest on an iPhone's own hotspot."""
+    """Where a phone or a computer can be reached, as far as it can tell, its own hotspot first. That
+    one shows nowhere but in the list of interfaces. An iPhone has it only while a guest is there,
+    but it is always the same. Last the way out: to ask for a way to another device sends nothing."""
     out = []
-    for there in ("172.20.10.2", "192.0.2.1"):
+    try:
+        import fcntl
+        ask = 0xC0206921 if sys.platform in ("darwin", "ios") else 0x8915       # SIOCGIFADDR
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        try:
-            s.connect((there, 9))
-            a = s.getsockname()[0]
-            if a not in out:
-                out.append(a)
-        except OSError:
-            pass
+        for _, name in socket.if_nameindex():
+            try:
+                r = fcntl.ioctl(s.fileno(), ask, name.encode() + bytes(40 - len(name)))
+                out.append(".".join(str(b) for b in r[20:24]))
+            except OSError:                     # this one has none
+                pass
         s.close()
+    except Exception:                           # Windows, or a system that keeps it to itself
+        pass
+    out = [a for a in out if a.startswith(("192.168.", "172.20.10."))]
+    if iphone() and "172.20.10.1" not in out:
+        out.insert(0, "172.20.10.1")
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.0.2.1", 9))
+        a = s.getsockname()[0]
+        if a not in out:
+            out.append(a)
+    except OSError:
+        pass
+    s.close()
     return out
 
 
 def show_here(url):
-    """An iPhone or iPad stops an app that is not on its screen, and this server with it. So the
-    page opens in the app that the server runs in: a-Shell has a browser of its own."""
-    try:
-        import os
-        import subprocess
-        if os.uname().machine[:2] == "iP":      # (iPhone15,2 or iPad13,4)
-            print("The page opens here as well. Swipe from the left edge to come back to this text.")
+    """iOS stops an app that is not on the screen, and this server with it. So the page opens in the
+    app that the server runs in: a-Shell has a browser of its own."""
+    if iphone():
+        print("The page opens here as well. Swipe from the left edge to come back to this text.")
+        try:
+            import subprocess
             subprocess.Popen(["internalbrowser", url])
-    except Exception:                           # a board, Windows, or an a-Shell without it
-        pass
+        except Exception:                       # an a-Shell without it
+            pass
 
 
-def main(name, password, level):
+def beside(name):
+    """A file in the folder that this one lies in, with Windows' slashes or the others."""
+    return __file__[:max(__file__.rfind("/"), __file__.rfind("\\")) + 1] + name
+
+
+def main(name, password, level, page=None):
     """Run the server until somebody stops it. On a board it has a WiFi network of its own; the
-    port can be chosen on a phone's or a computer's command line."""
-    ports = [int(a) for a in sys.argv[1:2]] or [PORT]
+    port can be chosen on a phone's or a computer's command line. page: the page for browsers, if it
+    doesn't lie beside this file."""
+    try:
+        ports = [int(a) for a in sys.argv[1:2]] or [PORT]
+        if not 0 < ports[0] < 65536:
+            raise ValueError
+    except ValueError:
+        sys.exit("The port has to be a number up to 65535, for example 5000.")
     try:
         import network
         where = [own_network(network, name, password)]
@@ -534,17 +634,26 @@ def main(name, password, level):
     except ImportError:
         where = addresses()
     clock = getattr(time, "monotonic", time.time)
-    here = __file__.rsplit("/", 1)[0] + "/" if "/" in __file__ else ""
-    srv = Server(Hub(level, lambda n: random.getrandbits(30) % n, lambda: int(clock())), ports, here + "page.html")
+    try:
+        srv = Server(Hub(level, lambda n: random.getrandbits(30) % n, lambda: int(clock())), ports,
+                     page or beside("page.html"))
+    except OSError as e:
+        sys.exit("Port %d can't be had: %s. If a server is running already, stop it with Ctrl-C, or put "
+                 "another port behind the command, for example 5000." % (ports[0], e))
     print("Dustbound link server", data.VERSION, "is running.",
           "Everyone fights at level %d." % level if level else "Critters fight at their own level.")
     print("On the PicoCalc: START, then LINK. In a phone's browser:")
-    for a in where:
+    for a in where or ["ADDRESS"]:
         print("  http://" + a + ("" if 80 in srv.ports else ":%d" % srv.ports[0]))
+    if not where:
+        print("  (ADDRESS: what that phone's WiFi details call router or gateway)")
     show_here("http://127.0.0.1:%d/" % srv.ports[0])
     try:
         while True:
-            srv.step()
+            try:
+                srv.step()
+            except MemoryError as e:    # a board that is full: it forgets who is silent, then there is room
+                print("Skipped a step:", repr(e))
     except KeyboardInterrupt:
         srv.close()
         print("Stopped.")

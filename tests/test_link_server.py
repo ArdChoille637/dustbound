@@ -183,6 +183,7 @@ def test_the_greeting_says_what_a_player_needs_before_joining():
     h = hub()
     r = h.answer({"op": "hi"})
     assert (r["game"], r["link"], r["v"], r["lv"], r["wait"]) == ("dustbound", 1, data.VERSION, 20, 0)
+    assert r["rate"] == dustlink.BOSSES and hub(0).answer({"op": "hi"})["rate"] == 0
     assert len(r["names"]) >= 12 and all(n == n.upper() and len(n) <= 8 for n in r["names"])
     join(h, "COYOTE", mon("Gilla", 9))
     assert h.answer({"op": "hi"})["wait"] == 1
@@ -215,14 +216,34 @@ def test_the_server_builds_the_critters_itself_so_an_edited_save_gains_nothing()
     r = h.answer({"op": "join", "name": "FLINT", "team": [
         {"s": "Yipper", "l": 9999, "m": ["Gamma Burst", "Claw", "Claw", "Lunge", "Nope"], "d": [15, 99, -4, 3, 2]},
         {"s": "Dragon", "l": 20, "m": ["Claw"], "d": [8] * 5},
+        {"s": "Sparkjaw", "l": 20, "m": ["Gamma Burst"], "d": [15] * 5},
         {"s": "Tinker", "l": 3, "m": ["Laser"], "d": "x"},
         {"s": "Gilla", "l": 20}, {"s": "Rattler", "l": 20}]})
-    assert [c[0] for c in r["team"]] == ["Yipper", "Tinker", "Gilla"]       # three at the most
+    assert [c[0] for c in r["team"]] == ["Yipper", "Tinker", "Gilla"]       # three at the most, no boss's own
     m = h.matches[0].teams[0]
-    assert m[0].moves == ["Claw", "Lunge"] and m[0].level == 20
-    assert m[0].dvs == (10, 15, 0, 3, 2)            # clamped, the HP one built from the others
-    assert m[1].moves == ["Laser"] and m[2].moves == Mon("Gilla", 20).moves
+    assert m[0].level == 20 and "Gamma Burst" not in m[0].moves and "Nope" not in m[0].moves
+    assert m[0].dvs == m[1].dvs == m[2].dvs == (0, 8, 8, 8, 8)              # nobody is born stronger
+    assert m[2].moves == Mon("Gilla", 20).moves
     assert join(h, "FLINT")["err"] == "team"
+    assert h.answer({"op": "join", "team": [{"s": "Clawmaw", "l": 20}]}) == {"err": "team"}
+
+
+def test_a_young_critter_knows_what_it_would_have_learned_by_the_servers_level():
+    h = hub(20)
+    r = join(h, "COYOTE", mon("Gilla", 5), mon("Yipper", 12, ["Lunge", "Claw"]), mon("Hornback", 30, ["Landslide"]))
+    assert r["team"][0][3] == ["Tailsweep", "Hide Up", "Rockfall", "Venom Fang"]
+    assert r["team"][1][3] == ["Lunge", "Claw", "Snarl"]                    # its own first, as it knows them
+    assert r["team"][2][3] == ["Landslide"] + ["Sandkick", "Dust Cloud", "Rockfall"]
+
+
+def test_with_level_0_they_fight_as_they_are():
+    h = hub(0)
+    r = h.answer({"op": "join", "team": [{"s": "Clawmaw", "l": 12, "m": ["Rend"], "d": [15, 99, -4, 3, 2]},
+                                         {"s": "Gilla", "l": 5, "m": ["Hide Up", "Venom Fang"]}, {"s": "Yipper", "l": 9999}]})
+    m = h.matches[0].teams[0]
+    assert [(c.species, c.level, c.moves) for c in m] == [
+        ("Clawmaw", 12, ["Rend"]), ("Gilla", 5, ["Hide Up"]), ("Yipper", 100, ["Claw", "Snarl", "Lunge"])], r
+    assert m[0].dvs == (10, 15, 0, 3, 2)            # clamped, the HP one built from the others
 
 
 def test_a_name_comes_from_the_list_and_two_of_the_same_are_told_apart():
@@ -371,6 +392,35 @@ def test_a_join_that_is_sent_twice_takes_one_seat():
     assert join(h, "COYOTE", mon("Gilla", 9), mark=71)["id"] != a["id"]
     old = [join(h, "SAGE", mon("Gilla", 9))["id"] for _ in range(2)]    # and without a mark
     assert old[0] != old[1]
+
+
+def test_only_a_number_is_kept_of_a_mark():
+    # whatever a client calls its mark stays in memory with its seat, and a board has little
+    h = hub()
+    for mark in ("x" * 1900, [1] * 500, 10 ** 400, -3, 1.5, True, None):
+        a, b = join(h, "COYOTE", mon("Gilla", 9), mark=mark), join(h, "FLINT", mon("Gilla", 9), mark=mark)
+        assert a["id"] != b["id"] and h.matches[-1].marks == [None, None], mark
+        h.matches.clear()
+    join(h, "COYOTE", mon("Gilla", 9), mark=1 << 30)
+    assert h.matches[0].marks == [1 << 30]
+
+
+def test_nobody_sits_in_the_trainers_seat():
+    h = hub()
+    a = join(h, "COYOTE", mon("Gilla", 9), solo=1)
+    for i in ("", None, 0):
+        assert h.answer({"op": "leave", "id": i}) == {"err": "gone"}, i
+    assert poll(h, a["id"])["ask"] == "act" and len(h.matches) == 1
+
+
+def test_a_server_that_was_away_blames_nobody():
+    # a phone call, the hotspot's settings: iOS stops the app with the server in it for a while
+    h, a, b = pair()
+    c = join(h, "SAGE", mon("Gilla", 9))
+    h.now.t += 600
+    h.woke()
+    assert poll(h, a)["ask"] == "act" and "gone" not in poll(h, a)
+    assert poll(h, b)["ask"] == "act" and poll(h, c["id"])["ask"] == "join"
 
 
 def test_a_full_server_says_so():

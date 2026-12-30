@@ -26,6 +26,15 @@ HINTS = {"NAME": "Left/Right: change", "FIGHT": "A: find a rival", "PRACTICE": "
 LOOKS = ("drifter", "prospector", "clerk", "elder", "kid", "stranger")      # how the others look
 
 
+def address(h):
+    """Is h four numbers and perhaps a port? Anything else would count as a name, and the game would
+    stand still while a name server is asked for it."""
+    ip, colon, port = h.partition(":")
+    n = ip.split(".")
+    return len(n) == 4 and all(x.isdigit() and int(x) < 256 for x in n) and (
+        not colon or port.isdigit() and 0 < int(port) < 65536)
+
+
 class Seat:
     """The World's place while a match is on the screen: the critters as the server made them, aim
     for everyone, and nothing that counts. The solo game is out of reach."""
@@ -66,6 +75,8 @@ class Link:
         self.kept = o if type(o) is dict else {}
         self.name = self.was("name", str)
         self.home = self.was("host", str)       # the address typed last
+        if not address(self.home):
+            self.home = ""
         self.tally = self.was("vs", dict)       # rival: [won, lost]
         self.sel = 0
         self.picks = [0, 1, 2][:len(a.w.party)]
@@ -81,6 +92,7 @@ class Link:
         self.wait = 0                           # ms from then to the next one
         self.misses = 0
         self.t_wifi = None
+        self.flat = False                       # saved for a low battery: a word about it is due
         self.logged = []
         a.d_link, a.k_link, a.idle = self.draw, self.key, self.idle
         a.k_battle, a.after_turn = self.k_battle, self.after_turn
@@ -116,8 +128,13 @@ class Link:
     # ---- the line: one short connection per request, looked after in idle(); nothing ever waits
     def idle(self, now):
         """Every frame without a key press."""
+        if self.a.low_due:
+            self.low()
         if self.typed is not None:
-            self.digit()
+            return self.digit()                 # (nothing else goes on meanwhile)
+        if self.flat and self.a.mode == "link":
+            self.flat = False
+            self.say("Battery low! Your game", "was saved automatically.")
         r = None
         try:
             if self.s is None:
@@ -139,9 +156,18 @@ class Link:
             except Exception as e:              # whatever a server says, the game goes on
                 if self.log("odd answer to " + self.q["op"]):
                     blackbox.error("link", e)
+                self.found = None
                 self.drop("The server sent", "something odd.")
         elif ticks_diff(now, self.t) > LATE:
             self.missed("no answer")
+
+    def low(self):
+        """The battery is nearly empty. The map saves the solo game then, so do it from here, too,
+        in the middle of a match as well."""
+        a = self.a
+        seat, a.w, a.low_due = a.w, self.w, False       # (a failed save is tried again at the next reading)
+        a.low_saved = self.flat = a.save()
+        a.w = seat
 
     def log(self, what):
         """A line in log.txt, unless LINK wrote it before: most troubles come back every second."""
@@ -276,11 +302,16 @@ class Link:
         if r["link"] != LINK or its != mine:    # its critters and moves may be others than ours
             return self.tell("The server has %s," % its, "this game %s." % mine)
         self.found = r
+        self.picks = [i for i in self.picks if self.may(i)]
         self.log("found %s L%s" % (r["v"], r["lv"]))
         if self.name not in r["names"]:
             self.name = r["names"][ticks_ms() % len(r["names"])]
         self.tell("Everyone fights at L%d." % r["lv"] if r["lv"] else "Everyone at their own L.",
                   "Someone is waiting!" if r["wait"] else "Nobody is waiting yet.")
+
+    def may(self, i):
+        """Can critter i come along? The bosses' own stay out while everyone fights at one level."""
+        return data.SPECIES[self.w.party[i].species][2] > self.found["rate"]
 
     def join(self, solo=0):
         """Ask for a seat. The mark is for the case that the answer gets lost: the same join again
@@ -292,6 +323,7 @@ class Link:
             for m in [self.a.w.party[i] for i in self.picks]]})
 
     def leave(self):
+        self.todo = [q for q in self.todo if q["op"] != "act"]  # (its answer would bring the match back)
         self.send({"op": "leave", "id": self.id})
         self.id = None
 
@@ -303,11 +335,16 @@ class Link:
         if a.bt is None:
             self.begin(r["foe"])
             items = a.pg("%s squares up!" % r["foe"])
-        elif a.mode != "battle" or a.q or a.page is not None:
+        elif a.q or a.page is not None or a.mode != "battle" and r["ask"] != "over":
             return                              # not now: it is asked for again
+        elif a.mode != "battle":
+            a.mode = "battle"                   # the end of the match closes the party or a question
         elif not r["ev"] and r["ask"] == self.ask:
             self.r = r
             return self.hush()
+        # what is only used later, in frames of its own, is looked at now: idle() is ready for nonsense
+        if len(r["st"]) != 2 or type(r["foe"]) is not str or r["ask"] == "over" and r["win"] not in (0, 1, 2):
+            raise ValueError("answer")
         self.r, self.n, self.ask = r, r["n"], r["ask"]
         i, hps, pp = r["me"]
         for m, hp in zip(self.team, hps):
@@ -319,12 +356,14 @@ class Link:
                 items += a.pg(e[1])
             elif k == "sfx":
                 items.append(("sfx", e[1]))
+            elif e[1] not in (0, 1) or k in ("hp", "send") and not 0 <= e[2] <= e[3] > 0:
+                raise ValueError(k)
             elif k == "hp":
                 items.append(("anim", a.a_hp(e[1], e[2], e[3])))
             elif k == "faint":
                 items.append(("anim", a.a_faint(e[1])))
             elif k == "send":
-                items.append(("do", self.sent, e, Mon(e[4], e[5])))
+                items.append(("do", self.sent, e, Mon(e[4], e[5]) if e[1] else self.team[e[6]]))
             elif k == "status":
                 items.append(("do", self.marks))
         a.bstate = "events"
@@ -487,22 +526,22 @@ class Link:
                 g.cursor(16, y)
             g.text(30, y, a, S3, F_M)
             g.right(304, y, b, S3, F_M)
-        g.textbox(self.note if self.typed is None else ("Type its address and", "press Enter."), more=False)
+        g.textbox(self.note, more=False)
 
     def key(self, k):
         rows = self.rows()
         what, i = rows[self.sel][0], self.sel - 1
         if self.typed is not None:
-            if k == "a":
+            if k == "a" and self.typed and not address(self.typed):
+                self.note = ("That is no address.", "10.0.0.7 would be one.")
+            elif k == "a" or k == "b" and not self.typed:       # that's it, or never mind
                 if self.typed:
                     self.home, self.found, self.at, self.misses, self.todo = self.typed, None, 1, 0, []
-                    self.hang()
-                    self.wait = 0
                     self.keep()
-                    self.note = ("Looking for a server...",)
-                self.typed = None
+                self.typed, self.wait = None, 0
+                self.note = ("Looking for a server...",)
             elif k == "b":
-                self.typed = self.typed[:-1] if self.typed else None
+                self.type(self.typed[:-1])
         elif self.id is not None:               # waiting for the other player
             if k == "b":
                 self.leave()
@@ -515,10 +554,13 @@ class Link:
             n = self.found["names"]
             self.name = n[(n.index(self.name) + (1 if k == "right" else -1)) % len(n)]
         elif k == "a" and what == "SERVER":
-            self.typed = ""
+            self.hang()
+            self.type("")
         elif k == "a" and 0 <= i < len(self.a.w.party):
             if i in self.picks:
                 self.picks.remove(i)
+            elif self.found and not self.may(i):
+                self.say(self.w.party[i].species + " is too strong", "for a fair match.")
             elif len(self.picks) < 3:
                 self.picks.append(i)
             else:
@@ -532,10 +574,14 @@ class Link:
                 self.join(int(what == "PRACTICE"))
         self.a.redraw()
 
+    def type(self, text):
+        self.typed = text
+        self.note = ("Type its address and", "press Enter.")
+
     def digit(self):
         b = self.a.vm.button
         c = "." if b == BUTTON_PERIOD else ":" if b == BUTTON_COLON else \
             chr(48 + b - BUTTON_0) if BUTTON_0 <= b <= BUTTON_9 else ""
         if c and len(self.typed) < 21:
-            self.typed += c
+            self.type(self.typed + c)
             self.a.redraw()
