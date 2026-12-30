@@ -58,6 +58,9 @@
 # The fort (v1.7):
 #   pair    - Captain Vane against two Lv30 critters: the captains trade places
 #   ruin    - in Dry Wells at the burned house, everyone come to raise it: the last question
+# The crater (v1.8):
+#   queen   - in Queen's Hollow: wake the Glass Queen, a pair of critters that don't glow
+#   shade   - in Dry Wells on a second run: the last courier, with the last run's party
 # tools/sim_smoke.py runs all of them.
 SCENARIO = "wild"
 _app = None
@@ -229,7 +232,7 @@ def _start(vm):
         w.load_map("Proving Ground", *GROUND_AT[sc])
         a.enter_world()
         a.redraw()
-    elif sc in ("patrol", "ash", "tag", "pair", "ruin"):
+    elif sc in ("patrol", "ash", "tag", "pair", "ruin", "queen", "shade"):
         w.flags.update(("boss", "beat:vex", "beat:volta", "beat:brine", "beat:quill", "beat:sura", "beat:brack"))
         w.party[0] = Mon("Clawmaw", 60, w.rnd)
         if sc == "tag":
@@ -238,9 +241,16 @@ def _start(vm):
             w.party = [Mon("Plodshell", 38, w.rnd), Mon("Hornback", 38, w.rnd)]
         if sc == "ruin":
             w.flags.update(("beat:cinder", "job:raise", "raise_clear", "raise_reed", "raise_wen", "raise_hands"))
+        if sc == "queen":
+            w.flags.add("beat:cinder")
+        if sc == "shade":
+            w.flags.add("beat:cinder")
+            w.ng, w.past = 1, {"karma": 6}
+            w.crew = [("Yipper", 20, ["Claw", "Lunge"]), ("Tinker", 22, ["Zap"])]
         w.load_map(*{"patrol": ("Char Flats", 10, 4, "left"), "ash": ("Lookout", 5, 6, "up"),
                      "tag": ("Crane Yard", 18, 11, "down"),
-                     "pair": ("Gatehouse", 5, 6, "up"), "ruin": ("Dry Wells", 14, 8, "down")}[sc])
+                     "pair": ("Gatehouse", 5, 6, "up"), "ruin": ("Dry Wells", 14, 8, "down"),
+                     "queen": ("Queen's Hollow", 5, 4, "up"), "shade": ("Dry Wells", 10, 13, "up")}[sc])
         a.enter_world()
         a.redraw()
         if sc in ("ash", "pair"):

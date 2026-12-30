@@ -30,3 +30,5 @@ food|Power out? A shut fridge|stays cold 4 hours. No|tasting to test. Swollen|ca
 bleach|No way to boil it? Plain|bleach, as many drops as|the label says. Stir.|Wait 30 minutes.
 cleanup|Clearing a ruin? Mask,|goggles, gloves, boots.|Heavy beam: two people.|Rest when you need to.
 stress|After a disaster, big|feelings are normal.|Sleep. Eat. Tell someone|you trust.
+fallout|Radiation alarm? Get in,|to the middle or down.|Outer clothes off. Wash.|Stay in, and listen.
+distance|Wild animals: stay well|back. 100 yards for the|big ones. Zoom in, don't|walk in.

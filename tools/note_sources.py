@@ -61,4 +61,9 @@ SOURCES = {
     "cdc_cleanup": ("CDC, cleaning safely after a disaster", ["https://www.cdc.gov/natural-disasters/safety/index.html"]),
     "cdc_stress": ("CDC, healthy ways to deal with stress after a natural disaster",
                    ["https://www.cdc.gov/natural-disasters/teens/healthy-ways-to-deal-with-stress.html"]),
+    # v1.8, read 2026-12-30
+    "cdc_radiation": ("CDC, radiation emergencies: get inside",
+                      ["https://www.cdc.gov/radiation-emergencies/response/get-inside.html"]),
+    "nps_wildlife": ("National Park Service, 7 ways to safely watch wildlife",
+                     ["https://www.nps.gov/subjects/watchingwildlife/7ways.htm"]),
 }

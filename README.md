@@ -132,6 +132,9 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
   Cool Wrap sees to it.
 - **Three endings.** What becomes of Marshal Cinder's fort is the last question, and there are three answers (one of
   them has to be earned). A town is raised again along the way.
+- **A road after the ending.** Beat the Marshal and the south gate opens: a crater of glass, the biggest critter in
+  the desert (she can be fought, or left alone), two old bounties. On NEW GAME+ somebody waits by the gate with the
+  party you ended your last run with.
 - **Rest spots.** The lean-to beside Route 2 is a rest spot: face it and press A, and the critters
   with you are healed, as often as you like. It doesn't see to the box, and a blackout still wakes
   you at the last clinic.
@@ -192,6 +195,7 @@ Where the project stands and where it goes next:
 - [docs/PLAYTEST-6-CHECKLIST.md](docs/PLAYTEST-6-CHECKLIST.md): the same for v1.5, The underground.
 - [docs/PLAYTEST-7-CHECKLIST.md](docs/PLAYTEST-7-CHECKLIST.md): the same for v1.6, Raider country.
 - [docs/PLAYTEST-8-CHECKLIST.md](docs/PLAYTEST-8-CHECKLIST.md): the same for v1.7, the fort.
+- [docs/PLAYTEST-9-CHECKLIST.md](docs/PLAYTEST-9-CHECKLIST.md): the same for v1.8, the crater.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the plan from v1.1.2 to a full game.
 - [docs/SURVIVAL.md](docs/SURVIVAL.md): the hidden curriculum: the survival and disaster skills the game teaches, and their sources.
 - [docs/WRITING.md](docs/WRITING.md): the guided outline for writing the game's dialogue, ending and other text.
@@ -236,7 +240,7 @@ tools/check.sh
 - `tests/sim/DbScene.py` is the simulator-only entry those scenarios use: it jumps straight to a game
   state (wild, trainer, boss, vexend, bossend, gate, north, volta, door, cole, wren, aim, medic, trader,
   lose, shop, party, oom, box, catch7, notes, sell, doc, talk, ngplus, msgs, term, jobs, continue, valve,
-  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, pair, ruin, and
+  brine, wash, post, pan, gas, dell, grow, patrol, ash, tag, pair, ruin, queen, shade, and
   rest, ledge, lock, dark, flood, beast and back on a small map of its own). It reads the scenario name from
   `picoware/dustbound/scenario.txt` on the simulator's SD card and prints every text page, and
   every cell stood on, to the console.

@@ -514,7 +514,7 @@ def test_the_balance_tool_does_not_take_a_wild_critter_for_a_trainer():
         m = dict(real["Route 1"])
         m["npcs"] = real["Route 1"]["npcs"] + parsed(YARD)["npcs"]
         bs.MAPS = dict(real, **{"Route 1": m})
-        assert [n["id"] for _, n in bs.trainers()][:8] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta", "flo"]
+        assert [n["id"] for _, n in bs.trainers()][:9] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta", "shade", "flo"]
     finally:
         bs.MAPS = real
 

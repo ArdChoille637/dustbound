@@ -291,7 +291,10 @@ class Converse:
     # ---- the ending: epilogue slides from ending.txt
     def play_ending(self):
         blackbox.mark("ending")
-        self.open_talk("ending", None, self.after_ending, ENDING)
+        self.open_talk("ending", None, self.more_ending, ENDING)
+
+    def more_ending(self):              # (two trees: the card reads each in one piece)
+        self.open_talk("ending2", None, self.after_ending, ENDING)
 
     def after_ending(self):
         if "end" not in self.w.flags:           # ending.txt couldn't be read: still finish

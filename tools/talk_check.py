@@ -418,7 +418,7 @@ def lint():
     if have.get("ending") != "ending.txt":
         out.append(("error", "ending.txt", "there is no @ending"))
     else:
-        txt = " ".join(ln for b in blocks("ending.txt") if b[0] == "ending" for _, ln in b[2])
+        txt = " ".join(ln for b in blocks("ending.txt") if b[0] in ("ending", "ending2") for _, ln in b[2])
         if "legacy" not in txt.split():
             out.append(("error", "ending.txt", "@ending never runs 'legacy', so NEW GAME+ never unlocks"))
     for n, key in ((n, k) for m in MAPS.values() for n in m["npcs"] for k in ("talk", "before", "after")):
@@ -597,7 +597,8 @@ def main():
         book = "ending.txt" if a.play == "ending" else "talk.txt"
         return play(book, a.play, make_world(a), answers)
     if a.ending:
-        return play("ending.txt", "ending", make_world(a), answers)
+        w = make_world(a)                       # (two trees, one after the other)
+        return play("ending.txt", "ending", w, answers) or play("ending.txt", "ending2", w, answers)
     if a.outline:
         return outline("ending.txt" if a.outline == "ending" else "talk.txt", a.outline)
     if a.script:

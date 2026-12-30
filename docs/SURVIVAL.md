@@ -191,6 +191,11 @@ strained and then boiled or treated with plain bleach (the game says "by the lab
 drops), a ruin is cleared with gear on and two to a beam, and a girl who can't sleep is listened to, not fixed.
 The fort itself is the lesson behind the lessons: a store that nobody may open feeds nobody.
 
+**Built in v1.8 (The crater).** Two notes: `fallout` (Keeper Bess) and `distance` (Picturist Fay). Read at their sources
+on 2026-12-30: the CDC and the National Park Service. Played as well: Bess runs the drill (which building, which room,
+how long), and the picture job can only be done from far off; walking up to the Queen hurts and gives nothing. After the
+ending the clinic's terminal says it straight: the desert is made up, the notes aren't, and three questions to ask at home.
+
 
 ## New systems (track S)
 
@@ -272,6 +277,8 @@ The fort itself is the lesson behind the lessons: a store that nobody may open f
 - Bleach: [EPA, emergency disinfection of drinking water](https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water)
 - Clearing a ruin: [CDC, cleaning safely after a disaster](https://www.cdc.gov/natural-disasters/safety/index.html)
 - Stress: [CDC, healthy ways to deal with stress](https://www.cdc.gov/natural-disasters/teens/healthy-ways-to-deal-with-stress.html)
+- Radiation: [CDC, get inside](https://www.cdc.gov/radiation-emergencies/response/get-inside.html)
+- Wild animals: [National Park Service, seven ways to safely watch wildlife](https://www.nps.gov/subjects/watchingwildlife/7ways.htm)
 - Generators: [CDC, use a generator safely](https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html), [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
 - Food after an outage: [USDA FSIS, keep your food safe during emergencies](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies)
 - Poison Help: [HRSA, Poison Help](https://poisonhelp.hrsa.gov/)

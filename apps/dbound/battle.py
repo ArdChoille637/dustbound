@@ -27,6 +27,7 @@ RULES = {
     "quake": "The ground isn't done shaking. Brace when it groans!",    # every 3rd turn: 1/8 of max HP
     "smoke": "Smoke! Any move that needs a good aim goes wide.",     # accuracy under 95: x3/4
     "cut": "House rules: whatever heals yours heals theirs.",       # a healing item heals both
+    "glow": "The glass glows. Anything that doesn't glow too gets weaker here.",
     "pair": "Two captains, one line. Every third turn they trade places!",
     "fire": "The floor is hot! Three turns on it, and a critter starts to burn.",  # what glows doesn't
     "cavein": "The roof is loose. GRIT moves bring half of it down!",   # GRIT moves hit x1.5
@@ -158,6 +159,12 @@ class Battle:
                 if self.side(s).stay >= 3 and not m.status and not self.immune(m, "burn"):
                     m.status = "burn"
                     ev += [("sfx", "crit"), ("status", s), ("text", "The floor burns %s!" % self.name(s))]
+        elif self.rule == "glow":
+            for s in (PLAYER, ENEMY):
+                m = self.side(s).mon
+                if m.hp > 1 and data.RAD not in data.SPECIES[m.species][0]:     # (it knocks nobody out)
+                    m.hp = max(1, m.hp - max(1, m.maxhp // 16))
+                    ev += [("hp", s, m.hp, m.maxhp), ("text", "The glow wears %s down." % self.name(s))]
         elif self.rule == "quake" and self.turns % 3 == 0:
             ev += [("sfx", "crit"), ("text", "Aftershock!")]
             for s in (PLAYER, ENEMY):

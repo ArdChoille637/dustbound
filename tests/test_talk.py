@@ -267,14 +267,16 @@ def test_vex_choices_shape_the_ending():
         w.karma = k.get("karma", 0)
         w.rep.update(k.get("rep", {}))
         w.stats.update(k.get("n", {}))
-        tk = talk.load(Book("ending.txt"), CARD, "ending", w)
         said = []
-        while True:
-            ev = tk.step()
-            if ev[0] == "end":
-                return " ".join(said), w
-            if ev[0] == "say":
-                said += ev[1]
+        for tree in ("ending", "ending2"):          # (one tree after the other, as the game plays it)
+            tk = talk.load(Book("ending.txt"), CARD, tree, w)
+            while True:
+                ev = tk.step()
+                if ev[0] == "end":
+                    break
+                if ev[0] == "say":
+                    said += ev[1]
+        return " ".join(said), w
     good, w = ending(flags=("vex_redeemed", "pip_helped"), karma=9, rep={"town": 6})
     assert "Vex swept Doc's clinic" in good and "cried over" in good and "Dry Wells grew" in good
     assert "Pip became a courier" in good and "good hand" in good and "end" in w.flags

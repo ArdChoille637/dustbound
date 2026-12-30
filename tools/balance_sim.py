@@ -53,6 +53,10 @@ def trainers():
 
 
 def trainer(npc_id):
+    if npc_id == "volta2":                              # Volta, once more: her second team
+        n = dict(trainer("volta"))
+        n["team"] = n["team2"]
+        return n
     for _, n in trainers():
         if n["id"] == npc_id:
             return n
@@ -533,7 +537,7 @@ def targets3(n=2400, seed=1):
     out = {"party": {}, "solo": {}, "full": {}, "road": {}}
     for sp in data.STARTERS:
         for who, (a, b, pool) in STORM.items():
-            rule = trainer(who)["rule"][0]
+            rule = (trainer(who).get("rule") or [None])[0]
             out["party"][who, sp] = crew_rate(sp, who, a, b, pool, n // 4, seed, None if who == "brine" else rule)
             out["solo"][who, sp] = crew_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
             if who == "brine":
@@ -614,7 +618,7 @@ def targets4(n=2400, seed=1):
     out = {"party": {}, "solo": {}, "loose": {}, "road": {}}
     for sp in data.STARTERS:
         for who, (a, b, pool) in UNDER.items():
-            rule = trainer(who)["rule"][0]
+            rule = (trainer(who).get("rule") or [None])[0]
             out["party"][who, sp] = under_rate(sp, who, a, b, pool, n // 4, seed, None if who == "brack" else rule)
             out["solo"][who, sp] = under_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
             if who == "brack":
@@ -676,13 +680,23 @@ FORT = {"vane": (33, 30, POOL10), "cinder": (35, 32, POOL10)}
 FORT_ROADS = (((32, 29, POOL10), ("harl", "tove", "corvin", "basha", "fisk", "umber", "percy", "ansa")),
               ((33, 30, POOL10), ("harrow", "sabine", "crowe", "maddox", "ebner", "lysa")),
               ((34, 31, POOL10), ("quint", "rowe", "idris", "colm", "brona", "jory", "osric", "stell", "varro")))
+# ---------------------------------------------------------------- 1.8 "The crater"
+# In the Queen's Hollow the glow wears down everything that isn't RAD itself (the "glow" rule). The two
+# old hunts, Volta's second fight ("volta2": her team2) and the last courier's stand-in crew (used when
+# a save from before 1.8 goes into a new game) are here too.
+POOL11 = POOL10 + ("Glazard", "Halorat")
+CRATER = {"queen": (37, 34, POOL11), "shadow": (37, 34, POOL11), "magpie": (37, 34, POOL11),
+          "volta2": (36, 33, POOL10), "shade": (42, 39, POOL11)}
+HUNTS = ("shadow", "magpie")        # one wild critter, off the road: the right starter may do it alone
+CRATER_ROADS = (((36, 33, POOL10), ("mercy", "tobin", "ravel", "quincy", "sefa", "dunstan", "oriel")),
+                ((37, 34, POOL11), ("lior", "vesna")))
 
 
 def targets5(n=2400, seed=1, bosses=RAIDER, roads=RAIDER_ROADS):
     out = {"party": {}, "solo": {}, "road": {}}
     for sp in data.STARTERS:
         for who, (a, b, pool) in bosses.items():
-            rule = trainer(who)["rule"][0]
+            rule = (trainer(who).get("rule") or [None])[0]
             out["party"][who, sp] = under_rate(sp, who, a, b, pool, n // 4, seed, rule)
             out["solo"][who, sp] = under_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
         for (a, b, pool), ids in roads:
@@ -701,7 +715,7 @@ def misses5(t, bosses=RAIDER):
                 a, b, who, "/".join("%.0f%%" % (100 * r) for r in rates),
                 100 * UNDER_BAND[0], 100 * UNDER_BAND[1], 100 * UNDER_MIN))
         for sp in data.STARTERS:
-            if t["solo"][who, sp] > UNDER_SOLO:
+            if t["solo"][who, sp] > UNDER_SOLO and who not in HUNTS:
                 bad.append("a lone Lv%d %s beats %s %.0f%% of the time" % (a + 1, sp, who, 100 * t["solo"][who, sp]))
     for (who, sp), v in t["road"].items():
         if v < STORM_ROAD_MIN:
@@ -942,7 +956,8 @@ def main(argv=None):
     elif a.targets:
         bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed) + \
             report_targets4(a.n, a.seed) + report_targets5(a.n, a.seed) + \
-            report_targets5(a.n, a.seed, FORT, FORT_ROADS, "The fort")
+            report_targets5(a.n, a.seed, FORT, FORT_ROADS, "The fort") + \
+            report_targets5(a.n, a.seed, CRATER, CRATER_ROADS, "The crater")
     elif a.pacing:
         report_pacing()
     elif a.starters:

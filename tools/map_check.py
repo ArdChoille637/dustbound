@@ -55,7 +55,7 @@ USAGE = {
     "bark": ("line|line", 1, 99, ()), "mark": ("condition", 1, 99, ()),
     "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)), "patrol": ("cells", 1, 1, (0,)),
     "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
-    "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
+    "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "crew": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
     "won": ("effects", 1, 99, ()), "lost": ("effects", 1, 99, ()),
     "critter": ("Species level [Move ...]", 2, 99, (1,)), "caught": ("effects", 1, 99, ()),
     "back": ("condition", 1, 99, ()),
@@ -65,7 +65,7 @@ TOP = ("music", "border", "indoor", "terminal", "flood", "gas", "dry", "den", "r
        "item", "npc")
 UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
 # (the rest: under an npc)
-TRAINER_ONLY = ("sight", "patrol", "team", "heals", "reward", "boss", "flag", "won", "lost", "before", "after", "back", "rule")
+TRAINER_ONLY = ("sight", "patrol", "team", "heals", "reward", "boss", "crew", "flag", "won", "lost", "before", "after", "back", "rule")
 
 
 def nm(s):

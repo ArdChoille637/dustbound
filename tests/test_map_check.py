@@ -98,7 +98,7 @@ def test_gates_and_conditions():
     assert said(found, "error", "unknown number 'sunshine'", at), found
     found, at = broken("  needs beat:vex", "  needs gate_open")
     assert said(found, "warn", "flag 'gate_open' is read but nothing ever sets it", at), found
-    found, at = broken("  if ng>=1", "  if rep.nobody>=1")
+    found, at = broken("  if ng>=1\n", "  if rep.nobody>=1\n")
     assert said(found, "error", "no faction 'nobody'", at), found
     found, at = broken("wildif boss", "wildif has.Gold_Bar")
     assert said(found, "error", "no item 'Gold_Bar'", at), found
@@ -479,7 +479,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 97 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 104 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Dry Wells" in out and "16x14" in out and "Tinroof" in out, out
     rc, out = run("--show", "Cactus Flats")

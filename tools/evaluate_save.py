@@ -35,7 +35,8 @@ CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
 V3_KEYS = ("k", "rep", "ng", "pa")         # v3 (v1.3.0+): karma, reputation, New Game+ cycle and legacy
-OPTIONAL = ("heal",)                        # v1.2+: the clinic a blackout wakes you in (default Dry Wells)
+OPTIONAL = ("heal", "crew")                # v1.2+: the clinic a blackout wakes you in (default Dry Wells);
+                                           # v1.8+: the last run's party, in a New Game+
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
             "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
             "aim",                                  # Drop A: aimed shots

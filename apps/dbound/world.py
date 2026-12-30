@@ -138,7 +138,7 @@ def parse_map(ls):
             cur[k] = (_nm(a[0]), int(a[1]))
         elif k == "stock":
             cur[k] = tuple(_nm(x) for x in a)
-        elif k == "boss":
+        elif k in ("boss", "crew"):         # crew: they fight with your last run's party (New Game+)
             cur[k] = True
         else:
             raise ValueError("not a map line: " + ln)
@@ -197,6 +197,7 @@ class World:
         self.rep = {}               # faction -> standing (save "rep"), data.FACTIONS
         self.ng = 0                 # New Game+ cycle: 0 on the first run (save "ng")
         self.past = {}              # the last run's numbers, for New Game+ (save "pa")
+        self.crew = []              # and its last party: (species, level, [moves]) (save "crew")
         self.moved = ""             # set by from_dict when the saved position was no longer valid
         self.heal = HEAL_SPOT       # where a blackout wakes you: the last clinic that healed you
         self.load_map(*data.START)
@@ -520,6 +521,8 @@ class World:
         return min(NG_LEVELS_MAX, NG_LEVELS * self.ng)
 
     def trainer_team(self, n):
+        if "crew" in n and self.crew:   # two levels up on the day you last walked with them
+            return team([(s, min(100, lv + NG_LEVELS)) + ((mv,) if mv else ()) for s, lv, mv in self.crew], self.rnd)
         b = self.ng_levels()
         t = n["team2"] if "team2" in n and ("beat:" + n["id"]) in self.flags else n["team"]  # back again
         return team([(e[0], min(100, e[1] + b)) + tuple(e[2:]) for e in t] if b else t, self.rnd)
@@ -587,6 +590,7 @@ class World:
         w.past["dex"] = talk.value(self, "dex")
         w.past["notes"] = talk.value(self, "notes")
         w.past["t"] = self.play_ms // 1000
+        w.crew = [(m.species, m.level, list(m.moves)) for m in self.party]
         w.load_map(*data.START)         # again, now that NG+-only people can show up
         return w
 
@@ -794,7 +798,8 @@ class World:
                 "box": [m.to_dict() for m in self.storage], "bag": self.bag, "caps": self.caps,
                 "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s, "heal": list(self.heal),
                 "t": self.play_ms // 1000, "n": self.stats,
-                "k": self.karma, "rep": self.rep, "ng": self.ng, "pa": self.past}
+                "k": self.karma, "rep": self.rep, "ng": self.ng, "pa": self.past,
+                "crew": [[s, lv] + mv for s, lv, mv in self.crew]}
 
     @classmethod
     def from_dict(cls, d):
@@ -817,6 +822,8 @@ class World:
         w.rep = {k: int(v) for k, v in d.get("rep", {}).items()}
         w.ng = int(d.get("ng", 0))
         w.past = {k: int(v) for k, v in d.get("pa", {}).items()}
+        w.crew = [(c[0], int(c[1]), [x for x in c[2:] if x in data.MOVES]) for c in d.get("crew", ())
+                  if c[0] in data.SPECIES]      # (v1.8; a New Game+ from before has none)
         for m in w.party + w.storage:   # anything you hold counts as caught in the dex
             w.own(m.species)
         h = d.get("heal")           # (saves before v1.2 have none: the Dry Wells clinic)
@@ -864,6 +871,7 @@ def alias(d):
     d["box"] = [mon(m) for m in d.get("box", [])]
     d["bag"] = {_rn(k): v for k, v in d["bag"].items()}
     d["flags"] = sorted(_rn(f) for f in d["flags"])
+    d["crew"] = [[_rn(x) if type(x) is str else x for x in c] for c in d.get("crew", ())]
     d["map"] = _rn(d["map"])
     if "n" in d:
         d["n"] = {_rn(k): v for k, v in d["n"].items()}     # use:<item> counters

@@ -1,7 +1,8 @@
 # Dustbound's ending: epilogue slides chosen by what the player did. PLACEHOLDER WRITING.
 # Same format as talk.txt (docs/WRITING.md, "The ending"). Each slide sets a title with
 # ! title.Some_Text and then picks its lines with [conditions]. It must end with "legacy", which
-# marks the run finished so NEW GAME+ can start from the save.
+# marks the run finished so NEW GAME+ can start from the save. It is two trees, @ending and then
+# @ending2, because each is read from the card in one piece.
 # Check: python3 tools/talk_check.py    Preview for a given run: python3 tools/talk_check.py --ending
 
 @ending
@@ -45,6 +46,7 @@ Vex walked west and kept walking. Some say he reached the coast.
 ! title.Tinroof
 With Mayor Volta beaten, Tinroof's water flows.
 [volta_kept] Volta kept her chair and kept her word. The taps stayed open, and she never let anyone forget who made her.
+[volta_vote] Volta asked for a second fight, lost it on the town hall steps, and won the next election by nine.
 [volta_stepped] Tinroof held its first vote under the water tower. Volta lost by nine, and ran again the next year.
 [volta_shaken] Tinroof paid the courier's price that summer. In the fall they changed the locks.
 [n.lost:volta>=2] It took more than one try. Tinroof's kids still act out the last fight.
@@ -93,8 +95,9 @@ With Mayor Volta beaten, Tinroof's water flows.
 [done:early|passed:ash] When it came, Lastgreen was gone in nine minutes. All of it. Everyone came back.
 [beat:ash !done:early !passed:ash] When it came, half of Lastgreen waited to be told.
 [done:smoke] The school kept its one clean room, and it was full every summer.
--> scrap
-=scrap
+
+@ending2
+=start
 ! title.Barter_Row
 [!beat:rook] The Quartermaster went on counting, and two thirds of it went north.
 [rook_trade] Rook kept the book, and the two thirds stayed. The Row got a roof, then a stove, then a school for sums.
@@ -125,22 +128,38 @@ With Mayor Volta beaten, Tinroof's water flows.
 -> raising
 =raising
 ! title.Raising_Day
-[!beat:cinder] -> notes
+[!beat:cinder] -> crater
 [raise_same] In Dry Wells there's a house where a house was. The door still sticks. Four towns know how to fix it.
 [raise_open] In Dry Wells there's a house with no name on it and the key outside. It has never once been empty, or empty for long.
 [!done:raise] There's a black square by the south road in Dry Wells. They're getting to it.
 [passed:ash passed:rook passed:vane passed:cinder] From the ridge to the fort, four people were in the courier's way, and not one of them was fought.
+-> crater
+=crater
+! title.The_Glass_Crater
+[!met_fay !beat:queen] -> notes
+[passed:queen !queen_home] Far out on the glass something shines at sunrise. People watch it from the rim, and stay there.
+[queen_home] The Glass Queen walked the road beside a courier. Children asked if she bit. The courier said, yes.
+[beat:queen !passed:queen !queen_home] The Queen went down into the glass. Some mornings you can hear it creak.
+[echo:kept_picture] There's a picture in Dry Wells of something very small and very far away. It's the best one Fay ever took.
+[echo:sold_picture] The hunters came with the picture folded in their pockets. They never found the place. Fay stopped taking pictures.
+[!beat:queen] The glass out in the crater hummed on, and kept what it had.
+-> mail
+=mail
+[!done:mail] -> notes
+! title.Old_Mail
+[echo:mail_sealed] Four old letters were posted at last, unread. Somebody in every town had a good morning, and never knew who from.
+[echo:mail_read] Four old letters were posted at last, a little thumbed. The courier walked slower after that.
 -> notes
 =notes
 ! title.Field_Notes
-[notes>=32] Every page of the Field Notes was filled. Doc copied them out for the school.
-[notes>=12 notes<32] The Field Notes stayed half written, but what was there kept people alive.
+[notes>=34] Every page of the Field Notes was filled. Doc copied them out for the school.
+[notes>=12 notes<34] The Field Notes stayed half written, but what was there kept people alive.
 [notes<12] Most pages of the Field Notes stayed blank. Some lessons, the desert teaches the hard way.
 -> critters
 =critters
 ! title.Critters
-[dex>=36] Nearly every critter from the flats to the fort called the courier a friend.
-[dex>=8 dex<36] The courier's critter log filled up, page after page.
+[dex>=38] Nearly every critter from the flats to the glass called the courier a friend.
+[dex>=8 dex<38] The courier's critter log filled up, page after page.
 [dex<8] The courier traveled light, with a few loyal critters.
 [n.lost:vex>=1] Vex won the first fight. The courier won the one that mattered.
 [n.blackouts>=3] The courier fell many times on the road, and got up every time.
@@ -151,6 +170,8 @@ With Mayor Volta beaten, Tinroof's water flows.
 [karma>=4 karma<10] People remembered the courier as a good hand on a hard road.
 [karma>-4 karma<4] The courier came and went like the wind. Most folks never learned the name.
 [karma<=-4] Folks remembered the courier the way they remember a dust storm.
+[beat:shade !echo:same_road] There were two couriers in that desert, for a while. They'd nod, when they passed.
+[echo:same_road] There were two couriers in that desert, for a while. Step for step, they walked the same road, and one of them sat down at last.
 [ng>=1] And somehow, the road felt like it had been walked before.
 -> fin
 =fin

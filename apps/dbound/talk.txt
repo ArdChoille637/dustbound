@@ -109,13 +109,21 @@ Stranger: Easy, courier. You don't know me. But I watched the last time you walk
 =ask
 > Who are you? -> who
 > [!stranger_gift] What do you want? -> want
+> [!job:mail] What's in the bag? -> mail
 > Leave me alone. -> bye
 =who
 Stranger: Someone who remembers. The desert doesn't forget, courier. Neither do I.
+[beat:shade] Stranger: I walked behind you both. Somebody has to pick up what couriers drop.
+[beat:cinder !beat:shade] Stranger: Go and stand by the south gate. There's somebody there you ought to meet.
 -> ask
 =want
 Stranger: Nothing. Take this. Everything's tougher this time around.
 ! give.Super_Stim +stranger_gift sfx.item
+-> ask
+=mail
+Stranger: Letters. Four. The last courier on this road wrote them, and never posted one. I've carried them a long way.
+Stranger: Dry Wells, Tinroof, Mesa Camp, Barter Row. There's a slot in every terminal. Whether you read them first is your business.
+! job.mail
 -> ask
 =bye
 Stranger: Suit yourself.
@@ -234,6 +242,7 @@ The gate north of the Flats swings open.
 
 @volta
 =start
+[beat:volta] -> rematch
 [n.lost:volta>=1] -> again
 [past:kept_volta|past:stepped_volta|past:shook_volta] Mayor Volta: You. Have we... No. I'd remember a courier like you.
 Mayor Volta: So this is the courier who broke Vex's gate. A long walk, just to be thirsty.
@@ -254,6 +263,10 @@ Mayor Volta: Folks say. Folks don't keep the books. I do.
 ! +volta_why
 Mayor Volta: Pumps break. Parts cost. Somebody has to send the bill, and nobody thanks the one who does.
 -> ask
+=rematch
+Mayor Volta: On the steps, where they can all see. If you win, I ask them for my chair. If I win, I ask them louder.
+! +volta_steps
+! fight
 =again
 Mayor Volta: Back for another cup? Same price as last time.
 -> go
@@ -263,6 +276,8 @@ Mayor Volta: My Sparkjaw shrugs off claws and venom. Only glow and rock scare it
 
 @volta_after
 =start
+[volta_again volta_steps] -> vote
+[volta_again] -> soon
 [volta_kept|volta_stepped|volta_shaken] -> later
 Mayor Volta: Fine. Tinroof's water is yours again.
 Mayor Volta: You beat my Sparkjaw. So tell me, courier: what does a mayor do now?
@@ -287,7 +302,16 @@ Mayor Volta: So the courier is just a raider with a mailbag. Take it.
 =done
 Mayor Volta: One more thing. Since this morning the taps run brown. Something is sitting in the Waterworks.
 Mayor Volta: The east gate is open. My crew won't go down there. You might.
+=soon
+Mayor Volta: Now? In my house shoes? Take a walk out of town and back. I'll be on the steps when you come in.
+=vote
+! -volta_again -volta_steps +volta_vote karma+1 give.Field_Kit give.Field_Kit
+Mayor Volta: Ha! Flat on my back, in front of the whole town. Listen to them. They're not laughing AT me. Well. Some are.
+Mayor Volta: So. An election, Tuesday. Anyone can stand. I'll tell them what I got wrong first. It's a long list. Bring a chair.
+=voted
+Mayor Volta: Won by nine. Nine! I know all nine of them by name now. I used to know them by water bill.
 =later
+[volta_vote] -> voted
 [volta_stepped] Mayor Volta: Not mayor today. Ask me after the count.
 [!volta_stepped] Mayor Volta: The taps are open. Go bother someone else.
 
@@ -562,6 +586,8 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 [beat:vane !vane_talked] vane_after | Captain Vane | Captains of what? | boss
 [job:census4 !done:census4 dex>=30] census_30 | Doc | Thirty kinds! | doc
 [beat:cinder !cinder_broken !cinder_led !cinder_peace] cinder_after | Marshal Cinder | The last question | marshal
+[beat:cinder !met_fay] crater_call | Picturist Fay | One good picture | caravan
+[beat:cinder volta_kept !volta_vote !volta_again] volta_call | Mayor Volta | Once more, outside | mayor
 [beat:cinder !job:raise] raise_call | Old-timer | They came at night | elder
 
 # A job: its tree is what the JOBS page reads out, its second field who gave it, its third its
@@ -597,16 +623,22 @@ cold | Cook Barnaby | The Cold Box | clerk
 drops | Medic Adair | Drops in a Barrel | doc
 census4 | Doc | Thirty Kinds | doc
 raise | Old-timer | Raising Day | elder
+photo | Picturist Fay | One Good Picture | caravan
+mail | The Stranger | Old Mail | stranger
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
 census_desk | Doc | A count of critters | doc
 [done:relayline] post | Courier Post | Ride along
 clinic_log | Clinic | Day 212
+[job:mail !mail_a] mail_a | Old Mail | For Pip | prop
+[end] truth | Courier Office | About the notes
+[end] again | Courier Office | How it turned out
 
 @term_tinroof
 tinroof_notice | Town Hall | Water notice
 pump_log | Pump House | This week's count
+[job:mail !mail_b] mail_b | Old Mail | For the mayor | prop
 [done:relayline] post | Courier Post | Ride along
 
 @term_tinclinic
@@ -753,6 +785,7 @@ works_log | Waterworks | Valve log
 
 @term_mesa
 camp_board | Mesa Camp | Storm rules
+[job:mail !mail_c] mail_c | Old Mail | For the operator | prop
 [done:relayline] post | Courier Post | Ride along
 
 # ---------------------------------------------------------------- Dry Wells and Route 1
@@ -1466,6 +1499,7 @@ Courier Post: East or west?
 Courier Post: How far east?
 > Caravan Ring -> ring
 > [beat:dell] Glasswater -> glass
+> [crater_seen] Crater Camp -> crater
 > Stay here. -> stay
 =west
 Courier Post: How far west?
@@ -1483,6 +1517,8 @@ Courier Post: How far west?
 ! go.Caravan_Ring:9:4:up
 =glass
 ! go.Glasswater:10:4:up
+=crater
+! go.Crater_Camp:4:3:up
 =green
 ! go.Lastgreen:4:6:up
 =barter
@@ -1513,6 +1549,7 @@ green_log | Lastgreen | The night of the fire
 @term_barter
 barter_board | Barter Row | Wanted, for sale
 rook_log | Quartermaster | The count
+[job:mail !mail_d] mail_d | Old Mail | For the book | prop
 [done:relayline] post | Courier Post | Ride along
 
 @ring_log
@@ -3883,3 +3920,421 @@ By dark it has a roof, six beds, water for three days, and a shelf that says TAK
 Old-timer: A store with no lock. The Marshal should see this. ...No. I mean it. Somebody should show him.
 =bye
 It'll keep, a little while.
+
+# ================================================================ the crater (v1.8)
+@crater_call
+Picturist Fay: To the courier who ended the Marshal's orders: the south gate's open, and so is the road to the crater. I'm on it.
+Picturist Fay: There's a camp on the edge, north of Bone Flats. I want one good picture. I need someone who can stand very still.
+
+@volta_call
+Mayor Volta: Courier. I kept my chair because you said so. That's no way to keep a chair.
+> Then fight me for it. -> yes
+> You're doing fine. -> no
+=yes
+! +volta_again
+Mayor Volta: I was hoping you'd say that. The steps, in Tinroof. Same critters. They've grown. So have I.
+=no
+Mayor Volta: Fine isn't elected. ...The offer stands. I'll be on the steps.
+
+@term_crater
+crater_board | Crater Camp | Wanted, very
+crater_log | The Blockhouse | The old log
+[done:relayline] post | Courier Post | Ride along
+
+@crater_board
+=start
+! +crater_seen
+[!hunt_s !hunt_m] Two old posters and a fresh nail. Beaten: 300 caps. Too strong to snare the first time. Come back for one you've beaten, bring it in alive: 600.
+-> ask
+=ask
+> [!hunt_s] The Long Shadow, South Trail -> s
+> [!hunt_m] Mother Magpie, Crater Rim -> m
+> [queen_beat !queen_home !hunt_q] Is the Queen still about? -> q
+> Step away. -> bye
+=s
+! +hunt_s
+The Long Shadow. Seen at noon, on the South Trail, by a man who has stopped going out at noon.
+-> ask
+=m
+! +hunt_m
+Mother Magpie. Has every spoon in the county. Nests on the far side of the rim.
+-> ask
+=q
+! +hunt_q
+Somebody has written under it: She came up again. She looked at me. I said sorry.
+-> ask
+=bye
+The posters lift, and settle.
+
+@crater_log
+Day 1: Inside, middle room, door shut. Day 2: Same. We can hear nothing. That's either good or it isn't.
+Day 3: The radio says it's falling fast now, and to wait a bit more. We wait a bit more.
+Day 9: All of us are here to write this. Everyone who went out to look on the first day was brave. Stay in. It's not about brave.
+
+@fay
+=start
+[done:photo] -> later
+[job:photo] -> ask
+Picturist Fay: You're the courier! Turn round. No, the other way. You've got a good back. Now: the Glass Queen.
+[!beat:queen] Picturist Fay: Biggest thing in the desert. Glows like a stove. Nobody's got a picture. They all went too close, and then they ran.
+[beat:queen] Picturist Fay: You've met her? And you've got both arms? She's gone down under the glass now, but she still passes by. I've seen the light.
+! job.photo +met_fay
+-> ask
+=ask
+> {pic_far} [Picture] Here she is. -> got | none
+> [!pic_far] How close do I need to be? -> close
+> What will you do with it? -> do
+> I'll be back. -> bye
+=none
+Picturist Fay: That's a picture of your thumb. It's a good thumb. It's not her.
+-> ask
+=close
+Picturist Fay: That's the trick! You don't. Hundred yards, for something that size. Take the long lens. Find somewhere high, on the rim.
+Picturist Fay: If she looks up, you're too close. If she stops eating, you're too close. If you have to ask...
+! note.distance
+-> ask
+=do
+Picturist Fay: Hang it where people can see it. So they don't need to go and look. That's what a good picture's for.
+-> ask
+=got
+Picturist Fay: Oh. Oh, look at her. She doesn't know you're there. She's just... getting on with it.
+> Hang it up in Dry Wells. -> keep
+> [karma<=0] Hunters pay more. 900 caps. -> sell
+> Let me look at it again. -> ask
+=keep
+! done.photo note.distance karma+1 rep.town+1 caps+300 give.Field_Kit give.Pick-Me-Up echo.kept_picture sfx.item
+Picturist Fay: Very small, very far away, and nobody got hurt. Best one I never took.
+=sell
+! done.photo note.distance karma-2 caps+900 echo.sold_picture
+Picturist Fay: They'll see the rocks behind her. They'll know where. ...I'm going to put my lens cap on now.
+=bye
+Picturist Fay: Walk slowly. Breathe out. Don't step on the interesting bits.
+=later
+[!echo:sold_picture] Picturist Fay: Eleven people came to see it. Not one of them went to see HER. That's a success, that is.
+[echo:sold_picture] Picturist Fay: I do weddings now.
+
+@photo
+[done:photo] -> done
+Picturist Fay in Crater Camp wants one good picture of the Glass Queen. Nobody has got one and kept their hat.
+[!pic_far] It has to be from far off and high up. The west side of the Crater Rim looks right down into the glass.
+[pic_far] It's in your bag. Fay will want to see it.
+=done
+[!echo:sold_picture] One picture: very small, very far away.
+[echo:sold_picture] One picture, sold to people with ropes.
+
+@lens_far
+=start
+[pic_far] -> done
+[beat:queen] -> gone
+[!job:photo] -> plain
+You lie down on the rock. A long way below, something the size of a barn is asleep in the sun, shining.
+> Go down and get nearer. -> near
+> Use the long lens from here. -> snap
+> Just watch for a while. -> watch
+=near
+You're half up when your critter puts a paw on your sleeve. No, says the paw.
+-> start2
+=start2
+> Use the long lens from here. -> snap
+> Just watch for a while. -> watch
+=watch
+She turns over. The whole crater creaks. You find you've been smiling for some time.
+-> start2
+=snap
+! +pic_far sfx.blip
+Click. She doesn't look up. She never knew. It's the best thing about the picture.
+=gone
+[!job:photo] -> empty
+You lie down on the rock. The glass is empty. Then a light goes by underneath, slowly, as long as a barn. You wait for it.
+! +pic_far sfx.blip
+Click. She doesn't come up. You can see every scale of her through the glass, and she never knew.
+=empty
+The glass is empty from up here. Every so often a light goes by underneath, slowly, like a lantern in a cellar.
+=plain
+From here you can see right down into the glass. Something big is shining at the bottom, and it's breathing.
+=done
+[!beat:queen] She's still down there. Still having a morning.
+[beat:queen] The glass is empty. Now and then a light goes by underneath.
+
+@lens_near
+=start
+[!job:photo] -> plain
+[pic_far] -> plain
+You could reach out and touch her tail from here. The lens is all one big scale.
+> Take the picture anyway. -> snap
+> Back away. Slowly. -> back
+=snap
+! hurt
+Click. An eye opens. It's bigger than the lens. When you've both stopped running, the picture is of the sky, and a hat.
+=back
+You back away, slowly, facing her, the way you'd leave a sleeping baby. If you could see her from the rim...
+=plain
+The glass is warm. It hums in your teeth. You're much too close.
+
+@queen
+=start
+[beat:queen] -> back
+[n.lost:queen>=1] -> again
+She's asleep. Every scale is a window, and there's a light on in all of them.
+-> ask
+=again
+She's awake this time, and she hasn't forgotten.
+-> ask
+=ask
+> {pic_far} [Picture] Leave her be. -> leave | look
+> Wake her up. -> go
+> Back away. -> away
+=look
+You mean to go. You really do. But you've never even had a proper look at her. From somewhere safe, say. From the rim.
+-> ask
+=leave
+[!done:photo] You've got what you came for, and it's in your bag.
+[done:photo] The picture's been taken. There's nothing else you need from her.
+You take one step back. Then another.
+! pass.queen karma+1 echo.left_queen
+An eye opens. It looks at you for as long as it likes. Then she goes down under the glass like a swimmer, and the light goes with her.
+=away
+! go.Glass_Crater:11:1:down
+=back
+She came up again. She knows you. The light in the glass goes white.
+! fight
+=go
+! fight
+
+@bess
+=start
+[bess_drill] -> later
+Keeper Bess: Coat off, boots off, OUTSIDE. Dust stays where the coat stays. Now wash your hands and face, and come in the middle.
+Keeper Bess: My grandmother was in this room when that hole was made. I run the drill for visitors. The alarm goes. You're outside. Where to?
+-> q1
+=q1
+> In the car, and drive! -> car
+> Behind a big rock. -> rock
+> Into the nearest solid building. -> inside
+=car
+Keeper Bess: A car's a tin with windows. You'd be sitting in the dust with everybody else who had that idea.
+-> q1
+=rock
+Keeper Bess: It isn't a storm. It comes down like flour, on everything, you included. You want a roof AND walls.
+-> q1
+=inside
+Keeper Bess: Yes. Brick if you can. Good. You're in. Which room?
+-> q2
+=q2
+> By the window, to see. -> window
+> The middle, or the cellar. -> middle
+> The attic. It's furthest up. -> attic
+=window
+Keeper Bess: What would you see? It's got no colour. Get away from the outside walls.
+-> q2
+=attic
+Keeper Bess: Furthest from people, nearest to the roof. And the dust is ON the roof.
+-> q2
+=middle
+Keeper Bess: Middle or down. Now. How long do you stay?
+> Till it looks clear. -> clear
+> A day at least. And I listen. -> stay
+=clear
+Keeper Bess: It always looks clear! That's what's wrong with it. A day at the least, and then till the radio says.
+-> stay
+=stay
+! note.fallout +bess_drill karma+1 give.Field_Kit give.Super_Stim
+Keeper Bess: Get in. Stay in. Stay listening. Grandmother stitched it on a cushion. You're sitting on it.
+=later
+Keeper Bess: Coat, boots, wash, middle. Good. You're quicker than most.
+[!beat:queen] Keeper Bess: The big one down there? She likes the glow. Yours don't, unless they've got it in them already. Bring ones that do.
+
+# ---------------------------------------------------------------- after the ending
+@truth
+Courier Office: One last thing about your Field Notes, courier. The desert is made up. So are the critters, and so is everyone you met.
+Courier Office: The notes aren't. Every one of them is real, and comes from people whose job is to know: doctors, park rangers, fire crews, the people who watch the weather.
+Courier Office: So keep them. Tell somebody one of them today. And ask at home: where's our bag? Where do we meet? Who do we call?
+[notes>=34] Courier Office: You found all of them. Most people never find ten. Somebody is going to be glad they know you.
+[notes<34] Courier Office: There are more out there, on the road. They'll keep.
+
+@again
+Courier Office: The whole road, from the start, as it stands today. Some of it may have changed.
+> Tell it again. -> yes
+> Not now. -> no
+=yes
+! ending
+=no
+Courier Office: It'll keep. It's written down.
+
+@shade
+=start
+[n.lost:shade>=1] -> again
+Somebody's leaning on the south gate, in your coat. It's more worn than yours. So are the boots.
+Last Courier: Don't mind me. I finished this road once. I thought I'd see who they gave it to next.
+[past.karma>=4] Last Courier: They lit a lamp for me, in the end. I never knew what to do about the lamp.
+[past.karma<=-4] Last Courier: They locked their doors, by the end. I told myself it was the wind.
+[past.karma>-4 past.karma<4] Last Courier: Nobody quite remembers me. That was the plan. I thought it was a good plan.
+-> ask
+=ask
+> Would you do it the same way? -> talk
+> Who are those behind you? -> crew
+> Show me how you did it. -> go
+> See you around. -> bye
+=crew
+Last Courier: You know who they are. Look at how they're standing. I think they'd know your whistle. They're being polite about it.
+-> ask
+=talk
+[past.karma>=4 karma>=4] -> same
+[past.karma<=-4 karma<=-4] -> same
+[past.karma>-4 past.karma<4 karma>-4 karma<4] -> same
+Last Courier: I look at what you did, and I look at what I did, and they're two different roads. I can't tell which of us got lost.
+Last Courier: I'd like to find out. I don't know how, except the one way.
+-> ask
+=same
+Last Courier: ...You would, wouldn't you? Step for step. I thought I'd got lucky, or unlucky. I thought it was just how it went.
+! pass.shade echo.same_road give.Field_Kit give.Pick-Me-Up sfx.item
+Last Courier: So it was me. All of it. That's a lot to find out at a gate. Here. I won't need these. You'll walk it better.
+=again
+Last Courier: Back again. I'd have come back, too.
+-> ask
+=bye
+Last Courier: You will. I'm never far behind.
+! go.Dry_Wells:7:9:up
+=go
+! fight
+
+@shade_after
+=start
+[shade_met] -> later
+[!passed:shade] Last Courier: Well. That's that, then. I used to be the best on this road. I'm glad it's not me any more. Is that odd?
+! +shade_met
+[done:mail] Last Courier: And thank you for the post. I could never find the slot. I had four terminals and eleven years.
+[!done:mail] Last Courier: There's a stranger by the wall over there who's been carrying my mail. Tell them they can put it down now.
+=later
+Last Courier: I'm going to sit here a bit. It's a nice gate. I never once sat down, the whole way.
+
+@mail
+[done:mail] -> done
+Four letters the last courier never posted. Every slot is in a town's terminal.
+[!mail_a] For Pip: Dry Wells, the clinic.
+[!mail_b] For the mayor: Tinroof.
+[!mail_c] For the operator: Mesa Camp.
+[!mail_d] For the book: Barter Row.
+=done
+[echo:mail_sealed] Four letters, posted, unread.
+[!echo:mail_sealed] Four letters, posted. Not all of them unread.
+
+@mail_a
+=start
+[mail_a] -> gone
+A brass slot marked MAIL. The letter in your hand says PIP, DRY WELLS. The flap's only tucked in.
+> Post it as it is. -> post
+> Read it first. -> read
+> Not now. -> bye
+=read
+! +mail_peek count.peeked
+[past:helped_pip] "Dear Pip. I was in a hurry the day we met. You weren't, and you were right. Is the pup well? Yours, C."
+[past:refused_pip !past:helped_pip] "Dear Pip. I walked past you. I've thought about it on every road since. I'm sorry about the pup. C."
+[!past:helped_pip !past:refused_pip] "Dear Pip. We never talked. I saw you by the well with a pup. I should have stopped. C."
+It's your handwriting. It's very nearly your handwriting.
+-> post
+=post
+! +mail_a count.letters sfx.door
+It drops. Somewhere behind the wall a small dog barks.
+[mail_b mail_c mail_d] -> all
+=all
+[mail_peek] -> all_read
+! done.mail karma+2 give.Field_Kit give.Field_Kit give.Pick-Me-Up echo.mail_sealed sfx.item
+That was the last of the four. You never read a word. On the floor under the slot is a parcel, with no name on it but yours.
+=all_read
+! done.mail caps+400 give.Super_Stim echo.mail_read sfx.item
+That was the last of the four. You read what wasn't yours. It felt like it was. Under the slot are 400 caps, for postage.
+=gone
+The slot's empty.
+=bye
+It has waited this long.
+
+@mail_b
+=start
+[mail_b] -> gone
+A brass slot marked MAIL. The letter in your hand says THE MAYOR, TINROOF. The flap's only tucked in.
+> Post it as it is. -> post
+> Read it first. -> read
+> Not now. -> bye
+=read
+! +mail_peek count.peeked
+[past:kept_volta] "Mayor. I told you to keep your chair. I never asked anybody else in the room. C."
+[past:stepped_volta !past:kept_volta] "To whoever won. I counted the votes twice. The second time I just liked counting them. C."
+[past:shook_volta !past:kept_volta !past:stepped_volta] "Mayor. The 300 caps are in this envelope. No, they aren't. I spent them. I'm sorry. C."
+[!past:kept_volta !past:stepped_volta !past:shook_volta] "Mayor. Somebody has to ask the town what it wants. I never did, and I never told you so. C."
+It's your handwriting. It's very nearly your handwriting.
+-> post
+=post
+! +mail_b count.letters sfx.door
+It drops. A long way down, water runs.
+[mail_a mail_c mail_d] -> all
+=all
+[mail_peek] -> all_read
+! done.mail karma+2 give.Field_Kit give.Field_Kit give.Pick-Me-Up echo.mail_sealed sfx.item
+That was the last of the four. You never read a word. On the floor under the slot is a parcel, with no name on it but yours.
+=all_read
+! done.mail caps+400 give.Super_Stim echo.mail_read sfx.item
+That was the last of the four. You read what wasn't yours. It felt like it was. Under the slot are 400 caps, for postage.
+=gone
+The slot's empty.
+=bye
+It has waited this long.
+
+@mail_c
+=start
+[mail_c] -> gone
+A brass slot marked MAIL. The letter in your hand says THE OPERATOR, RADIO MESA. The flap's only tucked in.
+> Post it as it is. -> post
+> Read it first. -> read
+> Not now. -> bye
+=read
+! +mail_peek count.peeked
+[past:freed_quill] "Quill. You asked if it gets lighter. It does. Not on Tuesdays. C."
+[!past:freed_quill] "Operator. I heard you on the radio the whole way across the pan. I never said it helped. It helped. C."
+It's your handwriting. It's very nearly your handwriting.
+-> post
+=post
+! +mail_c count.letters sfx.door
+It drops. The radio on the shelf clears its throat.
+[mail_a mail_b mail_d] -> all
+=all
+[mail_peek] -> all_read
+! done.mail karma+2 give.Field_Kit give.Field_Kit give.Pick-Me-Up echo.mail_sealed sfx.item
+That was the last of the four. You never read a word. On the floor under the slot is a parcel, with no name on it but yours.
+=all_read
+! done.mail caps+400 give.Super_Stim echo.mail_read sfx.item
+That was the last of the four. You read what wasn't yours. It felt like it was. Under the slot are 400 caps, for postage.
+=gone
+The slot's empty.
+=bye
+It has waited this long.
+
+@mail_d
+=start
+[mail_d] -> gone
+A brass slot marked MAIL. The letter in your hand says THE BOOK, BARTER ROW. The flap's only tucked in.
+> Post it as it is. -> post
+> Read it first. -> read
+> Not now. -> bye
+=read
+! +mail_peek count.peeked
+[past:rook_trade|past:rook_out] "Quartermaster. Please add one line: one courier, paid in full, and glad of it. C."
+[past:rook_deal !past:rook_trade !past:rook_out] "Quartermaster. Cross my name out. You'll know which page. C."
+[!past:rook_trade !past:rook_out !past:rook_deal] "Quartermaster. I owe the Row for one bowl of soup. It isn't in your book. It should be. C."
+It's your handwriting. It's very nearly your handwriting.
+-> post
+=post
+! +mail_d count.letters sfx.door
+It drops. Somebody on the other side says: Hm! And writes something down.
+[mail_a mail_b mail_c] -> all
+=all
+[mail_peek] -> all_read
+! done.mail karma+2 give.Field_Kit give.Field_Kit give.Pick-Me-Up echo.mail_sealed sfx.item
+That was the last of the four. You never read a word. On the floor under the slot is a parcel, with no name on it but yours.
+=all_read
+! done.mail caps+400 give.Super_Stim echo.mail_read sfx.item
+That was the last of the four. You read what wasn't yours. It felt like it was. Under the slot are 400 caps, for postage.
+=gone
+The slot's empty.
+=bye
+It has waited this long.

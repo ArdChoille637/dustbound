@@ -287,8 +287,8 @@ def test_people_know_when_the_marshal_is_beaten():
 def test_the_critters_slide_always_says_something():
     from dbound.talk import test as holds
     a, w = game()
-    lines = [ln for ln in converse.ENDING.block(a.vm.storage, "ending") if "dex" in ln.split("]")[0]]
-    for n in (1, 7, 8, 33, 34, 35, 36, 43):
+    lines = [ln for ln in converse.ENDING.block(a.vm.storage, "ending2") if "dex" in ln.split("]")[0]]
+    for n in (1, 7, 8, 37, 38, 39, 44):
         w.flags = {"own:" + sp for sp in data.DEX[:n]}
         assert sum(holds(w, ln[1:].split("]")[0]) for ln in lines) == 1, n
 

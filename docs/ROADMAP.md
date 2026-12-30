@@ -396,3 +396,15 @@ guide, and the decision of whether to share it publicly (D4).
   two simulator scenes are new: pair, ruin. On the 32-bit heap
   model the title has 102 KB free and play 78 to 87 KB (largest block 18 KB) with the least heap playtest 3 saw; the
   PicoCalc itself has not run it yet ([PLAYTEST-8-CHECKLIST.md](PLAYTEST-8-CHECKLIST.md)).
+- **v1.8.0-alpha.1** (2026-12-30, "The crater", the last release of the expansion plan). 7 new maps (104 in all), one
+  critter (44 in all), one optional boss, two jobs (32 in all) and the last two Field Notes (34 in all), all
+  placeholders in text and art. Beating Marshal Cinder opens the south gate of Dry Wells and a road to a crater of
+  glass, where the Glass Queen can be fought, snared, or left alone once a picture has been taken from far enough off.
+  New rule: the glow, which wears down whatever doesn't glow itself. Two old bounties and a second fight with Mayor
+  Volta are there for a strong party. On NEW GAME+ the last courier waits by the gate with the party the last run ended
+  with (save key `crew`, optional), and the Stranger hands over four letters. After the ending a terminal says that
+  the Field Notes are real, and plays the ending again as the save stands. `balance_sim.py --targets` holds the five
+  big fights and all nine road fights to numbers, `tests/test_crater.py` plays it all on the real maps, and two
+  simulator scenes are new: queen, shade. On the 32-bit heap model the title has 101 KB free and play 76 to 91 KB
+  (largest block 16 KB) with the least heap playtest 3 saw; the PicoCalc itself has not run it yet
+  ([PLAYTEST-9-CHECKLIST.md](PLAYTEST-9-CHECKLIST.md)).

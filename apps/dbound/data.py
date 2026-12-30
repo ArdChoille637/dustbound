@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v1.7.0-alpha.1"
+VERSION = "v1.8.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -199,6 +199,9 @@ SPECIES = {
     "Flarehawk": ((RAD, FERAL), (68, 76, 58, 63, 73), 70, 160,
                   [(1, "Irradiate"), (1, "Claw"), (18, "Scorch"), (24, "Night Bite"), (28, "Gamma Burst"),
                    (34, "Cinder Rain")], ""),
+    # ---- the crater (v1.8)
+    "Shardwyrm": ((RAD, SCALE), (95, 80, 82, 45, 80), 25, 200,
+                  [(1, "Gamma Burst"), (1, "Shellslam"), (1, "Jawlock"), (1, "Rockfall")], ""),
 }
 STARTERS = ("Gilla", "Burrowl", "Tinker")
 # Dex order. (MicroPython dicts are not insertion-ordered, so never rely on SPECIES order.)
@@ -208,7 +211,7 @@ DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornbac
        "Beadback", "Barrowl", "Tinsmith", "Scaldtail", "Halorat", "Blightfly", "Cragback", "Yowler",
        "Rattlash", "Dustjack", "Pickmole", "Borebot", "Slagworm",
        "Sootmutt", "Charbuck", "Kilnbeak", "Wickmoth", "Magpicker", "Balebox", "Tirecoil",
-       "Drumtusk", "Flarehawk")
+       "Drumtusk", "Flarehawk", "Shardwyrm")
 
 # ---------------------------------------------------------------- items
 # name -> (price, kind, value, description). Kinds: "catch" (value: catch factor), "heal" (HP),
@@ -295,6 +298,8 @@ NOTES = (
     ("bleach", "Bleach for water", "epa_bleach", "Medic Adair, the Stockade"),
     ("cleanup", "Cleaning up", "cdc_cleanup", "the ruin in Dry Wells"),
     ("stress", "After it's over", "cdc_stress", "Listener Noor, the Aid Tent"),
+    ("fallout", "Radiation", "cdc_radiation", "Keeper Bess, the Blockhouse"),
+    ("distance", "Wild animals", "nps_wildlife", "Fay, for a good picture"),
 )
 DOC_NOTES = ("exhaustion", "bleeding")      # Doc hands these out one per visit, in this order
 # (and "snakebite" first, once you've met a Rattler)

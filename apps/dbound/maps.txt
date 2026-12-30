@@ -18,13 +18,19 @@ border T
 |T~~~RRR==..WDW.T
 |T~~~WDW==......T
 |T......==....,,T
-|TTTTTTTTTTTTTTTT
+|TTTTTTT==TTTTTTT
 warp 7 0 Route_1 6 22 up
   needs party>=1
   says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
 warp 8 0 Route_1 7 22 up
   needs party>=1
   says Doc: Hold it! Nobody|walks the road with no|critter. Come see me!
+warp 7 13 South_Trail 4 1 down
+  needs beat:cinder
+  says A chain and a sign:|TRAIL SHUT BY ORDER OF|THE MARSHAL.
+warp 8 13 South_Trail 5 1 down
+  needs beat:cinder
+  says A chain and a sign:|TRAIL SHUT BY ORDER OF|THE MARSHAL.
 warp 4 4 Clinic 4 5 up
 warp 11 4 Trading_Post 4 5 up
 warp 12 10 Pip's_House 3 4 up
@@ -52,6 +58,18 @@ npc stranger 12 12 left stranger Stranger
   bark Stranger: ...Courier.|A word.
   mark !stranger_gift
   talk @stranger
+npc shade 10 12 up stranger Last Courier
+  if ng>=1 beat:cinder
+  sight 0
+  crew
+  team Clawmaw 38
+  team Barrowl 37
+  team Tinsmith 37
+  team Beadback 38
+  boss
+  reward 60
+  before @shade
+  after @shade_after
 npc ruin 14 9 left prop What the riders left
   if beat:cinder !done:raise
   bark Burned beams. Wet|plaster. A kettle.
@@ -366,10 +384,16 @@ npc volta 6 2 down mayor Mayor Volta
   reward 30
   boss
   won rep.tinroof+2
-  lost rep.tinroof-1
+  lost rep.tinroof-1 -volta_steps
   before @volta
   after @volta_after
   mark beat:volta !volta_kept !volta_stepped !volta_shaken
+  back volta_again
+  team Ramshack 34
+  team Scaldtail 34
+  team Glazard 34
+  team Tinsmith 34
+  team Sparkjaw 35
 
 @Tinroof Clinic
 music town
@@ -1274,7 +1298,7 @@ item 1 9 Wire_Snare
 music route
 border o
 dry
-|oooooooooooooooooooo
+|oooooooooooooooo=ooo
 |o.....,,,,.........o
 |o..oo.,,,,.........o
 |o..oo........oo....o
@@ -1298,6 +1322,9 @@ wild 15 Scorpling 20
 wild 10 Glazard 20
 warp 2 15 Long_Pan 3 1 down
 warp 19 5 Caravan_Ring 1 3 right
+warp 16 0 Hot_Sands 7 11 up
+  needs beat:cinder
+  says A rope, a rag, and a|board: CRATER SHUT BY|ORDER OF THE MARSHAL.
 sign 3 14 BONE FLATS|They were cattle. They|were sure it would rain.
 npc dace 9 10 left drifter Runner Dace
   if !dace_safe
@@ -2855,13 +2882,16 @@ border k
 |......o..k
 |k..oooo..k
 |k........k
-|kkkkkkkkkk
+|kkkkk=kkkk
 rate 26
 wild 40 Tirecoil 30
 wild 30 Balebox 30
 wild 30 Magpicker 30
 warp 5 0 Barter_Row 7 11 up
 warp 0 8 The_Crusher 10 6 left
+warp 5 11 South_Trail 7 18 up
+  needs beat:cinder
+  says A chain and a sign:|TRAIL SHUT BY ORDER OF|THE MARSHAL.
 item 8 7 Pick-Me-Up
 
 @Rust Road
@@ -3559,3 +3589,288 @@ npc cinder 5 4 down marshal Marshal Cinder
   before @cinder
   after @cinder_after
   mark beat:cinder !cinder_broken !cinder_led !cinder_peace
+
+@South Trail
+music route
+border o
+|oooo==oooooo
+|o...==.....o
+|o.o.==..,,.o
+|o...==..,,.o
+|o.,,.==....o
+|o.,,..=..o.o
+|o.....=....o
+|ooovvv=vvooo
+|o.....=....o
+|o..=====...o
+|o..=....o..o
+|o..=....o..o
+|o.S=..,,,..o
+|o..=..,,,..o
+|o..=====...o
+|o.o....=...o
+|o......=.z.o
+|o.,,...=...o
+|o.,,...=...o
+|ooooooo=oooo
+rate 24
+wild 30 Barrowl 36
+wild 25 Yowler 36
+wild 20 Charbuck 36
+wild 15 Clawmaw 37
+wild 10 Tinsmith 37
+warp 4 0 Dry_Wells 7 12 up
+warp 5 0 Dry_Wells 8 12 up
+warp 7 19 Back_Fence 5 10 up
+sign 2 12 SOUTH TRAIL|Dry Wells, north. Scrap,|south. No toll. Honest.
+npc mercy 9 6 left drifter Walker Mercy
+  sight 2
+  team Yowler 36
+  team Dustjack 36
+  reward 25
+  before Mercy: A road with no|toll! I walked it twice|just to be sure.
+  after Mercy: Still no toll.|I keep reaching for my|pocket.
+npc tobin 1 14 right caravan Peddler Tobin
+  sight 1
+  team Scaldtail 37
+  team Halorat 36
+  reward 25
+  before Tobin: Spoons! Finest|spoons! You don't look|like a spoon person.
+  after Tobin: Take a spoon. No?|Everyone says no.
+npc ravel 10 10 left prospector Ropemaker Ravel
+  sight 1
+  team Cragback 37
+  reward 25
+  before Ravel: This trail was|shut for eleven years. I|kept it swept.
+  after Ravel: Swept, and used.|That's how a road ought|to be.
+npc shadow 1 6 right critter The Long Shadow
+  if hunt_s
+  critter Barrowl 45
+  boss
+  rule smoke
+  before It's noon. It hasn't|got a shadow. It IS one.
+  won caps+300 -hunt_s
+  caught caps+600 -hunt_s
+  back hunt_s
+item 1 18 Field_Kit
+item 10 1 Super_Stim
+
+@Hot Sands
+music route
+border o
+|oooooooo=ooooooo
+|o.......=..,,,.o
+|o.oo....=..,,,.o
+|o.oo..===......o
+|o.....=....oo..o
+|o.,,,.=....oo..o
+|o.,,,.====.....o
+|o........=..,,.o
+|o..oo....=..,,.o
+|o..oo..===.....o
+|o......=.......o
+|o.z....=..S....o
+|ooooooo=oooooooo
+rate 26
+wild 30 Dustjack 36
+wild 25 Flarehawk 36
+wild 20 Kilnbeak 36
+wild 15 Rattlash 36
+wild 10 Halorat 37
+warp 7 12 Bone_Flats 16 1 down
+warp 8 0 Crater_Camp 7 9 up
+sign 10 11 HOT SANDS|If it glows, walk round.|If YOU glow, go back.
+npc quincy 3 7 right drifter Sand Scout Quincy
+  sight 3
+  team Flarehawk 36
+  team Rattlash 36
+  reward 25
+  before Quincy: I count the glow|with a box. It clicks!
+  after Quincy: Click, click.|That's a hello. I think.
+npc sefa 14 3 left prospector Glasscutter Sefa
+  sight 2
+  team Tinsmith 35
+  team Slagworm 34
+  reward 25
+  before Sefa: I only cut from|the edge. My mother cut|from the middle. Once.
+  after Sefa: The edge. Always|the edge.
+item 1 10 Super_Stim
+item 14 6 Pick-Me-Up
+
+@Crater Camp
+music town
+border o
+terminal term_crater
+|oooooooo=ooooo
+|o.RRR...=....o
+|o.WDP...=.oo.o
+|o..=....=.oo.o
+|o..======....o
+|o......=.....o
+|o.z....=..,,.o
+|o......=..,,.o
+|o.....==.....o
+|o....==......o
+|ooooo=oooooooo
+warp 5 10 Hot_Sands 8 1 down
+warp 8 0 Crater_Rim 2 11 up
+warp 3 2 Blockhouse 4 5 up
+npc fay 9 5 left caravan Picturist Fay
+  bark Fay: Hold still! No.|You blinked.
+  mark !done:photo
+  talk @fay
+npc gil 11 8 left clerk Gil
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Pick-Me-Up Trail_Mix Cool_Wrap Antidote
+npc ilka 1 8 right doc Ilka
+  role doc
+npc odd 5 6 down elder Old Hand Bertil
+  if !beat:queen
+  talk Bertil: Some nights the|glass sings. It's only|her, turning over.
+npc odd2 5 6 down elder Old Hand Bertil
+  if beat:queen
+  talk Bertil: Quiet, last|night. I didn't sleep. I|kept listening for her.
+
+@Blockhouse
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#___mm___#
+|##########
+warp 4 6 Crater_Camp 3 3 down
+warp 5 6 Crater_Camp 3 3 down
+npc bess 5 2 down warden Keeper Bess
+  bark Bess: Boots off! Coat|off! THEN you come in.
+  mark !bess_drill
+  talk @bess
+
+@Crater Rim
+music route
+border ^
+|^^^^^^^^^^^^^^^^=^^
+|^.....HH.....,,.=.^
+|^.....HH.....,,.=.^
+|^..,,......======.^
+|^..,,......=......^
+|^^^.^^^^...=...oo.^
+|^......^...=...oo.^
+|^......^...=......^
+|^......^====......^
+|^..====.=......,,.^
+|^..=...^.......,,.^
+|^..=...^..z.......^
+|^^^=^^^^^^^^^^^^^^^
+rate 26
+wild 30 Flarehawk 37
+wild 25 Cragback 37
+wild 20 Halorat 37
+wild 15 Wickmoth 37
+wild 10 Clawmaw 38
+warp 3 12 Crater_Camp 8 1 down
+warp 16 0 Glass_Crater 2 14 up
+npc dunstan 6 7 left miner Glass Diver Dunstan
+  sight 2
+  team Borebot 36
+  team Glazard 35
+  reward 25
+  before Dunstan: I've been down|there. Lost my eyebrows.|Got new ones. Look!
+  after Dunstan: They're drawn|on. Everyone's too|polite to say.
+npc oriel 12 6 left operator Lookout Oriel
+  sight 1
+  team Flarehawk 35
+  team Halorat 34
+  reward 25
+  before Oriel: I'm paid to stop|people looking down. I'm|allowed to look down.
+  after Oriel: All right. Look.|From HERE.
+npc magpie 16 7 left critter Mother Magpie
+  if hunt_m
+  critter Magpicker 46
+  boss
+  rule storm
+  before A nest of spoons. A|shadow over it, with|sparks in its wings.
+  won caps+300 -hunt_m
+  caught caps+600 -hunt_m
+  back hunt_m
+npc lens_far 1 1 left prop A flat rock, a view
+  mark job:photo !pic_far
+  talk @lens_far
+item 6 10 Field_Kit
+item 17 9 Super_Stim
+
+@Glass Crater
+music route
+border ^
+|^^^^^^^^^^^=^^^
+|^......,,..=..^
+|^.oo...,,..=..^
+|^.oo.......=..^
+|^....=======..^
+|^.,,.=....oo..^
+|^.,,.=....oo..^
+|^....=........^
+|^.o..=====....^
+|^.o......=.,,.^
+|^........=.,,.^
+|^..oo....=....^
+|^..oo=====....^
+|^....=........^
+|^.====........^
+|^^=^^^^^^^^^^^^
+rate 30
+wild 30 Halorat 38
+wild 25 Flarehawk 38
+wild 20 Glazard 38
+wild 15 Borebot 38
+wild 10 Brineback 40
+warp 2 15 Crater_Rim 16 1 down
+warp 11 0 Queen's_Hollow 5 8 up
+npc lior 11 7 left boss Hunter Lior
+  sight 2
+  team Clawmaw 36
+  team Yowler 36
+  team Charbuck 35
+  reward 25
+  won rep.raiders-1
+  before Lior: She's mine! I've|been after her nine|years. Go home, kid.
+  after Lior: Nine years. You|know, I've never once|asked what for.
+npc vesna 3 10 right elder Pilgrim Vesna
+  sight 2
+  team Brineback 38
+  reward 25
+  before Vesna: Hush. Walk|softly. She was here|before the glass was.
+  after Vesna: You walk softly|enough, for a loud|person.
+item 13 1 Field_Kit
+item 1 13 Wire_Snare
+
+@Queen's Hollow
+music route
+border ^
+|^^^^^^^^^^^^
+|^....oo....^
+|^..........^
+|^.o......o.^
+|^..........^
+|^.o......o.^
+|^..........^
+|^..........^
+|^..........^
+|^^^^^=^^^^^^
+warp 5 9 Glass_Crater 11 1 down
+npc queen 5 3 down critter The Glass Queen
+  critter Shardwyrm 42 Shellslam Tailsweep Laser Irradiate
+  boss
+  rule glow
+  before @queen
+  won +queen_beat
+  caught +queen_home
+  back hunt_q !queen_home
+npc lens_near 7 5 left prop Glass, close up
+  if !beat:queen
+  mark job:photo !pic_far
+  talk @lens_near
+item 10 1 Pick-Me-Up

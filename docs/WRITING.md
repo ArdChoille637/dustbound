@@ -154,6 +154,21 @@ The fort (v1.7) added these:
 | Marshal Cinder | War Room, boss | `@cinder`, `@cinder_after` | `passed:cinder` (raider standing 5+: `echo:cinder_heard`; or the three papers: `echo:cinder_read`), or a fight; then `cinder_broken`, `cinder_peace` (raider standing 2+, or a good breakfast, or the papers on the nail) or `cinder_led` (karma -3 or less), and the ending |
 | Old-timer, and what the riders left | Dry Wells, `@raise_call` in MESSAGES | `@ruin` | the job `raise`: `raise_clear`, then `raise_reed`, `raise_wen`, `raise_hands` (free from friends, paid from strangers), then `raise_same` or `raise_open` |
 
+The crater (v1.8) added these. All of it opens when Marshal Cinder is beaten:
+
+| Person | Where | Dialogue | Choices it records |
+|---|---|---|---|
+| Picturist Fay | Crater Camp, `@crater_call` in MESSAGES | `@fay`, `@lens_far`, `@lens_near` | the job `photo`: `met_fay`, `pic_far`, then `echo:kept_picture` or `echo:sold_picture`; the note on wild animals |
+| Keeper Bess | Blockhouse | `@bess` | `bess_drill`; the note on a radiation alarm |
+| The Glass Queen | Queen's Hollow, boss | `@queen` | `passed:queen` (with the far picture in the bag: `echo:left_queen`), or a fight: `queen_beat`, or `queen_home` if she is snared |
+| The Long Shadow, Mother Magpie | South Trail, Crater Rim; `@crater_board` on the camp's terminal | fixed lines | `hunt_s`, `hunt_m`, and `hunt_q` for the Queen once more |
+| Mayor Volta | Tinroof, `@volta_call` in MESSAGES | `@volta`, `@volta_after` | `volta_again` (only if she kept her chair), then `volta_steps` while she is on them, and `volta_vote` |
+| Stranger | Dry Wells, New Game+ | `@stranger`, `@mail_a` to `@mail_d` on four terminals | the job `mail`: `mail_peek` if any letter was read; `echo:mail_sealed` or `echo:mail_read` |
+| Last Courier | Dry Wells, New Game+ | `@shade`, `@shade_after` | `passed:shade` (the karma of both runs lies in the same band: 4 or more, -4 or less, or between: `echo:same_road`), or a fight against the last run's party |
+
+The clinic's terminal in Dry Wells has two more entries after the ending: `@truth` says that the Field Notes are real,
+and `@again` tells the ending as the save stands now.
+
 **The pump bill.** Bo, Ines and Rusk each know a piece of how Volta
 prices water, and hearing any of them sets `pump_talk`. That opens one more thing to say to Volta
 before her fight ("Folks say the pumps are paid for."), which sets `volta_pressed` and changes one
@@ -323,14 +338,15 @@ Doc has your count on file.
 - See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
   `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
 
-Thirty jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
+Thirty-two jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
 and Pup's Sting (Pip in Dry Wells; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
 Mess (Moe), Stay Put (Baker Bea), Loose Chain (Vex), Bo's Parts, Water Run (Doc), The Well Ledger
 (Clerk Nettie), Bounty Board (Tinroof's town hall), Sixteen Kinds (Doc) and Relay Line (Pell). From v1.5: The Letter (Quill), Down on the Pan (Runner
 Dace), Count the Cracks and Three Doors (Chief Marrow), Smell of Gas (Orla), Little Bat (Linnet), Three Below
 (Medic Imre) and Two Dozen Kinds (Doc). From v1.6: Go Early and The Clean Room (Teacher Amity), Sal's Debt (Drifter
 Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Thirds of What (Mason Reed), The Cold Box
-(Cook Barnaby), Drops in a Barrel (Medic Adair), Thirty Kinds (Doc) and Raising Day (Old-timer).
+(Cook Barnaby), Drops in a Barrel (Medic Adair), Thirty Kinds (Doc) and Raising Day (Old-timer). From v1.8: One Good Picture
+(Picturist Fay) and Old Mail (the Stranger, New Game+).
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 
@@ -356,7 +372,8 @@ Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Third
 The ending is a set of slides in `apps/dbound/ending.txt`, written in the same format. Each slide
 starts with `! title.Name` and picks its lines with conditions. After Marshal Cinder,
 `@cinder_after` asks what becomes of his people and runs `ending`; `Dry Wells first` leaves the question waiting in
-MESSAGES. The last slide runs `legacy`. Preview any outcome with
+MESSAGES. The slides are two trees, `ending` and then `ending2`: the game reads each in one piece, and
+smaller pieces fit more easily in the PicoCalc's memory. The last slide runs `legacy`. Preview any outcome with
 `python3 tools/talk_check.py --ending --flags vex_redeemed,pip_helped --karma 8 --rep town=6`.
 
 What feeds the ending today:
@@ -374,6 +391,9 @@ What feeds the ending today:
 | The Scrapyard | Rook's question, Sal, the tags | Barter Row |
 | The fort (the three main endings) | the question to Cinder; Vane's question; the papers, the barrel, the soup | Rustgate |
 | Dry Wells burned | Raising Day: the same house, or one for whoever needs it | Raising Day |
+| The Glass Queen | fought, snared or left alone; the picture kept or sold | The Glass Crater |
+| The last courier's letters | posted sealed or read | Old Mail |
+| The last courier | fought, or the same road twice | The Courier |
 | The courier | karma | The Courier |
 | A road walked before | New Game+ | The Courier |
 
