@@ -8,9 +8,10 @@ let pw;
 try { pw = require('playwright'); } catch (e) { process.exit(3); }
 
 const errors = [];
-async function phone(browser, url, stored) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+async function phone(browser, url, viewport = { width: 390, height: 664 }, before = () => {}) {
+  const ctx = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
   const p = await ctx.newPage();
+  await p.addInitScript(before);
   p.on('pageerror', (e) => errors.push(e.message));
   await p.clock.install();
   await p.goto(url);
@@ -34,6 +35,17 @@ async function pick(p, names) {
 }
 const names = (p) => p.locator('.plate .nm .sr').allTextContents();
 const over = async (p) => /You win!|wins\.|left standing/.test(await said(p));
+// the line: every request goes through on(what it asks for, how to pass it on, how to lose it)
+const line = (p, on) => p.route('**/*', (r) => {
+  if (r.request().method() !== 'POST') return r.continue();
+  return on(JSON.parse(r.request().postData()).op, () => r.continue(), () => r.abort());
+});
+const later = async (p, n = 20) => { for (let i = 0; i < n; i++) { await p.clock.runFor(200); await new Promise((r) => setTimeout(r, 8)); } };
+const twice = (p, name) => p.evaluate((n) => {          // a finger that trembles: both taps are for the same key
+  const k = [...document.querySelectorAll('button')].filter((x) => x.querySelector('.sr').textContent === n).pop();
+  k.click();
+  k.click();
+}, name);
 
 const SCENES = {
   // two phones find each other and fight it out
@@ -127,6 +139,101 @@ const SCENES = {
     await a.unroute('**/*');
     await until(a, async (p) => (await says('Waiting for another player')(p)) || (await says('Orders for')(p)), 'an answer');
     return { heard, said: await said(a) };
+  },
+
+  // a move tapped while the page is asking what's new
+  async tap(b, url) {
+    const a = await phone(b, url);
+    await pick(a, ['Plodshell']);
+    await key(a, 'Practice').tap();
+    await until(a, says('Orders for'), 'orders');
+    let go = null;
+    const ops = [];
+    await line(a, async (op, pass) => {
+      ops.push(op);
+      if (op === 'poll' && !go) await new Promise((ok) => { go = ok; });
+      return pass();
+    });
+    await until(a, async () => go, 'a look at the news');
+    await a.locator('.row').nth(1).locator('button').first().tap();
+    go();
+    await until(a, async () => ops.includes('act'), 'the move on its way');
+    return { ops };
+  },
+
+  // Back while the server takes its time, and keys that are tapped twice
+  async back(b, url) {
+    const a = await phone(b, url);
+    await pick(a, ['Glazard']);
+    let bad = true, go = null, left = 0;
+    await line(a, async (op, pass, lose) => {
+      if (bad) return lose();
+      if (op === 'join' && !go) await new Promise((ok) => { go = ok; });
+      if (op === 'leave') left++;
+      return pass();
+    });
+    await key(a, 'Fight someone').tap();
+    await until(a, says("doesn't answer"), 'the page to notice');
+    bad = false;
+    await until(a, async () => go, 'the second try');
+    await key(a, 'Back').tap();
+    const at = await said(a);
+    go();
+    await until(a, async () => left, 'the goodbye');
+    await later(a);
+    const then = await said(a);
+    await key(a, 'Fight someone').tap();
+    await until(a, says('Waiting for another player'), 'waiting');
+    await twice(a, 'Practice');
+    await until(a, says('Orders for'), 'orders');
+    await key(a, 'Give up').tap();
+    await twice(a, 'Give up');
+    await later(a);
+    return { at, then, end: await said(a) };
+  },
+
+  // a page that is loaded again while the line is bad
+  async slept(b, url) {
+    const a = await phone(b, url);
+    await pick(a, ['Yipper']);
+    await key(a, 'Practice').tap();
+    await until(a, says('Orders for'), 'orders');
+    let lost = 0;
+    await line(a, (op, pass, lose) => (op === 'poll' && lost < 2 ? (lost++, lose()) : pass()));
+    await a.reload();
+    await until(a, async (p) => (await says('Orders for')(p)) || (await says('Pick up to')(p)), 'something');
+    return { lost, said: await said(a) };
+  },
+
+  // a browser from before 2020: no replaceChildren, and no gaps in a flexbox
+  async old(b, url) {
+    const a = await phone(b, url, undefined, () => { delete Element.prototype.replaceChildren; });
+    await a.addStyleTag({ content: '.t{gap:0!important}' });
+    await pick(a, ['Glazard']);
+    await key(a, 'Practice').tap();
+    await until(a, says('Orders for'), 'orders');
+    const [one, two] = await a.evaluate(() => [...document.querySelectorAll('#box .t svg')].map((w) => {
+      const r = w.getBoundingClientRect();
+      return [r.left, r.right];
+    }));
+    return { gap: two[0] - one[1] };
+  },
+
+  // the smallest phone, and one held sideways
+  async small(b, url) {
+    const out = [];
+    for (const [width, height] of [[320, 568], [664, 320]]) {
+      const a = await phone(b, url, { width, height });
+      const wide = () => a.evaluate(() => document.documentElement.scrollWidth);
+      await pick(a, ['Hornback', 'Plodshell', 'Burrowl']);
+      const first = await wide();
+      await key(a, 'Practice').tap();
+      await until(a, says('Orders for'), 'orders');
+      const mine = await a.locator('#plate0').boundingBox(), foe = await a.locator('#pic1').boundingBox();
+      const move = await a.locator('.row').nth(1).locator('button').last().boundingBox();
+      out.push({ width, height, wide: Math.max(first, await wide()), apart: mine.y - foe.y - foe.height, moves: move.y + move.height });
+    }
+    return out;
   },
 };
 

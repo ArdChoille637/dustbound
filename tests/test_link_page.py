@@ -77,6 +77,37 @@ def test_a_join_whose_answer_is_lost_does_not_meet_itself():
         assert saw["heard"] >= 1 and saw["said"] == "Waiting for another player.", saw
 
 
+def test_a_move_tapped_while_the_page_asks_for_news_counts():
+    saw = visit("tap")
+    if saw:
+        assert saw["ops"][0] == "poll" and "act" in saw["ops"], saw
+
+
+def test_back_is_back_and_a_second_tap_does_no_harm():
+    saw = visit("back")
+    if saw:
+        assert all(saw[k].startswith("Pick up to three critters.") for k in ("at", "then", "end")), saw
+
+
+def test_a_page_loaded_again_on_a_bad_line_asks_until_it_knows():
+    saw = visit("slept")
+    if saw:
+        assert saw == {"lost": 2, "said": "Orders for Yipper?"}, saw
+
+
+def test_an_old_browser_will_do():
+    saw = visit("old")
+    if saw:
+        assert saw["gap"] >= 6, saw
+
+
+def test_a_small_phone_and_one_held_sideways_show_what_matters():
+    for s in visit("small") or ():
+        assert s["wide"] <= s["width"], s               # nothing sticks out
+        assert s["apart"] >= 0, s                       # no name runs into the other one's picture
+        assert s["moves"] <= s["height"], s             # and nobody has to look for the moves
+
+
 if __name__ == "__main__":
     n = 0
     try:
