@@ -5,7 +5,8 @@
 #   - the map, dialogue and art checks (tools/map_check.py, talk_check.py, art_tool.py check)
 #   - a CPython compile of the game code (in memory: no __pycache__ is written)
 #   - the same compile under MicroPython, when Picoware's desktop build of it exists (the device
-#     runs MicroPython, which rejects some syntax that CPython accepts)
+#     runs MicroPython, which rejects some syntax that CPython accepts), and the pocket server's
+#     tests under it as well (a microcontroller can be the server)
 #   - a smoke run of every simulator scenario (8-15 minutes), when that build exists
 # --quick skips only the simulator. PICOWARE=<dir> names a Picoware checkout other than
 # ~/Claude/picoware.
@@ -15,7 +16,7 @@ export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/.." || exit 1
 quick=$1
 MPY="${PICOWARE:-$HOME/Claude/picoware}/builds/MicroPython/desktop/micropython"
-set -- apps/Dustbound.py apps/dbound/*.py tests/sim/DbScene.py      # the game code
+set -- apps/Dustbound.py apps/dbound/*.py server/*.py tests/sim/DbScene.py  # the game code
 failed=""
 nfailed=0
 
@@ -62,6 +63,9 @@ step "art check" quiet python3 tools/art_tool.py check       # hand-drawn portra
 step "CPython compile" compiles python3 CPython "$@"
 if [ -x "$MPY" ]; then
     step "MicroPython compile" compiles "$MPY" MicroPython "$@"
+    for t in tests/test_link_server.py tests/test_link_net.py; do
+        step "$t under MicroPython" quiet "$MPY" "$t"
+    done
 else
     echo "MicroPython compile: skipped (Picoware's desktop MicroPython isn't built)"
 fi

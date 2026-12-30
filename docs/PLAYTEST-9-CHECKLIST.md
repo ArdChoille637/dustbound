@@ -27,6 +27,13 @@ Dry Wells open. Afterwards run
   party you finished with?
 - [ ] Old Mail (ask the Stranger what is in the bag): were the four letters about things you did?
 
+## LINK (battles over WiFi, [LINK.md](LINK.md))
+
+- [ ] Make the server from this same release (`python3 tools/make_server.py`) and start it on a phone or computer.
+- [ ] START, LINK: does the PicoCalc join the WiFi and find the server? Play one PRACTICE match, then close LINK.
+- [ ] Afterwards the game still runs as before. The lines with "link" in `log.txt` tell the free memory: the model
+  expects at least 70 KB in a match.
+
 ## Time
 
 - [ ] Play time from the ending to the Queen (the report shows it).
