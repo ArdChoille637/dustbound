@@ -252,7 +252,7 @@ def test_leaving_voltas_question_for_later_is_not_the_ending():
     assert "beat:volta" in saved["flags"] and "end" not in saved["flags"] and saved["v"] == 3
 
     b = new_app(st)                                         # back at the title, after a relaunch
-    assert b.title_items() == ("CONTINUE", "NEW GAME"), b.title_items()
+    assert b.title_items() == ("CONTINUE", "NEW GAME", "SAVES"), b.title_items()
     tick(b, "a")                                            # CONTINUE: her question is still waiting
     drive(b)
     assert b.mode == "world" and "beat:volta" in b.w.flags and "end" not in b.w.flags
@@ -261,7 +261,7 @@ def test_leaving_voltas_question_for_later_is_not_the_ending():
     old["v"], old["gv"] = 2, "v1.1.2"                       # the same run as v1.1.2 wrote it
     st.files["picoware/dustbound/save.json"] = json.dumps(old)
     st.files.pop("picoware/dustbound/save.bak", None)
-    assert new_app(st).title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME")
+    assert new_app(st).title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME", "SAVES")
 
 
 def test_boss_ending_save_and_new_game_plus():
@@ -306,7 +306,7 @@ def test_boss_ending_save_and_new_game_plus():
     assert "end" in saved["flags"] and saved["v"] == 3 and saved["k"] == 11
 
     b = new_app(st)                                          # back at the title
-    assert b.title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME")
+    assert b.title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME", "SAVES")
     tick(b, "down")
     tick(b, "a")
     drive(b)

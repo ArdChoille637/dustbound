@@ -11,7 +11,7 @@ sound pack), the game keeps running without it.
 | Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of the brightness the game found at start (saves battery), and that level is put back on exit. The level is read from the chip (`picoware_southbridge.read_lcd_backlight`, guarded) because the keyboard's brightness keys change it without telling Picoware. The chip only has steps of 16 and never goes under 16, so the four options land on its steps and each is at least one step under the one before: from 100 they are 100, 80, 64 and 48 |
 | Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (a live I²C read on each call; the keyboard chip refreshes its value every 20 s; bit 7 is the charging flag, which Picoware masks off; 0 means no cells or a failed read) | HUD battery icon + %, red at ≤15 %, hidden when the reading is 0. The game reads it every 30 s in every screen. At ≤6 % and not charging (`picoware_southbridge.is_battery_charging`, guarded) it **autosaves once**, at the next quiet moment on the map |
 | Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber. The system volume is put back on exit. See [Sound](#sound) for the two limits the sound pack is built around |
-| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir` | In `picoware/dustbound/`: the save `save.json`, the save before it `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/games/dbound/wav/` |
+| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir / remove` | In `picoware/dustbound/`: the save slots `save.json`, `save2.json` and `save3.json`, the save before the last one `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/games/dbound/wav/` |
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
 | Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z/J = A, Backspace/Esc/X/K = B, M/Tab = menu (Picoware's own CENTER, BACK and START buttons work too). A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
@@ -69,12 +69,13 @@ What Dustbound does about it:
   orphaned clusters, which are harmless.
 - **The save folder `picoware/dustbound/` stays safe even when the device created it.**
   `install-to-sd.sh` now makes it on the Mac, and on older cards the game made it. Either way it
-  holds exactly four files: `save.json`, `save.bak`, `options.json` and `log.txt`. With `.` and `..`
-  that is 10 of the first sector's 16 slots. Rewriting a file doesn't use up slots: Picoware's
+  holds at most six files: the save slots `save.json`, `save2.json` and `save3.json` (v2.3),
+  `save.bak`, `options.json` and `log.txt`. With `.` and `..` that is 14 of the first sector's 16
+  entries; three slots with a backup each would need 18, which is why they share one. Rewriting a file doesn't use up slots: Picoware's
   `sd_mp.write()` overwrites by deleting the file and creating it again, and `new_entry()` in
   `fat32.c` takes the first run of free slots from the start of the folder, which is the run the
-  delete just freed. Appending to `log.txt` only grows the file's data, not the folder. Never add a
-  fifth file there.
+  delete just freed. Appending to `log.txt` only grows the file's data, not the folder. Never add
+  another file there.
 
 Upstream has fixed the first bug, but only on Picoware's `dev` branch: commit `7d80fff7`
 (2026-11-15) clears the new folder's whole cluster in `fat32_dir_create_unlocked()`. It is not in

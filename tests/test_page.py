@@ -145,17 +145,20 @@ def test_the_game_saves_itself_once_the_save_is_this_runs_own():
         assert json.loads(vm.storage.files[SAVE])["caps"] == 777, off
 
 
-def test_a_first_game_is_its_own_save_and_a_new_one_beside_an_old_save_is_not():
+def test_every_new_game_gets_a_slot_of_its_own():
     app, vm = boot()
     press(app, "a")
     assert app.own_save
     app.save()
     app2, _ = boot(vm)
     press(app2, "down", "a")                                    # NEW GAME over a CONTINUE
-    assert not app2.own_save
+    assert app2.own_save and app2.slot == 1
+    assert app2.save()
+    assert app.w.steps == 0 and json.loads(vm.storage.files["picoware/dustbound/save2.json"])["slot"] == 1
+    assert "slot" not in json.loads(vm.storage.files[SAVE])     # (and the first one is still there)
 
 
-def test_new_game_plus_asks_to_save_at_once():
+def test_new_game_plus_is_saved_at_once_and_the_finished_run_stays():
     app, vm = new_game()
     app.w.flags.add("end")
     assert app.save()
@@ -163,11 +166,12 @@ def test_new_game_plus_asks_to_save_at_once():
     b.fast = True
     press(b, "down", "a")
     read_on(b)
-    assert b.mode == "yesno" and b.w.ng == 1 and not b.own_save
-    press(b, "a")
-    read_on(b)
-    assert json.loads(vm.storage.files[SAVE])["ng"] == 1 and b.own_save
-    assert '"end"' in vm.storage.files["picoware/dustbound/save.bak"]   # the finished run: the backup
+    assert b.mode == "world" and b.w.ng == 1 and b.own_save and b.slot == 1
+    assert json.loads(vm.storage.files["picoware/dustbound/save2.json"])["ng"] == 1
+    assert '"end"' in vm.storage.files[SAVE]
+    c, vm = boot(vm)                                            # CONTINUE is for the run played last
+    press(c, "a")
+    assert c.w.ng == 1 and c.slot == 1
 
 
 def test_quitting_offers_to_save():
@@ -253,6 +257,103 @@ def test_the_grey_coat_cannot_be_reached():
                     break
         gone += not [n for n in w.npcs if n["id"] == "grey"]
     assert 5 <= seen <= 60 and gone > seen // 2, (seen, gone)
+
+
+# ---- the save slots (v2.3)
+def three_runs():
+    """A card with a save in every slot: 101, 102 and 103 caps; the first one has reached the ending."""
+    app, vm = new_game()
+    for n in range(3):
+        app.w.caps = 101 + n
+        app.w.flags.add("end") if n == 0 else app.w.flags.discard("end")
+        assert app.save(n)
+    return boot(vm)
+
+
+def caps(vm):
+    out = []
+    for f in ("save.json", "save2.json", "save3.json"):
+        t = vm.storage.files.get("picoware/dustbound/" + f)
+        out.append(json.loads(t)["caps"] if t else None)
+    return out
+
+
+def test_continue_is_for_the_slot_played_last_and_saves_lists_them_all():
+    app, vm = three_runs()
+    assert app.slot == 2 and app.title_items() == ("CONTINUE", "NEW GAME", "SAVES")
+    press(app, "up", "a")
+    assert app.mode == "slots" and "SAVES" in vm.draw.shown and "NG+" not in " ".join(vm.draw.shown)
+    assert len([s for s in vm.draw.shown if app.w is None and s.endswith(app.slots[0][0])]) == 3
+    assert "ENDED" in vm.draw.shown
+    press(app, "down", "a", "a")                                # slot 1: PLAY
+    read_on(app)
+    assert app.mode == "world" and app.w.caps == 101 and app.slot == 0
+    assert boot(vm)[0].slot == 0
+
+
+def test_a_new_game_with_every_slot_taken_asks_which_one():
+    app, vm = three_runs()
+    press(app, "down", "a")
+    assert app.mode == "slots" and app.w is None
+    press(app, "a", "a")                                        # slot 3, and Enter is NO there
+    assert app.mode == "slots" and app.w is None
+    press(app, "a", "up", "a")
+    read_on(app)
+    assert app.w is not None and app.slot == 2 and caps(vm) == [101, 102, 103]     # (not yet saved)
+    assert app.save() and caps(vm)[:2] == [101, 102] and caps(vm)[2] != 103
+
+
+def test_save_in_another_slot_keeps_both_runs():
+    app, vm = new_game()
+    app.w.caps = 5
+    assert app.save()
+    app.w.caps = 6
+    app.open_slots("start")
+    press(app, "down", "a")                                     # an empty slot: no question
+    read_on(app)
+    assert caps(vm) == [5, 6, None] and app.slot == 1 and app.mode == "world"
+    app.w.caps = 7
+    app.auto_save()
+    quiet(app)
+    assert caps(vm) == [5, 7, None]                             # from then on this run's slot
+    app.open_slots("start")
+    press(app, "up", "a")
+    assert app.mode == "yesno"
+    press(app, "a")
+    assert app.mode == "slots" and caps(vm) == [5, 7, None]
+    press(app, "a", "up", "a")
+    read_on(app)
+    assert caps(vm) == [7, 7, None] and app.slot == 0
+    vm.storage.fail = ("picoware/dustbound/save3.json",)
+    app.open_slots("start")
+    press(app, "up", "a")
+    assert "Save failed" in " ".join(read_on(app)) and app.slot == 0
+
+
+def test_copy_and_erase_from_the_title():
+    app, vm = three_runs()
+    press(app, "up", "a", "a", "down", "a")                     # slot 3: COPY, but none is empty
+    assert "No slot is empty" in read_on(app)[0] and caps(vm) == [101, 102, 103]
+    press(app, "a", "down", "down", "a", "a")                   # ERASE, and Enter is NO there too
+    assert caps(vm) == [101, 102, 103] and app.mode == "slots"
+    press(app, "a", "down", "down", "a", "up", "a")
+    assert read_on(app) == ["Slot 3 is empty now."]
+    assert caps(vm) == [101, 102, None] and app.slot == 0
+    press(app, "up", "a", "down", "a")
+    assert read_on(app) == ["Copied to slot 3."] and caps(vm) == [101, 102, 102]
+    press(app, "b")
+    assert app.title_items() == ("CONTINUE", "NEW GAME+", "NEW GAME", "SAVES")
+
+
+def test_only_damaged_saves_leave_the_title_usable():
+    app, vm = new_game()
+    vm.storage.files[SAVE] = "{"
+    app, vm = boot(vm)
+    assert app.title_items() == ("NEW GAME", "SAVES")
+    press(app, "down", "a", "a")
+    assert app.slot_items() == ("ERASE",)
+    press(app, "b", "b", "up", "a")
+    assert app.w is not None and app.slot == 1
 
 
 if __name__ == "__main__":

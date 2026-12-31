@@ -17,8 +17,9 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
    `tests/fixtures/playtest2/save.json` (v2) and `tests/fixtures/playtest3/save.json` (v2, both
    bosses beaten) must load. New save keys are optional with defaults in
    `World.from_dict`; update `REQUIRED`, `V2_KEYS` and `COUNTERS` in `tools/evaluate_save.py` with them.
-5. **`picoware/dustbound/` holds exactly four files**: `save.json`, `save.bak`, `options.json`,
-   `log.txt`. Never add a fifth, and never create a folder on the device.
+5. **`picoware/dustbound/` holds at most six files**: `save.json`, `save2.json`, `save3.json`
+   (the three save slots), `save.bak`, `options.json`, `log.txt`. Never add another, and never create
+   a folder on the device.
 6. **The target is MicroPython 1.28 on a 32-bit, 357 KB heap.** Integer math only in rules code. No
    new module-level tables, no new dependencies, no large temporaries. Do not add game modules:
    every `.py` costs compile memory on the device. (`link.py`, `cheats.py` and `commune.py` are the

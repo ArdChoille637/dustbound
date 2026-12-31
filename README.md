@@ -103,10 +103,12 @@ anything it doesn't recognise, it changes nothing and the install doesn't run. A
 check may report a few orphaned clusters. That is the space the failed uploads used, and it is
 harmless.
 
-Saves go to `picoware/dustbound/` on the SD card: save from the Start menu. v1.2's saves (format v3)
+Saves go to `picoware/dustbound/` on the SD card: save from the Start menu, into one of three slots
+(`save.json`, `save2.json`, `save3.json`). SAVES on the title plays, copies or erases them. A new game
+or NEW GAME+ takes an empty slot, and a save from another run is only replaced when you say so. v1.2's saves (format v3)
 add karma, standing and the New Game+ legacy; older saves load and upgrade on the next save. The game also autosaves
-once when the battery drops to 6 %. Each save keeps the one before it as `save.bak`. If `save.json`
-is ever damaged, for example because the battery died mid-save, CONTINUE loads `save.bak` and
+once when the battery drops to 6 %. Each save keeps the one before it as `save.bak`. If the slot you
+played last is ever damaged, for example because the battery died mid-save, CONTINUE loads `save.bak` and
 tells you so. The same folder holds `log.txt`, a small diagnostic log (see
 [docs/HARDWARE.md](docs/HARDWARE.md)).
 

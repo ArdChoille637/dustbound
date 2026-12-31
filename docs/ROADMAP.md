@@ -41,9 +41,9 @@ What playtest 1 found, and where each stands:
 - **Balance changes come with numbers** from `python3 tools/balance_sim.py`, before and after.
 - **Run `tools/check.sh` before every commit.** Commit and push at each milestone.
 - **Everything stays original.** No names, art, music or lines from the inspirations.
-- **SD folders:** first installs come from the Mac. `picoware/dustbound/` holds exactly 4 files
-  (`save.json`, `save.bak`, `options.json`, `log.txt`) and never gets a fifth: new data goes inside
-  `save.json` or under `picoware/apps/games/dbound/`. The device may have made that folder, and
+- **SD folders:** first installs come from the Mac. `picoware/dustbound/` holds at most 6 files
+  (`save.json`, `save2.json`, `save3.json`, `save.bak`, `options.json`, `log.txt`) and never gets
+  another: new data goes inside the save or under `picoware/apps/games/dbound/`. The device may have made that folder, and
   Picoware's folder bug bites at 7 files ([HARDWARE.md](HARDWARE.md), upstream issue
   jblanked/Picoware#430; fixed on Picoware's `dev` branch only, commit `7d80fff7`, not in v2.6.0).
 
@@ -445,3 +445,6 @@ guide, and the decision of whether to share it publicly (D4).
   `com:strong`.
 - **v2.2.1-alpha.1** (2026-12-30): Picoware turns the WiFi off after 30 seconds without a key; LINK now keeps it on
   while it is open (`App.doze`), so waiting for a rival or thinking about a turn no longer costs the match.
+- **v2.3.0-alpha.1** (2026-12-31): three save slots. SAVES on the title plays, copies and erases them, SAVE asks where to
+  (Enter keeps this run's slot), and a NEW GAME or NEW GAME+ goes to an empty slot, so the finished run stays. With every
+  slot taken the game asks which one to replace. The save from before is slot 1. The slots share `save.bak`.

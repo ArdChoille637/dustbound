@@ -86,6 +86,9 @@ class Card:
         self.files[p] = s if mode == "w" else self.files.get(p, "") + s
         return True
 
+    def remove(self, p):
+        return self.files.pop(p, None) is not None
+
     def size(self, p):
         return len(self.files.get(p, "").encode())
 

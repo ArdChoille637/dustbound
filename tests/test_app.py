@@ -633,11 +633,11 @@ def test_a_card_without_its_maps_says_so_and_leaves_the_save_alone():
     del vm.storage.files[world.MAPBOOK.path]
     try:
         app, vm = boot(vm)
-        assert app.title_items() == ("CONTINUE", "NEW GAME")
+        assert app.title_items() == ("CONTINUE", "NEW GAME", "SAVES")
         press(app, "a")                             # CONTINUE
         pages = read_on(app)
         assert pages == ["The maps can't be read. / Install the game again."], pages
-        assert app.w is None and app.mode == "title" and app.title_items() == ("CONTINUE", "NEW GAME")
+        assert app.w is None and app.mode == "title" and app.title_items() == ("CONTINUE", "NEW GAME", "SAVES")
         press(app, "down", "a")                     # NEW GAME
         assert read_on(app) == pages and app.w is None and app.mode == "title"
         assert vm.storage.files[savefile.SAVE] == saved and savefile.BAK not in vm.storage.files

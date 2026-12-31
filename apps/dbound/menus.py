@@ -1,7 +1,7 @@
 # dbound/menus.py - every non-battle menu (mixin for App): START menu, party + summary,
 # bag, shop (buy and sell), options, the dex's critter and field-note pages (its other pages
 # are in converse.py), starter pick, YES/NO prompt.
-from dbound import art, blackbox, data, notes
+from dbound import art, blackbox, data, notes, savefile
 from dbound.book import Book
 from dbound.mon import exp_for
 from dbound.ui import pages, wrap, S0, S1, S2, S3, F_S, F_M, F_B, TEXT_Y
@@ -108,7 +108,7 @@ class Menus:
             if it == "COURIER":
                 self.mode = "courier"
             elif it == "SAVE":
-                return self.ask(["Save your progress?"], self.do_save)
+                return self.open_slots("start")
             elif it == "OPTIONS":
                 self.mode = "options"
             elif it == "LINK":
@@ -133,18 +133,128 @@ class Menus:
             return self.redraw()
         self.do_quit()
 
-    def do_save(self, sure=False):
-        if self.w.cheated and self.has_save and not sure:
-            return self.ask(["You used cheats. Save", "over your own game?"], lambda: self.do_save(True))
+    def do_save(self, sure=False, slot=None):
+        if slot is None:
+            slot = self.slot
+        if self.w.cheated and self.slots[slot] is not None and not sure:
+            return self.ask(["You used cheats. Save", "over your own game?"], lambda: self.do_save(True, slot))
         self.mode = "world"
         self.g.textbox(["Saving..."], more=False)
         self.g.d.swap()
-        if self.save():
+        if self.save(slot):
             self.q.append(("sfx", "item"))
-            self.say(["Your progress was saved", "to the SD card."])
+            self.say(["Your progress was saved", "in slot %d." % (slot + 1)])
         else:
             self.say(["Save failed! Is the", "SD card in?"])
         self.run_q()
+
+    # ================================================================ the save slots
+    def open_slots(self, why):
+        """why: "title" (SAVES: play, copy, erase), "start" (SAVE: where to), or the "NEW GAME" or
+        "NEW GAME+" that has to replace a save because every slot is taken."""
+        self.why = why
+        self.sel["slots"] = self.slot
+        self.mode = "slots"
+        self.redraw()
+
+    def d_slots(self):
+        g = self.g
+        g.clear(S0)
+        g.center(10, {"title": "SAVES", "start": "SAVE WHERE?"}.get(self.why, self.why + ": REPLACE?"), S3, F_B)
+        for n, i in enumerate(self.slots):
+            y = 34 + n * 64
+            g.box(0, y, 320, 60)
+            if n == self.sel["slots"]:
+                g.cursor(12, y + 14)
+            g.text(26, y + 12, "%d  %s" % (n + 1, i[0] if i else "EMPTY" if i is None else "DAMAGED"), S3, F_B)
+            if i:
+                g.text(26, y + 36, "%s Lv%d" % i[1:3] if i[1] else "No critter yet", S2, F_M)
+                g.text(140, y + 36, "%d:%02d h" % (i[3] // 3600, i[3] // 60 % 60), S2, F_M)
+                g.right(304, y + 36, ("NG+%d " % i[4] if i[4] else "") + ("ENDED" if i[5] else ""), S2, F_M)
+        g.text(14, 300, "Enter: choose   Back: leave", S2, F_S)
+        if self.why == "start" and self.own_save:
+            g.right(306, 300, "This run: slot %d" % (self.slot + 1), S2, F_S)
+
+    def k_slots(self, k):
+        n = self.sel["slots"]
+        i, why = self.slots[n], self.why
+        if k in ("up", "down"):
+            self.cyc("slots", k, 3)
+        elif k == "b":
+            self.mode = "start" if why == "start" else "title"
+        elif k == "a":
+            self.snd.sfx("blip")
+            if why == "title":
+                if i is None:
+                    return self.start_slot("NEW GAME", n)
+                self.sel["slot"] = 0
+                self.mode = "slot"
+            elif why == "start" and (i is None or (n == self.slot and self.own_save)):
+                return self.do_save(slot=n)
+            else:
+                self.ask(["Replace the save in", "slot %d for good?" % (n + 1)],
+                         lambda: self.do_save(True, n) if why == "start" else self.start_slot(why, n))
+                self.sel["yn"] = 1              # (NO is the first choice)
+        self.redraw()
+
+    def start_slot(self, what, n):
+        self.mode = "title"
+        self.begin(what, n)
+
+    def slot_items(self):
+        i = self.slots[self.sel["slots"]]
+        return (("PLAY",) + (("NEW GAME+",) if i[5] else ()) + ("COPY",) if i else ()) + ("ERASE",)
+
+    def d_slot(self):
+        self.d_slots()
+        self.g.menu(168, 224, 152, self.slot_items(), self.sel["slot"], pitch=18)
+
+    def k_slot(self, k):
+        items = self.slot_items()
+        if k in ("up", "down"):
+            self.cyc("slot", k, len(items))
+        elif k == "b":
+            self.mode = "slots"
+        elif k == "a":
+            self.snd.sfx("blip")
+            n, it = self.sel["slots"], items[self.sel["slot"]]
+            self.mode = "slots"
+            if it == "ERASE":
+                self.ask(["Erase slot %d? This" % (n + 1), "can't be undone."], lambda: self.erase_slot(n))
+                self.sel["yn"] = 1
+            elif it == "COPY":
+                return self.copy_slot(n)
+            else:
+                self.use_slot(n)
+                if it == "PLAY":
+                    return self.start_slot("CONTINUE", n)
+                if None not in self.slots:
+                    return self.open_slots(it)
+                return self.start_slot(it, self.slots.index(None))
+        self.redraw()
+
+    def slot_done(self, n, do, said):
+        """Run a file job on slot n, read the slot again and say how it went."""
+        try:
+            ok = do()
+            self.slots[n] = savefile.peek(self.vm.storage, n)
+        except Exception as e:
+            blackbox.error("slot", e)
+            ok = False
+        self.sel["title"] = 0
+        self.pick_slot(self.slot)
+        self.say([said % (n + 1)] if ok else ["That didn't work. Is the", "SD card in?"])
+        self.run_q()
+
+    def erase_slot(self, n):
+        self.slot_done(n, lambda: savefile.erase(self.vm.storage, n), "Slot %d is empty now.")
+
+    def copy_slot(self, n):
+        if None not in self.slots:
+            self.say(["No slot is empty. Erase", "one first."])
+            return self.run_q()
+        to = self.slots.index(None)
+        self.slot_done(to, lambda: savefile.copy(self.vm.storage, n, to), "Copied to slot %d.")
 
     def open_link(self):
         """Battles over WiFi. Their module is loaded here and unloads itself when LINK closes."""

@@ -28,8 +28,8 @@ def start_item(app, name):
     for _ in range(START_ITEMS.index(name)):
         press(app, "down")
     press(app, "a")
-    if name == "SAVE":                          # "Save your progress?" - YES
-        assert app.mode == "yesno"
+    if name == "SAVE":                          # the save slots, on this run's own
+        assert app.mode == "slots"
         press(app, "a")
 
 
@@ -218,18 +218,21 @@ def test_options_are_kept_on_the_card_and_read_back():
         "picoware/dustbound/log.txt", "picoware/dustbound/options.json"]
 
 
-def test_the_save_folder_never_holds_more_than_its_four_files():
-    """docs/HARDWARE.md: the device made this folder, and it is only safe for these four."""
+def test_the_save_folder_never_holds_more_than_its_six_files():
+    """docs/HARDWARE.md: a folder the device made is only safe for seven files."""
     app, vm = new_game()
     for _ in range(2):
         start_item(app, "SAVE")
         read_on(app)
         if app.mode != "world":
             press(app, "b")
+    app.save(1)
+    app.save(2)
+    app.save(1)
     start_item(app, "OPTIONS")
     press(app, "b")
     assert sorted(p.rsplit("/", 1)[1] for p in vm.storage.files if p.startswith("picoware/dustbound/")) == [
-        "log.txt", "options.json", "save.bak", "save.json"]
+        "log.txt", "options.json", "save.bak", "save.json", "save2.json", "save3.json"]
 
 
 if __name__ == "__main__":

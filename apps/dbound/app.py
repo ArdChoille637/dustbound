@@ -75,7 +75,7 @@ class App(Menus, Fight, Box, Converse):
         self.batt = None
         self.low_saved = False
         self.auto_due = False       # an autosave waits for the next quiet moment on the map
-        self.own_save = False       # the save on the card belongs to the run being played
+        self.own_save = False       # the save in self.slot belongs to the run being played
         self.auto_at = 0            # play time at the last save
         self.low_due = False        # battery is low: autosave at the next quiet moment on the map
         self.t_idle = ticks_ms()
@@ -90,11 +90,11 @@ class App(Menus, Fight, Box, Converse):
         self.ix = ()                # the list on screen: the dex's messages or a terminal's
         self.ix_id = None
         self.mail = 0               # messages nobody has read (the map's top bar shows it)
-        self.check_save()
         self.bright = 100
         self.sys_bright = None
         self.opts = {}              # options.json as it was read: LINK keeps its own part there
         self.load_opts()
+        self.check_save()
         self.read_battery()
         self.snd.music("town")
         blackbox.mark(VERSION + " title")
@@ -373,11 +373,15 @@ class App(Menus, Fight, Box, Converse):
                 pass
 
     # ================================================================ save / options
-    def save(self):
+    def save(self, slot=None):
+        """Into the slot of the run being played, or into another one, which is its slot from then on."""
         w = self.w
+        slot = self.slot if slot is None else slot
         w.count("saves")
         try:
-            ok = savefile.write(self.vm.storage, w.to_dict())
+            d = w.to_dict()
+            i = savefile.info(d)
+            ok = savefile.write(self.vm.storage, d, slot)
         except Exception as e:
             blackbox.error("save", e)
             ok = False
@@ -385,8 +389,9 @@ class App(Menus, Fight, Box, Converse):
             w.cheated = False
             self.own_save = True
             self.auto_at = w.play_ms
-            self.has_save = True
-            self.can_ngp = "end" in w.flags
+            self.slots[slot] = i
+            self.use_slot(slot)
+            self.keep_slot()
         else:
             w.count("saves", -1)
         blackbox.line("saved" if ok else "save FAILED")
@@ -394,15 +399,14 @@ class App(Menus, Fight, Box, Converse):
 
     def auto_save(self):
         """A quiet save at the next still moment on the map (tick): after a clinic, a rest, a boss,
-        and on the road once AUTO_MS of play went by. It never touches a save from another run: a
-        new game replaces that one only when the player says so."""
+        and on the road once AUTO_MS of play went by. It goes to this run's own slot."""
         if self.own_save and not self.w.cheated and self.opts.get("auto", True):
             self.auto_due = True
 
     def load(self):
         """-> (World or None, True if the backup had to be used)."""
-        w, bak = savefile.read(self.vm.storage, blackbox.error)
-        blackbox.line("loaded " + ("save.bak" if bak else "save.json") if w else "no save could be loaded")
+        w, bak = savefile.read(self.vm.storage, blackbox.error, self.slot)
+        blackbox.line("loaded " + (savefile.BAK if bak else savefile.SAVES[self.slot]).split("/")[-1] if w else "no save could be loaded")
         return w, bak
 
     def load_opts(self):
@@ -432,16 +436,39 @@ class App(Menus, Fight, Box, Converse):
 
     # ================================================================ title
     def check_save(self):
-        try:
-            self.has_save = savefile.exists(self.vm.storage)
-            self.can_ngp = self.has_save and savefile.ended(self.vm.storage)
-        except Exception:
-            self.has_save = self.can_ngp = False
+        """What is in the save slots; CONTINUE is for the one played last."""
+        self.slots = [None] * 3
+        for n in range(3):
+            try:
+                self.slots[n] = savefile.peek(self.vm.storage, n)
+            except Exception:
+                pass
+        n = self.opts.get("slot")
+        self.pick_slot(n if n in (1, 2) else 0)
+
+    def pick_slot(self, n):
+        """Slot n, or the first one with a save when n has none that can be read."""
+        for i in (n, 0, 1, 2):
+            if self.slots[i]:
+                n = i
+                break
+        self.use_slot(n)
+
+    def use_slot(self, n):
+        self.slot = n
+        i = self.slots[n]
+        self.has_save = i is not None
+        self.can_ngp = bool(i) and i[5]
+
+    def keep_slot(self):
+        if self.opts.get("slot", 0) != self.slot:
+            self.opts["slot"] = self.slot
+            self.save_opts()
 
     def title_items(self):
-        if not self.has_save:
+        if self.slots == [None] * 3:
             return ("NEW GAME",)
-        return ("CONTINUE", "NEW GAME+", "NEW GAME") if self.can_ngp else ("CONTINUE", "NEW GAME")
+        return (("CONTINUE",) if self.slots[self.slot] else ()) + (("NEW GAME+",) if self.can_ngp else ()) + ("NEW GAME", "SAVES")
 
     def d_title(self):
         g = self.g
@@ -455,7 +482,7 @@ class App(Menus, Fight, Box, Converse):
         g.portrait(art.creature(sp), 100, 104, 3)
         items = self.title_items()
         sel = self.sel.get("title", 0)
-        g.menu(84, 228, 152, items, sel)
+        g.menu(84, 228, 152, items, sel, pitch=18 if len(items) > 3 else 0)
         g.text(6, 306, VERSION, S2, F_S)
         g.right(314, 306, "Back: exit", S2, F_S)
 
@@ -468,50 +495,63 @@ class App(Menus, Fight, Box, Converse):
             self.redraw()
         elif k == "a":
             self.snd.sfx("blip")
-            t = ticks_ms()              # the first read finds every map in maps.txt: log its cost
-            if world.get_map(data.START[0]) is None:    # the card has no maps: the save is fine,
-                blackbox.line("maps.txt can't be read")  # so it is neither loaded nor written off
-                self.say(["The maps can't be read.", "Install the game again."])
-                self.run_q()
-                return
-            blackbox.line("maps read in %d ms" % ticks_diff(ticks_ms(), t))
-            if items[sel] in ("CONTINUE", "NEW GAME+"):
-                w, bak = self.load()
-                if w is None:
-                    self.has_save = False
-                    self.sel["title"] = 0
-                    self.say(["The save file could", "not be read."])
-                    self.run_q()
-                    return
-                if items[sel] == "NEW GAME+":
-                    self.own_save = False
-                    self.w = w.new_game_plus(seed=ticks_ms() & 0xFFFFFF or 1)
-                    w = None
-                    blackbox.line("new game+ %d" % self.w.ng)
-                    self.enter_world()
-                    self.q += self.story("NEW GAME+", "The tri-state, again. The road looks the same, but it remembers you.",
-                                         "Critters out there are tougher now. Doc is expecting you.")
-                    self.q.append(("do", self.ask, ["Save this new run now?", "It replaces the old one."],
-                                   self.do_save))
-                    self.run_q()
-                    return
-                self.w = w
-                self.own_save = True
-                self.enter_world()
-                if bak:
-                    self.say(["Your last save was", "damaged, so the one", "before it was loaded."])
-                self.say(["Welcome back. You're in", w.map + "."])
-            else:
-                self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
-                self.enter_world()
-                self.own_save = not self.has_save
-                self.q += self.story("DUSTBOUND", "Where Ohio, Kentucky and Indiana meet, years after the bombs fell.",
-                                     "Critters roam the hills and the dead mills, and couriers who befriend them run the roads.",
-                                     "Doc at the clinic in Peebles is expecting you. It's only the one run, you said. Then you'd stop.")
-            self.run_q()
+            it, n = items[sel], self.slot
+            if it == "SAVES":
+                return self.open_slots("title")
+            if it != "CONTINUE":        # a new run gets a slot of its own; with none left you say
+                if None not in self.slots:      # which save it may replace
+                    return self.open_slots(it)
+                n = self.slots.index(None)
+            self.begin(it, n)
         elif k == "b":
             self.snd.stop()
             self.vm.back()
+
+    def begin(self, what, slot):
+        """CONTINUE the run in a slot, or start a NEW GAME or NEW GAME+ that will be saved there."""
+        t = ticks_ms()                  # the first read finds every map in maps.txt: log its cost
+        if world.get_map(data.START[0]) is None:    # the card has no maps: the save is fine,
+            blackbox.line("maps.txt can't be read")  # so it is neither loaded nor written off
+            self.say(["The maps can't be read.", "Install the game again."])
+            return self.run_q()
+        blackbox.line("maps read in %d ms" % ticks_diff(ticks_ms(), t))
+        w = None
+        if what != "NEW GAME":
+            w, bak = self.load()
+            if w is None:
+                self.slots[self.slot] = ()
+                self.pick_slot(self.slot)
+                self.sel["title"] = 0
+                self.say(["The save file could", "not be read."])
+                return self.run_q()
+        try:
+            savefile.settle(self.vm.storage, slot)
+        except Exception as e:
+            blackbox.error("settle", e)
+        self.use_slot(slot)
+        self.own_save = True
+        if what == "CONTINUE":
+            self.w = w
+            self.keep_slot()
+            self.enter_world()
+            if bak:
+                self.say(["Your last save was", "damaged, so the one", "before it was loaded."])
+            self.say(["Welcome back. You're in", w.map + "."])
+        elif w:
+            self.w = w.new_game_plus(seed=ticks_ms() & 0xFFFFFF or 1)
+            w = None
+            blackbox.line("new game+ %d" % self.w.ng)
+            self.enter_world()
+            self.q += self.story("NEW GAME+", "The tri-state, again. The road looks the same, but it remembers you.",
+                                 "Critters out there are tougher now. Doc is expecting you.")
+            self.q.append(("do", self.do_save))     # (at once, so the run can't be lost)
+        else:
+            self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
+            self.enter_world()
+            self.q += self.story("DUSTBOUND", "Where Ohio, Kentucky and Indiana meet, years after the bombs fell.",
+                                 "Critters roam the hills and the dead mills, and couriers who befriend them run the roads.",
+                                 "Doc at the clinic in Peebles is expecting you. It's only the one run, you said. Then you'd stop.")
+        self.run_q()
 
     def enter_world(self):
         art.drop_portraits()

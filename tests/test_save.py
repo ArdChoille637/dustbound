@@ -74,6 +74,9 @@ class FakeCard:
         self.files[p] = s if mode == "w" else self.files.get(p, "") + s
         return True
 
+    def remove(self, p):
+        return self.files.pop(p, None) is not None
+
     def size(self, p):
         return len(self.files.get(p, ""))
 
@@ -230,9 +233,9 @@ def test_the_card_of_playtest_3_counts_as_finished():
     """The title offers NEW GAME+ for it: beating Mayor Volta was the ending in v1.1.2."""
     card = FakeCard()
     card.files[savefile.SAVE] = raw3()
-    assert savefile.ended(card)
+    assert savefile.peek(card)[5]
     card.files[savefile.SAVE] = raw3("save.bak")        # she still stood when the backup was written
-    assert not savefile.ended(card)
+    assert not savefile.peek(card)[5]
 
 
 def test_the_log_of_playtest_3():
@@ -778,6 +781,71 @@ def test_a_renamed_town_keeps_your_wake_up_place():
     finally:
         data.ALIASES.clear()
         data.ALIASES.update(old)
+
+
+# ---- v2.3: three save slots and the backup they share
+def slot_card(*steps):
+    """A card with one save per slot; steps: how many steps each run has (None: an empty slot)."""
+    card = FakeCard()
+    for n, st in enumerate(steps):
+        if st is not None:
+            d = v2_save()
+            d["steps"] = st
+            assert savefile.write(card, d, n)
+    return card
+
+
+def steps_in(card, n):
+    w, _ = savefile.read(card, None, n)
+    return w and w.steps
+
+
+def test_the_slots_are_kept_apart():
+    card = slot_card(1, 2, 3)
+    d = v2_save()
+    d["steps"] = 22
+    assert savefile.write(card, d, 1)
+    assert [steps_in(card, n) for n in range(3)] == [1, 22, 3]
+    assert savefile.owner(card) == 1 and json.loads(card.files[savefile.BAK])["steps"] == 2
+    marked, plain = (levels(ev.check_save(x)[0], ev.WARN) for x in (d, {k: d[k] for k in d if k != "slot"}))
+    assert d["slot"] == 1 and marked == plain, (marked, plain)           # (the save report knows the mark)
+
+
+def test_a_slot_never_loads_the_backup_of_another():
+    card = slot_card(1, 2, None)
+    d = v2_save()
+    d["steps"] = 11
+    assert savefile.write(card, d)                      # the backup: slot 1, 1 step
+    card.files[savefile.SAVES[1]] = '{"v": 3, "ma'
+    assert savefile.read(card, None, 1) == (None, False) and savefile.peek(card, 1) == ()
+    assert savefile.peek(card, 2) is None and steps_in(card, 2) is None
+    card.files[savefile.SAVE] = '{"v": 3, "ma'
+    assert steps_in(card, 0) == 1 and savefile.peek(card, 0)[0] == World(seed=4).map
+
+
+def test_a_damaged_slot_gets_its_backup_back_before_another_slot_needs_the_file():
+    card = slot_card(1, 2, None)
+    d = v2_save()
+    d["steps"] = 11
+    assert savefile.write(card, d)
+    card.files[savefile.SAVE] = card.files[savefile.SAVE][:40]      # the power died mid-write
+    savefile.settle(card, 0)                                        # (playing that slot itself: nothing to do)
+    assert not savefile.whole(card.files[savefile.SAVE])
+    savefile.settle(card, 1)
+    d["steps"] = 22
+    assert savefile.write(card, d, 1)
+    assert [steps_in(card, n) for n in (0, 1)] == [1, 22]
+
+
+def test_copy_and_erase():
+    card = slot_card(1, None, 3)
+    assert savefile.copy(card, 2, 1) and steps_in(card, 1) == 3
+    assert json.loads(card.files[savefile.SAVES[1]])["slot"] == 1
+    assert savefile.write(card, v2_save(), 1) and savefile.owner(card) == 1
+    assert savefile.erase(card, 1) and savefile.peek(card, 1) is None
+    assert savefile.BAK not in card.files               # (or the slot would come back from it)
+    assert [steps_in(card, n) for n in range(3)] == [1, None, 3]
+    assert not savefile.copy(card, 1, 0) and steps_in(card, 0) == 1
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ Exit code: 0 = no errors (warnings are fine), 1 = the save is inconsistent, 2 = 
 import argparse
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -35,8 +36,9 @@ CARD_SAVE = "/Volumes/PICOCALC/picoware/dustbound/save.json"
 REQUIRED = ("v", "map", "x", "y", "f", "party", "box", "bag", "caps", "flags", "steps", "seed")
 V2_KEYS = ("gv", "t", "n")                 # v2 (v1.1.0+): game version, play seconds, counters
 V3_KEYS = ("k", "rep", "ng", "pa")         # v3 (v1.3.0+): karma, reputation, New Game+ cycle and legacy
-OPTIONAL = ("heal", "crew", "com")                # v1.2+: the clinic a blackout wakes you in (default Peebles);
+OPTIONAL = ("heal", "crew", "com", "slot")        # v1.2+: the clinic a blackout wakes you in (default Peebles);
                                            # v1.8+: the last run's party, in a New Game+
+                                           # v2.3+: which save slot (1 or 2; slot 1 has no mark)
 COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "released",
             "wildcaps", "sold", "notes", "gifts",  # v1.1.1: wild-fight caps, items sold, notes, Doc's gifts
             "aim",                                  # Drop A: aimed shots
@@ -167,6 +169,8 @@ def check_save(d):
 
     again = w.to_dict()                    # v and gv change on purpose: they name the new writer
     drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
+    if "slot" in drift:
+        drift.remove("slot")                # (the game adds it when it writes the file)
     if street and "heal" in drift:
         drift.remove("heal")
     if v < 3 and "n" in drift and {k: c for k, c in again["n"].items() if k in had or k[:5] != "tier:"} == d["n"]:
@@ -660,10 +664,14 @@ def main():
             import balance_sim
             balance_sim.report_save(a.save, a.n, 1)
     bak = os.path.join(os.path.dirname(a.save), "save.bak")
-    if os.path.basename(a.save) == "save.json" and os.path.exists(bak):
+    ours = re.match(r"save[23]?\.json$", os.path.basename(a.save))
+    if ours and os.path.exists(bak):
         print()
         try:
-            bf, bw = check_save(json.loads(open(bak, "rb").read()))
+            bd = json.loads(open(bak, "rb").read())
+            if bd.get("slot", 0) != d.get("slot", 0):
+                print("(save.bak belongs to slot %d)" % (bd.get("slot", 0) + 1))
+            bf, bw = check_save(bd)
             be = sum(1 for lv, _ in bf if lv == ERR)
             print("BACKUP save.bak (the save before this one): %s%s" % (
                 "VALID" if not be else "INCONSISTENT (%d errors)" % be,
@@ -671,7 +679,7 @@ def main():
         except ValueError as e:
             print("BACKUP save.bak is not valid JSON: %s" % e)
     log = os.path.join(os.path.dirname(a.save), "log.txt")
-    if os.path.basename(a.save) == "save.json" and os.path.exists(log):
+    if ours and os.path.exists(log):
         print()
         for line in summarize_log(open(log, errors="replace").read()):
             print(line)

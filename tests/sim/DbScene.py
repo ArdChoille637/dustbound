@@ -26,6 +26,7 @@
 #   sell    - facing the Trading Post clerk: SELL a Snare
 #   doc     - after the boss, having met a Rattler: Doc's heal, snakebite note and a starter gift
 #   talk    - facing Pip in Peebles: her dialogue tree, walking past her (a choice)
+#   slots   - the same card: SAVES on the title, a save copied, the copy erased, the save played
 #   ngplus  - title screen with a finished save: NEW GAME+, then talk to the Stranger who remembers
 #   msgs    - Vex beaten and left waiting: START -> DEX opens on MESSAGES, and he is answered there
 #   term    - in the clinic facing the terminal: its list, and the Courier Office's entry on it
@@ -141,7 +142,7 @@ def _start(vm):
         w.stats = {"wild": 3, "win": 3}
         vm.storage.write(savefile.BAK, dumps(w.to_dict()))
         vm.storage.write(savefile.SAVE, '{"v": 2, "map": "Rou')     # cut off mid-write
-    if sc == "ngplus":                  # a save that reached the ending, with things to remember
+    if sc in ("ngplus", "slots"):                  # a save that reached the ending, with things to remember
         from json import dumps
         from dbound import savefile
         w = World(seed=9)
@@ -155,7 +156,7 @@ def _start(vm):
     a.fast = True                   # script waits count input polls, not ms: no anim timing
     _app = a
     print("[DbScene] sound", "on" if a.snd.ok else "off")      # off: no sound pack where snd.py looks
-    if sc in ("continue", "ngplus"):
+    if sc in ("continue", "ngplus", "slots"):
         a.redraw()
         return True
     w = a.w = World(seed=7)
