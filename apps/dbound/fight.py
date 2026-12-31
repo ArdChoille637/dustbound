@@ -9,6 +9,9 @@ from dbound.ui import pages, S0, S3, TEXT_Y
 class Fight:
     def start_battle(self, enemy_party, trainer):
         w = self.w
+        if not w.party:                 # (CHEATS can put you before a boss with nobody at your side)
+            self.front(self.pg(["You need a critter for", "that."]))
+            return
         if w.easy:                      # CHEATS: EASY WINS
             for m in enemy_party:
                 m.hp = 1

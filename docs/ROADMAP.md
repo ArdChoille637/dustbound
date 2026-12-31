@@ -448,3 +448,6 @@ guide, and the decision of whether to share it publicly (D4).
 - **v2.3.0-alpha.1** (2026-12-31): three save slots. SAVES on the title plays, copies and erases them, SAVE asks where to
   (Enter keeps this run's slot), and a NEW GAME or NEW GAME+ goes to an empty slot, so the finished run stays. With every
   slot taken the game asks which one to replace. The save from before is slot 1. The slots share `save.bak`.
+- **v2.3.1-alpha.1** (2026-12-31): `tools/playbot.py`, bots that play many games at once and show them in the browser, and
+  the first two bugs they found: a fight that starts without a critter (CHEATS can bring you there) crashed the game, and
+  names of 19 letters or more ran off the speech page.

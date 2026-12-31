@@ -50,6 +50,7 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
 | Balance targets | `python3 tools/balance_sim.py --targets -n 2400` (the test uses 2400; the default 1000 prints different numbers) |
 | Economy | `python3 tools/balance_sim.py --economy` |
 | Fixture saves | `python3 tools/evaluate_save.py tests/fixtures/save-playtest1.json` |
+| Bots that hunt for bugs | `python3 tools/playbot.py` (a page in the browser; `--headless --minutes 2` for a summary, `--replay <report>` for one bug) |
 | Pocket server for LINK | `python3 tools/make_server.py`, then `python3 dist/dustbound-server.py` ([docs/LINK.md](docs/LINK.md)) |
 
 Set `PYTHONDONTWRITEBYTECODE=1` in agent runs (`tools/check.sh` sets it for itself).

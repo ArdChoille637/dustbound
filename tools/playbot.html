@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- The page of tools/playbot.py: every bot's game as it is played, and what they found. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dustbound bots</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--sand:#dbffaa;--leaf:#92db55;--pine:#246d55;--ink:#002400;--red:#ff9a7a}
+*{box-sizing:border-box;margin:0}
+body{background:#001a00;color:var(--sand);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:10px 16px;background:var(--ink);border-bottom:2px solid var(--pine)}
+h1{font-size:18px;letter-spacing:.12em}
+#nums{display:flex;flex-wrap:wrap;gap:4px 22px;flex:1}
+#nums b{color:var(--leaf);font-weight:600}
+.sp{display:flex;gap:6px}
+button{font:inherit;color:var(--sand);background:none;border:1px solid var(--pine);padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--leaf)}
+button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+button[aria-pressed=true]{background:var(--leaf);color:var(--ink);border-color:var(--leaf)}
+main{flex:1;display:flex;min-height:0}
+#games{flex:1;min-width:0;display:grid;gap:8px;padding:10px;overflow:auto;align-content:start}
+figure{background:var(--ink);border:2px solid var(--pine);cursor:zoom-in;min-width:0}
+figure.bug{border-color:var(--red)}
+figure.big{grid-column:1/-1;grid-row:1;cursor:zoom-out;max-width:min(100%,calc(100vh - 150px));justify-self:center;width:100%}
+canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--sand)}
+figcaption{padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:3px;background:var(--leaf);width:0}
+aside{width:340px;border-left:2px solid var(--pine);padding:12px 14px;overflow:auto}
+h2{font-size:14px;margin-bottom:8px;color:var(--leaf)}
+aside p,li small{color:#a9cf86}
+ol{list-style:none;padding:0}
+li{padding:8px 0;border-top:1px solid var(--pine);overflow-wrap:anywhere}
+li strong{color:var(--red);font-weight:600}
+li small{display:block}
+#off{display:none;background:var(--red);color:var(--ink);padding:6px 16px}
+@media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games{overflow:visible}}
+</style>
+</head>
+<body>
+<header>
+<h1>DUSTBOUND BOTS</h1>
+<div id="nums"></div>
+<div class="sp" role="group" aria-label="Speed"></div>
+</header>
+<div id="off" role="status">The bots have stopped. Start playbot.py again to go on.</div>
+<main>
+<div id="games"></div>
+<aside><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
+</main>
+<script>
+const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter"}
+const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[]
+const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
+const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
+for(const [n,v] of SP){const b=document.createElement("button");b.textContent=n;b.dataset.v=v
+b.onclick=()=>fetch("/speed?"+v,{method:"POST",headers:{"X-Playbot":"1"}});$(".sp").append(b)}
+function pic(k,w,h){const id=k+w;let c=pics.get(id);if(c)return c
+const hex=bits.get(k);if(!hex)return null
+c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h)
+for(let i=0;i<w*h;i++){const p=parseInt(hex.substr(i*2,2),16)
+im.data.set([(p>>5)*255/7,(p>>2&7)*255/7,(p&3)*85,255],i*4)}
+g.putImageData(im,0,0);pics.set(id,c);return c}
+function draw(cv,ops){const g=cv.getContext("2d")
+for(const o of ops){
+if(o[0]==0){g.fillStyle=css(o[5]);g.fillRect(o[1],o[2],o[3],o[4])}
+else if(o[0]==1){const [,x,y,s,c,f]=o;g.fillStyle=css(c);g.font=`${f>1?"bold ":""}${PX[f]}px Menlo,Consolas,monospace`;g.textBaseline="top"
+for(let i=0;i<s.length;i++)if(s[i]!=" ")g.fillText(s[i],x+i*ADV[f],y)}
+else{const p=pic(o[5],o[3],o[4]);if(p)g.drawImage(p,o[1],o[2])}}}
+function build(n){const box=$("#games");box.replaceChildren();cards=[]
+for(let i=0;i<n;i++){const f=document.createElement("figure"),c=document.createElement("canvas"),b=document.createElement("div"),t=document.createElement("figcaption")
+c.width=c.height=320;b.className="bar";f.append(c,b,t);f.onclick=()=>{const on=f.classList.contains("big");cards.forEach(x=>x.f.classList.remove("big"));if(!on)f.classList.add("big")}
+box.append(f);cards.push({f,c,b,t})}fit()}
+function fit(){const box=$("#games"),W=box.clientWidth-20,H=innerWidth>800?box.clientHeight-20:1e9,n=cards.length;let best=1,bw=0
+for(let c=1;c<=n;c++){const w=(W-8*(c-1))/c,rows=Math.ceil(n/c),w2=Math.min(w,(H-8*(rows-1))/rows-34);if(w2>bw){bw=w2;best=c}}
+box.style.gridTemplateColumns=`repeat(${best},minmax(0,${Math.max(150,Math.floor(bw))}px))`;box.style.justifyContent="center"}
+addEventListener("resize",fit)
+const N=x=>x.toLocaleString("en-US")
+function nums(s){const c=s.cover,r=[["runs done",N(s.done)],["hours of play",(s.ms/36e5).toFixed(1)],["maps",c["been:"].join(" of ")],["trainers beaten",c["beat:"].join(" of ")],
+["field notes",c["note:"].join(" of ")],["answers tried",N(c["talk:"][0])],["endings",N(c.end[0])]]
+$("#nums").replaceChildren(...r.map(([k,v])=>{const d=document.createElement("span"),b=document.createElement("b");b.textContent=v;d.append(b," "+k);return d}))}
+let shown=""
+function bugs(s){const key=s.bugs.map(b=>b.file+b.times).join();if(key==shown)return;shown=key
+$("#bh").textContent=s.bugs.length?`Bugs (${s.bugs.length})`:"Bugs";$("#none").hidden=s.bugs.length>0
+$("#bugs").replaceChildren(...s.bugs.slice().reverse().map(b=>{const li=document.createElement("li"),t=document.createElement("strong"),a=document.createElement("small"),d=document.createElement("small")
+t.textContent=b.kind[0].toUpperCase()+b.kind.slice(1);li.append(t,document.createElement("br"),b.what)
+a.textContent=`${b.where}, seen ${b.times==1?"once":b.times+" times"}`;d.textContent=b.file;li.append(a,d);return li}))}
+async function turn(){let s
+try{s=await(await fetch("/state?"+nb)).json()}catch(e){$("#off").style.display="block";return setTimeout(turn,2000)}
+$("#off").style.display="none"
+if(s.nbits<nb){nb=0;bits.clear();pics.clear();return turn()}
+for(const [k,v] of s.bits)bits.set(k,v);nb=s.nbits
+if(cards.length!=s.games)build(s.games)
+for(const i in s.frames){const f=s.frames[i],c=cards[i];draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
+c.t.textContent=`#${f.run+1} ${WAY[f.way]}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
+c.f.classList.toggle("bug",s.bugs.some(b=>b.slot==i&&Date.now()/1e3-b.at<20))}
+nums(s);bugs(s);document.querySelectorAll(".sp button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
+setTimeout(turn,document.hidden?1500:120)}
+turn()
+</script>
+</body>
+</html>

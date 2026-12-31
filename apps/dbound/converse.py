@@ -352,7 +352,7 @@ class Converse:
                 g.rect(32, 75, 16, 2, S3)
                 g.rect(40, 88, 16, 6, S3)
                 g.rect(30, 94, 36, 4, S3)
-            g.text(96, 56, who, S3, F_B)
+            g.text(96, 56, who, S3, F_B if len(who) < 19 else F_M)     # (longer runs off the page)
             if what:
                 g.text(96, 82, about, S2, F_M)
             g.rect(12, 122, 296, 2, S3)
@@ -381,7 +381,7 @@ class Converse:
             g.rect(4, 0, 30, 30, S1)
             g.rects(art.sprite_runs(look, "down"), 3, 0, 2, 30)
             x = 42
-        g.text(x, 8, who, S0, F_B)
+        g.text(x, 8, who, S0, F_B if len(who) < 19 else F_M)
         top = 314 - len(tk.shown) * CHOICE_PITCH
         said = said[-((top - 44) // 20):]
         y = 40
