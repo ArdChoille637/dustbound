@@ -40,7 +40,7 @@ def test_a_learner_scores_only_what_it_did_itself():
     brain = playbot.Brain()
     g = learner(brain)
     ways, hits, doors = g.bot.lessons()
-    assert g.bot.score == sum(k for _, k in g.bot.points) > 20 and len(ways) > 20, (g.bot.score, len(ways))
+    assert g.bot.score == sum(k for _, k in g.bot.points) - g.bot.joy > 20 and len(ways) > 20, (g.bot.score, len(ways))
     assert all(x >= 0 for *_, x in ways) and all(0 <= x <= 1 for _, x in hits), (ways, hits)
     save = json.loads(json.dumps(g.app.w.to_dict()))
     save["flags"] = sorted(set(save["flags"]) | {"beat:vex"})
@@ -48,6 +48,16 @@ def test_a_learner_scores_only_what_it_did_itself():
     assert "beat:vex" in p.app.w.flags and p.bot.stage == 1, "practice starts from the save"
     assert sum(k for _, k in p.bot.points) < 100 <= p.bot.score, "and the boss in it is no merit of this run"
     assert "1" in p.bot.lessons()[2], "it leaves a save to practise from"
+    p.app.mode, p.app.tk = "talk", type("T", (), {"shown": [(0, 0, "Hm."), (0, 0, "Yes.")], "node": None})
+    p.app.tk_head, p.app.tk_sel, p.app.page = ("", "Sura"), 0, None
+    p.bot.mode, p.bot.menu, p.bot.pick = "talk", 500, None
+    assert {p.bot.key() for _ in range(40)} <= {"a", "down"}, "a long talk still gets answers, not Back"
+    p.app.mode = "world"
+    n = len(p.bot.points)
+    score = p.bot.score
+    p.app.w.flags |= {"own:Yipper", "own:Glowrat", "done:census"}
+    p.bot.count()
+    assert p.bot.score == score and p.bot.points[n][1] >= 20, "new kinds and jobs feel good, and are no points"
     a = learner(brain)
     a.app.open_cheats()
     assert a.app.w.stats.get("cheats", 0) == 0 and "cheat" not in a.app.mode, "no CHEATS for learners"
@@ -62,12 +72,12 @@ def test_what_paid_off_is_done_again():
         good = i % 2
         b.learn(bold if good else GENES, 200 if good else 90,
                 [("0.1", "map:A>B" if good else "map:A>C", 0, 50.0 if good else 0.0)],
-                [("Claw|Yipper", .5 if good else .3)], {str(good): (i, {"map": i})} if good else {})
+                [("Claw|Yipper", .5 if good else .3)], {str(good): (i, {"map": i, "party": [{"l": i}], "flags": ["own:Yipper"]})} if good else {})
     b = playbot.Brain().unpack(json.loads(json.dumps(b.pack())))
     assert b.runs == 60 and b.best == 200 and [c[1] for c in b.curve] == [145.0] * 3, b.curve
     assert b.ways["0|map:A>B"][1] > 5 > -5 > b.ways["0|map:A>C"][1], b.ways
     assert max(b.pool, key=b.rank)[0] == bold and .3 < b.hits["Claw|Yipper"][1] < .5
-    assert b.door(rnd) == {"map": 59}, "the strongest team's save is kept"
+    assert b.door(rnd)["map"] == 59 and b.doors["1"][0] == 59 // 3 + 6, "the save of the one who got furthest is kept"
     bot = learner(b, keys=1).bot
     bot.stage, bot.lv = 0, 8
     assert bot.worth("map:A>B") > bot.worth("map:A>C") + 5
@@ -75,6 +85,19 @@ def test_what_paid_off_is_done_again():
     b.usual["0.0"][1] = 0.0                 # (in one test they all shunned the doc, who has the first critter)
     bot.dull = {"npc:bea": 60}
     assert bot.worth("npc:doc") > bot.worth("npc:bea"), "a bad name does not stick for ever"
+    class Talk:                             # Sura's question: the letter leads back to it for ever
+        tk_sel, tk_head = 0, ("", "Sura")
+        class tk:
+            shown = [(0, 0, "[Letter]"), (0, 0, "Settle it")]
+    b.ways["0|talk:Sura>[Letter]"] = b.ways["0.1|talk:Sura>[Letter]"] = [50, 70.0]
+    b.ways["0|talk:Sura>Settle it"] = b.ways["0.1|talk:Sura>Settle it"] = [50, -9.0]
+    said, bot.pick = [], None
+    for _ in range(12):
+        Talk.tk.shown = list(Talk.tk.shown)
+        while bot.answer(Talk) != "a":
+            Talk.tk_sel ^= 1
+        said.append(Talk.tk_sel)
+    assert said[0] == 0 and 1 in said, said
     for _ in range(300):
         for k, x in b.breed(rnd).items():
             assert playbot.GENES[k][1] <= x <= playbot.GENES[k][2], (k, x)

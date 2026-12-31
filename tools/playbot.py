@@ -496,7 +496,7 @@ class Brain:
     def __init__(self):
         self.ways, self.hits = {}, {}       # key -> [times, mean]
         self.usual = {}                     # the same for a point of the story, whatever was done
-        self.doors = {}                     # bosses beaten -> [how strong the team is, the save]
+        self.doors = {}                     # bosses beaten -> [how strong the team is and what it did, the save]
         self.pool = []                      # [[genes, times, mean score]]
         self.runs = 0
         self.best = 0
@@ -508,6 +508,8 @@ class Brain:
     def unpack(self, d):
         for k in self.pack():
             setattr(self, k, d[k])
+        for v in self.doors.values():       # (they were counted in another way once)
+            v[0] = self.far(sum(sorted((m["l"] for m in v[1]["party"]), reverse=True)[:3]), v[1]["flags"])
         for p in self.pool:                 # (a habit added since)
             p[0] = {k: p[0].get(k, g[0]) for k, g in GENES.items()}
         return self
@@ -538,6 +540,16 @@ class Brain:
             if rnd.random() < .4:
                 genes[k] = round(max(lo, min(hi, genes[k] * math.exp(rnd.gauss(0, much)))), 4)
         return genes
+
+    @staticmethod
+    def joy(flags):
+        """New kinds of critters and finished jobs: no part of the score, but worth going back for."""
+        return sum(6 for f in flags if f[:4] == "own:") + sum(20 if f[5:11] == "census" else 6 for f in flags if f[:5] == "done:")
+
+    @classmethod
+    def far(cls, lv, flags):
+        """How good a place to practise from: more by what was done than by levels, or they only train."""
+        return lv // 3 + cls.joy(flags)
 
     def door(self, rnd):
         """A save to practise from, more often a late one; None as long as there is none."""
@@ -594,6 +606,7 @@ class Learner(Bot):
         self.brain, self.genes = brain, game.setup["genes"]
         self.score, self.stage, self.n = None if game.setup.get("from") else 0, 0, 0
         self.maps, self.lv, self.doors = set(), 0, {}
+        self.joy = None                     # what feels good but is no part of the score: new kinds, jobs
         self.was = None                     # what the score was last counted from
         self.did, self.points = [], []      # (key press, what), (key press, points)
         self.hits = []
@@ -613,9 +626,14 @@ class Learner(Bot):
         self.was = now
         self.stage = sum("beat:" + b in w.flags for b in BOSSES)
         self.lv = lv
+        joy = Brain.joy(w.flags)
+        far = Brain.far(lv, w.flags)
         if self.stage and w.party and self.g.app.mode == "world" and self.g.app.bt is None and (
-                str(self.stage) not in self.doors or lv > self.doors[str(self.stage)][0]):
-            self.doors[str(self.stage)] = (lv, json.loads(json.dumps(w.to_dict())))
+                str(self.stage) not in self.doors or far > self.doors[str(self.stage)][0]):
+            self.doors[str(self.stage)] = (far, json.loads(json.dumps(w.to_dict())))
+        if self.joy is not None and joy > self.joy:
+            self.points.append((self.n, joy - self.joy))
+        self.joy = joy if self.joy is None else max(joy, self.joy)
         self.maps.add(w.map)
         s = 100 * self.stage + 10 * (sum(f[:5] == "beat:" for f in w.flags) - self.stage) + 3 * len(self.maps) \
             + 2 * sum(f[:5] == "note:" for f in w.flags) + 3 * lv + 300 * ("end" in w.flags)
@@ -642,7 +660,7 @@ class Learner(Bot):
     def key(self):
         self.count()
         a = self.g.app
-        if a.page is None and a.mode == self.mode and self.menu > self.genes["fuss"] and a.bt is None and a.mode not in ("world", "battle", "title", "yesno", "party", "starter"):
+        if a.page is None and a.mode == self.mode and self.menu > self.genes["fuss"] and a.bt is None and a.mode not in ("world", "talk", "battle", "title", "yesno", "party", "starter"):
             self.menu += 1
             return "b" if self.rnd.random() < .8 else "a"
         return super().key()
@@ -660,7 +678,7 @@ class Learner(Bot):
     def worth(self, name, hurt=False):
         n, soon = self.known(name)
         g, dull = self.genes, self.dull.get(name, 0)
-        if name.startswith("talk:"):        # (it pays once, and can lead back to its own question for ever)
+        if name.startswith("talk:"):        # (it pays once)
             soon = soon / (1 + 3 * dull) if soon > 0 else soon - dull
         soon = 0 if self.whim else max(soon, -2)        # (a bad name must not stick to a thing for ever)
         v = g["value"] * soon + g["curio"] / (n + 1) ** .5 - g["dull"] * dull ** .5 + (g["fresh"] if not dull else 0) + self.rnd.random() * 2
@@ -690,7 +708,7 @@ class Learner(Bot):
         shown = a.tk.shown
         if self.pick is None or self.pick[0] is not shown:
             ks = ["talk:%s>%s" % (a.tk_head[1], c[2]) for c in shown]
-            i = max(range(len(ks)), key=lambda i: self.worth(ks[i]))
+            i = max(range(len(ks)), key=lambda i: (-(self.dull.get(ks[i], 0) // 4), self.worth(ks[i])))
             self.pick = (shown, i, ks[i])
         if a.tk_sel == self.pick[1]:
             self.dull[self.pick[2]] = self.dull.get(self.pick[2], 0) + 1
@@ -718,7 +736,9 @@ class Learner(Bot):
                 snares = [it for it in bag if data.ITEMS[it][1] == "catch"]
                 if low and heals:
                     want, item = 2, heals[0]
-                elif bt.trainer is None and snares and len(a.w.party) < 6 and r < g["snare"]:
+                elif bt.trainer is None and snares and r < (
+                        .9 if "own:" + bt.e.mon.species not in a.w.flags and bt.e.mon.hp * 2 < bt.e.mon.maxhp
+                        else g["snare"] if len(a.w.party) < 6 else 0):
                     want, item = 2, snares[-1]
                 elif bt.trainer is None and m.hp < g["hurt"] * m.maxhp and self.rnd.random() < g["flee"]:
                     want = 3
