@@ -946,9 +946,11 @@ class World:
             w.load_map(name, x, y, f)
             n = w.npc_at(x, y)      # saved on the cell a beaten trainer walked up from: it is put a
             if n and ("beat:" + n["id"]) in w.flags:    # step ahead, the way it went, not back on top
-                dx, dy = DIRS[n["face"]]                # of you (also when it is back for more)
-                if not w.blocked(x + dx, y + dy):
-                    n["x"], n["y"] = x + dx, y + dy
+                for f in (n["face"],) + tuple(DIRS):    # of you (also when it is back for more), or
+                    dx, dy = DIRS[f]                    # beside you when high water is in the way
+                    if not w.blocked(x + dx, y + dy):
+                        n["x"], n["y"] = x + dx, y + dy
+                        break
             elif n and ("patrol" in n or "team" not in n and "role" not in n):   # someone who moved in
                 w.npcs.remove(n)            # since the save, or whose rounds start there: out this visit
         else:                       # a map that changed under the save: wake up at the clinic

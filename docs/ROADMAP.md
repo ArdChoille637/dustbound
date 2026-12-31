@@ -449,6 +449,7 @@ guide, and the decision of whether to share it publicly (D4).
   (Enter keeps this run's slot), and a NEW GAME or NEW GAME+ goes to an empty slot, so the finished run stays. With every
   slot taken the game asks which one to replace. The save from before is slot 1. The slots share `save.bak`.
 - **v2.3.1-alpha.1** (2026-12-31): `tools/playbot.py`, bots that play many games at once and show them in the browser, and
-  the first two bugs they found: a fight that starts without a critter (CHEATS can bring you there) crashed the game, and
-  names of 19 letters or more ran off the speech page. A click on a game opens that bot's stats, with one heat map
+  the first three bugs they found: a fight that starts without a critter (CHEATS can bring you there) crashed the game,
+  names of 19 letters or more ran off the speech page, and a save made where a
+  beaten trainer first stood loaded with both on one tile while the creek was up. A click on a game opens that bot's stats, with one heat map
   of all places stitched together (time, fights, losses). File, Save and Close keep a run's numbers for later.

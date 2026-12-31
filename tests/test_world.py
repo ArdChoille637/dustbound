@@ -521,12 +521,28 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
             assert len(v.npcs) == len([p for p in held if talk.test(v, p.get("if", ""))])   # who is in today
             real, crate = world.get_map, {"id": "crate", "x": x + dx, "y": y + dy}
             world.get_map = lambda name: dict(real(name), npcs=real(name)["npcs"] + [crate]) \
-                if name == mname else real(name)    # with something on the cell ahead it stays put
+                if name == mname else real(name)    # with something on the cell ahead it stands beside you
             try:
                 v = World.from_dict(json.loads(json.dumps(w.to_dict())))
             finally:
                 world.get_map = real
-            assert v.npc_at(x, y)["id"] == n0["id"] and v.npc_at(x + dx, y + dy)["id"] == "crate"
+            t = [n for n in v.npcs if n["id"] == n0["id"]][0]
+            side = any(not v.blocked(x + a, y + b) for a, b in DIRS.values())
+            assert v.npc_at(x + dx, y + dy)["id"] == "crate"
+            assert abs(t["x"] - x) + abs(t["y"] - y) == 1 or (t["x"], t["y"]) == (x, y) and not side, (mname, n0["id"])
+
+
+def test_a_save_made_where_pim_stood_loads_while_the_creek_is_up():
+    """Found by the bots: the creek ahead of Mudlark Pim was in flood, so Pim stood on top of you."""
+    w = World()
+    w.give_starter("Gilla")
+    w.load_map("Bottom Road", 11, 10, "up")
+    w.flags |= {"beat:pim", "storms"}
+    while w.sky() != 2:
+        w.steps += 1
+    v = World.from_dict(json.loads(json.dumps(w.to_dict())))
+    assert v.tile(11, 9) == "~" and (v.px, v.py) == (11, 10) and v.npc_at(11, 10) is None
+    assert any(n["id"] == "pim" and abs(n["x"] - 11) + abs(n["y"] - 10) == 1 for n in v.npcs)
 
 
 def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():
