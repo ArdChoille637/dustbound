@@ -40,7 +40,7 @@ def test_a_learner_scores_only_what_it_did_itself():
     brain = playbot.Brain()
     g = learner(brain)
     ways, hits, doors = g.bot.lessons()
-    assert g.bot.score == sum(k for _, k in g.bot.points) - g.bot.joy > 20 and len(ways) > 20, (g.bot.score, len(ways))
+    assert g.bot.score == sum(k for _, k in g.bot.points) > 20 and len(ways) > 20, (g.bot.score, len(ways))
     assert all(x >= 0 for *_, x in ways) and all(0 <= x <= 1 for _, x in hits), (ways, hits)
     save = json.loads(json.dumps(g.app.w.to_dict()))
     save["flags"] = sorted(set(save["flags"]) | {"beat:vex"})
@@ -56,6 +56,12 @@ def test_a_learner_scores_only_what_it_did_itself():
     n = len(p.bot.points)
     score = p.bot.score
     p.app.w.flags |= {"own:Yipper", "own:Glowrat", "done:census"}
+    p.bot.count()
+    assert len(p.bot.points) == n, "early on only the story counts"
+    p.app.w.flags |= {"beat:" + x for x in playbot.BOSSES[:p.bot.LATE]}
+    p.bot.count()
+    n, score = len(p.bot.points), p.bot.score
+    p.app.w.flags |= {"own:Clawmaw", "own:Rattler", "done:census2"}
     p.bot.count()
     assert p.bot.score == score and p.bot.points[n][1] >= 20, "new kinds and jobs feel good, and are no points"
     a = learner(brain)
@@ -175,6 +181,7 @@ def test_a_saved_run_opens_again():
         f.saves, f.lock, f.names, f.total = d, threading.Lock(), {}, {"been:": 1, "beat:": 1, "note:": 1}
         f.now, f.bots, f.ran = [None] * n, [playbot.Tally() for _ in range(n)], [0] * n
         f.past, f.everyone = [collections.deque(maxlen=60) for _ in range(n)], playbot.Tally()
+        f.fair = playbot.Tally()
         f.seen, f.bugs, f.news, f.grown, f.every = collections.Counter(), {}, [], [(0, 1, 0)], 5
         f.done, f.keys, f.ms, f.t0 = 3, 40, 2000, 0
         f.scores = {0: 77}
@@ -189,6 +196,13 @@ def test_a_saved_run_opens_again():
         f.diary(0, {"run": 4, "way": "story"}, d)
         assert f.past[0][0]["score"] == 77 and not f.scores
         f.diary(1, {"run": 1, "way": "masher"}, d)
+        assert not f.fair.cells
+        f.diary(1, {"run": 3, "way": "learner", "practice": True}, d)
+        assert not f.fair.cells, "a run from a save is no fair one"
+        f.diary(1, {"run": 5, "way": "learner"}, d)
+        one = playbot.Tally()
+        one.add(d)
+        assert f.fair.pack() == one.pack()
         f.seen["been:Peebles"] = 7
         name = f.save()
         assert name != f.save() and len(f.files()) == 2 and f.files()[0]["done"] == 3
@@ -198,15 +212,66 @@ def test_a_saved_run_opens_again():
             kept = g.open(name)
             assert kept in [x["name"] for x in g.files()] and (g.done, g.keys, g.seen["been:Peebles"]) == (3, 40, 7)
             assert g.everyone.pack() == json.loads(json.dumps(f.everyone.pack())) and len(g.bots) == len(g.past) == n
+            assert g.fair.pack() == json.loads(json.dumps(f.fair.pack()))
             assert g.bots[0].row() == f.bots[0].row() and g.ran[0] == 2 and len(g.past[0]) == 1
             g.diary(0, {"run": 9, "way": "story"}, d)       # and it goes on counting
-            assert g.bots[0].row()["ms"] == 3 * f.bots[1].row()["ms"]
+            assert g.bots[0].row()["ms"] == 3 * f.fair.row()["ms"]
         for bad in ("../" + name, "nothing.json", ""):
             try:
                 f.open(bad)
                 assert False, bad
             except ValueError:
                 pass
+
+
+def test_the_learners_go_back_to_their_best_memory():
+    b = playbot.Brain()
+    def runs(score):
+        out = []
+        for _ in range(b.LONG):
+            b.learn(GENES, score, [("0.1", "npc:x", 0, float(score))], [], {})
+            out.append(b.judge())
+        assert not any(out[:-1])
+        return out[-1]
+    assert not runs(300) and not runs(400) and b.top[0] == 400
+    good = json.dumps([b.ways, b.usual, b.hits])
+    assert not runs(380), "a little less may be bad luck"
+    assert json.dumps([b.ways, b.usual, b.hits]) != good
+    assert runs(300) and json.dumps([b.ways, b.usual, b.hits]) == good and b.top[0] == 395
+    b.ways["0|npc:x"][1] = 1.0
+    assert json.dumps(b.top[1:]) == good, "the kept memory is a copy"
+    again = playbot.Brain().unpack(json.loads(json.dumps(b.pack())))
+    assert again.pack() == b.pack()
+    old = {k: v for k, v in b.pack().items() if k not in ("top", "lately")}
+    assert playbot.Brain().unpack(old).top is None, "a memory from before opens"
+
+
+def test_who_beat_the_bot_is_known():
+    d, t = playbot.Diary(), playbot.Tally()
+    playbot.play({"seed": 3, "way": "fighter"}, collections.Counter(), lambda k: None, lambda b: None, d.see, limit=1500)
+    t.add(d.take())
+    assert [sum(f[i] for f in t.foes.values()) for i in (0, 1)] == [t.row()["win"], t.row()["lose"]] and t.foes, t.foes
+    assert playbot.Tally.unpack(json.loads(json.dumps(t.pack()))).foes == t.foes
+
+
+def test_no_bot_goes_in_circles_in_a_talk():
+    """Marshal Cinder's questions lead back to each other, and only one answer ends them."""
+    class G:
+        setup = {"way": "chapter", "seed": 1}
+
+    class Talk:
+        tk_sel, tk_head = 0, ("", "Marshal Cinder")
+
+        class tk:
+            shown = [(0, 0, "Why?"), (0, 0, "Who?"), (0, 0, "Settle it")]
+    bot = playbot.Bot(G, collections.Counter({"talk:Marshal Cinder>Settle it": 9000}), lambda k: None)
+    said = []
+    for _ in range(12):
+        Talk.tk.shown = list(Talk.tk.shown)
+        while bot.answer(Talk) != "a":
+            Talk.tk_sel = (Talk.tk_sel + 1) % 3
+        said.append(Talk.tk_sel)
+    assert 2 in said, said
 
 
 def test_what_was_learned_outlives_the_farm():

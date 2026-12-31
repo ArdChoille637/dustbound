@@ -150,7 +150,17 @@ class Game:
         if self.setup.get("genes"):         # (they soon found out that the options can turn CHEATS on)
             a = self.app
             a.open_cheats = lambda: (a.say(["(no CHEATS for learners)"]), a.run_q())
+        draw, left = self.app.ow.draw, [0]
+
+        def seldom(*a, **k):
+            """The map is most of a run's pictures, and at full speed nobody can follow them."""
+            left[0] = 0 if self.every == 1 or left[0] >= self.every - 1 else left[0] + 1
+            if not left[0]:
+                draw(*a, **k)
+        self.app.ow.draw = seldom
         self.app.redraw()
+
+    every = 1                               # of so many pictures of the map, one is drawn
 
     def tick(self, c):
         """One frame. c: a key's letter, "." for none, "!" for the battery running low."""
@@ -232,7 +242,7 @@ class Bot:
         self.goal, self.tries, self.dull = None, 0, {}
         self.menu = self.here = self.fight = 0
         self.spot = self.mode = None
-        self.pick = None
+        self.pick, self.route = None, {}    # route: {cell on the way to the goal: (the next one, the key)}
         self.genes, self.whim = None, False     # (a Learner's)
 
     def know(self, k):
@@ -283,11 +293,13 @@ class Bot:
         shown = a.tk.shown
         if self.pick is None or self.pick[0] is not shown:
             ks = ["talk:%s>%s" % (a.tk_head[1], c[2]) for c in shown]
-            i = min(range(len(ks)), key=lambda i: (self.seen[ks[i]], self.rnd.random()))
+            i = min(range(len(ks)), key=lambda i: (self.dull.get(ks[i], 0) // 3, self.seen[ks[i]], self.rnd.random()))
             self.pick = (shown, i, ks[i])
         if a.tk_sel != self.pick[1]:
             return "down"
         self.know(self.pick[2])
+        if not self.genes:                  # (a learner has counted it already)
+            self.dull[self.pick[2]] = self.dull.get(self.pick[2], 0) + 1
         self.pick = None
         return "a"
 
@@ -384,8 +396,16 @@ class Bot:
     def walk(self, a, w):
         if self.rnd.random() < (self.genes["menu"] if self.genes else 0.012):
             return "start"
-        was = self.paths(w)
         here = (w.map, w.px, w.py)
+        if self.goal is not None and self.goal[0] == w.map and self.tries <= 160 and here[1:] in self.route:
+            c, key = self.route[here[1:]]   # still on the way that was found: is it free?
+            if not (w.blocked(*c) or w.bad_air(*c)):
+                self.tries += 1
+                if c == self.goal[2] and self.goal[3] is None:
+                    self.reached(self.goal[1])
+                return key
+        self.route = {}
+        was = self.paths(w)
         if self.goal is None or self.goal[0] != w.map or self.tries > 160:
             if self.goal is not None:
                 self.dull[self.goal[1]] = self.dull.get(self.goal[1], 0) + 1
@@ -423,6 +443,7 @@ class Bot:
             return self.rnd.choice(("up", "down", "left", "right"))
         c = cell
         while was[c][0] != (w.px, w.py):
+            self.route[was[c][0]] = (c, was[c][1])
             c = was[c][0]
         if c == cell and face is None:
             self.reached(name)
@@ -434,7 +455,7 @@ class Bot:
     def reached(self, name):
         self.dull[name] = self.dull.get(name, 0) + 1
         self.know(name)
-        self.goal = None
+        self.goal, self.route = None, {}
 
     # ---- what is wrong
     def watch(self):
@@ -491,34 +512,58 @@ class Brain:
     `doors` holds the furthest anyone got, one save for each part of the story. Half of the runs practise
     from there, so that the bots also learn what comes after a boss that few have beaten. Only runs from
     the very start count for the scores."""
-    POOL, WAYS = 40, 80000
+    POOL, WAYS = 40, 120000
 
     def __init__(self):
         self.ways, self.hits = {}, {}       # key -> [times, mean]
         self.usual = {}                     # the same for a point of the story, whatever was done
         self.doors = {}                     # bosses beaten -> [how strong the team is and what it did, the save]
         self.pool = []                      # [[genes, times, mean score]]
+        self.top = None                     # [its mean score, ways, usual, hits]: the memory that played best
         self.runs = 0
         self.best = 0
+        self.lately = []                    # the scores since the memory was last compared with the best one
         self.curve, self.each, self.now = [], 20, [0, 0]    # [runs, mean score] of every so many runs
 
     def pack(self):
-        return {k: getattr(self, k) for k in ("ways", "usual", "doors", "hits", "pool", "runs", "best", "curve", "each", "now")}
+        return {k: getattr(self, k) for k in ("ways", "usual", "doors", "hits", "pool", "runs", "best", "curve", "each", "now", "top", "lately")}
 
     def unpack(self, d):
         for k in self.pack():
-            setattr(self, k, d[k])
+            if k in d:                      # (an older memory lacks the newest)
+                setattr(self, k, d[k])
         for v in self.doors.values():       # (they were counted in another way once)
             v[0] = self.far(sum(sorted((m["l"] for m in v[1]["party"]), reverse=True)[:3]), v[1]["flags"])
         for p in self.pool:                 # (a habit added since)
             p[0] = {k: p[0].get(k, g[0]) for k, g in GENES.items()}
         return self
 
+    def play(self):
+        """All that a bot needs of it."""
+        return dict(self.pack(), top=None, lately=[])
+
     @staticmethod
     def note(table, key, x, least):
         m = table.setdefault(key, [0, 0.0])
         m[0] += 1
         m[1] += (x - m[1]) * max(least, 1 / m[0])       # (never settled for good: the players change)
+
+    LONG = 150                              # runs before the memory is judged
+
+    def judge(self):
+        """Learning can also go wrong for a while: then back to the memory that played best. -> did it?"""
+        if len(self.lately) < self.LONG:
+            return False
+        mean = sum(self.lately) / len(self.lately)
+        self.lately = []
+        if self.top is None or mean >= self.top[0]:
+            self.top = [mean] + [{k: list(v) for k, v in t.items()} for t in (self.ways, self.usual, self.hits)]
+            return False
+        if mean > self.top[0] - 30:         # (luck alone makes that much)
+            return False
+        self.top[0] -= 5                    # (it may have been lucky then)
+        self.ways, self.usual, self.hits = ({k: list(v) for k, v in t.items()} for t in self.top[1:])
+        return True
 
     def rank(self, p):
         return p[2] - 60 / p[1] ** .5       # (one lucky run is not yet a good player)
@@ -567,11 +612,13 @@ class Brain:
                 gains.setdefault(key, []).append(x - self.usual.get(u, (0, x))[1])
         for table, new in ((self.usual, usual), (self.ways, gains)):
             for k, xs in new.items():
-                self.note(table, k, sum(xs) / len(xs), .02)
+                self.note(table, k, sum(xs) / len(xs), .004)    # (.02 was the last 50 runs only: the
+                                        # start of the story was forgotten faster than it was learned)
         least = 2
-        while len(self.ways) > self.WAYS:   # (what hardly anyone ever did goes first)
-            self.ways = {k: v for k, v in self.ways.items() if v[0] >= least}
-            least += 1
+        if len(self.ways) > self.WAYS:      # (what hardly anyone ever did goes first)
+            while len(self.ways) > self.WAYS * 3 // 4:      # (a good part at once, not a little after every run)
+                self.ways = {k: v for k, v in self.ways.items() if v[0] >= least}
+                least += 1
         for k, x in hits:
             self.note(self.hits, k, x, .05)
         for k, (team, save) in doors.items():
@@ -589,6 +636,7 @@ class Brain:
             if len(self.pool) > self.POOL:
                 self.pool.remove(min(self.pool, key=self.rank))
         self.runs += 1
+        self.lately.append(score)
         self.best = max(self.best, score)
         self.now[0] += 1
         self.now[1] += score
@@ -603,6 +651,7 @@ class Brain:
 
 class Learner(Bot):
     """A player with habits (genes) and the brain all learners share."""
+    LATE = 7                                # bosses: before that, kinds and jobs only kept them from the story
     SOON = 400                              # keys: how far ahead "what came of it" looks
 
     def __init__(self, game, seen, mark, brain):
@@ -636,7 +685,7 @@ class Learner(Bot):
         if self.stage and w.party and self.g.app.mode == "world" and self.g.app.bt is None and (
                 str(self.stage) not in self.doors or far > self.doors[str(self.stage)][0]):
             self.doors[str(self.stage)] = (far, json.loads(json.dumps(w.to_dict())))
-        if self.joy is not None and joy > self.joy:
+        if self.joy is not None and joy > self.joy and self.stage >= self.LATE:
             self.points.append((self.n, joy - self.joy))
         self.joy = joy if self.joy is None else max(joy, self.joy)
         self.maps.add(w.map)
@@ -800,6 +849,7 @@ class Diary:
         self.w = self.map = self.cell = None
         self.frames = self.flags = self.at = 0
         self.fighting = False
+        self.foe = None                     # the last trainer it stood against: (name, map, best level it had)
         self.was, self.had, self.maps = {}, set(), set()
         self.empty()
 
@@ -808,6 +858,7 @@ class Diary:
         self.modes, self.keys, self.stats = collections.Counter(), collections.Counter(), collections.Counter()
         self.visits = collections.Counter()
         self.line, self.log = [], []
+        self.foes = {}                      # (trainer, map) -> [won, lost, its best levels added up]
 
     def see(self, g, i, n):
         a = g.app
@@ -829,11 +880,17 @@ class Diary:
             self.was, self.had = {k: w.stats.get(k, 0) for k in self.COUNTS}, set(w.flags)
         if a.bt is not None and not self.fighting:
             self.tile(w)[1] += 1
+            t = a.bt.trainer
+            self.foe = (t["name"] if t else "Wild critters", w.map, max([m.level for m in w.party] or [0]))
         self.fighting = a.bt is not None
         for k in self.COUNTS:
             v = w.stats.get(k, 0)
             if v > self.was[k]:
                 self.stats[k] += v - self.was[k]
+                if k in ("win", "lose") and self.foe:
+                    f = self.foes.setdefault(self.foe[:2], [0, 0, 0])
+                    f[k == "lose"] += 1
+                    f[2] += self.foe[2]
                 if k == "lose" and self.cell:       # (it may have woken up in the clinic already)
                     self.cells.setdefault(self.cell, [0, 0, 0])[2] += v - self.was[k]
                     self.log.append((i, "lost", self.cell[0]))
@@ -864,7 +921,7 @@ class Diary:
     def take(self):
         w = self.w
         d = {"cells": [k + tuple(v) for k, v in self.cells.items()], "modes": self.modes, "keys": self.keys,
-             "stats": self.stats, "visits": self.visits, "line": self.line, "log": self.log, "i": self.at,
+             "stats": self.stats, "visits": self.visits, "foes": [k + tuple(v) for k, v in self.foes.items()], "line": self.line, "log": self.log, "i": self.at,
              "party": [(m.species, m.level, m.hp, m.maxhp, m.status or "") for m in w.party] if w else [],
              "caps": w.caps if w else 0}
         self.empty()
@@ -873,12 +930,13 @@ class Diary:
 
 class Tally:
     """Diaries added up: one run's, all runs of one bot, or everybody's."""
-    KEEP = ("maps", "modes", "keys", "stats", "best")
+    KEEP = ("maps", "modes", "keys", "stats", "best", "foes")
 
     def __init__(self):
         self.cells = {}                     # map -> {(x, y): [ms, fights, losses]}
         self.maps = {}                      # map -> [ms, visits, fights, losses]
         self.modes, self.keys, self.stats = collections.Counter(), collections.Counter(), collections.Counter()
+        self.foes = {}                      # "trainer|map" -> [won, lost, levels]
         self.line, self.log, self.party = [], [], []
         self.caps = self.i = self.best = 0
 
@@ -888,6 +946,10 @@ class Tally:
             t = self.maps.setdefault(m, [0, 0, 0, 0])
             for a, k, v in ((c, 0, ms), (c, 1, f), (c, 2, lost), (t, 0, ms), (t, 2, f), (t, 3, lost)):
                 a[k] += v
+        for who, m, *v in d["foes"]:
+            t = self.foes.setdefault(who + "|" + m, [0, 0, 0])
+            for k in range(3):
+                t[k] += v[k]
         for m, n in d["visits"].items():
             self.maps.setdefault(m, [0, 0, 0, 0])[1] += n
         for k in ("modes", "keys", "stats"):
@@ -904,7 +966,7 @@ class Tally:
     def unpack(cls, d):
         t = cls()
         for k in cls.KEEP:
-            v = d[k]
+            v = d.get(k, {}) if k == "foes" else d[k]       # (older files have none)
             setattr(t, k, collections.Counter(v) if k in ("modes", "keys", "stats") else v)
         t.cells = {m: {(c[i], c[i + 1]): c[i + 2:i + 5] for i in range(0, len(c), 5)} for m, c in d["cells"].items()}
         return t
@@ -916,7 +978,7 @@ class Tally:
                 "presses": sum(self.keys.values())}
 
 
-def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None):
+def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None, every=lambda: 1):
     """One run from start to end. -> the Game (a learner's has its player as .bot)."""
     g = None
 
@@ -956,6 +1018,7 @@ def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None
             if i % 1500 == 1499:
                 g.check_save()
             show(g, i, n)
+            g.every = every()
             pause()
             if not bot.watch():
                 break
@@ -1067,7 +1130,8 @@ def worker(slot, runs, news, out, delay, seed):
             setup["genes"] = brain.breed(rnd)
             if run // len(WAYS) % 2:
                 setup["from"] = brain.door(rnd)
-        g = play(setup, seen, lambda k: fresh.update((k,)), lambda b: out.put(("bug", slot, b)), show, pause, brain=brain)
+        g = play(setup, seen, lambda k: fresh.update((k,)), lambda b: out.put(("bug", slot, b)), show, pause, brain=brain,
+                 every=lambda: 1 if delay.value else 12)
         if g is not None and g.bot is not None and g.bot.genes:
             g.bot.count()
             out.put(("learned", slot, setup["genes"], g.bot.score) + g.bot.lessons() + (not setup.get("from"),))
@@ -1171,6 +1235,7 @@ class Farm:
         self.scores = {}
         self.past = [collections.deque(maxlen=60) for _ in range(games)]
         self.everyone = Tally()
+        self.fair = Tally()                 # only learners' runs from the start: no easy wins, no save, no CHEATS
         self.grown, self.every = [], 5      # (seconds, maps, trainers) every so many seconds
         self.have = set()
         self.done = self.keys = self.ms = 0
@@ -1205,6 +1270,8 @@ class Farm:
             self.ran[slot] += 1
         for t in (now[1], self.bots[slot], self.everyone):
             t.add(d)
+        if setup["way"] == "learner" and not setup.get("practice"):
+            self.fair.add(d)
         t = now[1]
         t.line += d["line"]
         t.log = (t.log + [(i, k, self.names.get(k, {}).get(v, v)) for i, k, v in d["log"]])[-200:]
@@ -1217,7 +1284,7 @@ class Farm:
                     "bugs": len(self.bugs), "games": len(self.bots)}
             body = {"done": self.done, "keys": self.keys, "ms": self.ms, "seen": self.seen, "ran": self.ran,
                     "bots": [b.pack() for b in self.bots], "past": [list(p) for p in self.past],
-                    "everyone": self.everyone.pack(), "grown": self.grown, "every": self.every,
+                    "everyone": self.everyone.pack(), "fair": self.fair.pack(), "grown": self.grown, "every": self.every,
                     "bugs": [dict(b, keys="") for b in self.bugs.values()], "t": time.time() - self.t0}
             text = json.dumps(head) + "\n" + json.dumps(body) + "\n"
             os.makedirs(self.saves, exist_ok=True)
@@ -1259,9 +1326,10 @@ class Farm:
         past = [collections.deque(p, maxlen=60) for p in d["past"][:n]]
         past += [collections.deque(maxlen=60) for _ in range(n - len(past))]
         everyone, seen = Tally.unpack(d["everyone"]), collections.Counter(d["seen"])
+        fair = Tally.unpack(d["fair"]) if "fair" in d else Tally()
         kept = self.save()
         with self.lock:
-            self.bots, self.past, self.everyone, self.seen = bots, past, everyone, seen
+            self.bots, self.past, self.everyone, self.fair, self.seen = bots, past, everyone, fair, seen
             self.ran = (d["ran"] + [0] * n)[:n]
             self.done, self.keys, self.ms, self.every = d["done"], d["keys"], d["ms"], d["every"]
             self.grown = [tuple(g) for g in d["grown"]]
@@ -1292,11 +1360,12 @@ class Farm:
         return "\n".join(out) + "\n"
 
     def bot(self, slot, scope):
-        """One bot's page: this run or all of its runs (scope), or everybody's (slot None)."""
+        """One bot's page: this run or all of its runs (scope), or everybody's (slot None; scope "run" for
+        the fair runs only)."""
         with self.lock:
             now = self.now[slot] if slot is not None else None
-            t = self.everyone if slot is None else now[1] if now and scope == "run" else self.bots[slot]
-            out = {"row": t.row(), "maps": t.maps, "modes": t.modes, "keys": t.keys,
+            t = (self.fair if scope == "run" else self.everyone) if slot is None else now[1] if now and scope == "run" else self.bots[slot]
+            out = {"row": t.row(), "maps": t.maps, "modes": t.modes, "keys": t.keys, "foes": t.foes,
                    "cells": t.pack()["cells"]}
             if slot is None:
                 out["grown"] = self.grown
@@ -1337,7 +1406,7 @@ class Farm:
             os.replace(self.memory() + ".part", self.memory())
 
     def start(self, i):
-        self.news[i].put(("brain", self.brain.pack()))
+        self.news[i].put(("brain", self.brain.play()))
         self.procs[i] = self.ctx.Process(target=worker, args=(i, self.runs, self.news[i], self.out, self.delay, self.seed),
                                          daemon=True)
         self.procs[i].start()
@@ -1367,8 +1436,9 @@ class Farm:
                 self.bug(m[1], m[2])
             elif m[0] == "learned":
                 self.brain.learn(*m[2:])
+                back = self.brain.judge()
                 for q in self.news:
-                    q.put(("learned",) + m[2:])
+                    q.put(("brain", self.brain.play()) if back else ("learned",) + m[2:])
                 if m[-1]:
                     self.scores[m[1]] = m[3]
             elif m[0] == "diary":
@@ -1554,7 +1624,10 @@ def main():
             farm.step()
     except KeyboardInterrupt:
         pass
-    if not farm.over and not a.headless and farm.keys:      # (Close has asked already)
+    for sig in ("SIGINT", "SIGHUP", "SIGTERM"):     # (a second Ctrl-C must not break the saving)
+        if hasattr(signal, sig):
+            signal.signal(getattr(signal, sig), signal.SIG_IGN)
+    if not farm.over and farm.keys:      # (Close has asked already)
         print("Saved as " + os.path.join(farm.saves, farm.save()))
     farm.stop()
     farm.summary()

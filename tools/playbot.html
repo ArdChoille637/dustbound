@@ -42,6 +42,7 @@ li small{display:block}
 #tools h2{font-size:16px;margin:0;color:var(--sand);min-width:17em}
 #top{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:16px;align-items:start}
 #top.all{grid-template-columns:minmax(0,1fr)}
+.wide{grid-column:span 2}
 #low{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 28px;align-items:start}
 #low>div,#top>div{min-width:0}
 #stats h3{font-size:13px;color:var(--leaf);margin:16px 0 6px;font-weight:600}
@@ -130,6 +131,7 @@ dialog::backdrop{background:#000a}
 <div><h3 id="h1"></h3><svg id="l1"></svg><h3 id="h2"></h3><svg id="l2"></svg><h3>Keys pressed</h3><div id="keys"></div></div>
 <div><div id="logb"><h3>What happened in this run</h3><div id="log"></div></div><div id="pastb"><h3 id="ph"></h3><div class="scroll"><table id="past"></table></div></div></div>
 <div><h3 id="bz"></h3><div class="scroll"><table id="busy"></table></div></div>
+<div id="foeb" class="wide"><h3>Who beats the bots</h3><div class="scroll"><table id="foes"></table></div></div>
 </div></section>
 <aside id="side"><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
 </main>
@@ -220,8 +222,9 @@ const brief=ms=>{const m=Math.round(ms/6e4);return ms<6e4?dur(ms):m<60?m+" min":
 const val=(v,l)=>l?N(v):dur(v)
 function open_(i){who=i;D=null;$("#fol").checked=false
 $("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#top").className=i=="all"?"all":""
-for(const q of ["#left","#step","#scope","#folw","#logb"])$(q).hidden=i=="all"
+for(const q of ["#left","#step","#folw","#logb"])$(q).hidden=i=="all"
 for(const q of ["#l1","#l2"])$(q).c=null
+const sc=$("#scope").children;sc[0].textContent=i=="all"?"Fair runs":"This run";sc[1].textContent=i=="all"?"All runs":"All its runs"
 hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask();requestAnimationFrame(move)}}
 $("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
 addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(who!=null)open_(null)})
@@ -390,7 +393,9 @@ wc.setAttribute("role","application");wc.setAttribute("aria-label",`Map of all p
 const ix=[0,2,3][layer],top=Object.entries(D.maps).sort((a,b)=>b[1][ix]-a[1][ix]||b[1][0]-a[1][0])
 $("#bz").textContent=`Places by ${what} (${top.length} of ${Object.keys(W.maps).length} seen)`
 table($("#busy"),["Place","Time","Visits","Fights","Lost"],top.map(([m,v])=>[m,brief(v[0]),N(v[1]),N(v[2]),N(v[3])]),i=>{goTo(top[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
-$("#nh").textContent=all?"Everybody's numbers":run?"This run":"All its runs"
+const fo=Object.entries(D.foes||{}).filter(f=>f[1][1]).sort((a,b)=>b[1][1]-a[1][1]);$("#foeb").hidden=!fo.length
+table($("#foes"),["Opponent","Place","Fights","Lost","Lost in %","Bot's level"],fo.map(([k,v])=>{const n=v[0]+v[1];return[...k.split("|"),N(n),N(v[1]),Math.round(100*v[1]/n)+"%",Math.round(v[2]/n)]}),i=>{goTo(fo[i][0].split("|")[1]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
+$("#nh").textContent=all?(scope=="run"?"Fair runs: from the start, no easy wins":"Everybody's numbers"):run?"This run":"All its runs"
 const won=r.win+r.lose?100*r.win/(r.win+r.lose):0,I=v=>N(Math.round(v))
 const T=[["highest level",r.lv,I],["places",r.maps,I],["bosses, trainers",r.beat,I],["fights won",r.win,I],["fights lost",r.lose,I],["won",won,v=>Math.round(v)+"%"],["caught",r.caught,I],["notes",r.note,I],["played",r.ms/36e5,v=>v.toFixed(1)+" h"]]
 const tb=$("#tiles");T.forEach(([n,v,f],i)=>{let d=tb.children[i];if(!d){d=el("div");d.append(el("b"),el("span",n));tb.append(d)}roll(d.firstChild,v,f)})
