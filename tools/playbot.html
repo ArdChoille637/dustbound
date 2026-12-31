@@ -16,6 +16,7 @@ h1{font-size:18px;letter-spacing:.12em}
 #nums b{color:var(--leaf);font-weight:600}
 .sp{display:flex;flex-wrap:wrap;gap:6px}
 button{font:inherit;color:var(--sand);background:none;border:1px solid var(--pine);padding:5px 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
 button:hover{border-color:var(--leaf)}
 button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
 button[aria-pressed=true]{background:var(--leaf);color:var(--ink);border-color:var(--leaf)}
@@ -39,12 +40,12 @@ li small{display:block}
 #stats{flex:1;min-width:0;overflow:auto;padding:12px 16px 24px}
 #tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
 #tools h2{font-size:16px;margin:0;color:var(--sand);min-width:17em}
-#cols{display:grid;grid-template-columns:minmax(230px,300px) minmax(340px,1fr) minmax(260px,340px);gap:18px;align-items:start}
-#cols.all{grid-template-columns:minmax(340px,1fr) minmax(300px,440px)}
-#cols>div{min-width:0}
-#cols h3{font-size:13px;color:var(--leaf);margin:16px 0 6px;font-weight:600}
-#cols>div>h3:first-child{margin-top:0}
-#live{border:2px solid var(--pine)}
+#top{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:16px;align-items:start}
+#top.all{grid-template-columns:minmax(0,1fr)}
+#low{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 28px;align-items:start}
+#low>div,#top>div{min-width:0}
+#stats h3{font-size:13px;color:var(--leaf);margin:16px 0 6px;font-weight:600}
+#live{max-width:320px;border:2px solid var(--pine)}
 .dim,.dim td,th{color:#a9cf86}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tiles div{border:1px solid var(--pine);padding:6px 8px;font-size:12px;color:#a9cf86}
@@ -52,22 +53,21 @@ li small{display:block}
 #mapbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
 select{font:inherit;color:var(--sand);background:var(--ink);border:1px solid var(--pine);padding:4px 6px;max-width:15em}
 label{cursor:pointer}
-#heatbox{display:flex;justify-content:center;background:#000d00;border:2px solid var(--pine);padding:8px}
-#heat{width:auto;height:auto;aspect-ratio:auto;background:none}
-#key{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px;color:#a9cf86}
-#key i{display:inline-block;width:22px;height:10px;margin-right:2px}
-#atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px}
-#atlas button{padding:0;height:22px;border:1px solid #17452f;background:#000d00}
-#atlas button[aria-pressed=true]{outline:2px solid var(--sand);outline-offset:0}
-#atlas button:hover,#atlas button:focus-visible{border-color:var(--sand)}
+#world{height:max(340px,60vh);aspect-ratio:auto;background:#000d00;border:2px solid var(--pine);cursor:grab;image-rendering:auto;touch-action:none}
+#world:active{cursor:grabbing}
+#world:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+#key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;margin-top:6px;color:#a9cf86}
+#key i{display:inline-block;width:130px;height:10px;background:linear-gradient(90deg,#4a2306,#7a3a08,#ad540c,#e07a1c,#ffab4d,#ffdca3)}
+#key span:last-child{margin-left:auto}
 table{border-collapse:collapse;width:100%;font-size:12px}
 th{font-weight:400;text-align:right;padding:2px 6px 4px;border-bottom:1px solid var(--pine)}
-td{text-align:right;padding:3px 6px;border-bottom:1px solid #0d3320;font-variant-numeric:tabular-nums}
+td{white-space:nowrap;text-align:right;padding:3px 6px;border-bottom:1px solid #0d3320;font-variant-numeric:tabular-nums}
 th:first-child,td:first-child{text-align:left;padding-left:0}
+.scroll th,.scroll td{padding-left:4px;padding-right:4px}.scroll td:first-child{padding-left:0}
 tr.go{cursor:pointer}tr.go:hover td{background:#0d3320}
 .scroll{overflow:auto;max-height:300px}
 .hb{display:grid;grid-template-columns:7.5em 1fr 5.2em;gap:8px;align-items:center;font-size:12px;padding:2px 0}
-.hb i{display:block;height:10px;background:var(--leaf);border-radius:0 4px 4px 0;min-width:1px}
+.hb i{display:block;height:10px;background:var(--leaf);border-radius:0 4px 4px 0;min-width:1px;transition:width 1.5s ease-in-out}
 .hb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 svg{display:block;width:100%;height:110px;overflow:visible}
 svg text{fill:#a9cf86;font-size:11px}
@@ -75,19 +75,31 @@ svg text{fill:#a9cf86;font-size:11px}
 #log p{padding:2px 0;display:flex;gap:8px}#log span{color:#7fa865;min-width:4em;text-align:right}
 #tip{position:fixed;pointer-events:none;background:#000d00;border:1px solid var(--leaf);padding:5px 9px;font-size:12px;z-index:9;white-space:pre-line;display:none;color:#a9cf86}
 #tip b{color:var(--sand);display:block}
-@media(max-width:1150px){#cols,#cols.all{grid-template-columns:minmax(210px,280px) minmax(0,1fr)}#cols>div:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.hb i{transition:none}}
+#file{position:relative}
+#filebox{position:absolute;top:calc(100% + 8px);left:0;z-index:8;width:min(430px,90vw);max-height:70vh;overflow:auto;background:var(--ink);border:1px solid var(--leaf);padding:12px}
+#filebox h2{margin:14px 0 6px}
+#filebox p,dialog p{font-size:12px;color:#a9cf86;margin:8px 0;overflow-wrap:anywhere}
+#files button{display:block;width:100%;text-align:left;margin-bottom:6px}#files small{display:block;color:#a9cf86}
+dialog{background:var(--ink);color:var(--sand);border:2px solid var(--leaf);padding:18px 20px;margin:auto;max-width:440px}
+dialog::backdrop{background:#000a}
+#note{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9;background:var(--leaf);color:var(--ink);padding:8px 16px}
 #off{display:none;background:var(--red);color:var(--ink);padding:6px 16px}
-@media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games,#stats{overflow:visible}#cols,#cols.all{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games,#stats{overflow:visible}#top{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
 <h1>DUSTBOUND BOTS</h1>
+<div class="sp" id="file"><button id="menu" aria-haspopup="true" aria-expanded="false" aria-controls="filebox">File</button><button id="save">Save</button><button id="close">Close</button>
+<div id="filebox" hidden><button id="csv">Save every tile as a CSV file</button><h2>Open a saved run</h2><div id="files"></div><p id="folder"></p></div></div>
 <div id="nums"></div>
 <button id="allb">Heat map of all bots</button>
 <div class="sp" id="speed" role="group" aria-label="Speed"></div>
 </header>
-<div id="off" role="status">The bots have stopped. Start playbot.py again to go on.</div>
+<div id="off" role="status">The bots have stopped. Double-click "Start Dustbound bots" to go on.</div>
+<div id="note" role="status" hidden></div>
+<dialog id="ask"><h2>Close the bots?</h2><p>All games stop. A saved run can be opened again under File.</p><div class="sp"><button id="yes">Save and close</button><button id="no">Close without saving</button><button id="stay">Keep playing</button></div></dialog>
 <main>
 <div id="games"></div>
 <section id="stats" hidden>
@@ -97,27 +109,27 @@ svg text{fill:#a9cf86;font-size:11px}
 <div class="sp" id="step"><button data-d="-1">Previous bot</button><button data-d="1">Next bot</button></div>
 <div class="sp" id="scope" role="group" aria-label="Which runs"><button data-v="run">This run</button><button data-v="all">All its runs</button></div>
 </div>
-<div id="cols">
+<div id="top">
 <div id="left"><canvas id="live" width="320" height="320"></canvas><p id="at" class="dim"></p>
-<h3>Critters</h3><table id="party"></table>
-<h3>What happened</h3><div id="log"></div></div>
-<div><div id="mapbar"><select id="map" aria-label="Place"></select><label id="folw"><input type="checkbox" id="fol" checked> Follow the bot</label>
-<div class="sp" id="layer" role="group" aria-label="What the colors show"><button data-v="0">Time</button><button data-v="1">Fights</button><button data-v="2">Fights lost</button></div></div>
-<div id="heatbox"><canvas id="heat"></canvas></div><div id="key"></div>
-<h3 id="ah"></h3><div id="atlas"></div>
-<h3>Busiest places</h3><div class="scroll"><table id="busy"></table></div></div>
-<div><h3 id="nh"></h3><div class="tiles" id="tiles"></div>
-<div id="lines"><h3>Highest level</h3><svg id="l1"></svg><h3>Places seen</h3><svg id="l2"></svg></div>
-<h3>Where the time goes</h3><div id="modes"></div>
-<h3>Keys pressed</h3><div id="keys"></div>
-<div id="pastb"><h3 id="ph"></h3><div class="scroll"><table id="past"></table></div></div></div>
+<h3>Critters</h3><table id="party"></table></div>
+<div><div id="mapbar"><div class="sp" id="layer" role="group" aria-label="What the colors show"><button data-v="0">Time</button><button data-v="1">Fights</button><button data-v="2">Fights lost</button></div>
+<div class="sp" id="zoom"><button data-z="0">Whole map</button><button data-z="1.6" aria-label="Zoom in">+</button><button data-z=".625" aria-label="Zoom out">&minus;</button></div>
+<select id="map" aria-label="Go to a place"><option value="">Go to a place</option></select><label id="folw"><input type="checkbox" id="fol"> Follow the bot</label></div>
+<canvas id="world" tabindex="0"></canvas>
+<div id="key"><span id="few"></span><i></i><span id="most"></span><span>Drag to move, pinch or Cmd and scroll to zoom, click a place to go there</span></div></div>
+</div>
+<div id="low">
+<div><h3 id="nh"></h3><div class="tiles" id="tiles"></div><h3>Where the time goes</h3><div id="modes"></div></div>
+<div><h3 id="h1"></h3><svg id="l1"></svg><h3 id="h2"></h3><svg id="l2"></svg><h3>Keys pressed</h3><div id="keys"></div></div>
+<div><div id="logb"><h3>What happened in this run</h3><div id="log"></div></div><div id="pastb"><h3 id="ph"></h3><div class="scroll"><table id="past"></table></div></div></div>
+<div><h3 id="bz"></h3><div class="scroll"><table id="busy"></table></div></div>
 </div></section>
 <aside id="side"><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
 </main>
 <div id="tip" role="status"></div>
 <script>
 const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter"}
-const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={}
+const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={},numbered=0
 const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
 const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
 for(const [n,v] of SP){const b=document.createElement("button");b.textContent=n;b.dataset.v=v
@@ -153,8 +165,33 @@ $("#bh").textContent=s.bugs.length?`Bugs (${s.bugs.length})`:"Bugs";$("#none").h
 $("#bugs").replaceChildren(...s.bugs.slice().reverse().map(b=>{const li=document.createElement("li"),t=document.createElement("strong"),a=document.createElement("small"),d=document.createElement("small")
 t.textContent=b.kind[0].toUpperCase()+b.kind.slice(1);li.append(t,document.createElement("br"),b.what)
 a.textContent=`${b.where}, seen ${b.times==1?"once":b.times+" times"}`;d.textContent=b.file;li.append(a,d);return li}))}
+// ---- File, Save, Close
+const post=async u=>{try{return await(await fetch(u,{method:"POST",headers:{"X-Playbot":"1"}})).json()}catch(e){return {error:"the bots don't answer"}}}
+let closed=false,noted
+function say(t){const n=$("#note");n.textContent=t;n.hidden=false;clearTimeout(noted);noted=setTimeout(()=>n.hidden=true,6000)}
+function shut(){$("#filebox").hidden=true;$("#menu").setAttribute("aria-expanded","false")}
+$("#save").onclick=async()=>{const r=await post("/save");say(r.error?"Not saved: "+r.error:"Saved as "+r.saved)}
+$("#menu").onclick=async()=>{if(!$("#filebox").hidden)return shut()
+let d;try{d=await(await fetch("/files")).json()}catch(e){return say("The bots don't answer.")}
+$("#folder").textContent=(d.files.length?"Opening one saves the present run first. ":"")+"Folder: "+d.folder
+$("#files").replaceChildren(...d.files.length?d.files.map(f=>{const b=document.createElement("button"),t=document.createElement("small")
+t.textContent=`${N(f.done)} runs, ${(f.ms/36e5).toFixed(1)} hours of play, ${f.maps} maps, ${f.bugs} ${f.bugs==1?"bug":"bugs"}`
+b.append(new Date(f.at*1e3).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"}),t)
+b.onclick=async()=>{shut();const r=await post("/open?"+encodeURIComponent(f.name));say(r.error?"Not opened: "+r.error:"Opened. The run before it is saved as "+r.saved);numbered=0;if(who!=null)open_(who)}
+return b}):["None yet."])
+$("#filebox").hidden=false;$("#menu").setAttribute("aria-expanded","true")}
+$("#csv").onclick=()=>{shut();const a=document.createElement("a");a.href="/dustbound-bots.csv";a.download="dustbound-bots.csv";a.click()}
+addEventListener("pointerdown",e=>{if(!$("#file").contains(e.target))shut()})
+$("#close").onclick=()=>{shut();$("#ask").showModal()}
+$("#stay").onclick=()=>$("#ask").close()
+async function end(save){const r=await post("/close"+(save?"?save":""));$("#ask").close()
+if(r.error)return say("Not closed: "+r.error)
+closed=true;asked++;$("#off").textContent=(r.saved?`Closed, and saved as ${r.saved}.`:"Closed without saving.")+' Double-click "Start Dustbound bots" to play on.';$("#off").style.display="block"
+for(const b of document.querySelectorAll("header button"))b.disabled=true}
+$("#yes").onclick=()=>end(true);$("#no").onclick=()=>end(false)
 async function turn(){let s
-try{s=await(await fetch("/state?"+nb)).json()}catch(e){$("#off").style.display="block";return setTimeout(turn,2000)}
+if(closed)return
+try{s=await(await fetch("/state?"+nb)).json()}catch(e){if(closed)return;$("#off").style.display="block";return setTimeout(turn,2000)}
 $("#off").style.display="none"
 if(s.nbits<nb){nb=0;bits.clear();pics.clear();return turn()}
 for(const [k,v] of s.bits)bits.set(k,v);nb=s.nbits
@@ -162,70 +199,133 @@ if(cards.length!=s.games)build(s.games)
 for(const i in s.frames){const f=s.frames[i],c=cards[i];last[i]=f;draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
 c.t.textContent=`Bot ${+i+1}, ${WAY[f.way].toLowerCase()}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
 c.f.classList.toggle("bug",s.bugs.some(b=>b.slot==i&&Date.now()/1e3-b.at<20))}
-nums(s);bugs(s);if(who!=null&&who!="all")live();document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
+if(Date.now()-numbered>2000||s.done<1){numbered=Date.now();nums(s)}bugs(s);if(who!=null&&who!="all")live();document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
 setTimeout(turn,document.hidden?1500:120)}
 // ---- a bot's own page (who: its number, or "all"; null: every game)
-const RAMP=["#4a2306","#7a3a08","#ad540c","#e07a1c","#ffab4d","#ffdca3"],LAYER=["Time","Fights","Fights lost"]
+const RAMP=[[74,35,6],[122,58,8],[173,84,12],[224,122,28],[255,171,77],[255,220,163]],EVERY=5000
 const MODE={world:"Walking",fight:"Fighting",talk:"Talking",title:"Title",start:"Menu",bag:"Bag",party:"Party",shop:"Shop",shopmenu:"Shop",sell:"Selling",yesno:"Yes or no",cheats:"Cheats"}
 const KEY={up:"Up",down:"Down",left:"Left",right:"Right",a:"Enter",b:"Backspace",start:"Tab"}
-let who=null,scope="run",layer=0,place="",W=null,D=null,H=null,asked=0
+const CALM=matchMedia("(prefers-reduced-motion:reduce)")
+let who=null,scope="all",layer=0,W=null,D=null,asked=0
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e}
 const dur=ms=>{const s=Math.round(ms/1e3);return s<60?s+" s":s<3600?(s/60|0)+" min "+(s%60)+" s":N(s/3600|0)+" h "+(s/60%60|0)+" min"}
+const brief=ms=>{const m=Math.round(ms/6e4);return ms<6e4?dur(ms):m<60?m+" min":N(m/60|0)+" h "+m%60+" min"}
 const val=(v,l)=>l?N(v):dur(v)
-const step=(v,max)=>v?Math.min(5,Math.floor(6*Math.log1p(v/max*50)/Math.log1p(50))):-1
-function open_(i){who=i;D=null;if(i=="all")$("#fol").checked=false;else $("#fol").checked=true
-if(i!=null&&i!="all"&&!place&&last[i])place=last[i].map
-$("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#cols").className=i=="all"?"all":""
-for(const q of ["#left","#step","#scope","#lines","#folw"])$(q).hidden=i=="all"
-hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask()}}
+function open_(i){who=i;D=null;$("#fol").checked=false
+$("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#top").className=i=="all"?"all":""
+for(const q of ["#left","#step","#scope","#folw","#logb"])$(q).hidden=i=="all"
+for(const q of ["#l1","#l2"])$(q).c=null
+hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask();requestAnimationFrame(move)}}
 $("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
-addEventListener("keydown",e=>{if(e.key=="Escape"&&who!=null)open_(null)})
+addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(who!=null)open_(null)})
 $("#step").onclick=e=>{const d=+e.target.dataset.d;if(d)open_((who+d+cards.length)%cards.length)}
-$("#scope").onclick=e=>{if(e.target.dataset.v){scope=e.target.dataset.v;ask()}}
+$("#scope").onclick=e=>{if(e.target.dataset.v){scope=e.target.dataset.v;for(const q of ["#l1","#l2"])$(q).c=null;ask()}}
 $("#layer").onclick=e=>{if(e.target.dataset.v){layer=+e.target.dataset.v;if(D)paint()}}
-$("#map").onchange=e=>go(e.target.value)
-$("#fol").onchange=()=>ask()
-function go(m){place=m;$("#fol").checked=false;ask()}
 async function ask(){const me=++asked
 try{if(!W){W=await(await fetch("/maps")).json();first()}
 if(who==null)return
-const l=last[who];if(l&&$("#fol").checked&&W.maps[l.map])place=l.map
-if(!W.maps[place])place=Object.keys(W.maps)[0]
-const d=await(await fetch(`/bot?slot=${who}&scope=${scope}&map=${encodeURIComponent(place)}`)).json()
+const d=await(await fetch(`/bot?slot=${who}&scope=${scope}`)).json()
 if(me!=asked||who==null)return
 D=d;paint()}catch(e){console.log("stats:",e)}
-if(me==asked&&who!=null)setTimeout(()=>{if(me==asked)ask()},document.hidden?3000:700)}
-function first(){for(const m in W.maps){const o=el("option",m);$("#map").append(o)
-const b=el("button");b.dataset.m=m;b.setAttribute("aria-label",m);b.onclick=()=>go(m)
-b.onpointerenter=b.onpointermove=e=>tipMap(m,e.clientX,e.clientY);b.onpointerleave=b.onblur=hide
-b.onfocus=()=>{const r=b.getBoundingClientRect();tipMap(m,r.right,r.bottom)}
-$("#atlas").append(b)}
-W.pic={}}
-function dimTile(ch){let c=W.pic[ch];if(c)return c
+if(me==asked&&who!=null)setTimeout(()=>{if(me==asked)ask()},D?EVERY:1000)}
+
+// ---- the stitched map. cam: the tile in the middle and pixels per tile; it glides to "to"
+const wc=$("#world");let cam=null,to=null,heatc=null,field=null,goal=null,land=[],exact=[],stir=true
+function first(){let w=0,h=0
+for(const m in W.maps){const [x,y]=W.at[m],r=W.maps[m];w=Math.max(w,x+r[0].length);h=Math.max(h,y+r.length)}
+W.w=w;W.h=h;W.pic={};W.tile={};heatc=el("canvas");heatc.width=w;heatc.height=h;field=new Float32Array(w*h);goal=new Float32Array(w*h)
+W.own=new Array(w*h)
+for(const m of Object.keys(W.maps).sort()){$("#map").append(el("option",m))}
+for(const m in W.maps){const [x,y]=W.at[m],r=W.maps[m],c=el("canvas");c.width=r[0].length*16;c.height=r.length*16;const g=c.getContext("2d")
+r.forEach((row,j)=>[...row].forEach((ch,i)=>{g.drawImage(dimTile(ch),i*16,j*16,16,16);const k=(y+j)*w+x+i;W.own[k]=m;land.push(k)}));W.pic[m]=c}}
+function dimTile(ch){let c=W.tile[ch];if(c)return c
 c=el("canvas");c.width=c.height=32;const g=c.getContext("2d"),im=g.createImageData(32,32),h=W.tiles[ch]
 for(let i=0;i<1024;i++){const p=parseInt(h.substr(i*2,2),16),v=((p>>5)*36*.3+(p>>2&7)*36*.6+(p&3)*85*.1)*.3
 im.data.set([v*.75,v+8,v*.85,255],i*4)}
-g.putImageData(im,0,0);return W.pic[ch]=c}
+g.putImageData(im,0,0);return W.tile[ch]=c}
+// the numbers of this layer, spread a little over the neighboring tiles, on a log scale from 0 to 1
+function spread(){const w=W.w,h=W.h,K=[.4,.24,.06];let a=new Float32Array(w*h),b=new Float32Array(w*h),most=0;exact=new Map()
+for(const m in D.cells){const c=D.cells[m],[x,y]=W.at[m]
+for(let i=0;i<c.length;i+=5){const k=(y+c[i+1])*w+x+c[i],v=c[i+2+layer];exact.set(k,i);a[k]=v;most=Math.max(most,v)}}
+for(const d of [1,w]){b.fill(0);for(const k of land){const v=a[k];if(v)for(let j=-2;j<3;j++){const q=k+j*d;if(W.own[q])b[q]+=v*K[Math.abs(j)]}}
+[a,b]=[b,a]}
+let top=0;for(const k of land)top=Math.max(top,a[k])
+for(const k of land)goal[k]=top?Math.log1p(a[k]/top*60)/Math.log1p(60):0
+stir=true;return most}
+function tint(){const im=new ImageData(W.w,W.h),d=im.data
+for(const k of land){const v=field[k];if(v<.01)continue
+const t=Math.min(4.999,v*5),i=t|0,f=t-i,a=RAMP[i],b=RAMP[i+1],o=k*4
+d[o]=a[0]+(b[0]-a[0])*f;d[o+1]=a[1]+(b[1]-a[1])*f;d[o+2]=a[2]+(b[2]-a[2])*f;d[o+3]=255*Math.min(.92,v*5,.45+v*.6)}
+heatc.getContext("2d").putImageData(im,0,0)}
+const whole=()=>({x:W.w/2,y:W.h/2,z:Math.min(wc.clientWidth/(W.w+4),wc.clientHeight/(W.h+4)),all:true})
+const clamp=c=>{const lo=whole().z;c.z=Math.max(lo,Math.min(48,c.z));c.x=Math.max(0,Math.min(W.w,c.x));c.y=Math.max(0,Math.min(W.h,c.y));return c}
+function goTo(m){const [x,y]=W.at[m],r=W.maps[m],w=r[0].length,h=r.length;$("#fol").checked=false
+to={x:x+w/2,y:y+h/2,z:Math.min(34,.62*Math.min(wc.clientWidth/w,wc.clientHeight/h))}}
+function zoomBy(f,px,py){const s=to||cam,w=wc.clientWidth,h=wc.clientHeight;if(px==null){px=w/2;py=h/2}
+const z=Math.max(whole().z,Math.min(48,s.z*f)),k=1/s.z-1/z;to=z<=whole().z*1.01?whole():clamp({x:s.x+(px-w/2)*k,y:s.y+(py-h/2)*k,z})}
+$("#zoom").onclick=e=>{const z=e.target.dataset.z;if(!z||!cam)return;if(+z)zoomBy(+z);else{$("#fol").checked=false;to=whole()}}
+$("#map").onchange=e=>{if(e.target.value)goTo(e.target.value);e.target.value=""}
+$("#fol").onchange=e=>{if(!e.target.checked)to=whole()}
+wc.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey)||!cam)return;e.preventDefault();const r=wc.getBoundingClientRect();zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.012:.003)),e.clientX-r.left,e.clientY-r.top)},{passive:false})
+let grab=null
+const under=e=>{const r=wc.getBoundingClientRect(),x=Math.floor(cam.x+(e.clientX-r.left-r.width/2)/cam.z),y=Math.floor(cam.y+(e.clientY-r.top-r.height/2)/cam.z)
+return x<0||y<0||x>=W.w||y>=W.h?null:[y*W.w+x,x,y]}
+wc.onpointerdown=e=>{if(!cam)return;wc.setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,far:false}}
+wc.onpointermove=e=>{if(!cam||!D)return
+if(grab){const dx=e.clientX-grab.x,dy=e.clientY-grab.y;if(Math.abs(dx)+Math.abs(dy)>5)grab.far=true
+if(grab.far){hide();$("#fol").checked=false;cam=clamp({x:grab.cx-dx/cam.z,y:grab.cy-dy/cam.z,z:cam.z});to=null;stir=true}return}
+const u=under(e),m=u&&W.own[u[0]];if(!m)return hide()
+const v=D.maps[m],k=exact.get(u[0]),c=D.cells[m],[x,y]=W.at[m]
+tip(e.clientX,e.clientY,m,(k!=null?`This tile: ${facts(c[k+2],c[k+3],c[k+4])}\n`:"This tile: never stood on\n")+(v?`The place: ${facts(v[0],v[2],v[3])}, ${N(v[1])} ${v[1]==1?"visit":"visits"}`:"The place: not seen yet"))}
+wc.onpointerup=e=>{const g=grab;grab=null;if(g&&!g.far){const u=under(e),m=u&&W.own[u[0]];if(m)goTo(m)}}
+wc.onpointercancel=()=>grab=null
+wc.onpointerleave=hide
+wc.onkeydown=e=>{if(!cam)return;const s=to||cam,d=60/s.z,k={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key]
+if(k){to=clamp({x:s.x+k[0],y:s.y+k[1],z:s.z});$("#fol").checked=false}else if(e.key=="+"||e.key=="=")zoomBy(1.6);else if(e.key=="-")zoomBy(.625);else if(e.key=="0")to=whole();else return
+e.preventDefault()}
+const spots={}
+function draw_(){const g=wc.getContext("2d"),w=wc.clientWidth,h=wc.clientHeight,R=devicePixelRatio||1
+if(wc.width!=Math.round(w*R)||wc.height!=Math.round(h*R)){wc.width=Math.round(w*R);wc.height=Math.round(h*R)}
+g.setTransform(R,0,0,R,0,0);g.clearRect(0,0,w,h)
+const z=cam.z,X=x=>(x-cam.x)*z+w/2,Y=y=>(y-cam.y)*z+h/2
+g.imageSmoothingEnabled=z<16;g.imageSmoothingQuality="medium"
+for(const m in W.maps){const [x,y]=W.at[m],p=W.pic[m],a=X(x),b=Y(y),c=p.width/16*z,d=p.height/16*z;if(a<w&&b<h&&a+c>0&&b+d>0)g.drawImage(p,a,b,c,d)}
+g.strokeStyle="#5f9a72";g.lineWidth=1;g.globalAlpha=.65
+for(const [a,b,c,d] of W.lines){g.beginPath();g.moveTo(X(a+.5),Y(b+.5));g.lineTo(X(c+.5),Y(d+.5));g.stroke()}
+g.globalAlpha=1;g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(heatc,X(0),Y(0),W.w*z,W.h*z)
+g.font="11px ui-monospace,Menlo,Consolas,monospace";g.textBaseline="top";g.lineJoin="round"
+for(const m in W.maps){const [x,y]=W.at[m],c=W.maps[m][0].length*z,a=X(x),b=Y(y);if(a>w||b>h||a+c<0||b+W.maps[m].length*z<0||m.length*6.7>c+6)continue
+g.strokeStyle="#000d00";g.lineWidth=3;g.strokeText(m,a+3,b+3);g.fillStyle="#dbffaa";g.fillText(m,a+3,b+3)}
+for(const i in spots){const s=spots[i],a=X(s.x+.5),b=Y(s.y+.5),q=Math.max(7,z*.55),n=String(+i+1)
+g.beginPath();g.arc(a,b,q,0,7);g.fillStyle=z<14?"#fff":"transparent";g.fill();g.lineWidth=4;g.strokeStyle="#002400";g.stroke();g.lineWidth=2;g.strokeStyle="#fff";g.stroke()
+if(z<14){g.fillStyle="#002400";g.font="bold 10px ui-monospace,Menlo,Consolas,monospace";g.fillText(n,a-n.length*3,b-4.5)}}}
+let before=0
+function move(t){if(who==null)return
+requestAnimationFrame(move)
+if(t-before<30||!W||!wc.clientWidth)return
+const s=Math.min(.2,(t-before)/1e3),calm=CALM.matches,ease=v=>calm?1:1-Math.exp(-s*v);before=t
+if(!cam)cam=whole()
+else if(cam.all&&!to&&!$("#fol").checked)Object.assign(cam,whole())
+for(const i of who=="all"?Object.keys(last):[who]){const f=last[i];if(!f||!f.xy||!W.at[f.map])continue
+const x=W.at[f.map][0]+f.xy[0],y=W.at[f.map][1]+f.xy[1],p=spots[i],k=ease(9)
+if(!p||Math.abs(p.x-x)+Math.abs(p.y-y)>30)spots[i]={x,y};else{p.x+=(x-p.x)*k;p.y+=(y-p.y)*k}}
+for(const i in spots)if(who!="all"&&i!=who)delete spots[i]
+if($("#fol").checked&&spots[who])to={x:spots[who].x,y:spots[who].y,z:Math.max(20,(to||cam).z)}
+if(to){const k=ease(5);for(const q of ["x","y","z"])cam[q]+=(to[q]-cam[q])*k
+if(Math.abs(to.z-cam.z)<.01&&Math.abs(to.x-cam.x)+Math.abs(to.y-cam.y)<.02){cam=to;to=null}else cam.all=false}
+if(stir){const k=ease(2.2);let far=0;for(const q of land){const d=goal[q]-field[q];field[q]+=d*k;far=Math.max(far,Math.abs(d))}
+if(far<.004)stir=false;tint()}
+draw_();for(const q of ["#l1","#l2"])flow($(q),s)
+for(const n of rolling){n.p=Math.min(1,n.p+(calm?1:s/1.2));const e=n.p*n.p*(3-2*n.p);n.v=n.a+(n.b-n.a)*e;const x=n.f(n.v);if(n.e.textContent!=x)n.e.textContent=x;if(n.p>=1)rolling.delete(n)}}
+
+// ---- numbers that roll, curves that grow
+const rolling=new Set()
+function roll(e,b,f){let n=e.n;if(!n){e.n={e,a:b,b,v:b,p:1,f};e.textContent=f(b);return}
+n.f=f;if(n.b==b){if(n.p>=1)e.textContent=f(b);return}n.a=n.v;n.b=b;n.p=0;rolling.add(n)}
 function tip(x,y,head,rest){const t=$("#tip");t.replaceChildren(el("b",head),rest);t.style.display="block"
 t.style.left=Math.min(x+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.min(y+14,innerHeight-t.offsetHeight-8)+"px"}
 function hide(){$("#tip").style.display="none"}
-const facts=(ms,f,l)=>`${dur(ms)}\n${N(f)} ${f==1?"fight":"fights"}, ${N(l)} lost`
-function tipMap(m,x,y){const v=D&&D.maps[m];tip(x,y,m,v?`${facts(v[0],v[2],v[3])}\n${N(v[1])} ${v[1]==1?"visit":"visits"}`:"not seen yet")}
-function heat(){const rows=W.maps[D.map],cv=$("#heat"),w=rows[0].length,h=rows.length
-if(cv.width!=w*32||cv.height!=h*32){cv.width=w*32;cv.height=h*32}
-const z=Math.min(40,(cv.parentNode.clientWidth-16)/w,Math.max(300,innerHeight*.52)/h);cv.style.width=w*z+"px";cv.style.height=h*z+"px"
-const g=cv.getContext("2d");let max=0;H={}
-for(const c of D.cells){H[c[0]+","+c[1]]=c;max=Math.max(max,c[2+layer])}
-rows.forEach((r,y)=>[...r].forEach((ch,x)=>g.drawImage(dimTile(ch),x*32,y*32)))
-for(const c of D.cells){const k=step(c[2+layer],max);if(k<0)continue
-g.globalAlpha=.88;g.fillStyle=RAMP[k];g.fillRect(c[0]*32+1,c[1]*32+1,30,30);g.globalAlpha=1}
-const l=last[who];if(l&&l.map==D.map&&l.xy){g.strokeStyle="#002400";g.lineWidth=7;g.strokeRect(l.xy[0]*32+3,l.xy[1]*32+3,26,26);g.strokeStyle="#fff";g.lineWidth=3;g.strokeRect(l.xy[0]*32+3,l.xy[1]*32+3,26,26)}
-cv.setAttribute("role","img");cv.setAttribute("aria-label",`${LAYER[layer]} on every tile of ${D.map}`)
-const k=$("#key"),sp=el("span");RAMP.forEach(c=>{const i=el("i");i.style.background=c;sp.append(i)})
-k.replaceChildren(...max?[layer?"few":"short",sp,`most: ${val(max,layer)} on one tile`]:[`${layer==1?"No fights":layer==2?"No fight lost":"Nobody has been"} here yet.`])}
-$("#heat").onpointermove=e=>{if(!D)return;const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*e.target.width/32|0,y=(e.clientY-r.top)/r.height*e.target.height/32|0,c=H[x+","+y]
-tip(e.clientX,e.clientY,`Tile ${x}, ${y}`,c?facts(c[2],c[3],c[4]):"never stood on")}
-$("#heat").onpointerleave=hide
+const facts=(ms,f,l)=>`${dur(ms)}, ${N(f)} ${f==1?"fight":"fights"}, ${N(l)} lost`
 function table(t,head,rows,on){if(!t.tHead){const h=t.createTHead().insertRow();head.forEach(x=>h.append(el("th",x)));t.createTBody()}
 const b=t.tBodies[0];while(b.rows.length>rows.length)b.deleteRow(-1)
 rows.forEach((r,i)=>{const tr=b.rows[i]||b.insertRow();while(tr.cells.length<r.length)tr.insertCell()
@@ -234,48 +334,64 @@ if(on){tr.className="go";tr.tabIndex=0;tr.onclick=()=>on(i);tr.onkeydown=e=>{if(
 function bars(box,list,f){const max=Math.max(1,...list.map(x=>x[1]))
 while(box.children.length>list.length)box.lastChild.remove()
 list.forEach(([n,v],i)=>{let d=box.children[i];if(!d){d=el("div");d.className="hb";const w=el("div");w.append(el("i"));d.append(el("span"),w,el("span"));box.append(d)}
-d.children[0].textContent=n;d.children[1].firstChild.style.width=100*v/max+"%";d.children[2].textContent=f(v)})}
-const NS="http://www.w3.org/2000/svg"
-function line(sv,pts,name){const w=sv.clientWidth||300,h=110,L=28,B=18,x1=Math.max(50,...pts.map(p=>p[0])),y1=Math.max(4,...pts.map(p=>p[1]))
-const X=v=>L+(w-L-34)*v/x1,Y=v=>8+(h-B-8)*(1-v/y1),mk=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
-sv.setAttribute("viewBox",`0 0 ${w} ${h}`);const out=[]
-for(const v of [0,Math.round(y1/2),y1]){out.push(mk("line",{x1:L,x2:w-34,y1:Y(v),y2:Y(v),stroke:"#17452f"}),mk("text",{x:L-6,y:Y(v)+4,"text-anchor":"end"},v))}
-out.push(mk("text",{x:L,y:h-3},"start"),mk("text",{x:w-34,y:h-3,"text-anchor":"end"},N(x1)+" steps"))
-if(pts.length){out.push(mk("polyline",{points:pts.map(p=>X(p[0])+","+Y(p[1])).join(" "),fill:"none",stroke:"#92db55","stroke-width":2,"stroke-linejoin":"round"}))
-const p=pts[pts.length-1];out.push(mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:"#92db55"}),mk("text",{x:X(p[0])+8,y:Y(p[1])+4,style:"fill:#dbffaa;font-size:13px"},p[1]))}
-const hair=mk("line",{y1:8,y2:h-B,stroke:"#dbffaa",visibility:"hidden"});out.push(hair)
-sv.replaceChildren(...out);sv.setAttribute("role","img");sv.setAttribute("aria-label",name)
-sv.onpointermove=e=>{if(!pts.length)return;const x=e.clientX-sv.getBoundingClientRect().left;let b=pts[0];for(const p of pts)if(Math.abs(X(p[0])-x)<Math.abs(X(b[0])-x))b=p
-hair.setAttribute("x1",X(b[0]));hair.setAttribute("x2",X(b[0]));hair.setAttribute("visibility","visible");tip(e.clientX,e.clientY,`${name}: ${b[1]}`,`after ${N(b[0])} steps`)}
-sv.onpointerleave=()=>{hair.setAttribute("visibility","hidden");hide()}}
+d.children[0].textContent=n;d.children[1].firstChild.style.width=100*v/max+"%";roll(d.children[2],v,f)})}
+const NS="http://www.w3.org/2000/svg",mk=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+const nice=v=>{for(let p=1;;p*=10)for(const m of [1,2,4,6,8])if(m*p>=v&&m*p>=4)return m*p}
+// c: {pts, dots, x0, x1, name, from, till, at}. A longer curve of the same key grows on from where it was.
+function line(sv,c){const o=sv.c;c.y1=nice(Math.max(4,...c.pts.map(p=>p[1]),...(c.dots||[]).map(p=>p[1])))
+const end=c.pts.length?c.pts[c.pts.length-1][0]:c.x0;c.end=end
+c.lim=o&&o.key==c.key?Math.min(o.lim,end):CALM.matches?end:c.x0;c.rate=Math.max(1e-6,(end-c.lim)/(o&&o.key==c.key?EVERY/1e3*.9:1.2));c.dirty=true;sv.c=c}
+function flow(sv,s){const c=sv.c;if(!c||(!c.dirty&&c.lim>=c.end))return
+c.dirty=false;c.lim=Math.min(c.end,c.lim+c.rate*s)
+const w=sv.clientWidth||300,h=110,L=32,B=18,X=v=>L+(w-L-34)*(v-c.x0)/Math.max(1,c.x1-c.x0),Y=v=>8+(h-B-8)*(1-v/c.y1),out=[]
+sv.setAttribute("viewBox",`0 0 ${w} ${h}`)
+for(const v of [0,c.y1/2,c.y1])out.push(mk("line",{x1:L,x2:w-34,y1:Y(v),y2:Y(v),stroke:"#17452f"}),mk("text",{x:L-6,y:Y(v)+4,"text-anchor":"end"},v))
+out.push(mk("text",{x:L,y:h-3},c.from),mk("text",{x:w-34,y:h-3,"text-anchor":"end"},c.till))
+for(const p of c.dots||[])out.push(mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:2.5,fill:"#3f8a5c"}))
+const on=[];let v=0;for(const p of c.pts){if(p[0]<=c.lim){on.push(p);v=p[1]}else{const q=on[on.length-1];if(q){const f=(c.lim-q[0])/(p[0]-q[0]);v=q[1]+(p[1]-q[1])*f;on.push([c.lim,v])}break}}
+if(on.length){const p=on[on.length-1];out.push(mk("polyline",{points:on.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" "),fill:"none",stroke:"#92db55","stroke-width":2,"stroke-linejoin":"round"}),
+mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:"#92db55"}),mk("text",{x:X(p[0])+8,y:Y(p[1])+4,style:"fill:#dbffaa;font-size:13px"},Math.round(v)))}
+if(c.hot!=null)out.push(mk("line",{x1:X(c.hot),x2:X(c.hot),y1:8,y2:h-B,stroke:"#dbffaa"}))
+sv.replaceChildren(...out);sv.setAttribute("role","img");sv.setAttribute("aria-label",c.name)
+sv.onpointermove=e=>{const c=sv.c,all=c.dots||c.pts;if(!all.length)return;const x=e.clientX-sv.getBoundingClientRect().left;let b=all[0];for(const p of all)if(Math.abs(X(p[0])-x)<Math.abs(X(b[0])-x))b=p
+c.hot=b[0];c.dirty=true;tip(e.clientX,e.clientY,`${c.name}: ${b[1]}`,c.at(b[0]))}
+sv.onpointerleave=()=>{sv.c.hot=null;sv.c.dirty=true;hide()}}
 const EV={map:x=>"Reached "+x,beat:x=>"Beat "+x,note:x=>"Found the note: "+x,lost:x=>"Lost a fight in "+x,caught:()=>"Caught a critter",end:()=>"Finished the story"}
-function paint(){const all=who=="all",r=D.row,run=scope=="run"
-$("#who").textContent=all?"All bots together":`Bot ${who+1}: ${WAY[D.way]||"starting"}${D.chapter?`, from chapter ${D.chapter}`:""}`
+const mean=p=>p.map((q,i)=>{const v=p.slice(Math.max(0,i-4),i+1);return [q[0],v.reduce((a,b)=>a+b[1],0)/v.length]})
+function curves(all,run){let a,b
+if(all){const g=D.grown,x1=60*nice((g.length?g[g.length-1][0]:0)/60),t={x0:0,x1,key:"all",from:"start",till:N(x1/60)+" min",at:x=>`after ${dur(x*1e3)}`}
+a={...t,name:"Places seen by anyone",pts:g.map(p=>[p[0],p[1]])};b={...t,name:"Trainers beaten by anyone",pts:g.map(p=>[p[0],p[2]])}}
+else if(run){const l=D.line||[],n=last[who]&&last[who].run==D.run?last[who].n:9000,t={x0:0,x1:Math.max(n,l.length?l[l.length-1][0]:0),key:"run"+D.run,from:"start",at:x=>`after ${N(x)} steps`};t.till=N(t.x1)+" steps"
+a={...t,name:"Highest level",pts:l.map(x=>[x[0],x[1]])};b={...t,name:"Places seen",pts:l.map(x=>[x[0],x[2]])}}
+else{const p=D.past||[],f=Math.max(0,(D.runs||1)-1-p.length),t={x0:f+1,x1:f+Math.max(10,Math.ceil(p.length/10)*10),key:"past"+who,from:"run "+N(f+1),at:x=>`run ${N(x)}: ${WAY[p[x-f-1].way]}`};t.till="run "+N(t.x1)
+const d=k=>p.map((r,i)=>[f+1+i,r[k]]);a={...t,name:"Level reached",dots:d("lv"),pts:mean(d("lv"))};b={...t,name:"Places seen",dots:d("maps"),pts:mean(d("maps"))}}
+const more=all||run?"":", run by run (line: 5-run average)";$("#h1").textContent=a.name+more;$("#h2").textContent=b.name+more
+line($("#l1"),a);line($("#l2"),b)}
+function paint(){const all=who=="all",r=D.row,run=!all&&scope=="run"
+$("#who").textContent=all?"All bots together":`Bot ${who+1}`
 for(const [q,v] of [["#scope",scope],["#layer",layer]])for(const b of $(q).children)b.setAttribute("aria-pressed",b.dataset.v==v)
-$("#map").value=D.map;heat()
-const ix=[0,2,3][layer],ms=Object.entries(D.maps),max=Math.max(1,...ms.map(m=>m[1][ix]))
-$("#ah").textContent=`Every place, by ${["time spent","fights","fights lost"][layer]} (${ms.length} of ${Object.keys(W.maps).length} seen, the black ones not yet; click one to open it)`
-for(const b of $("#atlas").children){const v=D.maps[b.dataset.m],k=v?step(v[ix],max):-1
-b.style.background=k<0?(v?"#17452f":""):RAMP[k];b.setAttribute("aria-pressed",b.dataset.m==D.map)}
-const top=ms.sort((a,b)=>b[1][ix]-a[1][ix]||b[1][0]-a[1][0])
-table($("#busy"),["Place","Time","Visits","Fights","Lost"],top.map(([m,v])=>[m,dur(v[0]),N(v[1]),N(v[2]),N(v[3])]),i=>go(top[i][0]))
+const most=spread(),what=["time spent","fights","fights lost"][layer]
+$("#few").textContent=most?(layer?"few":"short"):`No ${what} yet`;$("#most").textContent=most?`most: ${val(most,layer)} on one tile`:""
+wc.setAttribute("role","application");wc.setAttribute("aria-label",`Map of all places, colored by ${what}`)
+const ix=[0,2,3][layer],top=Object.entries(D.maps).sort((a,b)=>b[1][ix]-a[1][ix]||b[1][0]-a[1][0])
+$("#bz").textContent=`Places by ${what} (${top.length} of ${Object.keys(W.maps).length} seen)`
+table($("#busy"),["Place","Time","Visits","Fights","Lost"],top.map(([m,v])=>[m,brief(v[0]),N(v[1]),N(v[2]),N(v[3])]),i=>{goTo(top[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
 $("#nh").textContent=all?"Everybody's numbers":run?"This run":"All its runs"
-const won=r.win+r.lose?Math.round(100*r.win/(r.win+r.lose))+"%":"none"
-const T=[["highest level",r.lv],["places",r.maps],["bosses, trainers",r.beat],["fights won",N(r.win)],["fights lost",N(r.lose)],["won",won],["caught",N(r.caught)],["notes",N(r.note)],["played",(r.ms/36e5).toFixed(1)+" h"]]
-const tb=$("#tiles");T.forEach(([n,v],i)=>{let d=tb.children[i];if(!d){d=el("div");d.append(el("b"),el("span"));tb.append(d)}d.firstChild.textContent=v;d.lastChild.textContent=n})
+const won=r.win+r.lose?100*r.win/(r.win+r.lose):0,I=v=>N(Math.round(v))
+const T=[["highest level",r.lv,I],["places",r.maps,I],["bosses, trainers",r.beat,I],["fights won",r.win,I],["fights lost",r.lose,I],["won",won,v=>Math.round(v)+"%"],["caught",r.caught,I],["notes",r.note,I],["played",r.ms/36e5,v=>v.toFixed(1)+" h"]]
+const tb=$("#tiles");T.forEach(([n,v,f],i)=>{let d=tb.children[i];if(!d){d=el("div");d.append(el("b"),el("span",n));tb.append(d)}roll(d.firstChild,v,f)})
 const mo={};for(const k in D.modes){const n=MODE[k]||"Other pages";mo[n]=(mo[n]||0)+D.modes[k]}
-bars($("#modes"),Object.entries(mo).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>{const t=Object.values(mo).reduce((a,b)=>a+b,0);return v/t<.01?"under 1%":Math.round(100*v/t)+"%"})
-bars($("#keys"),Object.keys(KEY).map(k=>[KEY[k],D.keys[k]||0]),N)
+const sum=Math.max(1,Object.values(mo).reduce((a,b)=>a+b,0))
+bars($("#modes"),[...new Set(Object.values(MODE)),"Other pages"].map(n=>[n,100*(mo[n]||0)/sum]).filter(x=>x[1]>=.5||x[0]=="Walking"||x[0]=="Fighting"||x[0]=="Talking"),v=>Math.round(v)+"%")
+bars($("#keys"),Object.keys(KEY).map(k=>[KEY[k],D.keys[k]||0]),I);curves(all,run)
 const pt=$("#past");if(pt.dataset.a!=String(all)){pt.dataset.a=all;pt.replaceChildren()}
-if(all){$("#ph").textContent="Bot by bot, click one to open it";table(pt,["Bot","Runs","Time","Places","Best level","Won","Lost"],D.bots.map((b,i)=>["Bot "+(i+1),b.runs,dur(b.ms),b.maps,b.lv,N(b.win),N(b.lose)]),i=>open_(i));$("#pastb").hidden=false;return}
+if(all){$("#ph").textContent="Bot by bot, click one to open it";table(pt,["Bot","Runs","Time","Places","Best level","Won","Lost"],D.bots.map((b,i)=>["Bot "+(i+1),b.runs,brief(b.ms),b.maps,b.lv,N(b.win),N(b.lose)]),i=>open_(i));$("#pastb").hidden=false;return}
 $("#ph").textContent="Its runs before this one";const p=(D.past||[]).slice().reverse();$("#pastb").hidden=!p.length
 table(pt,["Way to play","Places","Level","Won","Lost"],p.map(b=>[WAY[b.way]+(b.chapter?" "+b.chapter:""),b.maps,b.lv,N(b.win),N(b.lose)]))
-const l=D.line||[];line($("#l1"),l.map(x=>[x[0],x[1]]),"Highest level");line($("#l2"),l.map(x=>[x[0],x[2]]),"Places seen")
 table($("#party"),["Name","Level","Health"],(D.party||[]).map(m=>[m[0],m[1],`${m[2]} of ${m[3]}${m[4]?", "+m[4]:""}`]))
 $("#log").replaceChildren(...(D.log||[]).slice().reverse().map(e=>{const q=el("p");q.append(el("span",N(e[0])),(EV[e[1]]||String)(e[2]));return q}))}
 function live(){const f=last[who];if(!f)return
-draw($("#live"),f.ops);$("#at").textContent=`${f.map}, step ${N(f.i)} of ${N(f.n)}, ${N(D&&D.caps||0)} caps`
-if(D&&W&&f.map==D.map)heat()}
+draw($("#live"),f.ops);$("#at").textContent=`${WAY[f.way]}${f.chapter?", chapter "+f.chapter:""}: ${f.map}, step ${N(f.i)} of ${N(f.n)}`}
 turn()
 </script>
 </body>

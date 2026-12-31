@@ -9,7 +9,8 @@
 Every game is a process of its own that runs the real code in apps/dbound on the stand-ins the host
 tests use (tests/stubs), with a card in memory: no PicoCalc, no simulator and no save of yours is
 touched. Click a game for that bot's own page: heat maps of where it spent its time and fought and
-lost, its level, its critters and what it did. The bots take turns at four ways to play: "story" goes where no bot has been yet, with easy
+lost, its level, its critters and what it did. File, Save and Close: a saved run (playbot-saves/)
+can be opened later, and the bots go on counting from there. The bots take turns at four ways to play: "story" goes where no bot has been yet, with easy
 wins; "fighter" does the same without them; "chapter" starts at one of the CHEATS page's chapters;
 "masher" presses anything at any moment. What no game has seen yet draws them (the idea comes from
 github.com/PWhiddy/PokemonRedExperiments, whose own code can only read a Game Boy cartridge).
@@ -520,6 +521,8 @@ class Diary:
 
 class Tally:
     """Diaries added up: one run's, all runs of one bot, or everybody's."""
+    KEEP = ("maps", "modes", "keys", "stats", "best")
+
     def __init__(self):
         self.cells = {}                     # map -> {(x, y): [ms, fights, losses]}
         self.maps = {}                      # map -> [ms, visits, fights, losses]
@@ -539,6 +542,20 @@ class Tally:
             getattr(self, k).update(d[k])
         self.party, self.caps, self.i = d["party"], d["caps"], d["i"]
         self.best = max([self.best] + [p[1] for p in d["party"]] + [p[1] for p in d["line"]])
+
+    def pack(self):
+        d = {k: getattr(self, k) for k in self.KEEP}
+        d["cells"] = {m: [n for k, v in c.items() for n in k + tuple(v)] for m, c in self.cells.items()}
+        return d
+
+    @classmethod
+    def unpack(cls, d):
+        t = cls()
+        for k in cls.KEEP:
+            v = d[k]
+            setattr(t, k, collections.Counter(v) if k in ("modes", "keys", "stats") else v)
+        t.cells = {m: {(c[i], c[i + 1]): c[i + 2:i + 5] for i in range(0, len(c), 5)} for m, c in d["cells"].items()}
+        return t
 
     def row(self):
         s = self.stats
@@ -695,8 +712,83 @@ def worker(slot, runs, news, out, delay, seed):
 
 
 # ================================================================ all of them
+def atlas(maps):
+    """All maps laid out on one big sheet: ({name: (x, y)}, [the ways between them that don't touch]).
+
+    A road that runs off one map's edge goes on at the next map's, so those two are put edge to edge.
+    The world doesn't close up everywhere (and a house is bigger inside), so where a map's place is
+    taken it gets the nearest free one, and a line shows which doors belong together."""
+    size = {k: (len(m["rows"][0]), len(m["rows"])) for k, m in maps.items()}
+    ways = {k: [] for k in maps}            # map -> [(other, my door, where the other one's corner goes, seen from mine)]
+    for k, m in maps.items():
+        for (x, y), w in m["warps"].items():
+            dx, dy = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}[w[3]]
+            ox, oy = x + 2 * dx - w[1], y + 2 * dy - w[2]
+            ways[k].append((w[0], (x, y), (ox, oy)))
+            ways[w[0]].append((k, (w[1] - dx, w[2] - dy), (-ox, -oy)))
+    linked = {k: {w[0] for w in v} for k, v in ways.items()}
+    pos = {}
+    rings = sorted(((dx, dy) for dx in range(-70, 71) for dy in range(-70, 71)), key=lambda d: (abs(d[0]) + abs(d[1]), d))
+
+    def free(k, x, y):
+        W, H = size[k]
+        for o, (a, b) in pos.items():
+            g = 0 if o in linked[k] and "indoor" not in maps[k] and "indoor" not in maps[o] else 2
+            if x < a + size[o][0] + g and a < x + W + g and y < b + size[o][1] + g and b < y + H + g:
+                return False
+        return True
+
+    def cost(k, x, y):
+        c = 0
+        for o, _, (ox, oy) in ways[k]:
+            if o in pos:
+                d = abs(pos[o][0] - ox - x) + abs(pos[o][1] - oy - y)
+                c += d + 8 * (d > 0)
+        return c
+
+    def place(k):
+        best = None
+        for sx, sy in sorted({(pos[o][0] - ox, pos[o][1] - oy) for o, _, (ox, oy) in ways[k] if o in pos}):
+            n = 0
+            for dx, dy in rings:
+                if free(k, sx + dx, sy + dy):
+                    c = (cost(k, sx + dx, sy + dy), sx + dx, sy + dy)
+                    best = c if best is None or c < best else best
+                    n += 1
+                    if n > 12:
+                        break
+        return best
+    order = {k: i for i, k in enumerate(maps)}
+    start = next(iter(maps))
+    pos[start] = (0, 0)
+    while len(pos) < len(maps):             # the land first, then the houses that lead on, then the rest
+        near = [k for k in maps if k not in pos and linked[k] & set(pos)]
+        if not near:                        # (nothing leads there: below everything else)
+            k = next(k for k in maps if k not in pos)
+            pos[k] = (0, 3 + max(y + size[o][1] for o, (x, y) in pos.items()))
+            continue
+        k = min(near, key=lambda k: ("indoor" in maps[k], linked[k] <= set(pos), order[k]))
+        pos[k] = place(k)[1:]
+    for k in maps:                          # now that all their neighbours are there: a better place?
+        if k != start and linked[k]:
+            was = pos.pop(k)
+            pos[k] = min((cost(k, *was),) + was, place(k))[1:]
+    x0, y0 = min(p[0] for p in pos.values()), min(p[1] for p in pos.values())
+    pos = {k: (x - x0, y - y0) for k, (x, y) in pos.items()}
+    lines, told = [], set()
+    for k, v in ways.items():
+        for o, (x, y), (ox, oy) in v:
+            a, b = (pos[k][0] + x, pos[k][1] + y), (pos[o][0] + x - ox, pos[o][1] + y - oy)
+            if (pos[k][0] + ox, pos[k][1] + oy) != pos[o] and (o, k) not in told and (k, o) not in told:
+                told.add((k, o))
+                lines.append(a + b)
+    return pos, lines
+
+
 class Farm:
-    def __init__(self, games, seed, out, delay):
+    def __init__(self, games, seed, out, delay, saves=None):
+        self.saves = saves or os.path.join(ROOT, "playbot-saves")
+        self.over = False                   # the page's Close button
         self.reports = out
         self.ctx = mp.get_context("spawn")
         self.runs = self.ctx.Value("i", 0)
@@ -708,8 +800,10 @@ class Farm:
         self.bugs, self.frames, self.bits = {}, {}, []
         self.now = [None] * games           # each bot's run: (setup, Tally)
         self.bots = [Tally() for _ in range(games)]
+        self.ran = [0] * games
         self.past = [collections.deque(maxlen=60) for _ in range(games)]
         self.everyone = Tally()
+        self.grown, self.every = [], 5      # (seconds, maps, trainers) every so many seconds
         self.have = set()
         self.done = self.keys = self.ms = 0
         self.t0 = time.time()
@@ -730,7 +824,8 @@ class Farm:
     def pictures(self, maps):
         """Every map as its tiles, for the heat maps."""
         from dbound import art
-        return json.dumps({"maps": {k: m["rows"] for k, m in maps.items()},
+        pos, lines = atlas(maps)
+        return json.dumps({"maps": {k: m["rows"] for k, m in maps.items()}, "at": pos, "lines": lines,
                            "tiles": {c: bytes(art.tile(c)).hex() for c in {c for m in maps.values() for c in "".join(m["rows"])}}}).encode()
 
     def diary(self, slot, setup, d):
@@ -739,24 +834,108 @@ class Farm:
             if now is not None:
                 self.past[slot].append(dict(now[0], **now[1].row()))
             now = self.now[slot] = (setup, Tally())
+            self.ran[slot] += 1
         for t in (now[1], self.bots[slot], self.everyone):
             t.add(d)
         t = now[1]
         t.line += d["line"]
         t.log = (t.log + [(i, k, self.names.get(k, {}).get(v, v)) for i, k, v in d["log"]])[-200:]
 
-    def bot(self, slot, scope, name):
+    # ---- a run on disk: what every bot has done so far (not the games themselves: those start anew)
+    def save(self):
+        """-> the new file's name. Line 1 says what is in it, line 2 is all of it."""
+        with self.lock:
+            head = {"dustbound-bots": 1, "done": self.done, "ms": self.ms, "maps": self.cover()["been:"][0],
+                    "bugs": len(self.bugs), "games": len(self.bots)}
+            body = {"done": self.done, "keys": self.keys, "ms": self.ms, "seen": self.seen, "ran": self.ran,
+                    "bots": [b.pack() for b in self.bots], "past": [list(p) for p in self.past],
+                    "everyone": self.everyone.pack(), "grown": self.grown, "every": self.every,
+                    "bugs": [dict(b, keys="") for b in self.bugs.values()], "t": time.time() - self.t0}
+            text = json.dumps(head) + "\n" + json.dumps(body) + "\n"
+            os.makedirs(self.saves, exist_ok=True)
+            base = time.strftime("bots-%Y%m%d-%H%M%S")
+            name, n = base + ".json", 1
+            while os.path.exists(os.path.join(self.saves, name)):
+                n += 1
+                name = "%s-%d.json" % (base, n)
+            part = os.path.join(self.saves, name + ".part")
+            with open(part, "w") as f:
+                f.write(text)
+            os.replace(part, os.path.join(self.saves, name))
+        return name
+
+    def files(self):
+        """The saved runs, newest first."""
+        out = []
+        for name in os.listdir(self.saves) if os.path.isdir(self.saves) else ():
+            if name.startswith("bots-") and name.endswith(".json"):
+                try:
+                    with open(os.path.join(self.saves, name)) as f:
+                        head = json.loads(f.readline())
+                    if head["dustbound-bots"] == 1:
+                        out.append(dict(head, name=name, at=os.path.getmtime(os.path.join(self.saves, name))))
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass                    # (not one of ours)
+        return sorted(out, key=lambda f: (f["at"], f["name"]), reverse=True)
+
+    def open(self, name):
+        """Go on counting from a saved run. What the bots did since the start is saved first. -> that file's name"""
+        if name not in [f["name"] for f in self.files()]:
+            raise ValueError("no such file")
+        with open(os.path.join(self.saves, name)) as f:
+            f.readline()
+            d = json.loads(f.readline())
+        n = len(self.bots)
+        bots = [Tally.unpack(b) for b in d["bots"][:n]]
+        bots += [Tally() for _ in range(n - len(bots))]
+        past = [collections.deque(p, maxlen=60) for p in d["past"][:n]]
+        past += [collections.deque(maxlen=60) for _ in range(n - len(past))]
+        everyone, seen = Tally.unpack(d["everyone"]), collections.Counter(d["seen"])
+        kept = self.save()
+        with self.lock:
+            self.bots, self.past, self.everyone, self.seen = bots, past, everyone, seen
+            self.ran = (d["ran"] + [0] * n)[:n]
+            self.done, self.keys, self.ms, self.every = d["done"], d["keys"], d["ms"], d["every"]
+            self.grown = [tuple(g) for g in d["grown"]]
+            self.bugs = {b["kind"] + " | " + b["what"]: b for b in d["bugs"]}
+            self.t0 = time.time() - d["t"]
+            self.now = [None] * n
+            for q in self.news:
+                q.put(dict(seen))
+        return kept
+
+    def grow(self):
+        """Now and then: how far everybody has come, for the curves over time."""
+        t = int(time.time() - self.t0)
+        if not self.grown or t >= self.grown[-1][0] + self.every:
+            r = self.everyone.row()
+            self.grown.append((t, r["maps"], sum(1 for s in self.seen if s.startswith("beat:"))))
+            if len(self.grown) > 400:
+                self.grown = self.grown[::2]
+                self.every *= 2
+
+    def table(self):
+        """Every bot's tiles as CSV, for a notebook."""
+        with self.lock:
+            out = ["bot,place,x,y,seconds,fights,lost"]
+            for i, b in enumerate(self.bots):
+                for m, c in b.cells.items():
+                    out += ['%d,"%s",%d,%d,%.2f,%d,%d' % (i + 1, m, x, y, v[0] / 1000, v[1], v[2]) for (x, y), v in c.items()]
+        return "\n".join(out) + "\n"
+
+    def bot(self, slot, scope):
         """One bot's page: this run or all of its runs (scope), or everybody's (slot None)."""
         with self.lock:
             now = self.now[slot] if slot is not None else None
             t = self.everyone if slot is None else now[1] if now and scope == "run" else self.bots[slot]
-            out = {"row": t.row(), "maps": t.maps, "modes": t.modes, "keys": t.keys, "map": name,
-                   "cells": [k + tuple(v) for k, v in t.cells.get(name, {}).items()]}
+            out = {"row": t.row(), "maps": t.maps, "modes": t.modes, "keys": t.keys,
+                   "cells": t.pack()["cells"]}
             if slot is None:
-                out["bots"] = [dict(b.row(), runs=len(p) + 1) for b, p in zip(self.bots, self.past)]
+                out["grown"] = self.grown
+                out["bots"] = [dict(b.row(), runs=n) for b, n in zip(self.bots, self.ran)]
             elif now:
                 out.update(now[0], line=now[1].line, log=now[1].log[-40:], party=now[1].party, caps=now[1].caps,
-                           past=list(self.past[slot]))
+                           past=list(self.past[slot]), runs=self.ran[slot])
             return json.dumps(out)
 
     def start(self, i):
@@ -770,6 +949,7 @@ class Farm:
         except queue.Empty:
             m = None
         with self.lock:
+            self.grow()
             if m is None:
                 for i, p in enumerate(self.procs):
                     if not p.is_alive():            # (the interpreter itself went down)
@@ -852,20 +1032,35 @@ def serve(farm, port):
                 return self.give(json.dumps(farm.state(int(q or 0))).encode(), "application/json")
             if u == "/maps":
                 return self.give(farm.world, "application/json")
+            if u == "/files":
+                return self.give(json.dumps({"files": farm.files(), "folder": farm.saves}).encode(), "application/json")
+            if u == "/dustbound-bots.csv":
+                return self.give(farm.table().encode(), "text/csv")
             if u == "/bot":
                 q = {k: v[0] for k, v in parse_qs(q).items()}
                 slot = int(q["slot"]) if q.get("slot", "").isdigit() else None
                 if slot is None or slot < len(farm.procs):
-                    return self.give(farm.bot(slot, q.get("scope"), q.get("map", "")).encode(), "application/json")
+                    return self.give(farm.bot(slot, q.get("scope")).encode(), "application/json")
             self.send_error(404)
 
         def do_POST(self):
             # (only this page may steer the bots: another site can't send this header here)
             u, _, q = self.path.partition("?")
-            if self.headers.get("X-Playbot") != "1" or u != "/speed":
+            if self.headers.get("X-Playbot") != "1" or u not in ("/speed", "/save", "/open", "/close"):
                 return self.send_error(403)
-            farm.delay.value = max(-1.0, min(1.0, float(q or 0)))
-            self.give(b"{}", "application/json")
+            out = {}
+            try:
+                if u == "/speed":
+                    farm.delay.value = max(-1.0, min(1.0, float(q or 0)))
+                elif u == "/open":
+                    out["saved"] = farm.open(q)
+                elif u == "/save" or q == "save":
+                    out["saved"] = farm.save()
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                out["error"] = str(e) or type(e).__name__
+            self.give(json.dumps(out).encode(), "application/json")
+            if u == "/close" and "error" not in out:
+                farm.over = True
 
         def give(self, b, kind):
             self.send_response(200)
@@ -924,23 +1119,33 @@ def main():
     ap.add_argument("--headless", action="store_true", help="no page: full speed, a summary at the end")
     ap.add_argument("--no-open", action="store_true", help="don't open the browser")
     ap.add_argument("--out", default=os.path.join(ROOT, "playbot-reports"), help="where the bug reports go")
+    ap.add_argument("--saves", default=os.path.join(ROOT, "playbot-saves"), help="where the page's Save button writes")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--replay", metavar="REPORT", help="press the keys of a bug report again")
     a = ap.parse_args()
     if a.replay:
         return 0 if replay(a.replay) else 1
-    farm = Farm(a.games, a.seed or int(time.time()) % 10 ** 6 * 1000, a.out, 0 if a.headless else 0.06)
+    farm = Farm(a.games, a.seed or int(time.time()) % 10 ** 6 * 1000, a.out, 0 if a.headless else 0.06, a.saves)
     if not a.headless:
         url = serve(farm, a.port)
-        print("%d games are on, watch them at %s\nStop them with Ctrl-C. Bug reports go to %s" % (a.games, url, a.out))
+        print("%d games are on, watch them at %s\nClose them with the page's Close button or Ctrl-C. Bug reports go to %s" % (a.games, url, a.out))
         if not a.no_open:
             import webbrowser
             webbrowser.open(url)
+    end = time.time() + a.minutes * 60
+
+    def closed(*_):
+        raise KeyboardInterrupt
+    for sig in ("SIGHUP", "SIGTERM"):       # (the Terminal window was closed)
+        if hasattr(signal, sig):
+            signal.signal(getattr(signal, sig), closed)
     try:
-        while not a.minutes or time.time() - farm.t0 < a.minutes * 60:
+        while not farm.over and (not a.minutes or time.time() < end):
             farm.step()
     except KeyboardInterrupt:
         pass
+    if not farm.over and not a.headless and farm.keys:      # (Close has asked already)
+        print("Saved as " + os.path.join(farm.saves, farm.save()))
     farm.stop()
     farm.summary()
     return 0

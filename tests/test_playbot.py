@@ -59,6 +59,61 @@ def test_the_diary_adds_up():
         assert [v[0], v[2], v[3]] == [sum(c[j] for c in t.cells[k].values()) for j in range(3)], k
 
 
+def test_every_map_has_its_place_on_the_big_one():
+    from dbound import world
+    maps = world.all_maps()
+    pos, lines = playbot.atlas(maps)
+    assert set(pos) == set(maps) and min(min(p) for p in pos.values()) == 0
+    own = {}
+    for k, (x, y) in pos.items():
+        for j, row in enumerate(maps[k]["rows"]):
+            for i in range(len(row)):
+                assert own.setdefault((x + i, y + j), k) == k, (k, own[(x + i, y + j)])
+    x, y = pos["Peebles"]                   # its road north goes on where Route 41 begins
+    assert pos["Route 41"] == (x + 7 - 6, y - len(maps["Route 41"]["rows"])), pos["Route 41"]
+    assert len(lines) < 100
+
+
+def test_a_saved_run_opens_again():
+    """Without any process: a farm that has only heard two diaries."""
+    import threading
+    def farm(d, n):
+        f = playbot.Farm.__new__(playbot.Farm)
+        f.saves, f.lock, f.names, f.total = d, threading.Lock(), {}, {"been:": 1, "beat:": 1, "note:": 1}
+        f.now, f.bots, f.ran = [None] * n, [playbot.Tally() for _ in range(n)], [0] * n
+        f.past, f.everyone = [collections.deque(maxlen=60) for _ in range(n)], playbot.Tally()
+        f.seen, f.bugs, f.news, f.grown, f.every = collections.Counter(), {}, [], [(0, 1, 0)], 5
+        f.done, f.keys, f.ms, f.t0 = 3, 40, 2000, 0
+        return f
+    d = playbot.Diary()
+    playbot.play({"seed": 3, "way": "fighter"}, collections.Counter(), lambda k: None, lambda b: None, d.see, limit=300)
+    d = d.take()
+    with tempfile.TemporaryDirectory() as t:
+        f = farm(t, 2)
+        assert f.files() == []
+        f.diary(0, {"run": 0, "way": "fighter"}, d)
+        f.diary(0, {"run": 4, "way": "story"}, d)
+        f.diary(1, {"run": 1, "way": "masher"}, d)
+        f.seen["been:Peebles"] = 7
+        name = f.save()
+        assert name != f.save() and len(f.files()) == 2 and f.files()[0]["done"] == 3
+        for n in (2, 1, 5):                 # as many bots as then, fewer, more
+            g = farm(t, n)
+            g.done = 0
+            kept = g.open(name)
+            assert kept in [x["name"] for x in g.files()] and (g.done, g.keys, g.seen["been:Peebles"]) == (3, 40, 7)
+            assert g.everyone.pack() == json.loads(json.dumps(f.everyone.pack())) and len(g.bots) == len(g.past) == n
+            assert g.bots[0].row() == f.bots[0].row() and g.ran[0] == 2 and len(g.past[0]) == 1
+            g.diary(0, {"run": 9, "way": "story"}, d)       # and it goes on counting
+            assert g.bots[0].row()["ms"] == 3 * f.bots[1].row()["ms"]
+        for bad in ("../" + name, "nothing.json", ""):
+            try:
+                f.open(bad)
+                assert False, bad
+            except ValueError:
+                pass
+
+
 def test_a_report_plays_again_to_the_same_place():
     g, _, _ = run("masher", 400, seed=5, chapter=3)
     was = (g.app.w.to_dict() if g.app.w else None, g.app.mode)
