@@ -8,7 +8,8 @@
 
 Every game is a process of its own that runs the real code in apps/dbound on the stand-ins the host
 tests use (tests/stubs), with a card in memory: no PicoCalc, no simulator and no save of yours is
-touched. The bots take turns at four ways to play: "story" goes where no bot has been yet, with easy
+touched. Click a game for that bot's own page: heat maps of where it spent its time and fought and
+lost, its level, its critters and what it did. The bots take turns at four ways to play: "story" goes where no bot has been yet, with easy
 wins; "fighter" does the same without them; "chapter" starts at one of the CHEATS page's chapters;
 "masher" presses anything at any moment. What no game has seen yet draws them (the idea comes from
 github.com/PWhiddy/PokemonRedExperiments, whose own code can only read a Game Boy cartridge).
@@ -437,6 +438,115 @@ class Bot:
         return True
 
 
+class Diary:
+    """What a bot's run did, for its stats page: time, fights and losses on every tile, and the numbers.
+    see() after every key; take() gives what is new since the last time."""
+    COUNTS = ("win", "lose", "caught", "blackouts")
+
+    def __init__(self):
+        self.w = self.map = self.cell = None
+        self.frames = self.flags = self.at = 0
+        self.fighting = False
+        self.was, self.had, self.maps = {}, set(), set()
+        self.empty()
+
+    def empty(self):
+        self.cells = {}                     # (map, x, y) -> [ms, fights, losses]
+        self.modes, self.keys, self.stats = collections.Counter(), collections.Counter(), collections.Counter()
+        self.visits = collections.Counter()
+        self.line, self.log = [], []
+
+    def see(self, g, i, n):
+        a = g.app
+        w = a.w
+        new = g.keys[self.frames:]
+        self.frames = len(g.keys)
+        for k in new:
+            if k in KEYS:
+                self.keys[KEYS[k]] += 1
+        ms = 50 * len(new)
+        self.modes["fight" if a.bt is not None else "talk" if a.page is not None else a.mode] += ms
+        self.at = i
+        if w is None:
+            self.w = self.cell = None
+            self.fighting = False
+            return
+        if w is not self.w:                 # a new game (a masher starts several), or CHEATS's chapter
+            self.w, self.map, self.flags = w, None, len(w.flags)
+            self.was, self.had = {k: w.stats.get(k, 0) for k in self.COUNTS}, set(w.flags)
+        if a.bt is not None and not self.fighting:
+            self.tile(w)[1] += 1
+        self.fighting = a.bt is not None
+        for k in self.COUNTS:
+            v = w.stats.get(k, 0)
+            if v > self.was[k]:
+                self.stats[k] += v - self.was[k]
+                if k == "lose" and self.cell:       # (it may have woken up in the clinic already)
+                    self.cells.setdefault(self.cell, [0, 0, 0])[2] += v - self.was[k]
+                    self.log.append((i, "lost", self.cell[0]))
+                elif k == "caught" and (w.party or w.storage):
+                    self.log.append((i, "caught", ""))
+            self.was[k] = v
+        self.tile(w)[0] += ms
+        if w.map != self.map:
+            self.map = w.map
+            self.visits[w.map] += 1
+            if w.map not in self.maps:
+                self.maps.add(w.map)
+                self.log.append((i, "map", w.map))
+        if len(w.flags) != self.flags:
+            self.flags = len(w.flags)
+            for f in sorted(w.flags - self.had):
+                if f[:5] in ("beat:", "note:") or f == "end":
+                    self.stats[f[:4]] += 1
+                    self.log.append((i, f[:4], f[5:]))
+            self.had |= w.flags
+        if i % 50 == 0:
+            self.line.append((i, max([m.level for m in w.party] or [0]), len(self.maps)))
+
+    def tile(self, w):
+        self.cell = (w.map, w.px, w.py)
+        return self.cells.setdefault(self.cell, [0, 0, 0])
+
+    def take(self):
+        w = self.w
+        d = {"cells": [k + tuple(v) for k, v in self.cells.items()], "modes": self.modes, "keys": self.keys,
+             "stats": self.stats, "visits": self.visits, "line": self.line, "log": self.log, "i": self.at,
+             "party": [(m.species, m.level, m.hp, m.maxhp, m.status or "") for m in w.party] if w else [],
+             "caps": w.caps if w else 0}
+        self.empty()
+        return d
+
+
+class Tally:
+    """Diaries added up: one run's, all runs of one bot, or everybody's."""
+    def __init__(self):
+        self.cells = {}                     # map -> {(x, y): [ms, fights, losses]}
+        self.maps = {}                      # map -> [ms, visits, fights, losses]
+        self.modes, self.keys, self.stats = collections.Counter(), collections.Counter(), collections.Counter()
+        self.line, self.log, self.party = [], [], []
+        self.caps = self.i = self.best = 0
+
+    def add(self, d):
+        for m, x, y, ms, f, lost in d["cells"]:
+            c = self.cells.setdefault(m, {}).setdefault((x, y), [0, 0, 0])
+            t = self.maps.setdefault(m, [0, 0, 0, 0])
+            for a, k, v in ((c, 0, ms), (c, 1, f), (c, 2, lost), (t, 0, ms), (t, 2, f), (t, 3, lost)):
+                a[k] += v
+        for m, n in d["visits"].items():
+            self.maps.setdefault(m, [0, 0, 0, 0])[1] += n
+        for k in ("modes", "keys", "stats"):
+            getattr(self, k).update(d[k])
+        self.party, self.caps, self.i = d["party"], d["caps"], d["i"]
+        self.best = max([self.best] + [p[1] for p in d["party"]] + [p[1] for p in d["line"]])
+
+    def row(self):
+        s = self.stats
+        return {"ms": sum(self.modes.values()), "maps": len(self.maps), "lv": self.best, "win": s["win"],
+                "lose": s["lose"], "beat": s["beat"], "note": s["note"], "caught": s["caught"], "end": s["end"],
+                "presses": sum(self.keys.values())}
+
+
 def play(setup, seen, mark, found, show, pause=lambda: None, limit=0):
     """One run from start to end. -> the Game."""
     g = None
@@ -522,6 +632,11 @@ def worker(slot, runs, news, out, delay, seed):
     seen = collections.Counter()
     last = [0.0, 0.0, 0]                # when the page got a frame and the totals, frames counted so far
     fresh = collections.Counter()
+    diary = [Diary(), 0.0]              # this run's, and when the page last got news of it
+
+    def tell(g):
+        out.put(("diary", slot, {"run": g.setup["run"], "way": g.setup["way"], "chapter": g.setup.get("chapter")},
+                 diary[0].take()))
 
     def totals(g):
         """What this run saw since the last time, for the page and the other bots."""
@@ -532,6 +647,10 @@ def worker(slot, runs, news, out, delay, seed):
 
     def show(g, i, n):
         now = time.time()
+        diary[0].see(g, i, n)
+        if now - diary[1] > 1:
+            diary[1] = now
+            tell(g)
         if now - last[1] > 3:
             last[1] = now
             totals(g)
@@ -543,7 +662,8 @@ def worker(slot, runs, news, out, delay, seed):
         bits, d.bits = d.bits, {}
         try:
             out.put_nowait(("frame", slot, {"ops": d.shown, "way": g.setup["way"], "chapter": g.setup.get("chapter"),
-                                            "map": w.map if w else "Title", "mode": g.app.mode, "i": i, "n": n,
+                                            "map": w.map if w else "Title",
+                                            "xy": (w.px, w.py) if w else None, "mode": g.app.mode, "i": i, "n": n,
                                             "run": g.setup["run"], "lv": max([m.level for m in w.party] or [0]) if w else 0},
                             bits))
         except queue.Full:
@@ -564,11 +684,13 @@ def worker(slot, runs, news, out, delay, seed):
             except queue.Empty:
                 break
         last[2] = 0
+        diary[0] = Diary()
         setup = setup_for(run, seed)
         setup["run"] = run
         g = play(setup, seen, lambda k: fresh.update((k,)), lambda b: out.put(("bug", slot, b)), show, pause)
         if g is not None:
             totals(g)
+            tell(g)
         out.put(("done", slot))
 
 
@@ -584,6 +706,10 @@ class Farm:
         self.seed = seed
         self.seen = collections.Counter()
         self.bugs, self.frames, self.bits = {}, {}, []
+        self.now = [None] * games           # each bot's run: (setup, Tally)
+        self.bots = [Tally() for _ in range(games)]
+        self.past = [collections.deque(maxlen=60) for _ in range(games)]
+        self.everyone = Tally()
         self.have = set()
         self.done = self.keys = self.ms = 0
         self.t0 = time.time()
@@ -595,8 +721,43 @@ class Farm:
         maps = world.all_maps()
         self.total = {"been:": len(maps), "beat:": len({n["id"] for m in maps.values() for n in m["npcs"] if "team" in n}),
                       "note:": len(data.NOTES)}
+        self.world = self.pictures(maps)
+        self.names = {"beat": {n["id"]: n["name"] for m in maps.values() for n in m["npcs"] if "team" in n},
+                      "note": {n[0]: n[1] for n in data.NOTES}}
         for i in range(games):
             self.start(i)
+
+    def pictures(self, maps):
+        """Every map as its tiles, for the heat maps."""
+        from dbound import art
+        return json.dumps({"maps": {k: m["rows"] for k, m in maps.items()},
+                           "tiles": {c: bytes(art.tile(c)).hex() for c in {c for m in maps.values() for c in "".join(m["rows"])}}}).encode()
+
+    def diary(self, slot, setup, d):
+        now = self.now[slot]
+        if now is None or now[0]["run"] != setup["run"]:
+            if now is not None:
+                self.past[slot].append(dict(now[0], **now[1].row()))
+            now = self.now[slot] = (setup, Tally())
+        for t in (now[1], self.bots[slot], self.everyone):
+            t.add(d)
+        t = now[1]
+        t.line += d["line"]
+        t.log = (t.log + [(i, k, self.names.get(k, {}).get(v, v)) for i, k, v in d["log"]])[-200:]
+
+    def bot(self, slot, scope, name):
+        """One bot's page: this run or all of its runs (scope), or everybody's (slot None)."""
+        with self.lock:
+            now = self.now[slot] if slot is not None else None
+            t = self.everyone if slot is None else now[1] if now and scope == "run" else self.bots[slot]
+            out = {"row": t.row(), "maps": t.maps, "modes": t.modes, "keys": t.keys, "map": name,
+                   "cells": [k + tuple(v) for k, v in t.cells.get(name, {}).items()]}
+            if slot is None:
+                out["bots"] = [dict(b.row(), runs=len(p) + 1) for b, p in zip(self.bots, self.past)]
+            elif now:
+                out.update(now[0], line=now[1].line, log=now[1].log[-40:], party=now[1].party, caps=now[1].caps,
+                           past=list(self.past[slot]))
+            return json.dumps(out)
 
     def start(self, i):
         self.procs[i] = self.ctx.Process(target=worker, args=(i, self.runs, self.news[i], self.out, self.delay, self.seed),
@@ -623,6 +784,8 @@ class Farm:
                         self.bits.append((k, v))
             elif m[0] == "bug":
                 self.bug(m[1], m[2])
+            elif m[0] == "diary":
+                self.diary(*m[1:])
             elif m[0] == "done":
                 self.done += 1
             else:
@@ -677,6 +840,7 @@ class Farm:
 
 def serve(farm, port):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import parse_qs
     page = open(os.path.join(HERE, "playbot.html"), "rb").read()
 
     class H(BaseHTTPRequestHandler):
@@ -686,6 +850,13 @@ def serve(farm, port):
                 return self.give(page, "text/html; charset=utf-8")
             if u == "/state":
                 return self.give(json.dumps(farm.state(int(q or 0))).encode(), "application/json")
+            if u == "/maps":
+                return self.give(farm.world, "application/json")
+            if u == "/bot":
+                q = {k: v[0] for k, v in parse_qs(q).items()}
+                slot = int(q["slot"]) if q.get("slot", "").isdigit() else None
+                if slot is None or slot < len(farm.procs):
+                    return self.give(farm.bot(slot, q.get("scope"), q.get("map", "")).encode(), "application/json")
             self.send_error(404)
 
         def do_POST(self):

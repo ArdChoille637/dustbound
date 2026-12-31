@@ -14,16 +14,17 @@ header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:10px 
 h1{font-size:18px;letter-spacing:.12em}
 #nums{display:flex;flex-wrap:wrap;gap:4px 22px;flex:1}
 #nums b{color:var(--leaf);font-weight:600}
-.sp{display:flex;gap:6px}
+.sp{display:flex;flex-wrap:wrap;gap:6px}
 button{font:inherit;color:var(--sand);background:none;border:1px solid var(--pine);padding:5px 12px;cursor:pointer}
 button:hover{border-color:var(--leaf)}
 button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
 button[aria-pressed=true]{background:var(--leaf);color:var(--ink);border-color:var(--leaf)}
 main{flex:1;display:flex;min-height:0}
 #games{flex:1;min-width:0;display:grid;gap:8px;padding:10px;overflow:auto;align-content:start}
-figure{background:var(--ink);border:2px solid var(--pine);cursor:zoom-in;min-width:0}
+figure{background:var(--ink);border:2px solid var(--pine);cursor:pointer;min-width:0}
+figure:hover{border-color:var(--leaf)}
+figure:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
 figure.bug{border-color:var(--red)}
-figure.big{grid-column:1/-1;grid-row:1;cursor:zoom-out;max-width:min(100%,calc(100vh - 150px));justify-self:center;width:100%}
 canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--sand)}
 figcaption{padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:3px;background:var(--leaf);width:0}
@@ -34,28 +35,93 @@ ol{list-style:none;padding:0}
 li{padding:8px 0;border-top:1px solid var(--pine);overflow-wrap:anywhere}
 li strong{color:var(--red);font-weight:600}
 li small{display:block}
+[hidden]{display:none!important}
+#stats{flex:1;min-width:0;overflow:auto;padding:12px 16px 24px}
+#tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
+#tools h2{font-size:16px;margin:0;color:var(--sand);min-width:17em}
+#cols{display:grid;grid-template-columns:minmax(230px,300px) minmax(340px,1fr) minmax(260px,340px);gap:18px;align-items:start}
+#cols.all{grid-template-columns:minmax(340px,1fr) minmax(300px,440px)}
+#cols>div{min-width:0}
+#cols h3{font-size:13px;color:var(--leaf);margin:16px 0 6px;font-weight:600}
+#cols>div>h3:first-child{margin-top:0}
+#live{border:2px solid var(--pine)}
+.dim,.dim td,th{color:#a9cf86}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles div{border:1px solid var(--pine);padding:6px 8px;font-size:12px;color:#a9cf86}
+.tiles b{display:block;font-size:18px;font-weight:600;color:var(--sand)}
+#mapbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+select{font:inherit;color:var(--sand);background:var(--ink);border:1px solid var(--pine);padding:4px 6px;max-width:15em}
+label{cursor:pointer}
+#heatbox{display:flex;justify-content:center;background:#000d00;border:2px solid var(--pine);padding:8px}
+#heat{width:auto;height:auto;aspect-ratio:auto;background:none}
+#key{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px;color:#a9cf86}
+#key i{display:inline-block;width:22px;height:10px;margin-right:2px}
+#atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px}
+#atlas button{padding:0;height:22px;border:1px solid #17452f;background:#000d00}
+#atlas button[aria-pressed=true]{outline:2px solid var(--sand);outline-offset:0}
+#atlas button:hover,#atlas button:focus-visible{border-color:var(--sand)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{font-weight:400;text-align:right;padding:2px 6px 4px;border-bottom:1px solid var(--pine)}
+td{text-align:right;padding:3px 6px;border-bottom:1px solid #0d3320;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tr.go{cursor:pointer}tr.go:hover td{background:#0d3320}
+.scroll{overflow:auto;max-height:300px}
+.hb{display:grid;grid-template-columns:7.5em 1fr 5.2em;gap:8px;align-items:center;font-size:12px;padding:2px 0}
+.hb i{display:block;height:10px;background:var(--leaf);border-radius:0 4px 4px 0;min-width:1px}
+.hb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:110px;overflow:visible}
+svg text{fill:#a9cf86;font-size:11px}
+#log{font-size:12px;max-height:260px;overflow:auto}
+#log p{padding:2px 0;display:flex;gap:8px}#log span{color:#7fa865;min-width:4em;text-align:right}
+#tip{position:fixed;pointer-events:none;background:#000d00;border:1px solid var(--leaf);padding:5px 9px;font-size:12px;z-index:9;white-space:pre-line;display:none;color:#a9cf86}
+#tip b{color:var(--sand);display:block}
+@media(max-width:1150px){#cols,#cols.all{grid-template-columns:minmax(210px,280px) minmax(0,1fr)}#cols>div:last-child{grid-column:1/-1}}
 #off{display:none;background:var(--red);color:var(--ink);padding:6px 16px}
-@media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games{overflow:visible}}
+@media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games,#stats{overflow:visible}#cols,#cols.all{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
 <h1>DUSTBOUND BOTS</h1>
 <div id="nums"></div>
-<div class="sp" role="group" aria-label="Speed"></div>
+<button id="allb">Heat map of all bots</button>
+<div class="sp" id="speed" role="group" aria-label="Speed"></div>
 </header>
 <div id="off" role="status">The bots have stopped. Start playbot.py again to go on.</div>
 <main>
 <div id="games"></div>
-<aside><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
+<section id="stats" hidden>
+<div id="tools">
+<button id="back">Back to all games</button>
+<h2 id="who"></h2>
+<div class="sp" id="step"><button data-d="-1">Previous bot</button><button data-d="1">Next bot</button></div>
+<div class="sp" id="scope" role="group" aria-label="Which runs"><button data-v="run">This run</button><button data-v="all">All its runs</button></div>
+</div>
+<div id="cols">
+<div id="left"><canvas id="live" width="320" height="320"></canvas><p id="at" class="dim"></p>
+<h3>Critters</h3><table id="party"></table>
+<h3>What happened</h3><div id="log"></div></div>
+<div><div id="mapbar"><select id="map" aria-label="Place"></select><label id="folw"><input type="checkbox" id="fol" checked> Follow the bot</label>
+<div class="sp" id="layer" role="group" aria-label="What the colors show"><button data-v="0">Time</button><button data-v="1">Fights</button><button data-v="2">Fights lost</button></div></div>
+<div id="heatbox"><canvas id="heat"></canvas></div><div id="key"></div>
+<h3 id="ah"></h3><div id="atlas"></div>
+<h3>Busiest places</h3><div class="scroll"><table id="busy"></table></div></div>
+<div><h3 id="nh"></h3><div class="tiles" id="tiles"></div>
+<div id="lines"><h3>Highest level</h3><svg id="l1"></svg><h3>Places seen</h3><svg id="l2"></svg></div>
+<h3>Where the time goes</h3><div id="modes"></div>
+<h3>Keys pressed</h3><div id="keys"></div>
+<div id="pastb"><h3 id="ph"></h3><div class="scroll"><table id="past"></table></div></div></div>
+</div></section>
+<aside id="side"><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
 </main>
+<div id="tip" role="status"></div>
 <script>
 const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter"}
-const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[]
+const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={}
 const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
 const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
 for(const [n,v] of SP){const b=document.createElement("button");b.textContent=n;b.dataset.v=v
-b.onclick=()=>fetch("/speed?"+v,{method:"POST",headers:{"X-Playbot":"1"}});$(".sp").append(b)}
+b.onclick=()=>fetch("/speed?"+v,{method:"POST",headers:{"X-Playbot":"1"}});$("#speed").append(b)}
 function pic(k,w,h){const id=k+w;let c=pics.get(id);if(c)return c
 const hex=bits.get(k);if(!hex)return null
 c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h)
@@ -70,7 +136,8 @@ for(let i=0;i<s.length;i++)if(s[i]!=" ")g.fillText(s[i],x+i*ADV[f],y)}
 else{const p=pic(o[5],o[3],o[4]);if(p)g.drawImage(p,o[1],o[2])}}}
 function build(n){const box=$("#games");box.replaceChildren();cards=[]
 for(let i=0;i<n;i++){const f=document.createElement("figure"),c=document.createElement("canvas"),b=document.createElement("div"),t=document.createElement("figcaption")
-c.width=c.height=320;b.className="bar";f.append(c,b,t);f.onclick=()=>{const on=f.classList.contains("big");cards.forEach(x=>x.f.classList.remove("big"));if(!on)f.classList.add("big")}
+c.width=c.height=320;b.className="bar";f.append(c,b,t);f.tabIndex=0;f.setAttribute("role","button");f.setAttribute("aria-label",`Stats of bot ${i+1}`)
+f.onclick=()=>open_(i);f.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();open_(i)}}
 box.append(f);cards.push({f,c,b,t})}fit()}
 function fit(){const box=$("#games"),W=box.clientWidth-20,H=innerWidth>800?box.clientHeight-20:1e9,n=cards.length;let best=1,bw=0
 for(let c=1;c<=n;c++){const w=(W-8*(c-1))/c,rows=Math.ceil(n/c),w2=Math.min(w,(H-8*(rows-1))/rows-34);if(w2>bw){bw=w2;best=c}}
@@ -92,11 +159,123 @@ $("#off").style.display="none"
 if(s.nbits<nb){nb=0;bits.clear();pics.clear();return turn()}
 for(const [k,v] of s.bits)bits.set(k,v);nb=s.nbits
 if(cards.length!=s.games)build(s.games)
-for(const i in s.frames){const f=s.frames[i],c=cards[i];draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
-c.t.textContent=`#${f.run+1} ${WAY[f.way]}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
+for(const i in s.frames){const f=s.frames[i],c=cards[i];last[i]=f;draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
+c.t.textContent=`Bot ${+i+1}, ${WAY[f.way].toLowerCase()}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
 c.f.classList.toggle("bug",s.bugs.some(b=>b.slot==i&&Date.now()/1e3-b.at<20))}
-nums(s);bugs(s);document.querySelectorAll(".sp button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
+nums(s);bugs(s);if(who!=null&&who!="all")live();document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
 setTimeout(turn,document.hidden?1500:120)}
+// ---- a bot's own page (who: its number, or "all"; null: every game)
+const RAMP=["#4a2306","#7a3a08","#ad540c","#e07a1c","#ffab4d","#ffdca3"],LAYER=["Time","Fights","Fights lost"]
+const MODE={world:"Walking",fight:"Fighting",talk:"Talking",title:"Title",start:"Menu",bag:"Bag",party:"Party",shop:"Shop",shopmenu:"Shop",sell:"Selling",yesno:"Yes or no",cheats:"Cheats"}
+const KEY={up:"Up",down:"Down",left:"Left",right:"Right",a:"Enter",b:"Backspace",start:"Tab"}
+let who=null,scope="run",layer=0,place="",W=null,D=null,H=null,asked=0
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e}
+const dur=ms=>{const s=Math.round(ms/1e3);return s<60?s+" s":s<3600?(s/60|0)+" min "+(s%60)+" s":N(s/3600|0)+" h "+(s/60%60|0)+" min"}
+const val=(v,l)=>l?N(v):dur(v)
+const step=(v,max)=>v?Math.min(5,Math.floor(6*Math.log1p(v/max*50)/Math.log1p(50))):-1
+function open_(i){who=i;D=null;if(i=="all")$("#fol").checked=false;else $("#fol").checked=true
+if(i!=null&&i!="all"&&!place&&last[i])place=last[i].map
+$("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#cols").className=i=="all"?"all":""
+for(const q of ["#left","#step","#scope","#lines","#folw"])$(q).hidden=i=="all"
+hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask()}}
+$("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
+addEventListener("keydown",e=>{if(e.key=="Escape"&&who!=null)open_(null)})
+$("#step").onclick=e=>{const d=+e.target.dataset.d;if(d)open_((who+d+cards.length)%cards.length)}
+$("#scope").onclick=e=>{if(e.target.dataset.v){scope=e.target.dataset.v;ask()}}
+$("#layer").onclick=e=>{if(e.target.dataset.v){layer=+e.target.dataset.v;if(D)paint()}}
+$("#map").onchange=e=>go(e.target.value)
+$("#fol").onchange=()=>ask()
+function go(m){place=m;$("#fol").checked=false;ask()}
+async function ask(){const me=++asked
+try{if(!W){W=await(await fetch("/maps")).json();first()}
+if(who==null)return
+const l=last[who];if(l&&$("#fol").checked&&W.maps[l.map])place=l.map
+if(!W.maps[place])place=Object.keys(W.maps)[0]
+const d=await(await fetch(`/bot?slot=${who}&scope=${scope}&map=${encodeURIComponent(place)}`)).json()
+if(me!=asked||who==null)return
+D=d;paint()}catch(e){console.log("stats:",e)}
+if(me==asked&&who!=null)setTimeout(()=>{if(me==asked)ask()},document.hidden?3000:700)}
+function first(){for(const m in W.maps){const o=el("option",m);$("#map").append(o)
+const b=el("button");b.dataset.m=m;b.setAttribute("aria-label",m);b.onclick=()=>go(m)
+b.onpointerenter=b.onpointermove=e=>tipMap(m,e.clientX,e.clientY);b.onpointerleave=b.onblur=hide
+b.onfocus=()=>{const r=b.getBoundingClientRect();tipMap(m,r.right,r.bottom)}
+$("#atlas").append(b)}
+W.pic={}}
+function dimTile(ch){let c=W.pic[ch];if(c)return c
+c=el("canvas");c.width=c.height=32;const g=c.getContext("2d"),im=g.createImageData(32,32),h=W.tiles[ch]
+for(let i=0;i<1024;i++){const p=parseInt(h.substr(i*2,2),16),v=((p>>5)*36*.3+(p>>2&7)*36*.6+(p&3)*85*.1)*.3
+im.data.set([v*.75,v+8,v*.85,255],i*4)}
+g.putImageData(im,0,0);return W.pic[ch]=c}
+function tip(x,y,head,rest){const t=$("#tip");t.replaceChildren(el("b",head),rest);t.style.display="block"
+t.style.left=Math.min(x+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.min(y+14,innerHeight-t.offsetHeight-8)+"px"}
+function hide(){$("#tip").style.display="none"}
+const facts=(ms,f,l)=>`${dur(ms)}\n${N(f)} ${f==1?"fight":"fights"}, ${N(l)} lost`
+function tipMap(m,x,y){const v=D&&D.maps[m];tip(x,y,m,v?`${facts(v[0],v[2],v[3])}\n${N(v[1])} ${v[1]==1?"visit":"visits"}`:"not seen yet")}
+function heat(){const rows=W.maps[D.map],cv=$("#heat"),w=rows[0].length,h=rows.length
+if(cv.width!=w*32||cv.height!=h*32){cv.width=w*32;cv.height=h*32}
+const z=Math.min(40,(cv.parentNode.clientWidth-16)/w,Math.max(300,innerHeight*.52)/h);cv.style.width=w*z+"px";cv.style.height=h*z+"px"
+const g=cv.getContext("2d");let max=0;H={}
+for(const c of D.cells){H[c[0]+","+c[1]]=c;max=Math.max(max,c[2+layer])}
+rows.forEach((r,y)=>[...r].forEach((ch,x)=>g.drawImage(dimTile(ch),x*32,y*32)))
+for(const c of D.cells){const k=step(c[2+layer],max);if(k<0)continue
+g.globalAlpha=.88;g.fillStyle=RAMP[k];g.fillRect(c[0]*32+1,c[1]*32+1,30,30);g.globalAlpha=1}
+const l=last[who];if(l&&l.map==D.map&&l.xy){g.strokeStyle="#002400";g.lineWidth=7;g.strokeRect(l.xy[0]*32+3,l.xy[1]*32+3,26,26);g.strokeStyle="#fff";g.lineWidth=3;g.strokeRect(l.xy[0]*32+3,l.xy[1]*32+3,26,26)}
+cv.setAttribute("role","img");cv.setAttribute("aria-label",`${LAYER[layer]} on every tile of ${D.map}`)
+const k=$("#key"),sp=el("span");RAMP.forEach(c=>{const i=el("i");i.style.background=c;sp.append(i)})
+k.replaceChildren(...max?[layer?"few":"short",sp,`most: ${val(max,layer)} on one tile`]:[`${layer==1?"No fights":layer==2?"No fight lost":"Nobody has been"} here yet.`])}
+$("#heat").onpointermove=e=>{if(!D)return;const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*e.target.width/32|0,y=(e.clientY-r.top)/r.height*e.target.height/32|0,c=H[x+","+y]
+tip(e.clientX,e.clientY,`Tile ${x}, ${y}`,c?facts(c[2],c[3],c[4]):"never stood on")}
+$("#heat").onpointerleave=hide
+function table(t,head,rows,on){if(!t.tHead){const h=t.createTHead().insertRow();head.forEach(x=>h.append(el("th",x)));t.createTBody()}
+const b=t.tBodies[0];while(b.rows.length>rows.length)b.deleteRow(-1)
+rows.forEach((r,i)=>{const tr=b.rows[i]||b.insertRow();while(tr.cells.length<r.length)tr.insertCell()
+r.forEach((x,j)=>{x=String(x);if(tr.cells[j].textContent!=x)tr.cells[j].textContent=x})
+if(on){tr.className="go";tr.tabIndex=0;tr.onclick=()=>on(i);tr.onkeydown=e=>{if(e.key=="Enter")on(i)}}})}
+function bars(box,list,f){const max=Math.max(1,...list.map(x=>x[1]))
+while(box.children.length>list.length)box.lastChild.remove()
+list.forEach(([n,v],i)=>{let d=box.children[i];if(!d){d=el("div");d.className="hb";const w=el("div");w.append(el("i"));d.append(el("span"),w,el("span"));box.append(d)}
+d.children[0].textContent=n;d.children[1].firstChild.style.width=100*v/max+"%";d.children[2].textContent=f(v)})}
+const NS="http://www.w3.org/2000/svg"
+function line(sv,pts,name){const w=sv.clientWidth||300,h=110,L=28,B=18,x1=Math.max(50,...pts.map(p=>p[0])),y1=Math.max(4,...pts.map(p=>p[1]))
+const X=v=>L+(w-L-34)*v/x1,Y=v=>8+(h-B-8)*(1-v/y1),mk=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+sv.setAttribute("viewBox",`0 0 ${w} ${h}`);const out=[]
+for(const v of [0,Math.round(y1/2),y1]){out.push(mk("line",{x1:L,x2:w-34,y1:Y(v),y2:Y(v),stroke:"#17452f"}),mk("text",{x:L-6,y:Y(v)+4,"text-anchor":"end"},v))}
+out.push(mk("text",{x:L,y:h-3},"start"),mk("text",{x:w-34,y:h-3,"text-anchor":"end"},N(x1)+" steps"))
+if(pts.length){out.push(mk("polyline",{points:pts.map(p=>X(p[0])+","+Y(p[1])).join(" "),fill:"none",stroke:"#92db55","stroke-width":2,"stroke-linejoin":"round"}))
+const p=pts[pts.length-1];out.push(mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:"#92db55"}),mk("text",{x:X(p[0])+8,y:Y(p[1])+4,style:"fill:#dbffaa;font-size:13px"},p[1]))}
+const hair=mk("line",{y1:8,y2:h-B,stroke:"#dbffaa",visibility:"hidden"});out.push(hair)
+sv.replaceChildren(...out);sv.setAttribute("role","img");sv.setAttribute("aria-label",name)
+sv.onpointermove=e=>{if(!pts.length)return;const x=e.clientX-sv.getBoundingClientRect().left;let b=pts[0];for(const p of pts)if(Math.abs(X(p[0])-x)<Math.abs(X(b[0])-x))b=p
+hair.setAttribute("x1",X(b[0]));hair.setAttribute("x2",X(b[0]));hair.setAttribute("visibility","visible");tip(e.clientX,e.clientY,`${name}: ${b[1]}`,`after ${N(b[0])} steps`)}
+sv.onpointerleave=()=>{hair.setAttribute("visibility","hidden");hide()}}
+const EV={map:x=>"Reached "+x,beat:x=>"Beat "+x,note:x=>"Found the note: "+x,lost:x=>"Lost a fight in "+x,caught:()=>"Caught a critter",end:()=>"Finished the story"}
+function paint(){const all=who=="all",r=D.row,run=scope=="run"
+$("#who").textContent=all?"All bots together":`Bot ${who+1}: ${WAY[D.way]||"starting"}${D.chapter?`, from chapter ${D.chapter}`:""}`
+for(const [q,v] of [["#scope",scope],["#layer",layer]])for(const b of $(q).children)b.setAttribute("aria-pressed",b.dataset.v==v)
+$("#map").value=D.map;heat()
+const ix=[0,2,3][layer],ms=Object.entries(D.maps),max=Math.max(1,...ms.map(m=>m[1][ix]))
+$("#ah").textContent=`Every place, by ${["time spent","fights","fights lost"][layer]} (${ms.length} of ${Object.keys(W.maps).length} seen, the black ones not yet; click one to open it)`
+for(const b of $("#atlas").children){const v=D.maps[b.dataset.m],k=v?step(v[ix],max):-1
+b.style.background=k<0?(v?"#17452f":""):RAMP[k];b.setAttribute("aria-pressed",b.dataset.m==D.map)}
+const top=ms.sort((a,b)=>b[1][ix]-a[1][ix]||b[1][0]-a[1][0])
+table($("#busy"),["Place","Time","Visits","Fights","Lost"],top.map(([m,v])=>[m,dur(v[0]),N(v[1]),N(v[2]),N(v[3])]),i=>go(top[i][0]))
+$("#nh").textContent=all?"Everybody's numbers":run?"This run":"All its runs"
+const won=r.win+r.lose?Math.round(100*r.win/(r.win+r.lose))+"%":"none"
+const T=[["highest level",r.lv],["places",r.maps],["bosses, trainers",r.beat],["fights won",N(r.win)],["fights lost",N(r.lose)],["won",won],["caught",N(r.caught)],["notes",N(r.note)],["played",(r.ms/36e5).toFixed(1)+" h"]]
+const tb=$("#tiles");T.forEach(([n,v],i)=>{let d=tb.children[i];if(!d){d=el("div");d.append(el("b"),el("span"));tb.append(d)}d.firstChild.textContent=v;d.lastChild.textContent=n})
+const mo={};for(const k in D.modes){const n=MODE[k]||"Other pages";mo[n]=(mo[n]||0)+D.modes[k]}
+bars($("#modes"),Object.entries(mo).sort((a,b)=>b[1]-a[1]).slice(0,8),v=>{const t=Object.values(mo).reduce((a,b)=>a+b,0);return v/t<.01?"under 1%":Math.round(100*v/t)+"%"})
+bars($("#keys"),Object.keys(KEY).map(k=>[KEY[k],D.keys[k]||0]),N)
+const pt=$("#past");if(pt.dataset.a!=String(all)){pt.dataset.a=all;pt.replaceChildren()}
+if(all){$("#ph").textContent="Bot by bot, click one to open it";table(pt,["Bot","Runs","Time","Places","Best level","Won","Lost"],D.bots.map((b,i)=>["Bot "+(i+1),b.runs,dur(b.ms),b.maps,b.lv,N(b.win),N(b.lose)]),i=>open_(i));$("#pastb").hidden=false;return}
+$("#ph").textContent="Its runs before this one";const p=(D.past||[]).slice().reverse();$("#pastb").hidden=!p.length
+table(pt,["Way to play","Places","Level","Won","Lost"],p.map(b=>[WAY[b.way]+(b.chapter?" "+b.chapter:""),b.maps,b.lv,N(b.win),N(b.lose)]))
+const l=D.line||[];line($("#l1"),l.map(x=>[x[0],x[1]]),"Highest level");line($("#l2"),l.map(x=>[x[0],x[2]]),"Places seen")
+table($("#party"),["Name","Level","Health"],(D.party||[]).map(m=>[m[0],m[1],`${m[2]} of ${m[3]}${m[4]?", "+m[4]:""}`]))
+$("#log").replaceChildren(...(D.log||[]).slice().reverse().map(e=>{const q=el("p");q.append(el("span",N(e[0])),(EV[e[1]]||String)(e[2]));return q}))}
+function live(){const f=last[who];if(!f)return
+draw($("#live"),f.ops);$("#at").textContent=`${f.map}, step ${N(f.i)} of ${N(f.n)}, ${N(D&&D.caps||0)} caps`
+if(D&&W&&f.map==D.map)heat()}
 turn()
 </script>
 </body>

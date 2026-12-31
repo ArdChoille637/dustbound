@@ -24,6 +24,41 @@ def test_every_way_to_play_gets_somewhere_and_finds_nothing_wrong():
         assert way == "masher" or sum(1 for s in saw if s.startswith("been:")) > 2, (way, saw)
 
 
+def test_the_diary_adds_up():
+    """The stats page's numbers: every moment of the run is on one screen, and on one tile while there
+    is a game; every fight and find counts once (a bot may quit to the title and go on with a save)."""
+    d, t = playbot.Diary(), playbot.Tally()
+    games, idle = [], [0, 0]                # [the World, its numbers when it came, ... now], frames without one
+
+    def count(w):
+        return [w.stats.get("win", 0), w.stats.get("lose", 0)] + [
+            sum(f[:5] == k for f in w.flags) for k in ("beat:", "note:")]
+
+    def show(g, i, n):
+        w = g.app.w
+        if w is None:
+            idle[0] += len(g.keys) - idle[1]
+        elif not games or games[-1][0] is not w:
+            games.append([w, count(w), None])
+        if w is not None:
+            games[-1][2] = count(w)
+        idle[1] = len(g.keys)
+        d.see(g, i, n)
+        if i % 90 == 0:
+            t.add(d.take())
+    g = playbot.play({"seed": 3, "way": "fighter"}, collections.Counter(), lambda k: None, lambda b: None, show, limit=1500)
+    t.add(d.take())
+    r = t.row()
+    assert r["ms"] == 50 * len(g.keys) == sum(t.modes.values()), r
+    assert sum(m[0] for m in t.maps.values()) == r["ms"] - 50 * idle[0]
+    assert r["presses"] == sum(1 for k in g.keys if k in playbot.KEYS)
+    want = [sum(now[j] - was[j] for _, was, now in games) for j in range(4)]
+    assert [r[k] for k in ("win", "lose", "beat", "note")] == want and all(want), (r, want)
+    assert sum(m[3] for m in t.maps.values()) == r["lose"] and sum(m[2] for m in t.maps.values()) >= r["win"] + r["lose"]
+    for k, v in t.maps.items():
+        assert [v[0], v[2], v[3]] == [sum(c[j] for c in t.cells[k].values()) for j in range(3)], k
+
+
 def test_a_report_plays_again_to_the_same_place():
     g, _, _ = run("masher", 400, seed=5, chapter=3)
     was = (g.app.w.to_dict() if g.app.w else None, g.app.mode)
