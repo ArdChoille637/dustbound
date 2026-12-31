@@ -355,8 +355,17 @@ class App(Menus, Fight, Box, Converse):
         except Exception:
             pass
 
+    def doze(self, on):
+        """May Picoware go to sleep after a while without a key? It turns the WiFi off then, so not
+        while LINK is open. (An older Picoware has no such switch.)"""
+        try:
+            self.vm.low_power_mode_allowed = on
+        except Exception:
+            pass
+
     def stop(self):
         self.snd.stop()
+        self.doze(True)
         if self.sys_bright is not None:
             try:
                 self.vm.draw.set_brightness(self.sys_bright)

@@ -99,6 +99,7 @@ class Link:
         a.mode = "link"
         blackbox.mark("link")
         a.redraw()
+        a.doze(False)
 
     def was(self, k, kind):
         v = self.kept.get(k)
@@ -119,6 +120,7 @@ class Link:
         a.d_link = a.k_link = a.idle = a.k_battle = a.after_turn = None
         del a.d_link, a.k_link, a.idle, a.k_battle, a.after_turn
         a.mode = "start"
+        a.doze(True)
         from sys import modules
         modules.pop("dbound.link", None)
         del modules["dbound"].link

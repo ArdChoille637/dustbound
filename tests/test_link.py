@@ -139,6 +139,36 @@ def test_link_is_in_the_start_menu_and_leaves_nothing_behind():
     press(app, "b")
 
 
+def test_picoware_keeps_the_wifi_on_while_link_is_open_and_only_then():
+    srv = serve()
+    app, vm, rival = match(srv)                 # (Picoware turns it off after 30 s without a key)
+    assert vm.low_power_mode_allowed is False
+    app.stop()                                  # the Home key in the middle of a match
+    assert vm.low_power_mode_allowed is True
+    srv.close()
+    app, vm = linked(None, wifi=Wifi(nobody()))
+    assert vm.low_power_mode_allowed is False
+    press(app, "b")
+    assert app.mode == "start" and vm.low_power_mode_allowed is True
+
+
+def test_a_picoware_without_that_switch_links_all_the_same():
+    app, vm = new_game()
+
+    class Old(type(vm)):
+        def __setattr__(self, k, v):
+            if k == "low_power_mode_allowed":
+                raise AttributeError(k)
+            object.__setattr__(self, k, v)
+    vm.__class__ = Old
+    vm.wifi = Wifi(nobody())
+    open_link(app)
+    assert app.mode == "link"
+    press(app, "b")
+    assert app.mode == "start"
+    app.stop()
+
+
 def test_closing_link_gives_its_memory_back():
     srv = serve()
     app, vm, rival = match(srv)

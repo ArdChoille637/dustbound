@@ -443,3 +443,5 @@ guide, and the decision of whether to share it publicly (D4).
   with supply lines. The page (`commune.py`) is loaded only while it is open, and the days are worked out from the steps
   when it opens, so nothing runs in play. New optional save key `com`; the ending knows the flags `com:linked` and
   `com:strong`.
+- **v2.2.1-alpha.1** (2026-12-30): Picoware turns the WiFi off after 30 seconds without a key; LINK now keeps it on
+  while it is open (`App.doze`), so waiting for a rival or thinking about a turn no longer costs the match.
