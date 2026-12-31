@@ -615,6 +615,7 @@ class Learner(Bot):
         self.did, self.points = [], []      # (key press, what), (key press, points)
         self.hits = []
         self.item = None                    # what it opened the bag for
+        self.sure, self.asked, self.no = None, 0, set()     # items the game refuses in this fight
         self.blow = None                    # the move just used: (key, the other critter, its HP then)
 
     # ---- how good is this run?
@@ -735,7 +736,7 @@ class Learner(Bot):
             if self.pick is None or self.pick[0] != "do":
                 m, r, want, item = bt.p.mon, self.rnd.random(), 0, None
                 low = m.hp < g["heal"] * m.maxhp
-                bag = [it for it in a.bag_rows() if data.ITEMS[it][1] in ("heal", "catch")]
+                bag = [it for it in a.bag_rows() if data.ITEMS[it][1] in ("heal", "catch") and (id(bt), it) not in self.no]
                 heals = [it for it in bag if data.ITEMS[it][1] == "heal"]
                 snares = [it for it in bag if data.ITEMS[it][1] == "catch"]
                 if low and heals:
@@ -774,6 +775,13 @@ class Learner(Bot):
         """The bag and the party in a fight: straight to what it came for."""
         if a.mode == "bag" and a.bctx == "battle" and self.item:
             rows = a.bag_rows()
+            if self.sure != (a.bt, self.item, a.w.bag.get(self.item)):
+                self.sure, self.asked = (a.bt, self.item, a.w.bag.get(self.item)), 0
+            self.asked += 1
+            if self.asked > 60:             # the game won't have it (nobody snares Mother Magpie)
+                self.no.add((id(a.bt), self.item))
+                self.item = None
+                return "b"
             if self.item not in rows:
                 return "b"
             return "a" if a.sel.get("bag", 0) == rows.index(self.item) else "down"

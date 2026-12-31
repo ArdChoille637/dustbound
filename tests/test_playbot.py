@@ -98,6 +98,14 @@ def test_what_paid_off_is_done_again():
             Talk.tk_sel ^= 1
         said.append(Talk.tk_sel)
     assert said[0] == 0 and 1 in said, said
+    class Bag:                              # Mother Magpie can't be snared: the bag stays open
+        mode, bctx, sel, bt = "bag", "battle", {"bag": 1}, object()
+        class w:
+            bag = {"Snare": 5}
+        bag_rows = staticmethod(lambda: ["Stim", "Snare"])
+    bot.item = "Snare"
+    keys = [bot.pages(Bag) for _ in range(61)]
+    assert keys[0] == "a" and keys[-1] == "b" and bot.no == {(id(Bag.bt), "Snare")}, "it gives up on it in this fight"
     for _ in range(300):
         for k, x in b.breed(rnd).items():
             assert playbot.GENES[k][1] <= x <= playbot.GENES[k][2], (k, x)
