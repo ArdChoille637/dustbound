@@ -24,6 +24,65 @@ def test_every_way_to_play_gets_somewhere_and_finds_nothing_wrong():
         assert way == "masher" or sum(1 for s in saw if s.startswith("been:")) > 2, (way, saw)
 
 
+GENES = {k: g[0] for k, g in playbot.GENES.items()}
+
+
+def learner(brain, seed=1, keys=900, **more):
+    bugs = []
+    g = playbot.play(dict({"seed": seed, "way": "learner", "genes": dict(GENES)}, **more), collections.Counter(),
+                     lambda k: None, bugs.append, lambda *a: None, limit=keys, brain=brain)
+    assert not bugs, [(b["kind"], b["what"], b["detail"][-600:]) for b in bugs]
+    g.bot.count()
+    return g
+
+
+def test_a_learner_scores_only_what_it_did_itself():
+    brain = playbot.Brain()
+    g = learner(brain)
+    ways, hits, doors = g.bot.lessons()
+    assert g.bot.score == sum(k for _, k in g.bot.points) > 20 and len(ways) > 20, (g.bot.score, len(ways))
+    assert all(x >= 0 for *_, x in ways) and all(0 <= x <= 1 for _, x in hits), (ways, hits)
+    save = json.loads(json.dumps(g.app.w.to_dict()))
+    save["flags"] = sorted(set(save["flags"]) | {"beat:vex"})
+    p = learner(brain, 2, 300, **{"from": save})
+    assert "beat:vex" in p.app.w.flags and p.bot.stage == 1, "practice starts from the save"
+    assert sum(k for _, k in p.bot.points) < 100 <= p.bot.score, "and the boss in it is no merit of this run"
+    assert "1" in p.bot.lessons()[2], "it leaves a save to practise from"
+    a = learner(brain)
+    a.app.open_cheats()
+    assert a.app.w.stats.get("cheats", 0) == 0 and "cheat" not in a.app.mode, "no CHEATS for learners"
+
+
+def test_what_paid_off_is_done_again():
+    """The brain finds the better one of two ways and of two sets of habits, and comes back from the disk."""
+    import random
+    rnd, b = random.Random(3), playbot.Brain()
+    bold = dict(GENES, value=9.0)
+    for i in range(60):
+        good = i % 2
+        b.learn(bold if good else GENES, 200 if good else 90,
+                [("0.1", "map:A>B" if good else "map:A>C", 0, 50.0 if good else 0.0)],
+                [("Claw|Yipper", .5 if good else .3)], {str(good): (i, {"map": i})} if good else {})
+    b = playbot.Brain().unpack(json.loads(json.dumps(b.pack())))
+    assert b.runs == 60 and b.best == 200 and [c[1] for c in b.curve] == [145.0] * 3, b.curve
+    assert b.ways["0|map:A>B"][1] > 5 > -5 > b.ways["0|map:A>C"][1], b.ways
+    assert max(b.pool, key=b.rank)[0] == bold and .3 < b.hits["Claw|Yipper"][1] < .5
+    assert b.door(rnd) == {"map": 59}, "the strongest team's save is kept"
+    bot = learner(b, keys=1).bot
+    bot.stage, bot.lv = 0, 8
+    assert bot.worth("map:A>B") > bot.worth("map:A>C") + 5
+    b.ways["0|npc:doc"] = b.ways["0.1|npc:doc"] = [9000, -16.0]
+    b.usual["0.0"][1] = 0.0                 # (in one test they all shunned the doc, who has the first critter)
+    bot.dull = {"npc:bea": 60}
+    assert bot.worth("npc:doc") > bot.worth("npc:bea"), "a bad name does not stick for ever"
+    for _ in range(300):
+        for k, x in b.breed(rnd).items():
+            assert playbot.GENES[k][1] <= x <= playbot.GENES[k][2], (k, x)
+    for i in range(20 * 300):
+        b.learn(GENES, 100, [], [], {})
+    assert len(b.curve) < 240 and len(b.pool) <= b.POOL and b.curve[-1][1] == 100, len(b.curve)
+
+
 def test_the_diary_adds_up():
     """The stats page's numbers: every moment of the run is on one screen, and on one tile while there
     is a game; every fight and find counts once (a bot may quit to the title and go on with a save)."""
@@ -84,6 +143,7 @@ def test_a_saved_run_opens_again():
         f.past, f.everyone = [collections.deque(maxlen=60) for _ in range(n)], playbot.Tally()
         f.seen, f.bugs, f.news, f.grown, f.every = collections.Counter(), {}, [], [(0, 1, 0)], 5
         f.done, f.keys, f.ms, f.t0 = 3, 40, 2000, 0
+        f.scores = {0: 77}
         return f
     d = playbot.Diary()
     playbot.play({"seed": 3, "way": "fighter"}, collections.Counter(), lambda k: None, lambda b: None, d.see, limit=300)
@@ -93,6 +153,7 @@ def test_a_saved_run_opens_again():
         assert f.files() == []
         f.diary(0, {"run": 0, "way": "fighter"}, d)
         f.diary(0, {"run": 4, "way": "story"}, d)
+        assert f.past[0][0]["score"] == 77 and not f.scores
         f.diary(1, {"run": 1, "way": "masher"}, d)
         f.seen["been:Peebles"] = 7
         name = f.save()
@@ -112,6 +173,21 @@ def test_a_saved_run_opens_again():
                 assert False, bad
             except ValueError:
                 pass
+
+
+def test_what_was_learned_outlives_the_farm():
+    with tempfile.TemporaryDirectory() as t:
+        f = playbot.Farm.__new__(playbot.Farm)
+        f.saves = os.path.join(t, "saves")
+        f.brain = playbot.Brain()
+        f.keep()
+        assert not os.path.exists(f.saves), "nothing learned, nothing written"
+        f.brain.learn(GENES, 120, [("0.1", "stroll", 0, 5.0)], [], {})
+        f.keep()
+        assert f.recall().pack() == f.brain.pack() and os.listdir(f.saves) == ["brain.json"]
+        with open(f.memory(), "w") as o:
+            o.write("{broken")
+        assert f.recall().runs == 0 and os.listdir(f.saves) == ["brain.json.bad"], "put aside, not lost"
 
 
 def test_a_report_plays_again_to_the_same_place():

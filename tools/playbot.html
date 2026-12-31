@@ -12,7 +12,7 @@
 body{background:#001a00;color:var(--sand);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;height:100vh;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:10px 16px;background:var(--ink);border-bottom:2px solid var(--pine)}
 h1{font-size:18px;letter-spacing:.12em}
-#nums{display:flex;flex-wrap:wrap;gap:4px 22px;flex:1}
+#nums{display:flex;flex-wrap:wrap;gap:4px 22px;order:1;flex:0 0 100%}
 #nums b{color:var(--leaf);font-weight:600}
 .sp{display:flex;flex-wrap:wrap;gap:6px}
 button{font:inherit;color:var(--sand);background:none;border:1px solid var(--pine);padding:5px 12px;cursor:pointer}
@@ -53,6 +53,10 @@ li small{display:block}
 #mapbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
 select{font:inherit;color:var(--sand);background:var(--ink);border:1px solid var(--pine);padding:4px 6px;max-width:15em}
 label{cursor:pointer}
+#learn>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 28px}
+#learn p{max-width:80ch;font-size:12px}
+#genes{columns:2;column-gap:28px}
+.gene{break-inside:avoid;font-size:12px;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.gene b{font-weight:600}
 #world{height:max(340px,60vh);aspect-ratio:auto;background:#000d00;border:2px solid var(--pine);cursor:grab;image-rendering:auto;touch-action:none}
 #world:active{cursor:grabbing}
 #world:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
@@ -118,6 +122,9 @@ dialog::backdrop{background:#000a}
 <canvas id="world" tabindex="0"></canvas>
 <div id="key"><span id="few"></span><i></i><span id="most"></span><span>Drag to move, pinch or Cmd and scroll to zoom, click a place to go there</span></div></div>
 </div>
+<div id="learn" hidden><h3>Learning</h3><p class="dim" id="lsay"></p>
+<div><div><h3>Points a run makes, on average</h3><svg id="l3"></svg></div>
+<div><h3>Habits of the best players, against a beginner's</h3><div id="genes"></div></div></div></div>
 <div id="low">
 <div><h3 id="nh"></h3><div class="tiles" id="tiles"></div><h3>Where the time goes</h3><div id="modes"></div></div>
 <div><h3 id="h1"></h3><svg id="l1"></svg><h3 id="h2"></h3><svg id="l2"></svg><h3>Keys pressed</h3><div id="keys"></div></div>
@@ -128,7 +135,7 @@ dialog::backdrop{background:#000a}
 </main>
 <div id="tip" role="status"></div>
 <script>
-const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter"}
+const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter",learner:"Learner"}
 const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={},numbered=0
 const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
 const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
@@ -315,7 +322,7 @@ if(to){const k=ease(5);for(const q of ["x","y","z"])cam[q]+=(to[q]-cam[q])*k
 if(Math.abs(to.z-cam.z)<.01&&Math.abs(to.x-cam.x)+Math.abs(to.y-cam.y)<.02){cam=to;to=null}else cam.all=false}
 if(stir){const k=ease(2.2);let far=0;for(const q of land){const d=goal[q]-field[q];field[q]+=d*k;far=Math.max(far,Math.abs(d))}
 if(far<.004)stir=false;tint()}
-draw_();for(const q of ["#l1","#l2"])flow($(q),s)
+draw_();for(const q of ["#l1","#l2","#l3"])flow($(q),s)
 for(const n of rolling){n.p=Math.min(1,n.p+(calm?1:s/1.2));const e=n.p*n.p*(3-2*n.p);n.v=n.a+(n.b-n.a)*e;const x=n.f(n.v);if(n.e.textContent!=x)n.e.textContent=x;if(n.p>=1)rolling.delete(n)}}
 
 // ---- numbers that roll, curves that grow
@@ -356,6 +363,13 @@ sv.replaceChildren(...out);sv.setAttribute("role","img");sv.setAttribute("aria-l
 sv.onpointermove=e=>{const c=sv.c,all=c.dots||c.pts;if(!all.length)return;const x=e.clientX-sv.getBoundingClientRect().left;let b=all[0];for(const p of all)if(Math.abs(X(p[0])-x)<Math.abs(X(b[0])-x))b=p
 c.hot=b[0];c.dirty=true;tip(e.clientX,e.clientY,`${c.name}: ${b[1]}`,c.at(b[0]))}
 sv.onpointerleave=()=>{sv.c.hot=null;sv.c.dirty=true;hide()}}
+const GENE={value:"Going where it paid off",curio:"Trying what few have tried",fresh:"Places new to this run",dull:"Not repeating itself",care:"Clinic when hurt",hurt:"Feeling hurt early",grass:"Training in tall grass",whim:"Acting on a whim",stroll:"Strolling about",menu:"Opening the menu",fuss:"Lingering on a page",try:"Trying other moves",heal:"Healing early in a fight",snare:"Throwing snares",flee:"Running from a fight"}
+function learning(b){$("#learn").hidden=!b;if(!b)return
+const c=b.curve,I=v=>N(Math.round(v))
+$("#lsay").textContent=c.length?`${N(b.runs)} learning runs from the start of the game, and about as many for practice from the furthest point any bot reached (${b.far} of ${b.of} story bosses beaten). The first ones made ${I(c[0][1])} points each, the latest ${I(c[c.length-1][1])}, the best one ever ${I(b.best)}. A story boss is worth 100 points, another trainer 10, a new place or a level 3. The bots know what came of ${N(b.ways)} choices and how hard ${N(b.hits)} moves hit.`:`${N(b.runs)} learning runs. The curve starts after the first 20.`
+line($("#l3"),{pts:c.map(p=>[p[0],Math.round(p[1])]),x0:0,x1:nice(c.length?c[c.length-1][0]:20),key:"brain",from:"first run",till:"run "+N(nice(c.length?c[c.length-1][0]:20)),name:"Points a run",at:x=>`around learning run ${N(x)}`})
+const box=$("#genes");b.genes.forEach(([k,was,now],i)=>{let d=box.children[i];if(!d){d=el("div");d.className="gene";d.append(el("span",GENE[k]||k),el("b"));box.append(d)}
+roll(d.lastChild,now/was,v=>v>=1.095?"x "+v.toFixed(1):v<=.905?"x "+v.toFixed(v<.1?2:1):"same")})}
 const EV={map:x=>"Reached "+x,beat:x=>"Beat "+x,note:x=>"Found the note: "+x,lost:x=>"Lost a fight in "+x,caught:()=>"Caught a critter",end:()=>"Finished the story"}
 const mean=p=>p.map((q,i)=>{const v=p.slice(Math.max(0,i-4),i+1);return [q[0],v.reduce((a,b)=>a+b[1],0)/v.length]})
 function curves(all,run){let a,b
@@ -383,11 +397,11 @@ const tb=$("#tiles");T.forEach(([n,v,f],i)=>{let d=tb.children[i];if(!d){d=el("d
 const mo={};for(const k in D.modes){const n=MODE[k]||"Other pages";mo[n]=(mo[n]||0)+D.modes[k]}
 const sum=Math.max(1,Object.values(mo).reduce((a,b)=>a+b,0))
 bars($("#modes"),[...new Set(Object.values(MODE)),"Other pages"].map(n=>[n,100*(mo[n]||0)/sum]).filter(x=>x[1]>=.5||x[0]=="Walking"||x[0]=="Fighting"||x[0]=="Talking"),v=>Math.round(v)+"%")
-bars($("#keys"),Object.keys(KEY).map(k=>[KEY[k],D.keys[k]||0]),I);curves(all,run)
+bars($("#keys"),Object.keys(KEY).map(k=>[KEY[k],D.keys[k]||0]),I);curves(all,run);learning(all&&D.brain)
 const pt=$("#past");if(pt.dataset.a!=String(all)){pt.dataset.a=all;pt.replaceChildren()}
 if(all){$("#ph").textContent="Bot by bot, click one to open it";table(pt,["Bot","Runs","Time","Places","Best level","Won","Lost"],D.bots.map((b,i)=>["Bot "+(i+1),b.runs,brief(b.ms),b.maps,b.lv,N(b.win),N(b.lose)]),i=>open_(i));$("#pastb").hidden=false;return}
 $("#ph").textContent="Its runs before this one";const p=(D.past||[]).slice().reverse();$("#pastb").hidden=!p.length
-table(pt,["Way to play","Places","Level","Won","Lost"],p.map(b=>[WAY[b.way]+(b.chapter?" "+b.chapter:""),b.maps,b.lv,N(b.win),N(b.lose)]))
+table(pt,["Way to play","Points","Places","Level","Won","Lost"],p.map(b=>[WAY[b.way]+(b.chapter?" "+b.chapter:b.practice?", practice":""),b.score==null?"":N(b.score),b.maps,b.lv,N(b.win),N(b.lose)]))
 table($("#party"),["Name","Level","Health"],(D.party||[]).map(m=>[m[0],m[1],`${m[2]} of ${m[3]}${m[4]?", "+m[4]:""}`]))
 $("#log").replaceChildren(...(D.log||[]).slice().reverse().map(e=>{const q=el("p");q.append(el("span",N(e[0])),(EV[e[1]]||String)(e[2]));return q}))}
 function live(){const f=last[who];if(!f)return

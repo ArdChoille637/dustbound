@@ -10,9 +10,11 @@ Every game is a process of its own that runs the real code in apps/dbound on the
 tests use (tests/stubs), with a card in memory: no PicoCalc, no simulator and no save of yours is
 touched. Click a game for that bot's own page: heat maps of where it spent its time and fought and
 lost, its level, its critters and what it did. File, Save and Close: a saved run (playbot-saves/)
-can be opened later, and the bots go on counting from there. The bots take turns at four ways to play: "story" goes where no bot has been yet, with easy
-wins; "fighter" does the same without them; "chapter" starts at one of the CHEATS page's chapters;
-"masher" presses anything at any moment. What no game has seen yet draws them (the idea comes from
+can be opened later, and the bots go on counting from there. There are four ways to play: "learner",
+half of the runs, plays fair and gets better with every run (see Brain; what they learned stays in
+playbot-saves/brain.json, delete it to start from nothing); "story" goes where no bot has been yet,
+with easy wins; "chapter" starts at one of the CHEATS page's chapters; "masher" presses anything at
+any moment. What no game has seen yet draws them (the idea comes from
 github.com/PWhiddy/PokemonRedExperiments, whose own code can only read a Game Boy cartridge).
 
 They watch for: errors, screens nobody gets out of, places without a way out, fights that never end,
@@ -38,8 +40,8 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PORT = 4750
-WAYS = ("story", "chapter", "masher", "fighter")
-RUN_KEYS = {"story": 9000, "chapter": 5000, "masher": 4000, "fighter": 7000}    # key presses a run lasts
+WAYS = ("learner", "chapter", "learner", "story", "learner", "masher")
+RUN_KEYS = {"story": 9000, "chapter": 5000, "masher": 4000, "fighter": 7000, "learner": 7000}    # key presses a run lasts
 CHAPTERS = 12
 KEYS = {"u": "up", "d": "down", "l": "left", "r": "right", "a": "a", "b": "b", "s": "start"}
 CODE = {v: k for k, v in KEYS.items()}
@@ -118,6 +120,8 @@ class Game:
         self.vm.storage.files["picoware/dustbound/options.json"] = json.dumps({"cheats": bool(setup.get("chapter"))})
         self.app = None
         self.dapp = dapp
+        if setup.get("from"):               # (practice: from where another run got to)
+            savefile.write(self.vm.storage, json.loads(json.dumps(setup["from"])))
         self.launch()
         self.told = set()
 
@@ -143,6 +147,9 @@ class Game:
         self.blackbox.begin(self.vm.storage)
         self.app = self.dapp.App(self.vm)
         self.app.fast = self.setup["way"] != "masher"
+        if self.setup.get("genes"):         # (they soon found out that the options can turn CHEATS on)
+            a = self.app
+            a.open_cheats = lambda: (a.say(["(no CHEATS for learners)"]), a.run_q())
         self.app.redraw()
 
     def tick(self, c):
@@ -154,6 +161,8 @@ class Game:
         self.h.tick(self.app, KEYS.get(c), 50)
         if self.vm.backs:                   # Back on the title: the game closed. Open it again.
             self.launch()
+
+    bot = None
 
     def busy(self):
         a = self.app
@@ -172,7 +181,7 @@ class Game:
     def begin(self):
         """To the setup's starting point: by the menus, as a player would."""
         a = self.app
-        self.press("a")                     # NEW GAME
+        self.press("a")                     # NEW GAME, or CONTINUE for a practice run
         self.read()
         ch = self.setup.get("chapter")
         if ch:
@@ -224,6 +233,7 @@ class Bot:
         self.menu = self.here = self.fight = 0
         self.spot = self.mode = None
         self.pick = None
+        self.genes, self.whim = None, False     # (a Learner's)
 
     def know(self, k):
         self.mark(k)
@@ -248,6 +258,10 @@ class Bot:
             return self.answer(a)
         if a.mode == "battle":
             return self.battle(a)
+        if self.genes and a.bt is not None:
+            k = self.pages(a)
+            if k:
+                return k
         if a.mode == "party" and a.pctx == "forced":
             return "down" if a.w.party[a.psel].fainted else "a"
         if a.mode == "yesno":
@@ -368,7 +382,7 @@ class Bot:
         return out
 
     def walk(self, a, w):
-        if self.rnd.random() < 0.012:
+        if self.rnd.random() < (self.genes["menu"] if self.genes else 0.012):
             return "start"
         was = self.paths(w)
         here = (w.map, w.px, w.py)
@@ -379,16 +393,20 @@ class Bot:
             hurt = w.party and sum(m.hp for m in w.party) * 2 < sum(m.maxhp for m in w.party)
 
             def stale(g):
+                if self.genes:
+                    return -self.worth(g[0], hurt)
                 k = 3 * self.dull.get(g[0], 0) + min(self.seen[g[0]], 40) / 4 + self.rnd.random() * 2
                 if hurt and (g[0].startswith("use:") and g[0].endswith("z") or "doc" in g[0]):
                     k -= 5
                 return k
-            if not gs or self.rnd.random() < 0.04:
+            if not gs or self.rnd.random() < (self.genes["stroll"] if self.genes else 0.04):
                 cells = [c for c in was if c != here[1:] and c not in w.m["warps"]]
                 if not cells:
                     return self.rnd.choice(("up", "down", "left", "right", "a"))
                 gs = [("stroll", self.rnd.choice(cells), None)]
+            self.whim = bool(self.genes) and self.rnd.random() < self.genes["whim"]
             self.goal = (w.map,) + min(gs, key=stale)
+            self.whim = False
             self.tries = 0
         self.tries += 1
         _, name, cell, face = self.goal
@@ -409,6 +427,9 @@ class Bot:
         if c == cell and face is None:
             self.reached(name)
         return was[c][1]
+
+    def worth(self, name, hurt):
+        return 0
 
     def reached(self, name):
         self.dull[name] = self.dull.get(name, 0) + 1
@@ -437,6 +458,304 @@ class Bot:
                 self.g.found("a place without a way out", w.map, "at %d,%d" % (w.px, w.py))
                 return False
         return True
+
+
+# ================================================================ learning
+BOSSES = ("vex", "volta", "brine", "quill", "sura", "dell", "brack", "ash", "rook", "vane", "harrow", "sabine",
+          "crowe", "maddox", "cinder")      # the story, one after the other: a run's score is mostly these
+GENES = {                                   # a player's habits: (at the start, least, most)
+    "value": (4.0, .1, 10),                 # going where it paid off before
+    "curio": (2.0, .1, 60),                 # ... where few have tried
+    "fresh": (4.0, .1, 60),                 # ... where this run has not been
+    "dull": (2.0, .1, 30),                  # not doing the same again
+    "care": (8.0, .1, 80),                  # to the clinic when hurt
+    "hurt": (.5, .05, .95),                 # what counts as hurt (HP left)
+    "grass": (1.0, .1, 30),                 # training in the tall grass
+    "whim": (.12, .03, .5),                 # doing something on a whim, whatever came of it before
+    "stroll": (.015, .001, .3),              # walking about for no reason
+    "menu": (.003, .0005, .1),              # opening the menu on the road
+    "fuss": (15.0, 3, 80),                  # keys spent on a page before leaving it
+    "try": (.2, .01, .8),                   # trying another move than the best one
+    "heal": (.35, .02, .9),                 # HP left when it takes a stim in a fight
+    "snare": (.3, .01, .95),                # throwing a snare at something wild
+    "flee": (.1, .005, .9),                 # running from something wild when hurt
+}
+
+
+class Brain:
+    """What the learners know together, and who among them did well. Three things are learned, none of
+    them told: `ways`, what came of going somewhere, talking to someone or giving an answer at that point
+    of the story and with a team that strong (the points made soon after, against what is usual then);
+    `hits`, how hard each move hits each critter; and `pool`, the habits (GENES) of the best players,
+    whose children, a little changed, play the next runs.
+    `doors` holds the furthest anyone got, one save for each part of the story. Half of the runs practise
+    from there, so that the bots also learn what comes after a boss that few have beaten. Only runs from
+    the very start count for the scores."""
+    POOL = 40
+
+    def __init__(self):
+        self.ways, self.hits = {}, {}       # key -> [times, mean]
+        self.usual = {}                     # the same for a point of the story, whatever was done
+        self.doors = {}                     # bosses beaten -> [how strong the team is, the save]
+        self.pool = []                      # [[genes, times, mean score]]
+        self.runs = 0
+        self.best = 0
+        self.curve, self.each, self.now = [], 20, [0, 0]    # [runs, mean score] of every so many runs
+
+    def pack(self):
+        return {k: getattr(self, k) for k in ("ways", "usual", "doors", "hits", "pool", "runs", "best", "curve", "each", "now")}
+
+    def unpack(self, d):
+        for k in self.pack():
+            setattr(self, k, d[k])
+        for p in self.pool:                 # (a habit added since)
+            p[0] = {k: p[0].get(k, g[0]) for k, g in GENES.items()}
+        return self
+
+    @staticmethod
+    def note(table, key, x, least):
+        m = table.setdefault(key, [0, 0.0])
+        m[0] += 1
+        m[1] += (x - m[1]) * max(least, 1 / m[0])       # (never settled for good: the players change)
+
+    def rank(self, p):
+        return p[2] - 60 / p[1] ** .5       # (one lucky run is not yet a good player)
+
+    def breed(self, rnd):
+        """The next run's habits: a good player once more, or a child of two."""
+        if len(self.pool) < 8:
+            return self.change({k: g[0] for k, g in GENES.items()}, rnd, .5) if self.pool else {k: g[0] for k, g in GENES.items()}
+        top = sorted(self.pool, key=self.rank, reverse=True)
+        if rnd.random() < .3:
+            return dict(rnd.choice(top[:8])[0])
+        a, b = (min(rnd.randrange(len(top)) for _ in range(3)) for _ in range(2))
+        return self.change({k: (top[a] if rnd.random() < .5 else top[b])[0][k] for k in GENES}, rnd, .25)
+
+    @staticmethod
+    def change(genes, rnd, much):
+        import math
+        for k, (_, lo, hi) in GENES.items():
+            if rnd.random() < .4:
+                genes[k] = round(max(lo, min(hi, genes[k] * math.exp(rnd.gauss(0, much)))), 4)
+        return genes
+
+    def door(self, rnd):
+        """A save to practise from, more often a late one; None as long as there is none."""
+        ks = sorted(self.doors, key=int)
+        return self.doors[ks[max(rnd.randrange(len(ks)) for _ in range(2))]][1] if ks else None
+
+    def learn(self, genes, score, ways, hits, doors, real=True):
+        """One finished run. real: from the very start, not practice."""
+        gains, usual = {}, {}               # (a run has one voice for each thing, however often it did it:
+        for at, k, when, x in ways:         # else a few runs that go in circles drown out all others)
+            part = at.split(".")[0]         # at: "bosses beaten.how strong"
+            u = "%s.%d" % (part, when)
+            usual.setdefault(u, []).append(x)
+            for key in (part + "|" + k, at + "|" + k):
+                gains.setdefault(key, []).append(x - self.usual.get(u, (0, x))[1])
+        for table, new in ((self.usual, usual), (self.ways, gains)):
+            for k, xs in new.items():
+                self.note(table, k, sum(xs) / len(xs), .02)
+        for k, x in hits:
+            self.note(self.hits, k, x, .05)
+        for k, (team, save) in doors.items():
+            if k not in self.doors or team > self.doors[k][0]:
+                self.doors[k] = [team, save]
+        if not real:
+            return
+        for p in self.pool:
+            if p[0] == genes:
+                p[1] += 1
+                p[2] += (score - p[2]) * max(.1, 1 / p[1])
+                break
+        else:
+            self.pool.append([genes, 1, float(score)])
+            if len(self.pool) > self.POOL:
+                self.pool.remove(min(self.pool, key=self.rank))
+        self.runs += 1
+        self.best = max(self.best, score)
+        self.now[0] += 1
+        self.now[1] += score
+        if self.now[0] >= self.each:
+            self.curve.append([self.runs, round(self.now[1] / self.now[0], 1)])
+            self.now = [0, 0]
+            if len(self.curve) >= 240:      # (two points become one)
+                c = self.curve
+                self.curve = [[b[0], round((a[1] + b[1]) / 2, 1)] for a, b in zip(c[::2], c[1::2])]
+                self.each *= 2
+
+
+class Learner(Bot):
+    """A player with habits (genes) and the brain all learners share."""
+    SOON = 400                              # keys: how far ahead "what came of it" looks
+
+    def __init__(self, game, seen, mark, brain):
+        super().__init__(game, seen, mark)
+        self.brain, self.genes = brain, game.setup["genes"]
+        self.score, self.stage, self.n = None if game.setup.get("from") else 0, 0, 0
+        self.maps, self.lv, self.doors = set(), 0, {}
+        self.was = None                     # what the score was last counted from
+        self.did, self.points = [], []      # (key press, what), (key press, points)
+        self.hits = []
+        self.item = None                    # what it opened the bag for
+        self.blow = None                    # the move just used: (key, the other critter, its HP then)
+
+    # ---- how good is this run?
+    def count(self):
+        w = self.g.app.w
+        self.n += 1
+        if w is None:
+            return
+        lv = sum(sorted((m.level for m in w.party), reverse=True)[:3])
+        now = (len(w.flags), w.map, lv, len(w.party))
+        if now == self.was:
+            return
+        self.was = now
+        self.stage = sum("beat:" + b in w.flags for b in BOSSES)
+        self.lv = lv
+        if self.stage and w.party and self.g.app.mode == "world" and self.g.app.bt is None and (
+                str(self.stage) not in self.doors or lv > self.doors[str(self.stage)][0]):
+            self.doors[str(self.stage)] = (lv, json.loads(json.dumps(w.to_dict())))
+        self.maps.add(w.map)
+        s = 100 * self.stage + 10 * (sum(f[:5] == "beat:" for f in w.flags) - self.stage) + 3 * len(self.maps) \
+            + 2 * sum(f[:5] == "note:" for f in w.flags) + 3 * lv + 300 * ("end" in w.flags)
+        if self.score is None:              # (what a practice run was given is not its own doing)
+            self.score = s
+        if s > self.score:                  # (starting over takes nothing away, and gives nothing)
+            self.points.append((self.n, s - self.score))
+            self.score = s
+
+    def lessons(self):
+        """What the run taught: ([(where in the story, way, when, points soon after)],
+        [(move and critter, share of its HP)], the saves to practise from)"""
+        import math
+        out, soon, j, at = [], 0.0, len(self.points) - 1, self.n
+        for n, team, k in reversed(self.did):
+            soon *= math.exp((n - at) / self.SOON)
+            while j >= 0 and self.points[j][0] >= n:
+                soon += self.points[j][1] * math.exp((n - self.points[j][0]) / self.SOON)
+                j -= 1
+            at = n
+            out.append((team, k, n // 700, round(soon, 2)))
+        return out[::-1], self.hits, self.doors
+
+    def key(self):
+        self.count()
+        a = self.g.app
+        if a.page is None and a.mode == self.mode and self.menu > self.genes["fuss"] and a.bt is None and a.mode not in ("world", "battle", "title", "yesno", "party", "starter"):
+            self.menu += 1
+            return "b" if self.rnd.random() < .8 else "a"
+        return super().key()
+
+    # ---- where to go, what to say
+    def at(self):
+        return "%d.%d" % (self.stage, self.lv // 8)
+
+    def known(self, name):
+        """(times tried, points it brought): with a team this strong, helped out by all teams at this point."""
+        n, x = self.brain.ways.get("%s|%s" % (self.at(), name), (0, 0.0))
+        m, y = self.brain.ways.get("%d|%s" % (self.stage, name), (0, 0.0))
+        return m, (n * x + 4 * y * m / (m + 2)) / (n + 4)
+
+    def worth(self, name, hurt=False):
+        n, soon = self.known(name)
+        g, dull = self.genes, self.dull.get(name, 0)
+        if name.startswith("talk:"):        # (it pays once, and can lead back to its own question for ever)
+            soon = soon / (1 + 3 * dull) if soon > 0 else soon - dull
+        soon = 0 if self.whim else max(soon, -2)        # (a bad name must not stick to a thing for ever)
+        v = g["value"] * soon + g["curio"] / (n + 1) ** .5 - g["dull"] * dull ** .5 + (g["fresh"] if not dull else 0) + self.rnd.random() * 2
+        if hurt and (name.startswith("use:") and name.endswith("z") or "doc" in name):
+            v += g["care"]
+        if name.startswith("train:"):
+            v += g["grass"]
+        return v
+
+    def goals(self, w, was):
+        out = super().goals(w, was)
+        grass = [c for c in was if w.tile(*c) == "," and c != (w.px, w.py)]
+        if grass and w.party:
+            out.append(("train:" + w.map, self.rnd.choice(grass), None))
+        return out
+
+    def walk(self, a, w):
+        if self.goal is not None and self.goal[1].startswith("train:") and (w.px, w.py) == self.goal[2]:
+            self.reached(self.goal[1])
+        return super().walk(a, w)
+
+    def reached(self, name):
+        self.did.append((self.n, self.at(), name))
+        super().reached(name)
+
+    def answer(self, a):
+        shown = a.tk.shown
+        if self.pick is None or self.pick[0] is not shown:
+            ks = ["talk:%s>%s" % (a.tk_head[1], c[2]) for c in shown]
+            i = max(range(len(ks)), key=lambda i: self.worth(ks[i]))
+            self.pick = (shown, i, ks[i])
+        if a.tk_sel == self.pick[1]:
+            self.dull[self.pick[2]] = self.dull.get(self.pick[2], 0) + 1
+            self.did.append((self.n, self.at(), self.pick[2]))
+        return super().answer(a)
+
+    # ---- fighting
+    def felt(self, bt):
+        """How much did the last move take off?"""
+        if self.blow:
+            k, foe, hp = self.blow
+            self.blow = None
+            self.hits.append((k, round(max(0, hp - max(0, foe.hp)) / foe.maxhp, 3)))
+
+    def battle(self, a):
+        from dbound import data
+        bt, g = a.bt, self.genes
+        if a.bstate == "menu":
+            self.felt(bt)
+            if self.pick is None or self.pick[0] != "do":
+                m, r, want, item = bt.p.mon, self.rnd.random(), 0, None
+                low = m.hp < g["heal"] * m.maxhp
+                bag = [it for it in a.bag_rows() if data.ITEMS[it][1] in ("heal", "catch")]
+                heals = [it for it in bag if data.ITEMS[it][1] == "heal"]
+                snares = [it for it in bag if data.ITEMS[it][1] == "catch"]
+                if low and heals:
+                    want, item = 2, heals[0]
+                elif bt.trainer is None and snares and len(a.w.party) < 6 and r < g["snare"]:
+                    want, item = 2, snares[-1]
+                elif bt.trainer is None and m.hp < g["hurt"] * m.maxhp and self.rnd.random() < g["flee"]:
+                    want = 3
+                self.pick = ("do", want, item)
+            want = self.pick[1]
+            if a.bsel == want:
+                self.item = self.pick[2]
+                self.pick = None
+                return "a"
+            return "right" if (a.bsel ^ want) & 1 else "down"
+        if a.bstate == "moves":
+            m, foe = bt.p.mon, bt.e.mon
+            if self.pick is None or self.pick[0] != "move" or self.pick[1] >= len(m.moves):
+                can = [i for i in range(len(m.moves)) if m.pp[i] > 0] or [0]
+
+                def hard(i):
+                    n, x = self.brain.hits.get(m.moves[i] + "|" + foe.species, (0, .35))
+                    return x + .3 / (n + 1) ** .5
+                self.pick = ("move", self.rnd.choice(can) if self.rnd.random() < g["try"] / 4 else max(can, key=hard))
+            if a.msel != self.pick[1]:
+                return "down"
+            if m.moves[a.msel] in data.MOVES and m.pp[a.msel]:
+                self.blow = (m.moves[a.msel] + "|" + foe.species, foe, foe.hp)
+            self.pick = None
+            return "a"
+        return "a"
+
+    def pages(self, a):
+        """The bag and the party in a fight: straight to what it came for."""
+        if a.mode == "bag" and a.bctx == "battle" and self.item:
+            rows = a.bag_rows()
+            if self.item not in rows:
+                return "b"
+            return "a" if a.sel.get("bag", 0) == rows.index(self.item) else "down"
+        if a.mode == "party" and a.pctx == "item" and a.bt is not None:
+            return "a" if a.psel == a.bt.p.active else "down"
+        return None
 
 
 class Diary:
@@ -564,8 +883,8 @@ class Tally:
                 "presses": sum(self.keys.values())}
 
 
-def play(setup, seen, mark, found, show, pause=lambda: None, limit=0):
-    """One run from start to end. -> the Game."""
+def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None):
+    """One run from start to end. -> the Game (a learner's has its player as .bot)."""
     g = None
 
     def tell(kind, what, detail):
@@ -580,7 +899,7 @@ def play(setup, seen, mark, found, show, pause=lambda: None, limit=0):
     try:
         g = Game(setup, tell)
         g.begin()
-        bot = Bot(g, seen, mark)
+        bot = g.bot = Learner(g, seen, mark, brain or Brain()) if setup.get("genes") else Bot(g, seen, mark)
         n = limit or RUN_KEYS[setup["way"]]
         last, had = None, set()
         for i in range(n):
@@ -635,10 +954,10 @@ def paths():
 
 
 def setup_for(run, seed):
-    way = WAYS[run % len(WAYS)]
-    s = {"seed": seed + run, "way": way, "easy": way == "story" or (way == "chapter" and run % 3 > 0)}
-    if way == "chapter" or (way == "masher" and run % 8 > 3):
-        s["chapter"] = (run // 4) % CHAPTERS + 1
+    way, turn = WAYS[run % len(WAYS)], run // len(WAYS)
+    s = {"seed": seed + run, "way": way, "easy": way == "story" or (way == "chapter" and turn % 3 > 0)}
+    if way == "chapter" or (way == "masher" and turn % 2):
+        s["chapter"] = turn % CHAPTERS + 1
     return s
 
 
@@ -646,13 +965,13 @@ def worker(slot, runs, news, out, delay, seed):
     """A process: one run after another, until the parent goes away."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     paths()
-    seen = collections.Counter()
+    seen, brain = collections.Counter(), Brain()
     last = [0.0, 0.0, 0]                # when the page got a frame and the totals, frames counted so far
     fresh = collections.Counter()
     diary = [Diary(), 0.0]              # this run's, and when the page last got news of it
 
     def tell(g):
-        out.put(("diary", slot, {"run": g.setup["run"], "way": g.setup["way"], "chapter": g.setup.get("chapter")},
+        out.put(("diary", slot, {"run": g.setup["run"], "way": g.setup["way"], "chapter": g.setup.get("chapter"), "practice": bool(g.setup.get("from"))},
                  diary[0].take()))
 
     def totals(g):
@@ -697,14 +1016,28 @@ def worker(slot, runs, news, out, delay, seed):
             runs.value += 1
         while True:
             try:
-                seen.update(news.get_nowait())
+                m = news.get_nowait()
+                if isinstance(m, dict):
+                    seen.update(m)
+                elif m[0] == "brain":
+                    brain.unpack(m[1])
+                else:
+                    brain.learn(*m[1:])
             except queue.Empty:
                 break
         last[2] = 0
         diary[0] = Diary()
         setup = setup_for(run, seed)
         setup["run"] = run
-        g = play(setup, seen, lambda k: fresh.update((k,)), lambda b: out.put(("bug", slot, b)), show, pause)
+        if setup["way"] == "learner":
+            rnd = random.Random(setup["seed"] * 7 + 1)
+            setup["genes"] = brain.breed(rnd)
+            if run // len(WAYS) % 2:
+                setup["from"] = brain.door(rnd)
+        g = play(setup, seen, lambda k: fresh.update((k,)), lambda b: out.put(("bug", slot, b)), show, pause, brain=brain)
+        if g is not None and g.bot is not None and g.bot.genes:
+            g.bot.count()
+            out.put(("learned", slot, setup["genes"], g.bot.score) + g.bot.lessons() + (not setup.get("from"),))
         if g is not None:
             totals(g)
             tell(g)
@@ -790,6 +1123,7 @@ class Farm:
         self.saves = saves or os.path.join(ROOT, "playbot-saves")
         self.over = False                   # the page's Close button
         self.reports = out
+        self.brain, self.kept = self.recall(), time.time()
         self.ctx = mp.get_context("spawn")
         self.runs = self.ctx.Value("i", 0)
         self.delay = self.ctx.Value("d", delay)
@@ -801,6 +1135,7 @@ class Farm:
         self.now = [None] * games           # each bot's run: (setup, Tally)
         self.bots = [Tally() for _ in range(games)]
         self.ran = [0] * games
+        self.scores = {}
         self.past = [collections.deque(maxlen=60) for _ in range(games)]
         self.everyone = Tally()
         self.grown, self.every = [], 5      # (seconds, maps, trainers) every so many seconds
@@ -832,7 +1167,7 @@ class Farm:
         now = self.now[slot]
         if now is None or now[0]["run"] != setup["run"]:
             if now is not None:
-                self.past[slot].append(dict(now[0], **now[1].row()))
+                self.past[slot].append(dict(now[0], score=self.scores.pop(slot, None), **now[1].row()))
             now = self.now[slot] = (setup, Tally())
             self.ran[slot] += 1
         for t in (now[1], self.bots[slot], self.everyone):
@@ -932,13 +1267,44 @@ class Farm:
                    "cells": t.pack()["cells"]}
             if slot is None:
                 out["grown"] = self.grown
+                b = self.brain
+                top = sorted(b.pool, key=b.rank, reverse=True)[:8]
+                out["brain"] = {"runs": b.runs, "best": b.best, "curve": b.curve, "far": max([int(k) for k in b.doors] or [0]), "of": len(BOSSES),
+                                "ways": len(b.ways), "hits": len(b.hits),
+                                "genes": [[k, g[0], sum(p[0][k] for p in top) / len(top) if top else g[0], g[1], g[2]]
+                                          for k, g in GENES.items()]}
                 out["bots"] = [dict(b.row(), runs=n) for b, n in zip(self.bots, self.ran)]
             elif now:
                 out.update(now[0], line=now[1].line, log=now[1].log[-40:], party=now[1].party, caps=now[1].caps,
                            past=list(self.past[slot]), runs=self.ran[slot])
             return json.dumps(out)
 
+    def memory(self):
+        return os.path.join(self.saves, "brain.json")
+
+    def recall(self):
+        """What the bots learned before, whatever run this is."""
+        try:
+            with open(self.memory()) as f:
+                return Brain().unpack(json.load(f))
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            os.replace(self.memory(), self.memory() + ".bad")
+            print("The bots' memory can't be read (%s). It is put aside, and they start to learn anew." % type(e).__name__)
+        return Brain()
+
+    def keep(self):
+        """What was learned, onto the disk."""
+        self.kept = time.time()
+        if self.brain.runs:
+            os.makedirs(self.saves, exist_ok=True)
+            with open(self.memory() + ".part", "w") as f:
+                json.dump(self.brain.pack(), f)
+            os.replace(self.memory() + ".part", self.memory())
+
     def start(self, i):
+        self.news[i].put(("brain", self.brain.pack()))
         self.procs[i] = self.ctx.Process(target=worker, args=(i, self.runs, self.news[i], self.out, self.delay, self.seed),
                                          daemon=True)
         self.procs[i].start()
@@ -949,6 +1315,8 @@ class Farm:
         except queue.Empty:
             m = None
         with self.lock:
+            if time.time() - self.kept > 60:
+                self.keep()
             self.grow()
             if m is None:
                 for i, p in enumerate(self.procs):
@@ -964,6 +1332,12 @@ class Farm:
                         self.bits.append((k, v))
             elif m[0] == "bug":
                 self.bug(m[1], m[2])
+            elif m[0] == "learned":
+                self.brain.learn(*m[2:])
+                for q in self.news:
+                    q.put(("learned",) + m[2:])
+                if m[-1]:
+                    self.scores[m[1]] = m[3]
             elif m[0] == "diary":
                 self.diary(*m[1:])
             elif m[0] == "done":
@@ -1002,6 +1376,7 @@ class Farm:
                              for b in self.bugs.values()]}
 
     def stop(self):
+        self.keep()
         for p in self.procs:
             p.terminate()
         for q in self.news + [self.out]:
@@ -1012,6 +1387,9 @@ class Farm:
         print("%d runs done, %d keys, %.1f hours of play in %d s" % (self.done, self.keys, self.ms / 3.6e6, time.time() - self.t0))
         print("maps %d of %d, trainers and bosses %d of %d, field notes %d of %d, answers given %d, endings %d" % tuple(
             c["been:"] + c["beat:"] + c["note:"] + [c["talk:"][0], c["end"][0]]))
+        if self.brain.curve:
+            print("learning: %d runs so far, a run scored %d at first and %d lately, the best %d" % (
+                self.brain.runs, self.brain.curve[0][1], self.brain.curve[-1][1], self.brain.best))
         for b in sorted(self.bugs.values(), key=lambda b: -b["times"]):
             print("%4dx %s: %s (%s)  %s" % (b["times"], b["kind"], b["what"], b["where"], b["file"]))
         if not self.bugs:
@@ -1021,13 +1399,12 @@ class Farm:
 def serve(farm, port):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from urllib.parse import parse_qs
-    page = open(os.path.join(HERE, "playbot.html"), "rb").read()
-
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
             u, _, q = self.path.partition("?")
             if u == "/":
-                return self.give(page, "text/html; charset=utf-8")
+                with open(os.path.join(HERE, "playbot.html"), "rb") as f:
+                    return self.give(f.read(), "text/html; charset=utf-8")
             if u == "/state":
                 return self.give(json.dumps(farm.state(int(q or 0))).encode(), "application/json")
             if u == "/maps":
