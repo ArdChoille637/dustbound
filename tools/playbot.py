@@ -741,8 +741,9 @@ class Learner(Bot):
                 snares = [it for it in bag if data.ITEMS[it][1] == "catch"]
                 if low and heals:
                     want, item = 2, heals[0]
-                elif bt.trainer is None and snares and r < (
-                        .9 if "own:" + bt.e.mon.species not in a.w.flags and bt.e.mon.hp * 2 < bt.e.mon.maxhp
+                elif bt.trainer is None and snares and r < (    # (a new kind: before a strong critter's one blow)
+                        .9 if "own:" + bt.e.mon.species not in a.w.flags
+                        and (bt.e.mon.hp * 2 < bt.e.mon.maxhp or m.level > bt.e.mon.level + 6)
                         else g["snare"] if len(a.w.party) < 6 else 0):
                     want, item = 2, snares[-1]
                 elif bt.trainer is None and m.hp < g["hurt"] * m.maxhp and self.rnd.random() < g["flee"]:
