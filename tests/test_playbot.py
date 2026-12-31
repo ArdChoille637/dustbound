@@ -103,6 +103,9 @@ def test_what_paid_off_is_done_again():
             assert playbot.GENES[k][1] <= x <= playbot.GENES[k][2], (k, x)
     for i in range(20 * 300):
         b.learn(GENES, 100, [], [], {})
+    b.WAYS = 30
+    b.learn(GENES, 100, [("0.1", "npc:%d" % i, 0, 1.0) for i in range(100)], [], {})
+    assert len(b.ways) <= 30 and "0|map:A>B" in b.ways, "the memory does not grow for ever"
     assert len(b.curve) < 240 and len(b.pool) <= b.POOL and b.curve[-1][1] == 100, len(b.curve)
 
 

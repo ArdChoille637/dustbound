@@ -491,7 +491,7 @@ class Brain:
     `doors` holds the furthest anyone got, one save for each part of the story. Half of the runs practise
     from there, so that the bots also learn what comes after a boss that few have beaten. Only runs from
     the very start count for the scores."""
-    POOL = 40
+    POOL, WAYS = 40, 80000
 
     def __init__(self):
         self.ways, self.hits = {}, {}       # key -> [times, mean]
@@ -568,6 +568,10 @@ class Brain:
         for table, new in ((self.usual, usual), (self.ways, gains)):
             for k, xs in new.items():
                 self.note(table, k, sum(xs) / len(xs), .02)
+        least = 2
+        while len(self.ways) > self.WAYS:   # (what hardly anyone ever did goes first)
+            self.ways = {k: v for k, v in self.ways.items() if v[0] >= least}
+            least += 1
         for k, x in hits:
             self.note(self.hits, k, x, .05)
         for k, (team, save) in doors.items():
@@ -1320,7 +1324,7 @@ class Farm:
         if self.brain.runs:
             os.makedirs(self.saves, exist_ok=True)
             with open(self.memory() + ".part", "w") as f:
-                json.dump(self.brain.pack(), f)
+                f.write(json.dumps(self.brain.pack()))  # (at once: many times faster than json.dump)
             os.replace(self.memory() + ".part", self.memory())
 
     def start(self, i):
@@ -1335,7 +1339,7 @@ class Farm:
         except queue.Empty:
             m = None
         with self.lock:
-            if time.time() - self.kept > 60:
+            if time.time() - self.kept > 180:
                 self.keep()
             self.grow()
             if m is None:
