@@ -9,6 +9,7 @@ sys.path[0:0] = [HERE + "/../apps", HERE + "/../server"]
 import errno
 import json
 import socket
+import time
 import dustlink
 from dustlink import Hub, Server
 
@@ -253,6 +254,15 @@ def test_a_taken_port_is_no_trouble_while_another_is_free():
     srv.close()
 
 
+def joined(srv):
+    """Steps until a connection is there: a Mac with a firewall takes some 10 ms to hand it over."""
+    for _ in range(200):
+        srv.step(1)
+        if srv.open:
+            return
+        time.sleep(.002)
+
+
 class Errs:
     """A socket whose calls fail as they do on another system."""
     def __init__(self, sock, now, only=()):
@@ -282,8 +292,7 @@ def test_nothing_there_yet_has_a_number_of_its_own_on_windows_and_apple():
         srv = serve()
         ear = srv.ears[0] = Errs(srv.ears[0], n)
         c = dial()
-        for _ in range(3):
-            srv.step(1)                 # the connection is there before the first word on it
+        joined(srv)                     # the connection is there before the first word on it
         assert len(srv.open) == 1, n
         c.send(b'{"op": "hi"}\n')
         assert json.loads(hear(srv, c))["link"] == 1 and srv.ears == [ear], n
@@ -316,7 +325,7 @@ def test_a_server_that_went_deaf_listens_again():
     # iOS takes the listening socket away from an app that it stopped (Apple's TN2277)
     srv = serve()
     c = dial()
-    srv.step(1)
+    joined(srv)
     srv.ears[0] = Errs(srv.ears[0], errno.EBADF, ("accept", "close"))       # (whatever is done with it)
     srv.open[0].sock = Errs(srv.open[0].sock, errno.EBADF, ("recv", "close"))
     for _ in range(3):

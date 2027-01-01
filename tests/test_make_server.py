@@ -141,7 +141,7 @@ def test_the_single_file_runs_from_an_empty_folder_and_leaves_nothing_anywhere()
     runs([sys.executable, "dustbound-server.py"], empty)
     assert os.listdir(empty) == ["dustbound-server.py"] and os.listdir(tmp) == []
     port = free_port()                                  # closing the app or the window just kills it
-    p = subprocess.Popen([sys.executable, "dustbound-server.py", str(port)], cwd=empty, stdout=subprocess.PIPE, text=True)
+    p = subprocess.Popen([sys.executable, "-u", "dustbound-server.py", str(port)], cwd=empty, stdout=subprocess.PIPE, text=True)
     assert "is running" in p.stdout.readline()
     p.kill()
     p.communicate()

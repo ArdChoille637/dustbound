@@ -87,6 +87,10 @@ npc newroof 10 7 down prospector Roofer Mim
   if done:raise
   talk Mim: One ladder, six|cousins, and nobody's|fallen off yet.
 sign 6 7 PEEBLES|Clinic west, Post east.|Route 41 to the north.
+npc let_a 14 5 left prop An old letter box
+  if job:letters
+  mark !let_a
+  talk @let_a
 
 @Clinic
 music town
@@ -453,6 +457,10 @@ npc volta 6 2 down mayor Mayor Volta
   team Glazard 34
   team Tinsmith 34
   team Sparkjaw 35
+npc let_b 1 9 right prop A brass letter box
+  if job:letters
+  mark !let_b
+  talk @let_b
 
 @Hillsboro Clinic
 music town
@@ -1115,6 +1123,10 @@ npc set_hill 8 12 down clerk Settler Amos
   if com:hill
   roam 2
   talk Amos: Up here the wind|does half the sweeping.
+npc let_e 1 12 right prop A tin letter box
+  if job:letters
+  mark !let_e
+  talk @let_e
 
 @Hilltop Clinic
 music town
@@ -1503,6 +1515,10 @@ npc reth 8 3 down elder Auntie Reth
   after @reth_after
 item 14 1 Super_Stim
 item 1 6 Trail_Mix
+npc let_d 13 5 left prop An iron box
+  if job:letters
+  mark !let_d
+  talk @let_d
 
 @Caravan Ring
 music town
@@ -1860,6 +1876,10 @@ npc set_feli 13 8 down clerk Settler Ruth
   if com:feli
   roam 2
   talk Ruth: Mind the string.|That's a wall by Monday.
+npc let_c 18 10 left prop A lamp-case box
+  if job:letters
+  mark !let_c
+  talk @let_c
 
 @Clinic Tent
 music town
@@ -4025,7 +4045,7 @@ item 1 13 Wire_Snare
 @Queen's Hollow
 music route
 border ^
-|^^^^^^^^^^^^
+|^^^^^^^=^^^^
 |^....oo....^
 |^..........^
 |^.o......o.^
@@ -4036,6 +4056,7 @@ border ^
 |^..........^
 |^^^^^=^^^^^^
 warp 5 9 Glass_Crater 11 1 down
+warp 7 0 Ferry_Stage 12 10 up
 npc queen 5 3 down critter The Glass Queen
   critter Shardwyrm 42 Shellslam Tailsweep Laser Irradiate
   boss
@@ -4973,3 +4994,885 @@ npc lastdoc 4 1 down doc Last Doc
   mark !lastdoc_met
   talk @lastdoc
 item 10 1 Field_Kit
+
+# ---------------- act 1, The Ferry (v3.0): a boat north of Queen's Hollow, and Hamilton on its rooftops
+
+@Ferry Stage
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^
+|^~~~~~~~_~~~~~~~~^
+|^~~~~~~~__~~~~~~~^
+|^.......=...,,,..^
+|^.,,.o..=...,,,..^
+|^.,,....=...,,,..^
+|^.....S.=.....o..^
+|^.......=........^
+|^..o....=====....^
+|^........,,.=....^
+|^........,,.=....^
+|^^^^^^^^^^^^=^^^^^
+rate 28
+wild 40 Siltfang 43
+wild 35 Halorat 43
+wild 25 Glazard 42
+warp 12 11 Queen's_Hollow 7 1 down
+warp 8 1 North_Landing 8 11 up
+  needs act1_open
+  says Hazel: Not without me,|love. Talk to me first.
+sign 6 6 FERRY|North shore. Ring, and|wait. Somebody has to|come.
+npc hazel 9 2 left operator Ferrymaster Hazel
+  bark Hazel: Oh! Oh, no. I've|nothing washed.
+  mark !hazel_met
+  talk @hazel
+npc hester 13 7 left elder Hermit Hester
+  sight 3
+  team Glazard 44
+  team Halorat 44
+  team Brineback 45
+  reward 28
+  before Hester: I came out here|to be by myself. There's|a queue now?
+  after Hester: You go over.|I'll stay. Somebody has|to not go.
+item 1 10 Field_Kit
+item 16 3 Trail_Mix
+
+@North Landing
+music route
+border ~
+|~~~~~~~~~~~~~~~~~~~~
+|~TTTTTTTTTTTTTTTTTT~
+|~....,,,,...,,,,,..~
+|~..=.,,,,..o,,,,,..~
+|~..=...............~
+|~..=............o..~
+|~..=================
+|~......S.=.........~
+|~.....o..=..,,,,,..~
+|~.o..z...=..,,,,,..~
+|~........=..,,,,,..~
+|~.......___........~
+|~~~~~~~~_~~~~~~~~~~~
+rate 26
+wild 30 Siltfang 44
+wild 25 Mudhopper 44
+wild 25 Tirecoil 44
+wild 20 Rattlash 44
+warp 19 6 Low_Street 1 9 right
+warp 8 12 Ferry_Stage 8 3 down
+sign 7 7 HAMILTON LANDING|Mind the third plank.|Mind the fourth one too.
+npc hazel2 10 11 left operator Ferrymaster Hazel
+  mark job:fare !done:fare
+  talk @hazel2
+npc st_north 3 2 down miner Steward Gretel
+  bark Gretel: Stay back from|the edge, it's thinking.
+  mark !com:north
+  talk @st_north
+npc set_north 2 4 right clerk Settler Homer
+  if com:north
+  talk Homer: We built on the|roof of a boat house.|Now it's just a house.
+npc rufus 9 4 down prospector Salvor Rufus
+  sight 3
+  team Tirecoil 45
+  team Slagworm 45
+  team Mudhopper 46
+  reward 28
+  before Rufus: Everything that|floats in is mine. You|floated in.
+  after Rufus: You came from the|SOUTH? There isn't a|south.
+npc selma 15 4 down caravan Netter Selma
+  sight 2
+  team Siltfang 46
+  team Siltfang 46
+  team Brineback 46
+  reward 28
+  before Selma: Mind my nets!|You're IN my nets! That|does it.
+  after Selma: I caught a boot|once with a foot in it.|Just the one. Never|found out.
+item 17 11 Super_Stim
+item 1 2 Wire_Snare
+
+@Low Street
+music route
+border ~
+flood sky=2
+|~~~~~~~~~~~~~~~~~~~~
+|~RRRRRRRRRRRRRRRRRR~
+|~RRRRRRRRRRRRRRRRRR~
+|~WWWWWWWWWDWWWWWWWW~
+|~.........=........~
+|~....==============~
+|~..S.=.RRRRRRRRRR.=~
+|~....=.RRRRRRRRRR.=~
+|~....=.WWWWWWWWWW.=~
+|===================~
+|~=..........,,,,..=~
+|~=wwwwwwwwwwwwwww.=~
+|~=wwwwwwwwwwwwwww.=~
+|~=....,,,,........=~
+|~=~~~~~~~~~~~~~~~~~~
+rate 22
+wild 30 Siltfang 45
+wild 25 Murkbat 45
+wild 25 Tincrab 46
+wild 20 Voltick 46
+warp 0 9 North_Landing 18 6 left
+warp 10 3 Stair_House 9 11 up
+warp 1 14 Wharf_Row 10 1 down
+sign 3 6 LOW STREET|High water 1: to the|knee. High water 2: to|the lamps. High water 3:|see roof.
+npc mark_a 5 4 down prop A line on the wall
+  mark job:marks !mark_a
+  talk @mark_a
+npc thaddeus 7 9 right drifter Wader Thaddeus
+  sight 3
+  team Mudhopper 46
+  team Siltfang 46
+  team Plodshell 47
+  reward 28
+  patrol 6
+  before Thaddeus: Knee deep's|nothing. I was born neck|deep.
+  after Thaddeus: Go up to the|roofs. It's dry, they're|friendly, it's awful.
+npc cora 3 7 right boss Lamp Thief Cora
+  sight 3
+  team Magpicker 46
+  team Sootwing 47
+  team Murkbat 46
+  reward 28
+  won rep.raiders-1
+  before Cora: I've had every|lamp in this street.|Let's see yours.
+  after Cora: Keep your lamp.|Bit bright for me|anyway.
+npc leland 17 13 left miner Mudlark Leland
+  sight 2
+  team Pickmole 46
+  team Borebot 47
+  team Siltfang 47
+  reward 28
+  before Leland: Shh! There's a|piano under here. I can|hear it.
+  after Leland: It was a cow.|It's always a cow.
+npc mavis 13 5 left elder Old Tenant Mavis
+  sight 1
+  team Brineback 47
+  team Balebox 47
+  reward 28
+  before Mavis: That's MY stoop.|It's under the water but|it's mine.
+  after Mavis: Sit down, then.|Mind, it's wet. It's|been wet since I was a|girl.
+item 18 11 Field_Kit
+item 9 13 Super_Stim
+item 4 13 Cool_Wrap
+
+@Wharf Row
+music route
+border ~
+|~~~~~~~~~~=~~~~~~~~~
+|~.........=........~
+|~kk..,,,..=.,,,...k~
+|~....,,,..=.,,,....~
+|~.........=.....=..~
+|~..========.....=..~
+|~..=............=..~
+|~,,=.kkkkkkkkk..=..~
+|~,,=.kkkkkkkkk..=..~
+|~,,=............=.k~
+|~..==============..~
+|~.................z~
+|~~~~~~~~~~~~~~~~~~~~
+rate 24
+wild 30 Tincrab 46
+wild 25 Magpicker 46
+wild 25 Siltfang 46
+wild 20 Drumtusk 47
+warp 10 0 Low_Street 1 13 up
+npc roscoe 6 5 left boss Roper Roscoe
+  sight 3
+  team Tirecoil 47
+  team Yowler 47
+  team Scaldtail 47
+  reward 28
+  won rep.raiders-1
+  before Roscoe: Whole city's|tied together with rope.|Who d'you think owns the|rope?
+  after Roscoe: You want the|boss. End of the row.|She's in a mood. It's|the one she's got.
+npc ottilie 8 10 left boss Roper Ottilie
+  sight 3
+  team Rattlash 48
+  team Blightfly 47
+  team Balebox 48
+  reward 28
+  won rep.raiders-1
+  before Ottilie: I tie seventeen|knots. This one's called|Goodbye.
+  after Ottilie: That one was|called Oops.
+npc fletcher 16 7 down boss Roper Fletcher
+  sight 2
+  team Drumtusk 48
+  team Cragback 48
+  reward 28
+  won rep.raiders-1
+  before Fletcher: Nobody gets by|while Jute's counting.
+  after Fletcher: She's stopped|counting. That's worse.
+npc jute 16 3 down rook Ropewalker Jute
+  sight 2
+  team Yowler 48
+  team Tirecoil 48
+  team Dustjack 49
+  team Siltfang 50
+  reward 50
+  heals Field_Kit 1
+  boss
+  level 48
+  rule pair !jute_cut
+  mark beat:jute !jute_end
+  before @jute
+  after @jute_after
+npc winch 13 9 down prop A rope on a winch
+  mark !jute_cut !beat:jute
+  talk @winch
+npc mark_b 2 5 right prop A line on a crate
+  mark job:marks !mark_b
+  talk @mark_b
+item 1 11 Pick-Me-Up
+item 18 3 Trail_Mix
+
+@Stair House
+music town
+indoor
+|########D#########
+|#____B___________#
+|#________________#
+|#___###########__#
+|#______o_________#
+|#___________o____#
+|#____#########___#
+|#________________#
+|#___o____________#
+|#######____#######
+|#BB____________B_#
+|#________________#
+|#########mm#######
+warp 9 12 Low_Street 10 4 down
+warp 10 12 Low_Street 10 4 down
+warp 8 0 Roof_Town 9 12 up
+npc agnes 3 7 right elder Landlady Agnes
+  sight 4
+  team Cragback 47
+  team Plodshell 48
+  team Balebox 48
+  reward 28
+  before Agnes: First floor's|river. Second floor's|mine. Wipe your feet.
+  after Agnes: Third floor's a|fool with a bucket. Mind|him.
+npc dorsey 14 4 left prospector Bailer Dorsey
+  sight 4
+  team Siltfang 48
+  team Mudhopper 48
+  team Brineback 48
+  reward 28
+  before Dorsey: I bail. It|fills. I bail. It fills.|You're a change, at|least.
+  after Dorsey: Nineteen years.|I'm winning. Slowly.
+npc philo 11 1 down kid Lookout Philo
+  talk Philo: I'm the lookout.|I look out. You're the|first thing I've looked|out AT.
+npc mark_c 2 1 down prop A line by the stairs
+  mark job:marks !mark_c
+  talk @mark_c
+item 15 1 Super_Stim
+item 1 5 Field_Kit
+
+@Roof Town
+music town
+border ~
+terminal term_north
+|~~~~~~~~~~~~~L~~~~~~
+|~_______RRRR_______~
+|~_RRR___WDWW___RRR_~
+|~_WDWP_________WDW_~
+|~__________________~
+|~_____~~____~~_____~
+|L_____~~____~~_____~
+|~__________________L
+|~~~~~______________~
+|~~~~~______________~
+|~_____________z____L
+|~______________~~~~~
+|~~~~~~______S__~~~~~
+|~~~~~~_RRDRR___~~~~~
+|~~~~~~~~~~~~~~~~~~~~
+warp 9 13 Stair_House 8 1 down
+warp 3 3 Roof_Clinic 4 5 up
+warp 16 3 Roof_Store 4 5 up
+warp 9 2 Courthouse 6 8 up
+warp 19 7 Paper_Row 1 6 right
+warp 13 0 Safe_Works 8 11 up
+warp 0 6 Canal_Head 20 6 left
+warp 19 10 East_Road 1 5 right
+lock 19 7
+  needs done:span1
+  says The east span is a|frayed end and a long|drop. It wants rope.
+  open _
+lock 13 0
+  needs done:span2
+  says The north span sits|crooked. Its bearings|are gone.
+  open _
+lock 0 6
+  needs done:span3
+  says The west span won't stay|up without a|counterweight.
+  open _
+lock 19 10
+  needs done:span4
+  says The old High Street|bridge. It lifts by|water, and there isn't|any.
+  open _
+sign 12 12 ROOF TOWN|Four bridges, all out.|Please shout across.
+npc nora 9 4 down mayor Clerk of Works Nora
+  if !done:span2
+  bark Nora: Stop there. Who|let down a rope?
+  mark !job:span1|cable !done:span1|bear_a !done:span1|bear_b !done:span1|bear_c
+  talk @nora
+npc nora2 9 4 down mayor Clerk of Works Nora
+  if done:span2
+  bark Nora: Mind the gap. Any|of them.
+  mark !done:span4 weight|done:span3 !done:span3|sluice
+  talk @nora2
+npc irma 3 6 right elder Postmistress Irma
+  bark Irma: Is that a BAG?|With a strap?
+  mark !job:letters|n.north>=5 !done:letters
+  talk @irma
+npc clyde 13 12 up kid Clyde
+  bark Clyde: How high did it|get where YOU live?
+  mark !job:marks|n.marks>=5 !done:marks
+  talk @clyde
+npc beulah 16 6 left caravan Widow Beulah
+  bark Beulah: You've got|patient hands. Show me.
+  mark !job:safes|safe_a safe_b safe_c !done:safes
+  talk @beulah
+npc silas 6 10 right drifter Roof Gardener Silas
+  talk Silas: Beans like a|roof. So do I. You can|see who's coming. Nobody|was. Then you.
+  roam 2
+npc ruby 13 8 down operator Lamplighter Ruby
+  bark Ruby: Wait for dark and|look east.
+  talk @ruby
+
+@Roof Clinic
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Roof_Town 3 4 down
+warp 5 7 Roof_Town 3 4 down
+npc josiah 2 1 down doc Josiah
+  role doc
+npc vernon 7 4 left drifter Sick Man Vernon
+  bark Vernon: Don't shake my|hand.
+  mark job:fare !fare_sick
+  talk @vernon
+
+@Roof Store
+music town
+indoor
+|##########
+|#B______B#
+|#CCCC__CC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Roof_Town 16 4 down
+warp 5 7 Roof_Town 16 4 down
+npc edda 2 1 down clerk Edda
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Pick-Me-Up Trail_Mix Cool_Wrap Antidote Wake-Up
+npc lowell 7 4 left mayor Merchant Lowell
+  bark Lowell: CUSTOMERS? Over|there? Is it true?
+  mark job:fare !fare_rich
+  talk @lowell
+
+@Courthouse
+music town
+indoor
+|##############
+|#BBB________B#
+|#____________#
+|#__CCCCCCCC__#
+|#____________#
+|#_CCC____CCC_#
+|#B__________B#
+|#B__________B#
+|#____________#
+|######mm######
+warp 6 9 Roof_Town 9 3 down
+warp 7 9 Roof_Town 9 3 down
+warp 11 0 Reading_Room 2 8 up
+lock 11 0
+  needs n.marks>=5
+  says The fifth line on the|wall is not paint. It's|the top of a door.
+npc minna 6 2 down clerk Recorder Minna
+  bark Minna: Name, age, floor.
+  talk @minna
+npc arlo 3 7 right elder Old Juror Arlo
+  talk Arlo: Been out thirty|winters. We can't agree.|I forget on what.
+npc mark_e 10 1 down prop A line over the shelf
+  mark job:marks !mark_e
+  talk @mark_e
+npc safe_a 9 7 up prop The judge's safe
+  mark job:safes !safe_a
+  talk @safe_a
+item 2 7 Trail_Mix
+
+@Paper Row
+music route
+border ~
+|~~~~~~~~~~~~~~~~~~~~
+|~T.RRRRR...........~
+|~..WWDWW..,,,,,,..=~
+|~....=....,,,,,,.T=~
+|~....=...T........=~
+|~....=............=~
+|===================~
+|~......S.......=...~
+|~..............=...~
+|~.,,,,,,...T...=...~
+|~.,,,,,,..z..WWDWW.~
+|~............RRRRR.~
+|~~~~~~~~~~~~~~~~~~~~
+rate 26
+wild 30 Blightfly 47
+wild 25 Balebox 47
+wild 25 Dustjack 47
+wild 20 Kilnbeak 48
+warp 0 6 Roof_Town 18 7 left
+warp 5 2 Beater_Hall 8 10 up
+warp 15 10 Bleach_House 7 1 down
+sign 7 7 PAPER ROW|Beater Hall north.|Bleach House south. Do|not mix them up.
+npc pearl 8 5 down caravan Ragpicker Pearl
+  sight 2
+  team Dustjack 48
+  team Ramshack 48
+  team Yowler 48
+  reward 28
+  before Pearl: Rags make paper,|paper makes money, money|makes rags. Yours'll do.
+  after Pearl: Good cloth, that|coat. Pity. Good cloth.
+npc cyrus 13 7 up foreman Picket Cyrus
+  sight 2
+  team Cragback 48
+  team Ramshack 49
+  team Drumtusk 48
+  reward 28
+  before Cyrus: Mill's on strike.|You crossing?
+  after Cyrus: Strike's thirty|winters old. Nobody's|told me it's over.
+npc delia 18 3 down clerk Rulemaker Delia
+  sight 3
+  team Tinsmith 48
+  team Flyblow 47
+  team Glazard 47
+  reward 28
+  before Delia: I rule paper.|Lines, mostly. You're|outside them.
+  after Delia: I'll write it|down. Neatly.
+npc bear_a 2 2 down prop A wheel in the weeds
+  mark job:span2 !bear_a
+  talk @bear_a
+npc mark_d 10 7 up prop A line on a pole
+  mark job:marks !mark_d
+  talk @mark_d
+item 1 11 Super_Stim
+item 18 11 Cool_Wrap
+
+@Beater Hall
+music route
+indoor
+|##################
+|#____________#___#
+|#_kkkk__kkkk_#___#
+|#_kkkk__kkkk_#___#
+|#____________#___#
+|#________________#
+|#_kkkk__kkkk_#___#
+|#_kkkk__kkkk_#___#
+|#____________#___#
+|#________________#
+|#________________#
+|########mm########
+warp 8 11 Paper_Row 5 3 down
+warp 9 11 Paper_Row 5 3 down
+npc ephraim 6 5 right foreman Beaterman Ephraim
+  sight 4
+  team Tincrab 49
+  team Ramshack 49
+  team Cragback 49
+  reward 28
+  before Ephraim: EH? SPEAK UP!|IT'S LOUD IN HERE! ...It|isn't? SINCE WHEN?
+  after Ephraim: I CAN HEAR|MYSELF. I DON'T CARE FOR|IT.
+npc greta 12 9 left foreman Layboy Greta
+  sight 3
+  team Kilnbeak 48
+  team Halorat 47
+  team Yowler 48
+  reward 28
+  before Greta: Layboy's the job,|not me. Everybody|laughs. Go on. Laugh.
+  after Greta: You didn't laugh.|That's how you won.
+npc ivy 15 3 down kid Broke Girl Ivy
+  sight 2
+  team Yowler 49
+  team Wickmoth 49
+  team Blightfly 49
+  reward 28
+  before Ivy: Broke's what you|call spoiled paper. I|carry it. I'm not|spoiled. I'm BROKE.
+  after Ivy: Take the bearing,|then. It's only good for|sitting on.
+npc bear_b 15 1 down prop A bearing, sat on
+  mark job:span2 !bear_b
+  talk @bear_b
+npc safe_b 1 1 right prop The paymaster's safe
+  mark job:safes !safe_b
+  talk @safe_b
+item 16 10 Field_Kit
+item 6 1 Pick-Me-Up
+
+@Bleach House
+music route
+indoor
+gas !vents
+|#######D########
+|#______________#
+|#__k_______k___#
+|#______________#
+|######ggg#####_#
+|#______________#
+|#___k___k______#
+|#______________#
+|#_###########gg#
+|#______________#
+|#__k__k______k_#
+|#______________#
+|################
+warp 7 0 Paper_Row 15 9 up
+npc vent 14 1 left valve The vent wheel
+  mark !vents
+  talk @vent
+npc lucius 11 3 left foreman Bleacher Lucius
+  sight 3
+  team Scaldtail 49
+  team Blightfly 49
+  team Slagworm 50
+  reward 28
+  before Lucius: Smell that? No.|Me neither. That's the|trouble with it.
+  after Lucius: Open the vent|before you go down. Or|don't. I can't smell|regret, either.
+npc maud 11 6 left foreman Bleacher Maud
+  sight 2
+  team Rattlash 50
+  team Siltfang 49
+  team Scaldtail 50
+  reward 28
+  before Maud: Whites in here.|Colours outside. You're|a colour.
+  after Maud: White's only a|colour with the fight|gone out.
+npc calder 7 11 up foreman Foreman Calder
+  sight 2
+  team Blightfly 47
+  team Sootmutt 47
+  team Kilnbeak 48
+  team Scaldtail 48
+  reward 50
+  heals Field_Kit 1
+  boss
+  level 50
+  rule smoke !vents
+  mark beat:calder !calder_end
+  before @calder
+  after @calder_after
+npc bear_c 1 11 up prop A brown parcel
+  mark job:span2 !bear_c
+  talk @bear_c
+item 1 1 Cool_Wrap
+item 14 11 Field_Kit
+item 1 6 Antidote
+
+@Safe Works
+music route
+indoor
+|#######S#D########
+|#________________#
+|#________________#
+|#_kkk________kkk_#
+|#_kkk________kkk_#
+|#________________#
+|########__########
+|#________________#
+|#________________#
+|#_kkkkk____kkkkk_#
+|#________________#
+|#________________#
+|########mm########
+warp 8 12 Roof_Town 13 1 down
+warp 9 12 Roof_Town 13 1 down
+warp 9 0 Vault_Row 2 8 up
+sign 7 0 VAULT ROW|Six doors. Nobody ever|broke in. Two never got|out.
+npc ned 4 10 right prospector Cracksman Ned
+  sight 5
+  team Dustjack 50
+  team Rattlash 50
+  team Yowler 50
+  reward 28
+  before Ned: I'm not stealing|it. I'm TESTING it.
+  after Ned: The answer's always|a birthday. Or a big|flood.
+npc opha 9 5 down foreman Plater Opha
+  sight 3
+  team Balebox 50
+  team Slagworm 50
+  team Tincrab 50
+  reward 28
+  before Opha: Four inches of|plate. That's what I|call a hello.
+  after Opha: I make doors. I|don't get many people|through them.
+npc lennox 15 7 left foreman Plater Lennox
+  sight 5
+  team Tincrab 50
+  team Drumtusk 51
+  team Plodshell 50
+  reward 28
+  before Lennox: Visitors wear a|badge. Where's your|badge?
+  after Lennox: Have mine. I|never liked it.
+npc viola 2 1 down elder Tumbler Viola
+  bark Viola: Shh. It's telling|me something.
+  talk @viola
+npc safe_c 15 1 down prop The baker's safe
+  mark job:safes !safe_c
+  talk @safe_c
+item 1 11 Trail_Mix
+item 16 11 Super_Stim
+
+@Vault Row
+music route
+indoor
+|#################
+|###############I#
+|#####_______#___#
+|#####_______G___#
+|#############___#
+|#############___#
+|#I####I###I###h##
+|#___G___G___G___#
+|#___#___#___#___#
+|##DS#############
+|#################
+warp 2 9 Safe_Works 9 1 down
+gate 4 7 !sw:vault_b
+gate 8 7 sw:vault_a
+gate 12 7 sw:vault_b !sw:vault_a
+gate 14 6 !sw:vault_c
+gate 12 3 sw:vault_c !sw:vault_a
+lever 1 6 sw:vault_a
+lever 6 6 sw:vault_b
+lever 10 6 sw:vault_a sw:vault_b
+lever 15 1 sw:vault_c
+sign 3 9 VAULT ROW|A lever turns more than|one bolt. Listen.
+npc weight 5 2 right prop The biggest safe
+  mark job:span3 !weight
+  talk @weight
+item 7 3 Field_Kit
+item 5 3 Pick-Me-Up
+
+@Canal Head
+music route
+border ~
+flood sky=2
+|~~~~~~~~~~~~~~~~~~~~~~
+|~........RRRR........~
+|~........WDWW...,,,,.~
+|~...======......,,,,.~
+|~...=................~
+|~...=.wwwwwww.....z..~
+|~...==wwwwwww=========
+|~...=.wwwwwww..=.....~
+|~...=..........=.....~
+|~...=........S.=.,,,,~
+|~...============.,,,,~
+|~................,,,,~
+|~.....,,,,,,.........~
+|~~~~~~~~~~~~~~~~~~~~~~
+rate 26
+wild 30 Siltfang 49
+wild 25 Tirecoil 49
+wild 25 Borebot 49
+wild 20 Flarehawk 50
+warp 21 6 Roof_Town 1 6 right
+warp 10 2 Wheel_House 8 10 up
+sign 13 9 THE HYDRAULIC|This canal ran forty|mills. Now it runs one.
+npc rhoda 12 11 up warden Ditch Warden Rhoda
+  sight 2
+  team Mudhopper 50
+  team Siltfang 51
+  team Plodshell 51
+  reward 28
+  before Rhoda: Enoch's water.|Enoch's ditch. I only|work here. Hard.
+  after Rhoda: The lower town's|been dry since spring. I|don't sleep so well.
+npc tobias 4 7 down warden Ditch Warden Tobias
+  sight 3
+  team Brineback 51
+  team Tirecoil 51
+  team Siltfang 50
+  reward 28
+  before Tobias: Nobody touches|the boards! Not even me!|I've tried!
+  after Tobias: I wouldn't go in|there. I mean, I do.|Every day. I wouldn't,|though.
+npc ursel 17 7 up caravan Eel Wife Ursel
+  sight 1
+  team Siltfang 51
+  team Voltick 51
+  team Rattlash 51
+  reward 28
+  before Ursel: Want an eel? No?|You'll get one anyway.
+  after Ursel: They go all the|way to the sea and back.|Nobody asks THEM how it|was.
+npc wallace 7 4 up warden Ditch Warden Wallace
+  sight 1
+  team Cragback 51
+  team Drumtusk 51
+  team Yowler 51
+  reward 28
+  before Wallace: Halt! I've|always wanted to say|halt.
+  after Wallace: It wasn't how I|pictured it.
+item 20 12 Field_Kit
+item 1 1 Trail_Mix
+item 8 12 Super_Stim
+
+@Wheel House
+music route
+indoor
+|################D#
+|#________________#
+|#________________#
+|#__~~~_~~~_~~~___#
+|#__~~~_~~~_~~~___#
+|#__~~~_~~~_~~~___#
+|#________________#
+|#######____#######
+|#________________#
+|#_k____________k_#
+|#________________#
+|########mm########
+warp 8 11 Canal_Head 10 3 down
+warp 9 11 Canal_Head 10 3 down
+warp 16 0 Head_Gates 3 10 up
+  needs beat:cleon
+  says Cleon's leaning on that|door, and he's asleep.|Loudly.
+npc zelda 8 8 down foreman Oiler Zelda
+  sight 2
+  team Wickmoth 49
+  team Kilnbeak 49
+  team Siltfang 50
+  reward 28
+  before Zelda: Three wheels. Two|to run, one to spare.|Don't get spare.
+  after Zelda: He used to light|lamps with this. The|whole town. I was six.
+npc gideon 2 2 down foreman Wheelman Gideon
+  sight 3
+  team Slagworm 52
+  team Tincrab 51
+  team Mudhopper 52
+  reward 28
+  before Gideon: She turns. I|watch her turn. Don't|put me off.
+  after Gideon: I lost count.|Oh, it's nice, losing|count.
+npc cleon 15 1 left foreman Wheelman Cleon
+  sight 5
+  team Drumtusk 52
+  team Tirecoil 52
+  team Plodshell 52
+  team Siltfang 52
+  reward 28
+  before Cleon: Zzz... WHO'S...|oh. You're a big one.|Right, then.
+  after Cleon: Go on up. I'll|say I was asleep.|They'll believe that.
+npc merrill 16 9 left elder Old Hand Merrill
+  bark Merrill: It wasn't|always like this.
+  talk @merrill
+item 1 10 Cool_Wrap
+item 1 5 Pick-Me-Up
+
+@Head Gates
+music route
+border ~
+|~~~~~~~~~~~~~~~~~
+|~~~~~~~~~~~~~~~~~
+|~~~~~~~~~~~~~~~~~
+|~_____HHHHH_____~
+|~_______________~
+|~__======_______~
+|~__=____________~
+|~__=____________~
+|~__=__~~~~~~~~~_~
+|~z_=__~~~~~~~~~_~
+|~__=____________~
+|~~~=~~~~~~~~~~~~~
+warp 3 11 Wheel_House 16 1 down
+npc enoch 8 4 down foreman Millwright Enoch
+  sight 2
+  team Plodshell 48
+  team Siltfang 48
+  team Brineback 49
+  team Drumtusk 49
+  team Borebot 50
+  reward 60
+  heals Field_Kit 2
+  boss
+  level 53
+  rule quake !enoch_shut
+  mark beat:enoch !sluice
+  before @enoch
+  after @enoch_after
+npc boards 13 5 left valve The flood boards
+  mark !enoch_shut !beat:enoch
+  talk @boards
+item 15 10 Field_Kit
+item 15 3 Trail_Mix
+
+@East Road
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTT
+|T..................T
+|T.o.....z.,,,,,,...T
+|T.....o...,,,,,,..FT
+|T.................FT
+|===================T
+|T.................FT
+|T..,,,,,..........FT
+|T..,,,,,.....o.....T
+|T..................T
+|TTTTTTTTTTTTTTTTTTTT
+rate 24
+wild 30 Charbuck 51
+wild 25 Flarehawk 51
+wild 25 Yowler 51
+wild 20 Drumtusk 52
+warp 0 5 Roof_Town 18 10 left
+npc jasper 9 6 up drifter Lineman Jasper
+  sight 1
+  team Voltick 47
+  team Murkbat 47
+  team Wickmoth 47
+  team Yowler 47
+  reward 28
+  before Jasper: See the poles? I|climb them. Every night|something talks on that|wire.
+  after Jasper: Three short, one|long. I've never had the|nerve to answer.
+npc eastgate 18 5 left prop A gate with a lamp
+  mark done:span4 !act1_end
+  talk @eastgate
+item 16 9 Super_Stim
+item 4 1 Wire_Snare
+
+@Reading Room
+music town
+indoor
+|################
+|#___B_____B____#
+|#___B_____B____#
+|#___B__B__B____#
+|#___B__B__B_CC_#
+|#___B__B__B____#
+|#___B__B__B____#
+|#______B_______#
+|#______B_______#
+|##D#############
+warp 2 9 Courthouse 11 1 down
+npc bigbook 13 2 down prop The flood book
+  mark !read_flood
+  talk @bigbook
+npc winnie 9 7 left stranger Reader Winnie
+  bark Winnie: Please. I'm on|the last chapter.
+  talk @winnie
+item 14 8 Field_Kit
+item 1 1 Trail_Mix
+
+# ---------------- end of act 1, The Ferry (v3.0)

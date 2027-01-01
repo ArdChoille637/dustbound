@@ -1,7 +1,7 @@
 """LINK in the START menu (dbound/link.py) run headless against a real pocket server: finding it,
 picking critters, whole matches, a lost connection, and that nothing of it reaches the solo game.
 Game and server share one thread and one clock: every frame of the game is a step of the server."""
-import gc, json, os, socket, sys, types, weakref
+import gc, json, os, socket, sys, time, types, weakref
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "stubs"))
 sys.path.insert(0, os.path.join(HERE, "..", "server"))
@@ -98,6 +98,8 @@ def go(app, srv, until, what="", limit=600, key=None):
         assert all(len(s) <= 24 for s in lk(app).note), lk(app).note        # what fits in the text box
         if srv:
             srv.step(0)
+            if sys.platform == "darwin":
+                time.sleep(.004)        # (a Mac's firewall takes some 10 ms to hand over a connection)
     raise AssertionError("never happened: %s (on screen: %s)" % (what, app.vm.draw.shown))
 
 

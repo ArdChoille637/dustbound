@@ -462,6 +462,17 @@ pay it off in small ways: a line of deja vu (`@oldtimer`), a character who treat
 (`give.`). Ideas waiting for writers: critters you released turning up "oddly tame"; Sal
 remembering the toll you paid; Doc recognising a courier who was there for every Field Note.
 
+## 6b. The acts (v3.1)
+
+After Marshal Cinder the story goes on in acts. Each has a marked section in `maps.txt` and `talk.txt` (from
+`# ---- act 1, ...` to `# ---- end of act 1, ...`), an opening with a title card (`title.ACT_1:_THE_FERRY`), a last scene
+(`title.END_OF_ACT_1`) that sets `act1_end`, jobs, and bosses listed in `ACTS` of `tools/balance_sim.py`.
+`tests/test_acts.py` has a bot play each act from the first map to the last scene.
+
+| Act | Begins | People | What it decides |
+|---|---|---|---|
+| 1, The Ferry | `@hazel`, Ferry Stage, north of Queen's Hollow | Hazel, Nora, Jute, Calder, Enoch, Irma, Clyde, Beulah | `jute_rail`; `calder_end`; `town_water`, `mill_water` or `both_water`; `ferry_paid`, `ferry_sick` or `ferry_any`; `north_knew`; `answered` |
+
 ## 7. The other written pieces
 
 | Piece | Where | Notes |

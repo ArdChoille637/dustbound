@@ -86,7 +86,7 @@ def test_book_reads_one_block_at_a_time():
     assert sorted(b.ids(st)) == ["a", "b", "last"]
     n = st.reads
     b.block(st, "b")
-    assert st.reads == n + 1                              # indexed once, then one read per block
+    assert st.reads == n + 2                              # indexed once, then its first line and its lines
 
 
 def test_book_recovers_from_a_misread():

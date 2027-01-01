@@ -569,7 +569,8 @@ def test_every_trainer_is_simulated():
     assert ids[:7] == ["sal", "moe", "vex", "wren", "bo", "ines", "volta"]
     assert set(ids[7:]) == set(bs.STORM) | set(bs.UNDER) | set(bs.RAIDER) | set(bs.FORT) | (set(bs.CRATER) - {"volta2"}) | {
         i for _, road in bs.STORM_ROADS + bs.UNDER_ROADS + bs.RAIDER_ROADS + bs.FORT_ROADS + bs.CRATER_ROADS
-        for i in road} | {n["id"] for m in bs.AGAIN for n in world.get_map(m)["npcs"] if "team" in n}   # (1.4 to 1.8, 3.0)
+        for i in road} | {n["id"] for m in bs.AGAIN for n in world.get_map(m)["npcs"] if "team" in n} | {
+        i for _, bosses, roads in bs.ACTS for ids in [tuple(bosses)] + [r[1] for r in roads] for i in ids}   # (1.4 to 3.0)
 
 
 # ---- v1.1.2 hardening: a failed backup, sizes in bytes, saves from before a data change

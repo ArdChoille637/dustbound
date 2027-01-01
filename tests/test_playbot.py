@@ -170,7 +170,7 @@ def test_every_map_has_its_place_on_the_big_one():
                 assert own.setdefault((x + i, y + j), k) == k, (k, own[(x + i, y + j)])
     x, y = pos["Peebles"]                   # its road north goes on where Route 41 begins
     assert pos["Route 41"] == (x + 7 - 6, y - len(maps["Route 41"]["rows"])), pos["Route 41"]
-    assert len(lines) < 120
+    assert len(lines) < 140
 
 
 def test_a_saved_run_opens_again():

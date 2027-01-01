@@ -85,6 +85,8 @@ class App(Menus, Fight, Box, Converse):
         self.no_pix = set()         # portraits.txt keys it doesn't have (built-in art is used)
         art.PIXELS = self.pixel_rows
         world.mount(vm.storage)     # maps.txt: the maps are read from the card, one at a time
+        for b in (world.MAPBOOK, TALK, PORTRAITS):      # their indexes go in while the heap is still in one piece
+            b.block(vm.storage, "")
         self.tk = None              # the conversation on screen (converse.py)
         self.tk_title = None
         self.ix = ()                # the list on screen: the dex's messages or a terminal's

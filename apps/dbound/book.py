@@ -8,21 +8,20 @@ from gc import collect
 
 CHUNK = 1024
 ROOT = "picoware/apps/games/dbound/"            # storage path (no leading slash), beside the code
-REC = 5                                         # bytes a block takes in the index
+REC = 3                                         # bytes a block takes in the index
 
 
 def _tag(bid):
     h = 0
     for c in bid:
         h = (h * 31 + ord(c)) & 0xFFFF
-    return h
+    return (h ^ h >> 8) & 255
 
 
 class Book:
-    """The index is one bytearray, five bytes a block: a 16-bit tag of the block's name and where
-    it starts (24 bits), in file order, with the end of the file as a last entry. (A dict of names
-    and offsets cost 58 bytes a block on the PicoCalc.) Two names may share a tag, so the "@" line
-    that is read back decides."""
+    """The index is one bytearray, three bytes a block: an 8-bit tag of the block's name and how long it
+    is (16 bits), in file order, after what stands before the first one. (A dict of names and offsets
+    cost 58 bytes a block on the PicoCalc.) Names share tags, so the "@" line that is read back decides."""
     def __init__(self, name):
         self.path = ROOT + name
         self.at = None                      # the index, built on first use
@@ -31,6 +30,7 @@ class Book:
         """Read the file in small chunks and note where each block starts (ASCII only, so a byte
         offset is a character offset). names: a list to add every block's name to."""
         at, pos, carry, start = bytearray(), 0, "", 0
+        tag, last = 0, 0                    # the block that is open, and where it starts
         more = True
         while more:
             s = st.read(self.path, "r", pos, CHUNK)
@@ -46,23 +46,24 @@ class Book:
                     j = len(carry)
                 if carry[i] == "@":
                     bid = carry[i + 1:j].strip()
-                    self._add(at, _tag(bid), start + i)
+                    self._add(at, tag, start + i - last)
+                    tag, last = _tag(bid), start + i
                     if names is not None:
                         names.append(bid)
                 i = j + 1
             start += min(i, len(carry))
             carry = carry[i:]
         if at:
-            self._add(at, 0, pos)
+            self._add(at, tag, pos - last)
         return at
 
     @staticmethod
-    def _add(at, tag, off):
-        at.append(tag >> 8)
-        at.append(tag & 255)
-        at.append(off >> 16)
-        at.append(off >> 8 & 255)
-        at.append(off & 255)
+    def _add(at, tag, n):
+        if n > 65535:
+            raise ValueError("block too long")
+        at.append(tag)
+        at.append(n >> 8)
+        at.append(n & 255)
 
     def block(self, st, bid):
         """The block's lines without its "@" line, comments or blank lines, or None when the
@@ -74,20 +75,21 @@ class Book:
                 at = self._scan(st)
                 collect()                   # the scan leaves the heap full of scraps: the index stays,
                 self.at = bytearray(at) or None     # so it goes into the gap they leave, not above them
-            at, tag = self.at, _tag(bid)
-            for i in range(0, len(at) - REC, REC):
-                if at[i] << 8 | at[i + 1] != tag:
-                    continue
-                off = at[i + 2] << 16 | at[i + 3] << 8 | at[i + 4]
-                n = (at[i + 7] << 16 | at[i + 8] << 8 | at[i + 9]) - off
-                t = st.read(self.path, "r", off, n)
-                if t[:1] != "@" or len(t) != n:
-                    raise ValueError("stale")
-                ls = t.split("\n")
-                if ls[0][1:].strip() == bid:
-                    return [ln.strip() for ln in ls[1:] if ln.strip() and ln.strip()[0] != "#"]
-                if _tag(ls[0][1:].strip()) != tag:
-                    raise ValueError("stale")
+            at, tag, off, head = self.at, _tag(bid), self.at[1] << 8 | self.at[2], "@" + bid
+            for i in range(REC, len(at), REC):
+                n = at[i + 1] << 8 | at[i + 2]
+                if at[i] == tag:
+                    t = st.read(self.path, "r", off, min(n, len(head) + 8))     # (its first line, before all of it)
+                    if t[:1] != "@":
+                        raise ValueError("stale")
+                    if t.split("\n")[0].strip() == head:
+                        t = st.read(self.path, "r", off, n)
+                        if len(t) != n or t[:len(head)] != head:
+                            raise ValueError("stale")
+                        return [ln.strip() for ln in t.split("\n")[1:] if ln.strip() and ln.strip()[0] != "#"]
+                    if _tag(t.split("\n")[0][1:].strip()) != tag and "\n" in t:
+                        raise ValueError("stale")
+                off += n
             return None
         except Exception:
             pass

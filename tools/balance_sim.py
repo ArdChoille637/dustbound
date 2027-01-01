@@ -697,6 +697,18 @@ HUNTS = ("shadow", "magpie")        # one wild critter, off the road: the right 
 CRATER_ROADS = (((36, 33, POOL10), ("mercy", "tobin", "ravel", "quincy", "sefa", "dunstan", "oriel")),
                 ((37, 34, POOL11), ("lior", "vesna")))
 
+# ---------------------------------------------------------------- 3.x: the acts
+# One entry an act: its name, its bosses and its roads, as above. Crews of an act are of the level its bosses
+# tell a weak courier to have (maps.txt, "level") or a little over it, as the bots come to them.
+ACTS = (
+    ("Act 1, The Ferry",
+     {"jute": (50, 48, POOL11), "calder": (52, 50, POOL11), "enoch": (55, 53, POOL11)},
+     (((48, 46, POOL11), ("hester", "rufus", "selma", "thaddeus", "cora", "leland", "mavis")),
+      ((50, 48, POOL11), ("roscoe", "ottilie", "fletcher", "agnes", "dorsey", "pearl", "cyrus", "delia")),
+      ((52, 50, POOL11), ("ephraim", "greta", "ivy", "lucius", "maud", "ned", "opha", "lennox")),
+      ((54, 52, POOL11), ("rhoda", "tobias", "ursel", "wallace", "zelda", "gideon", "cleon", "jasper")))),
+)
+
 
 def targets5(n=2400, seed=1, bosses=RAIDER, roads=RAIDER_ROADS):
     out = {"party": {}, "solo": {}, "road": {}}
@@ -963,7 +975,8 @@ def main(argv=None):
         bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed) + \
             report_targets4(a.n, a.seed) + report_targets5(a.n, a.seed) + \
             report_targets5(a.n, a.seed, FORT, FORT_ROADS, "The fort") + \
-            report_targets5(a.n, a.seed, CRATER, CRATER_ROADS, "The crater")
+            report_targets5(a.n, a.seed, CRATER, CRATER_ROADS, "The crater") + \
+            [b for name, bosses, roads in ACTS for b in report_targets5(a.n, a.seed, bosses, roads, name)]
     elif a.pacing:
         report_pacing()
     elif a.starters:

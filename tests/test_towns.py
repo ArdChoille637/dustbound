@@ -222,7 +222,7 @@ def test_each_town_has_people_in_its_street_and_in_every_room():
             assert len(door) == 1 and MAPS[maps[0]]["rows"][door[0][1]][door[0][0]] == "D", m
             hidden = MAPS[m].get("locks", ())              # (and maybe a hidden door, v2.5)
             assert {wp[:3] for p, wp in MAPS[m]["warps"].items() if p not in hidden} == {(maps[0], door[0][0], door[0][1] + 1)}, m
-    assert len(MAPS) == 128
+    assert len(MAPS) == 147
 
 
 def test_pips_father_points_to_her_and_thanks_a_courier_who_helped_once():

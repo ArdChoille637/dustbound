@@ -33,10 +33,10 @@ def test_every_block_comes_back_wherever_the_chunks_fall():
         book.CHUNK = old
 
 
-def test_the_index_costs_five_bytes_a_block():
+def test_the_index_costs_three_bytes_a_block():
     b = Book("talk.txt")
     n = len(b.ids(FileCard()))
-    assert n > 25 and type(b.at) is bytearray and len(b.at) == (n + 1) * 5
+    assert n > 25 and type(b.at) is bytearray and len(b.at) == (n + 1) * 3
 
 
 def test_two_names_with_one_tag_are_told_apart():
@@ -46,6 +46,14 @@ def test_two_names_with_one_tag_are_told_apart():
     c = Card("@Ab\none\n")
     b.forget()
     assert b.block(c, "BC") is None and b.at is not None
+
+
+def test_no_block_of_the_game_is_too_long_for_the_index():
+    for name in ("maps.txt", "talk.txt", "portraits.txt", "dex.txt"):
+        b = Book(name)
+        for k in b.ids(FileCard()):
+            assert b.block(FileCard(), k) is not None and b.at is not None, (name, k)
+        assert max(b.at[i + 1] << 8 | b.at[i + 2] for i in range(3, len(b.at), 3)) < 3200, name    # (it is read in one piece)
 
 
 def test_a_file_that_changed_or_a_short_read_drops_the_index():

@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[beat:cinder !hazel_met] ferry_bell | Fernald Camp | A bell at the Hollow | elder
 [beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
 [beat:volta !volta_kept !volta_stepped !volta_shaken] volta_after | Mayor Volta | What does a mayor do? | mayor
 [job:census !done:census dex>=8] census_ready | Doc | Eight kinds! | doc
@@ -640,6 +641,14 @@ ice | Pot Boy Wim | Cold Feet | kid
 tunnel | Medic Adair | The Dug Way | doc
 shelter | Keeper Bess | Grandmother's Room | warden
 survey | The Survey | Seven Corners | prop
+span1 | Clerk of Works | The East Span | mayor
+span2 | Clerk of Works | The North Span | mayor
+span3 | Clerk of Works | The West Span | mayor
+span4 | Clerk of Works | High Street | mayor
+letters | Irma | Thirty Winters | elder
+marks | Clyde | How High? | kid
+safes | Widow Beulah | Walt's Safes | caravan
+fare | Hazel | Six Seats | operator
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -5604,3 +5613,880 @@ bank | Courier Office | Your box
 @ward_log
 Clinic log. No day on it. One patient, who isn't here. Kept the bed made.
 Kept the lamp lit, too, which is a waste of oil, and I'll thank you not to mention it.
+
+# ---------------- act 1, The Ferry (v3.0): a boat north of Queen's Hollow, and Hamilton on its rooftops
+
+@ferry_bell
+Somebody is ringing a bell north of the Glass Crater, past Queen's Hollow. Not for help. Just every evening, the once.
+Folks say there's a path out of the top of the Hollow, and a boat at the end of it.
+
+@hazel
+=start
+[act1_open] -> again
+Ferrymaster Hazel: Thirty winters I've tied up at this post on a Sunday. Just in case. And you walk down that path like it's a path.
+! +hazel_met
+Ferrymaster Hazel: They told us you were all dead. The whole south. I said, well, I'll just sit here a minute, then.
+-> ask
+=ask
+> Who's "they"? -> they
+> [saw_north] I saw your light. -> light
+> What's over there? -> there
+> Take me across. -> cross
+=they
+Ferrymaster Hazel: Everybody. It went quiet over here, and quiet's the same as dead if you leave it long enough.
+-> ask
+=light
+Ferrymaster Hazel: Three short, one long? That's not ours, love. We thought it was YOURS.
+! +light_notours
+-> ask
+=there
+Ferrymaster Hazel: Hamilton. It was a city. Then it was a lake. Now it's a lot of roofs who don't speak.
+-> ask
+=cross
+! +act1_open echo.crossed sfx.item
+Ferrymaster Hazel: Sit in the middle. Don't talk to the left oar, it's sensitive.
+-> title
+=title
+! title.ACT_1:_THE_FERRY
+The river is a mile wide here. It used to be a street, and then a valley, and nobody asked it.
+Halfway over, the south side goes grey, and then it goes. For a minute there's only the oars.
+Then chimneys come up out of the water, one by one, like people getting up from a table.
+Somebody on a roof drops a bucket. You hear it a long time after you see it.
+! wake.North_Landing:8:11:up go.North_Landing:8:11:up
+=again
+Ferrymaster Hazel: Over again? I've started bringing two cushions.
+> Take me across. -> over
+> Not yet. -> bye
+=over
+! go.North_Landing:8:11:up
+=bye
+Ferrymaster Hazel: I'll be here. I'm good at that.
+
+@hazel2
+=start
+[done:span4 !done:fare !job:fare] -> fare
+[job:fare fare_rich fare_sick] -> decide
+[act1_end] Ferrymaster Hazel: I've painted her name on again. She hadn't got one, so I had to think.
+[!act1_end] Ferrymaster Hazel: Back to the quiet side? It isn't as quiet as it was. That's you, that is.
+-> ask
+=ask
+> Take me south. -> over
+> [job:fare] About the fare... -> who
+> I'll stay. -> bye
+=over
+! go.Ferry_Stage:8:3:down
+=bye
+Ferrymaster Hazel: Third plank, love.
+=who
+Ferrymaster Hazel: Talk to Lowell in the store, and to poor Vernon in the clinic. Then tell me who gets a seat.
+-> ask
+=fare
+Ferrymaster Hazel: They've heard. They're ALL coming down with bags. I've got one boat, six seats, and I never had to say no before. I never had anybody.
+Ferrymaster Hazel: Lowell in the store says he'll pay. Vernon in the clinic can't. You tell me who goes. You're the one who started it.
+! job.fare
+-> ask
+=decide
+Ferrymaster Hazel: Well? You've seen them both. What do I paint on the board?
+> FIFTY CAPS A SEAT. -> rich
+> THE SICK GO FIRST. -> sick
+> ANYBODY. NO CHARGE. -> any
+=rich
+! done.fare caps+2500 rep.town-1 karma-1 +ferry_paid echo.ferry_paid
+Ferrymaster Hazel: That'd buy a second boat. I suppose. One day. Here's your part of it. ...He cried, you know. Lowell did. He was that pleased.
+=sick
+! done.fare karma+2 rep.town+1 give.Field_Kit give.Field_Kit +ferry_sick echo.ferry_sick
+Ferrymaster Hazel: Then that's the board. Vernon went over this morning. He waved the whole way. I didn't know he could lift it.
+=any
+! done.fare karma+1 rep.town+2 give.Super_Stim give.Trail_Mix +ferry_any echo.ferry_any
+Ferrymaster Hazel: Anybody. Lord. I'll need an arm like a tree. All right. Anybody.
+
+@vernon
+=start
+[ferry_sick] Sick Man Vernon: Over and back. There's a doctor there with a boy in every bed. She looked at me like I was a person. I'll do.
+[ferry_sick] -> end
+[fare_sick] Sick Man Vernon: You tell her what's fair. I'll be here. I'm always here.
+[fare_sick] -> end
+Sick Man Vernon: It's only a cough. It's been only a cough for two winters. Josiah does what he can with what he's got, and he hasn't got anything.
+[!job:fare] -> end
+Sick Man Vernon: They say there's a real clinic, over the water. I asked Hazel what it costs. She didn't know. She'd never had to.
+! +fare_sick
+> She'll take you. -> yes
+> There are only six seats. -> no
+=yes
+Sick Man Vernon: Don't promise it if you don't know it. I've had those.
+=no
+Sick Man Vernon: I know. I can count, lying down.
+=end
+
+@lowell
+=start
+[ferry_paid] Merchant Lowell: Forty crates, over and back by noon! I've put my prices up. They were too low. They were from before.
+[ferry_paid] -> end
+[fare_rich] Merchant Lowell: Fifty a seat. Tell her that. I'd go to sixty, but don't tell her that.
+[fare_rich] -> end
+Merchant Lowell: I have got four thousand sheets of good paper, and everyone I know has already read them.
+[!job:fare] -> end
+Merchant Lowell: Put a price on that ferry and I'll fill it every day. Caps buy oars. Oars buy a second boat. That's how it all comes back. Not with kindness. With a timetable.
+! +fare_rich
+=end
+
+@nora
+=start
+[job:span3] -> wait3
+[job:span2 bear_a bear_b bear_c] -> up2
+[job:span2] -> wait2
+[done:span1] -> give2
+[job:span1 cable] -> up1
+[job:span1] -> wait1
+Clerk of Works Nora: You came UP the stairs. From outside. Nobody's come from outside since I was nine.
+Clerk of Works Nora: This is what's left. Four roofs, four bridges, and every one of them down. My father raised them after the first flood. Then there was another flood.
+-> ask
+=ask
+> What happened to the bridges? -> what
+> Why not use boats? -> boats
+> Let me help. -> take1
+=what
+Clerk of Works Nora: Two hours. It took all four in two hours. He stood just there. He'd say their names, sometimes, asleep.
+-> ask
+=boats
+Clerk of Works Nora: You can't take a cow to market in a rowing boat. You can once.
+-> ask
+=take1
+! job.span1
+Clerk of Works Nora: East span first. She's sound, she only wants cable. And every foot of cable in Hamilton walked down to Wharf Row with a woman called Jute.
+=wait1
+Clerk of Works Nora: Wharf Row's down the stairs, and west along the water. Jute's got the cable. She's got everybody's cable.
+=up1
+! done.span1 karma+1 caps+800 give.Field_Kit sfx.item
+Clerk of Works Nora: You got it. All of it? Haul. HAUL! ...Look at that. That's a bridge. I've only ever seen the drawing.
+-> give2
+=give2
+! job.span2
+Clerk of Works Nora: North span next. Three big bearings came off her, and the mill folk carried them home. One's in the weeds on Paper Row, one's in the Beater Hall, one's in the Bleach House.
+Clerk of Works Nora: Don't breathe in, in the Bleach House.
+=wait2
+Clerk of Works Nora: Three bearings. Paper Row, Beater Hall, Bleach House. Each about the size of a cake.
+[!bear_a] The one in the weeds on Paper Row is still out there.
+[!bear_b] The one in the Beater Hall is still out there.
+[!bear_c] The one in the Bleach House is still out there.
+=up2
+! done.span2 karma+1 caps+1000 give.Pick-Me-Up sfx.item
+Clerk of Works Nora: Three. Grease them. Now push. ...She swings! Oh, she swings like a gate. Dad. Dad, she swings.
+-> give3
+=give3
+! job.span3
+Clerk of Works Nora: West span's a lift. It wants a counterweight, four tons or so, and it can't be a stone, they crack. I want a safe.
+Clerk of Works Nora: Over your north span, in the Safe Works. The biggest one they never sold. It's at the back of Vault Row, and Vault Row's mostly doors.
+=wait3
+Clerk of Works Nora: The biggest safe in Vault Row, at the back of the Safe Works. A lever there turns more than one bolt. Listen for the second one.
+
+@nora2
+=start
+[done:span4] -> later
+[job:span4 sluice] -> up4
+[job:span4] -> wait4
+[done:span3] -> give4
+[job:span3 weight] -> up3
+[job:span3] -> wait3
+-> give3
+=give3
+! job.span3
+Clerk of Works Nora: West span's a lift. It wants a counterweight, four tons or so, and it can't be a stone, they crack. I want a safe.
+Clerk of Works Nora: Over your north span, in the Safe Works. The biggest one they never sold. It's at the back of Vault Row, and Vault Row's mostly doors.
+=wait3
+Clerk of Works Nora: The biggest safe in Vault Row, at the back of the Safe Works. A lever there turns more than one bolt. Listen for the second one.
+=up3
+! done.span3 karma+1 caps+1200 give.Field_Kit sfx.item
+Clerk of Works Nora: Down she comes, and up it goes! What was in it, do you know? The safe? ...No. Let's not.
+-> give4
+=give4
+! job.span4
+Clerk of Works Nora: Last one. High Street. She's the big one, she lifts by water. And Enoch's got the water.
+Clerk of Works Nora: He's a millwright. He shut the head gates in spring to keep his own wheel turning. Half the town drinks rain. I've written to him. He uses it for shims.
+=wait4
+Clerk of Works Nora: Over the west span, up the canal, through the Wheel House. Enoch's at the Head Gates. He isn't a bad man. He's just stopped looking up.
+=up4
+[mill_water] Clerk of Works Nora: There's water in the lift! Not much. He's left us a spoonful. It'll raise her, if we're patient. We've had practice.
+[town_water] Clerk of Works Nora: There's water in the LIFT! There's water in the TAPS! Somebody's washing a dog!
+[both_water] Clerk of Works Nora: Turn and turn about, he says. Days for him and nights for us. I didn't know he knew how to share.
+! done.span4 karma+1 rep.town+1 caps+2000 give.Field_Kit give.Super_Stim echo.four_spans sfx.item
+Clerk of Works Nora: All four. Two hours to lose them, and... I'm not going to cry on a bridge. They rust.
+Clerk of Works Nora: That's the east road, over there. Nobody's walked it in thirty winters. There's a gate at the end, and a lamp on it. We light it. Nobody knows why.
+=later
+[!act1_end] Clerk of Works Nora: The east road starts at High Street. Go and see who's been talking to us in the dark.
+[act1_end] Clerk of Works Nora: I walk over all four of them every morning. I don't need to be anywhere. I just walk over them.
+
+@jute
+=start
+[n.lost:jute>=1] Ropewalker Jute: Thirty-one, thirty-two... You again. You made me lose my place.
+[!n.lost:jute] Ropewalker Jute: Thirty-one, thirty-two... Don't talk. I'm counting. Eleven miles of cable, and I know every yard.
+[jute_cut] Ropewalker Jute: ...Somebody's let go of my second line. That was you. I FELT that.
+-> ask
+=ask
+> Nora needs it for the bridge. -> nora
+> {karma>=6} What's it for, all this rope? -> know | shut
+> Then count this. -> go
+=nora
+Ropewalker Jute: There was a bridge. My boy was on it. You want me to hand over the rope so she can hang up another one?
+! +jute_boy
+-> ask
+=shut
+Ropewalker Jute: For tying up people who ask.
+-> ask
+=know
+Ropewalker Jute: ...So nobody falls. I'll run it along every roof, every edge. So there's always something to grab. I've only got the one pair of hands.
+> Put it on the bridge. Both sides. -> rail
+> It won't bring him back. -> go
+=rail
+! pass.jute karma+1 echo.jute_rails sfx.item
+Ropewalker Jute: ...Both sides. And a low one, for the little ones. You'd see to that? She'd see to that?
+Ropewalker Jute: Take it. Take it before I start counting again.
+! +cable +jute_end +jute_rail
+=go
+[jute_cut] Ropewalker Jute: One line's plenty for you.
+[!jute_cut] Ropewalker Jute: I always work two lines at once. Watch the one you aren't watching.
+! fight
+
+@jute_after
+=start
+[jute_rail] Ropewalker Jute: There's a low rail on it. I went and looked. At night, when nobody could see me looking.
+[jute_rail] -> end
+[jute_end] Ropewalker Jute: I've started again. At one.
+[jute_end] -> end
+Ropewalker Jute: Take the cable, then. All eleven miles. What am I going to do, count it at you?
+> A rail on both sides. I promise. -> rail
+> It'll be a good bridge. -> good
+> [jute_boy] What was his name? -> name
+=name
+Ropewalker Jute: Wes. He was seven. He wasn't even crossing. He'd gone to look.
+> We'll paint it on. And a rail. -> rail
+> I'm sorry. -> good
+=rail
+! +cable +jute_end +jute_rail karma+1 echo.jute_rails
+Ropewalker Jute: ...A low one. For the little ones. All right. All right.
+=good
+! +cable +jute_end
+Ropewalker Jute: They were all good bridges.
+=end
+
+@winch
+=start
+[jute_cut] The winch is slack. Somewhere down the row, somebody has noticed.
+[jute_cut] -> end
+[beat:jute] A winch. Nobody is on the other end.
+[beat:jute] -> end
+Two ropes run from this winch to the end of the row. Jute works two critters at once with them: one in front, one ready behind.
+> Let the second rope go. -> cut
+> Leave it. -> end
+=cut
+! +jute_cut sfx.item
+It runs out through the block with a noise like a zip. At the end of the row, somebody says a word.
+=end
+
+@bear_a
+=start
+[bear_a] Flat weeds, in a ring.
+[bear_a] -> end
+[!job:span2] A big iron ring, full of grease and ants. Somebody has planted a daisy in it.
+[!job:span2] -> end
+! +bear_a sfx.item
+A bearing, all right. You move the daisy first.
+=end
+
+@bear_b
+=start
+[bear_b] There's a cushion where the bearing was.
+[bear_b] -> end
+[!job:span2] An iron ring with a cushion on it. Somebody's seat.
+[!job:span2] -> end
+! +bear_b sfx.item
+It rolls. You have to run a little.
+=end
+
+@bear_c
+=start
+[bear_c] Brown paper, folded for next time.
+[bear_c] -> end
+[!job:span2] Something round, in brown paper, with a label: DO NOT BLEACH.
+[!job:span2] -> end
+! +bear_c sfx.item
+It's the cleanest bearing in the world.
+=end
+
+@vent
+=start
+[vents] The wheel is wide open. You can hear the whole hall breathing out.
+[vents] -> end
+A wheel as big as a cart's. VENTS. SHIFT FOREMAN ONLY. The low places down the hall are full of something that doesn't move.
+> Turn it. -> turn
+> Leave it. -> end
+=turn
+! +vents sfx.item
+It takes your whole weight. Then the roof bangs open in nine places, and there's sky.
+! note.gasleak
+=end
+
+@calder
+=start
+[n.lost:calder>=1] Foreman Calder: Back for the second shift, are we?
+[!n.lost:calder] Foreman Calder: You're late. Shift started at six. It started at six thirty winters ago and NOBODY has clocked off.
+[vents] Foreman Calder: And who opened the roof? You can SEE in here. It's bad for discipline.
+-> ask
+=ask
+> The mill's closed, Calder. -> closed
+> What do you make? -> make
+> I'm clocking you off. -> go
+=closed
+Foreman Calder: The mill's closed when I blow the whistle. I've LOST the whistle.
+-> ask
+=make
+Foreman Calder: Paper. White. Nobody writes on it. It's perfect. Forty tons of it, and not one mistake.
+-> ask
+=go
+! fight
+
+@calder_after
+=start
+[calder_end] Foreman Calder: I go home at six now. I have a window. There's weather in it.
+[calder_end] -> end
+Foreman Calder: ...What time is it?
+> It's six. -> six
+> It's been thirty years. -> true
+> Time you signed this paper over. -> take
+=six
+! +calder_end karma+1 echo.calder_home
+Foreman Calder: Is it? Well, then. He takes his coat off the hook. It comes off the hook in two pieces. He puts both of them on.
+=true
+! +calder_end rep.town+1 echo.calder_told
+Foreman Calder: I know. I did know. It's only that somebody had to say stop, and it was my job, and I couldn't find the whistle.
+=take
+! +calder_end caps+1500 karma-1 echo.calder_signed
+Foreman Calder: Sign? ON it? He holds the pen over the top sheet a long while. Then he makes the first mark in thirty winters, and it's crooked.
+=end
+
+@weight
+=start
+[weight] A clean square on the floor where the biggest safe stood.
+[weight] -> end
+[!job:span3] A safe as big as a shed. SHOW MODEL. NOT FOR SALE. It is the only thing here nobody ever tried to open.
+[!job:span3] -> end
+There's a winch over it and rollers under it. They always meant to move it. It goes out through the back wall on its own rails.
+! +weight sfx.item
+Something slides, inside, from one side to the other. It sounds like one shoe.
+=end
+
+@boards
+=start
+[enoch_shut] The boards are down and the race is dropping. The whole gatehouse has stopped shaking.
+[enoch_shut] -> end
+[beat:enoch] The boards move with one finger. Somebody has oiled them.
+[beat:enoch] -> end
+Every wheel in Hamilton hangs on this water, and Enoch has it running so hard that the floor jumps. He's used to that. You aren't.
+> Drop the boards. -> drop
+> Leave them. -> end
+=drop
+! +enoch_shut sfx.item
+One, two, five, nine boards. The floor gives a last hop and lies down.
+=end
+
+@merrill
+=start
+[merrill_told] Old Hand Merrill: There's boards at the top, on the right. Drop them, and the floor'll keep still for you.
+[merrill_told] -> end
+Old Hand Merrill: Enoch built half of this. You know why he shut the water off down there? The lower town voted to drain his millpond. It was for a graveyard. They needed one.
+Old Hand Merrill: His wife was first in it.
+! +merrill_told
+Old Hand Merrill: He'll shake the floor under you. He doesn't even notice he's doing it. There's flood boards up there, on the right. Drop them first.
+=end
+
+@enoch
+=start
+[n.lost:enoch>=1] Millwright Enoch: Still here? So's the river.
+[!n.lost:enoch] Millwright Enoch: If it's from Nora, put it with the others. They're good paper. They fold well.
+[enoch_shut] Millwright Enoch: You've stopped my floor. I'd got used to that floor.
+-> ask
+=ask
+> They're drinking rain down there. -> rain
+> [merrill_told] I heard about the pond. -> pond
+> Open the gates, Enoch. -> go
+=rain
+Millwright Enoch: Rain's good. Rain's free. Nobody ever voted for rain.
+-> ask
+=pond
+Millwright Enoch: ...Then you've heard. She liked that pond. She had a chair there. They asked me to move the chair.
+! +enoch_heard
+-> ask
+=go
+Millwright Enoch: This is the last wheel in Hamilton. When it stops, that's that. Nobody'll know how it went.
+! fight
+
+@enoch_after
+=start
+[sluice] -> later
+Millwright Enoch: Well. That's that, then. There's the wheel, courier. It only goes two ways. Who gets the water?
+> The town. All of it. -> town
+> Keep your mill. Spare them some. -> mill
+> [enoch_heard|karma>=6] Days and nights. Share it. -> both
+=town
+! +sluice +town_water karma+1 rep.town+2 echo.town_water sfx.item
+Millwright Enoch: All of it. ...Listen. It's slowing. I never heard it slow before. It sounds like somebody sitting down.
+=mill
+! +sluice +mill_water caps+1500 rep.town-1 echo.mill_water sfx.item
+Millwright Enoch: A spoonful, then. You won't tell them it was you. Nobody ever does. Here. That's for the wheel. From the wheel.
+=both
+! +sluice +both_water karma+2 rep.town+1 echo.both_water sfx.item
+Millwright Enoch: Nights. She'd have... yes. Nights, they can have it. And somebody had better bring a chair up here. Two chairs.
+=later
+[town_water] Millwright Enoch: I go and stand on the wheel sometimes. It doesn't mind. I can hear them splashing about, down there.
+[mill_water] Millwright Enoch: She turns. I had a boy up here asking how it works. I told him to go home. He came back. I told him.
+[both_water] Millwright Enoch: Nora sat up here last night. We didn't say much. It was loud, and then at nine it was quiet, and that was nice as well.
+
+@irma
+=start
+[done:letters] -> later
+[job:letters n.north>=5] -> thanks
+[job:letters] -> wait
+Postmistress Irma: That's a mailbag. A REAL one. Come here. Don't go away. Stay exactly there.
+Postmistress Irma: Every winter folk here wrote to the south. Brothers. Girls they'd danced with. Every winter I said, no boat. And I put them in the drawer. I've kept them dry. That's all I've done, for thirty winters. I've kept them dry.
+> Give me the drawer. -> take
+> They'll be dead, most of them. -> dead
+> Not today. -> bye
+=dead
+Postmistress Irma: Most of them's not all of them. That's post, courier. I shouldn't have to tell you.
+> Give me the drawer. -> take
+> Not today. -> bye
+=take
+! job.letters
+Postmistress Irma: Five still have a place on them you could find. Peebles. Hillsboro. Felicity. The Towpath, by the old canal. And one for a place called Hilltop. Look for a letter box. There's always a box.
+=bye
+Postmistress Irma: They've waited. They're good at it. They're better at it than I am.
+=wait
+Postmistress Irma: How many have you... no. Don't tell me till it's all five. I couldn't stand it in pieces.
+[!let_a] The one for Peebles is still in your bag.
+[!let_b] The one for Hillsboro is still in your bag.
+[!let_c] The one for Felicity is still in your bag.
+[!let_d] The one for the Towpath is still in your bag.
+[!let_e] The one for Hilltop is still in your bag.
+=thanks
+Postmistress Irma: All five. There were people? At the doors?
+[n.told>=3] You tell her what they said, each of them. She makes you do the voices.
+[n.told<3] You tell her what the boxes looked like. She wants to know what colour.
+! done.letters karma+2 caps+3000 give.Field_Kit give.Pick-Me-Up echo.thirty_winters sfx.item
+Postmistress Irma: I'm going to open the window now. Then I'm going to put a sign up. OPEN.
+=later
+Postmistress Irma: Eleven letters today. ELEVEN. Somebody wrote to complain. I've had it framed.
+
+@let_a
+=start
+[let_a] PEEBLES. The little flag on the box is up.
+[let_a] -> end
+A letter box on a post by the road, so old that the post has leafed. You've passed it a hundred times.
+[!job:letters] -> end
+"To Nan, at the yellow house. I've learned to swim. You said I never would. Your brother, Dell."
+> Knock, and give it to them by hand. -> knock
+> Put it in the box. -> box
+=knock
+! +let_a count.north count.told karma+1 sfx.item
+It's a granddaughter who opens. She reads it standing up. "She always said he couldn't swim," she says. "She told that story every year. She cried at it every year."
+=box
+! +let_a count.north sfx.item
+The box is full of leaves. You take them out first. You put the flag up.
+=end
+
+@let_b
+=start
+[let_b] HILLSBORO. There's a new letter in the box, going the other way.
+[let_b] -> end
+A brass box on a wall, painted over four times.
+[!job:letters] -> end
+"To whoever has the Mercer house. I left the stove on. I've thought about it every night since. Please tell me it was all right."
+> Knock, and give it to them by hand. -> knock
+> Put it in the box. -> box
+=knock
+! +let_b count.north count.told karma+1 sfx.item
+An old man reads it twice, and then he takes you in to see the stove. It's fine. He makes you put your hand on it. "Tell them," he says.
+=box
+! +let_b count.north sfx.item
+It goes in with a scrape of paint. Through the window you can see a stove. It's off.
+=end
+
+@let_c
+=start
+[let_c] FELICITY. Somebody has given the box a little roof.
+[let_c] -> end
+A letter box made out of a lamp case. The glass has a crack in it, mended with tape.
+[!job:letters] -> end
+"Ro. The answer's yes. I know it's late. The boats stopped. I've been saying yes out loud, in case. Yes. Yes. J."
+> Knock, and give it to them by hand. -> knock
+> Put it in the box. -> box
+=knock
+! +let_c count.north count.told karma+1 sfx.item
+Ro is seventy. Ro reads it, and puts it down, and picks up a hat. "Where's this boat?" says Ro.
+=box
+! +let_c count.north sfx.item
+You're halfway down the street when you hear the door, and then somebody, quite old, shouting YES at nobody.
+=end
+
+@let_d
+=start
+[let_d] THE TOWPATH. The box is still shut. It looks shut on purpose, now.
+[let_d] -> end
+An iron box on a lock post. It was for the boat people.
+[!job:letters] -> end
+"Barge 14. Your dog got out and came home with us. He's called Admiral now. He's very happy. We didn't know how to tell you."
+> Ask along the water for Barge 14. -> knock
+> Put it in the box. -> box
+=knock
+! +let_d count.north count.told karma+1 sfx.item
+A woman mending net stops mending. "Admiral," she says. "ADMIRAL. We called him Kevin." And then she laughs until she has to hold on to the post.
+=box
+! +let_d count.north sfx.item
+It falls a long way. There's nobody on the water to ask. Somewhere up the bank a dog barks, but it's only a dog.
+=end
+
+@let_e
+=start
+[let_e] HILLTOP. The flag on the box is up, and somebody has polished it.
+[let_e] -> end
+A tin box on a fence, full of wasps. They've moved out.
+[!job:letters] -> end
+"To the night operator. I don't know your name. You read out the weather every night, and I was nine, and it was the only voice there was. Thank you."
+> Read it to whoever's on the radio. -> knock
+> Put it in the box. -> box
+=knock
+! +let_e count.north count.told karma+1 sfx.item
+The operator on tonight isn't the one it's for. They hold the switch down anyway, and read it out, all of it, to everyone who's listening. Then the weather.
+=box
+! +let_e count.north sfx.item
+That night the weather's read out as usual. Fair, and later, rain.
+=end
+
+@clyde
+=start
+[done:marks] Clyde: Recorder Minna let me write it in the book. In INK.
+[done:marks] -> end
+[job:marks n.marks>=5] -> all
+[job:marks] -> wait
+Clyde: Every flood left a line. I've got the high one and the middle one. I'm doing a chart. But I'm not allowed down the stairs.
+> I'll look for the lines. -> take
+> Ask me later. -> end
+=take
+! job.marks
+Clyde: There's five! Low Street, Wharf Row, on the stairs, Paper Row, and one somebody says is in the courthouse. Tell me how high. On YOU.
+=wait
+Clyde: Low Street, Wharf Row, the stairs, Paper Row, the courthouse. Did you stand next to them?
+[!mark_a] Nobody's measured the one in Low Street yet.
+[!mark_b] Nobody's measured the one in Wharf Row yet.
+[!mark_c] Nobody's measured the one on the stairs yet.
+[!mark_d] Nobody's measured the one in Paper Row yet.
+[!mark_e] Nobody's measured the one in the courthouse yet.
+=all
+Clyde: Knee, chest, chin, over your hat, and... INSIDE the courthouse? Over the SHELF? But that's up here. That's OUR floor.
+> It's a long time ago, Clyde. -> soft
+> So know where the high roof is. -> plan
+=soft
+! done.marks caps+1200 give.Super_Stim give.Super_Stim +clyde_soft
+Clyde: ...Yeah. OK. I'm going to sleep on top of the wardrobe, though. Just for now.
+=plan
+! done.marks karma+1 caps+1200 give.Field_Kit note.washes echo.high_roof
+Clyde: The water tower. It's got a ladder. I'll show everybody. I'll make a MAP. I'll do a PRACTICE. I'm going to need a whistle.
+=end
+
+@mark_a
+=start
+[mark_a] The line comes up to your knee.
+[mark_a] -> end
+A line of old mud, dead straight, along the wall of the last house on Low Street.
+[!job:marks] -> end
+! +mark_a count.marks sfx.item
+You stand against it. Knee. Somebody has scratched: THAT'S NOTHING.
+=end
+
+@mark_b
+=start
+[mark_b] The line comes up to your chest.
+[mark_b] -> end
+A brown line on a stack of crates.
+[!job:marks] -> end
+! +mark_b count.marks sfx.item
+Chest. The crates below the line say FRAGILE. The crates above it say nothing at all.
+=end
+
+@mark_c
+=start
+[mark_c] The line comes up to your chin.
+[mark_c] -> end
+A line on the wallpaper. Under it the roses are brown. Over it they're still pink.
+[!job:marks] -> end
+! +mark_c count.marks sfx.item
+Chin. And this is the third floor.
+=end
+
+@mark_d
+=start
+[mark_d] The line is higher than your hat.
+[mark_d] -> end
+A band of rust around a lamp pole, well over your head.
+[!job:marks] -> end
+! +mark_d count.marks sfx.item
+Over your hat, and up a bit. There's a fish hook in it.
+=end
+
+@mark_e
+=start
+[mark_e] The line runs over the top shelf, and over the top of a door that somebody papered.
+[mark_e] -> end
+Over the top shelf, behind the law books, the plaster changes colour.
+[!job:marks] -> end
+! +mark_e count.marks sfx.item
+It was this high, in HERE. You follow the line along the wall, and it goes up, over, and down again. That's not a wave. That's the shape of a door.
+=end
+
+@minna
+=start
+[read_flood] Recorder Minna: You've been in the Reading Room. There's dust on your knees. Good. Somebody should go in there.
+[read_flood] -> end
+[act1_end] Recorder Minna: I've a new column in the book. "From elsewhere." It's filling up.
+[act1_end] -> end
+Recorder Minna: I write down who's here. Every night. Eight hundred and four. If I stop, how would we know?
+> Write me down. -> me
+> What if somebody leaves? -> leave
+> Good night. -> end
+=me
+Recorder Minna: Name? ...Courier. Age? ...Tired. Floor? ...None. There. Eight hundred and four, and a visitor.
+=leave
+Recorder Minna: Then I leave the line. I don't cross it out. I only leave a gap after it, in case.
+=end
+
+@bigbook
+=start
+[read_flood] The flood book. It stays open at the last page with writing on it.
+[read_flood] -> end
+A book as big as a door, one page a flood. On each page: how high, how many, and what the clerk was doing at the time.
+The last page isn't about water. "Winter. The south has stopped answering. Before it stopped it sent the same thing all night. We think it was HELP. Nobody went. We voted. I have put it here because nobody reads this."
+> Take the page to Recorder Minna. -> tell
+> Leave it where it is. -> leave
+=tell
+! +read_flood +north_knew karma+1 caps+1000 give.Pick-Me-Up echo.north_told
+She reads it at the counter with her finger on each word. Then she gets out the big pen and copies it onto the first page of the new book, where everyone does.
+=leave
+! +read_flood +north_knew give.Field_Kit echo.north_spared
+You shut it. A puff of thirty-year-old dust comes out. They knew, then. Over there, Grandmother's logbook says the same of them.
+=end
+
+@winnie
+=start
+[read_flood] Reader Winnie: So you read the last page. Everybody who finds the door does, and then they tiptoe out.
+[read_flood] -> end
+Reader Winnie: I came in to get out of the wet. It was a long book. Then it was a long winter. Shh.
+=end
+
+@beulah
+=start
+[done:safes] Widow Beulah: I wear it on Sundays. It doesn't tell the time. I know what time it is.
+[done:safes] -> end
+[job:safes safe_a safe_b safe_c] -> all
+[job:safes] -> wait
+Widow Beulah: My Walt made safes. Three of them he never told me the numbers of. The judge's, the paymaster's and the baker's. He said, "You'll work it out, Beulah." And then he went to check on the bridge.
+> I'll work it out for you. -> take
+> Some things stay shut. -> end
+=take
+! job.safes
+Widow Beulah: He wasn't a clever man. It'll be something that was on his mind. The judge's is in the courthouse, the paymaster's in the Beater Hall, the baker's at the Safe Works. Old Viola taught him. Ask her how you listen.
+=wait
+Widow Beulah: Courthouse, Beater Hall, Safe Works. Viola's at the Safe Works, with her ear on something.
+[!safe_a] The judge's is still shut.
+[!safe_b] The paymaster's is still shut.
+[!safe_c] The baker's is still shut.
+=all
+Widow Beulah: Half a watch in one, half a watch in the other, and a note in the last. "You worked it out." ...The great daft lump. He could have just GIVEN it to me.
+! done.safes karma+1 caps+2500 give.Field_Kit give.Trail_Mix echo.walts_watch sfx.item
+Widow Beulah: Here. The Safe Works pays me for every one of his that's opened. I don't want it. I've got a watch.
+=end
+
+@viola
+=start
+Tumbler Viola: You don't force it. You ask it something, and you listen for the click. And you think about who set it.
+[job:safes] Tumbler Viola: Walt's? He set the judge's to the vote that hung the clockmaker. He set the paymaster's to a day's wage. And the baker's... a dozen? No. Not for a BAKER.
+
+@safe_a
+=start
+[safe_a] The judge's safe, open. Empty but for a smell of pipe.
+[safe_a] -> end
+[!job:safes] A safe with a judge's name on it. There's a dial, and nobody to ask.
+[!job:safes] -> end
+Twelve jurors sat here. Old Arlo's still sitting. A scratch on the door says: ALL BUT ONE.
+> Dial 12. -> no
+> Dial 11. -> yes
+> Dial 1. -> no
+=no
+Nothing. You could swear it sighed.
+=yes
+! +safe_a sfx.item
+Click. Inside, in a twist of paper: the front half of a watch.
+=end
+
+@safe_b
+=start
+[safe_b] The paymaster's safe, open. There's one cap in it. You leave it.
+[safe_b] -> end
+[!job:safes] A paymaster's safe. The handle's worn thin.
+[!job:safes] -> end
+The wage list's still pinned over it. "Beaterman 5. Layboy 4. Broke girl 2. Deduct 1 for talking."
+> Dial 5 4 2. -> yes
+> Dial 5 4 1. -> no
+> Dial 2 4 5. -> no
+=no
+Nothing. Across the hall, somebody gets their wage deducted for laughing.
+=yes
+! +safe_b sfx.item
+Click. Inside, in a twist of paper: the back half of a watch.
+=end
+
+@safe_c
+=start
+[safe_c] The baker's safe, open. It smells of bread, which isn't possible.
+[safe_c] -> end
+[!job:safes] A little safe with a wheatsheaf on the door.
+[!job:safes] -> end
+For a baker. It won't be a hard one. Walt liked his bread.
+> Dial 12. -> no
+> Dial 13. -> yes
+> Dial 24. -> no
+=no
+Nothing. It's as shut as a shop on Sunday.
+=yes
+! +safe_c sfx.item
+Click. A baker's dozen. Inside there's only a note, in pencil.
+=end
+
+@ruby
+=start
+[act1_end] Lamplighter Ruby: They answered. SOMEBODY answered. I've lit that lamp every night since I was ten, and I never once thought of it as talking.
+[act1_end] -> end
+Lamplighter Ruby: See it? East. Three short, one long. Every night, all night. My mother lit our lamp back at it. So did hers. We don't know what it says.
+> In the south they see it too. -> south
+> It might be a V. Or a warning. -> v
+> Keep lighting it. -> end
+=south
+Lamplighter Ruby: They DO? And they never... No. Well. Neither did we, did we?
+=v
+Lamplighter Ruby: V for what? Very sorry? Visitors welcome? Oh, I won't sleep now.
+=end
+
+@eastgate
+=start
+[act1_end] The gate stands open. The road goes east, into tall grass, toward a great many masts.
+[act1_end] -> end
+[!done:span4] A gate across the road, and a lamp on it. It's locked, and the lock's been polished.
+[!done:span4] -> end
+The lamp on the gate is lit. It's trimmed every night, and nobody's ever gone through.
+You lift the bar. It's getting dark. Out east, over the grass, the light comes on. Three short. One long.
+> Cover the lamp, and answer it. -> answer
+> Just watch. -> watch
+=answer
+! +act1_end +answered echo.answered
+Three short. One long. You do it with your hat. Your arm gets tired.
+Out there the light stops, in the middle of a word. For thirty winters it has never stopped. Then it starts again, much too fast.
+-> close
+=watch
+! +act1_end echo.only_watched
+You sit on the gate and count. It never gets one wrong. Around midnight you find you're breathing along with it.
+-> close
+=close
+! title.END_OF_ACT_1
+Behind you four bridges are up, with lanterns on them, and people are walking over and back who've nowhere in particular to be.
+[town_water] Somebody's left a tap running, just to hear it.
+[both_water] At nine o'clock the wheel stops, and the pipes start to sing.
+[mill_water] The wheel's still turning. The lower town carries its buckets past it, and doesn't look up.
+[jute_rail] The rail on the east span is low enough for a child, and somebody has tied a ribbon to it.
+You could have gone down to them. You were going to. But there's a light out there, and it's addressed to somebody.
+! caps+2500 give.Field_Kit give.Pick-Me-Up jingle.victory
+=end
+
+@st_north
+=start
+[com:north] -> home
+Steward Gretel: There's forty of us want to live where you can step outside without a ladder. This bank's dry. Mostly. We only need somebody from the far side to say it's allowed.
+> [caps>=100] It's allowed. Here's 100 caps. -> found
+> Not yet. -> bye
+=found
+! caps-100 karma+1 rep.town+1 sfx.item
+Steward Gretel: Then it's a commune. Two of us, six suppers and a bucket. Come and see the ledger.
+! commune.north
+=home
+Steward Gretel: The ferry brought a hen over. We all went down to look at it.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.north
+=bye
+Steward Gretel: Mind the third plank.
+
+@term_north
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+north_log | Clerk of Works | The four spans
+
+@north_log
+Clerk of Works, day book. Four spans: East, North, West, High Street.
+[!done:span1] All down. Rain.
+[done:span1] East span: up. Cow crossed 9 a.m. Cow crossed back 9.05.
+[done:span2] North span: up. Swings well. Children removed from it, twice.
+[done:span3] West span: up. Counterweight rattles. Do not investigate.
+[done:span4] High Street: UP. Clerk took the afternoon off.
+
+@span1
+[done:span1] The east span is up.
+[done:span1 jute_rail] It has a rail on both sides, and a low one for the little ones.
+[!done:span1 !cable] The east span in Roof Town wants cable, and Jute has all of it, at the end of Wharf Row.
+[!done:span1 cable] You've got the cable. Nora's waiting in Roof Town.
+
+@span2
+[done:span2] The north span swings like a gate.
+[!done:span2] Three bearings for the north span: on Paper Row, in the Beater Hall and in the Bleach House.
+[!done:span2 bear_a] Paper Row: got it.
+[!done:span2 bear_b] Beater Hall: got it.
+[!done:span2 bear_c] Bleach House: got it.
+
+@span3
+[done:span3] The west span hangs on a safe nobody opened.
+[!done:span3 !weight] Nora wants the biggest safe in Vault Row, behind the Safe Works, for a counterweight.
+[!done:span3 weight] The safe's on its way. Nora's waiting in Roof Town.
+
+@span4
+[done:span4] All four are up.
+[!done:span4 !sluice] The High Street bridge lifts by water, and Millwright Enoch has the water. Up the canal, through the Wheel House.
+[!done:span4 sluice] There's water in the lift. Nora's waiting in Roof Town.
+
+@letters
+[done:letters] Thirty winters of post, delivered.
+[!done:letters] Irma's drawer: five letters for the south. Look for a letter box at each.
+[!done:letters !let_a] Peebles.
+[!done:letters !let_b] Hillsboro.
+[!done:letters !let_c] Felicity.
+[!done:letters !let_d] The Towpath.
+[!done:letters !let_e] Hilltop Camp.
+[!done:letters n.north>=5] All delivered. Irma will want to hear about it.
+
+@marks
+[done:marks] Five lines, and a chart.
+[!done:marks] Clyde wants to know how high the water came, in five places.
+[!done:marks !mark_a] Low Street.
+[!done:marks !mark_b] Wharf Row.
+[!done:marks !mark_c] The stairs.
+[!done:marks !mark_d] Paper Row.
+[!done:marks !mark_e] The courthouse.
+
+@safes
+[done:safes] A watch that doesn't go.
+[!done:safes] Walt's three safes: the judge's in the courthouse, the paymaster's in the Beater Hall, the baker's at the Safe Works. Viola at the Safe Works knew him.
+
+@fare
+[done:fare] The board on Hazel's boat says what you told her to paint.
+[ferry_paid] FIFTY CAPS A SEAT.
+[ferry_sick] THE SICK GO FIRST.
+[ferry_any] ANYBODY. NO CHARGE.
+[!done:fare] Hazel has one boat and six seats. Hear Lowell in the store and Vernon in the clinic, then tell her who crosses.
+
+# ---------------- end of act 1, The Ferry (v3.0)

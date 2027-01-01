@@ -472,3 +472,7 @@ guide, and the decision of whether to share it publicly (D4).
   player picks one. What critters learn moved from memory to the card (`learn.txt`), which freed the room for it. The
   rest comes in seven acts of about five hours each: The Ferry; Three Short, One Long; Powder; The South Bank; The
   Hollers; Below; The Last Circuit.
+- **v3.1.0-alpha.1** (2027-01-01), Act 1, The Ferry: a path out of the top of Queen's Hollow, a boat, and Hamilton on
+  its rooftops. 19 maps, 34 fighters, three bosses (Jute, Calder, Enoch), four bridges raised one by one, eight jobs, a
+  seventh commune. Opens after Marshal Cinder. The books on the card (maps, talk, portraits) take three bytes a block in
+  memory instead of five, and are looked through at the start.
