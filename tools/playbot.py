@@ -267,6 +267,7 @@ class Bot:
         self.goal, self.tries, self.dull = None, 0, {}
         self.menu = self.here = self.fight = 0
         self.spot = self.mode = None
+        self.sit = None                     # at the gambling tables (gamble)
         self.pick, self.route = None, {}    # route: {cell on the way to the goal: (the next one, the key)}
         self.genes, self.whim = None, False     # (a Learner's)
         self.been = {}                      # map -> how often it set out from there
@@ -305,6 +306,8 @@ class Bot:
                 return k
         if a.mode == "party" and a.pctx == "forced":
             return "down" if a.w.party[a.psel].fainted else "a"
+        if a.mode == "gamble":
+            return self.gamble(a)
         if a.mode == "yesno":
             if self.menu == 1:
                 self.pick = self.rnd.random() < 0.7
@@ -314,6 +317,26 @@ class Bot:
         if self.menu > 60:                  # enough of this page
             return "b" if self.rnd.random() < 0.8 else self.rnd.choice(("a", "down", "start"))
         return self.rnd.choice(("a", "a", "a", "down", "down", "up", "left", "right", "b"))
+
+    def gamble(self, a):
+        """A sitting at the tables: one game, a stake that suits the purse, and up again before it is all gone."""
+        from dbound import gamble as gm
+        p = a.k_gamble.__self__
+        caps = a.w.caps
+        if self.sit is None or self.sit[0] is not p:
+            self.sit = (p, self.rnd.randrange(3), caps, self.rnd.randrange(5, 25), a.w.stats.get("bet:n", 0))
+        _, game, had, rounds, n = self.sit
+        up = a.w.stats.get("bet:n", 0) - n >= rounds or caps * 2 < had or p.most() < 0
+        if p.state == "pick":
+            return "b" if up else "a" if p.sel == game else "down"
+        if p.state == "hand":
+            i = int(gm.total(p.mine)[0] >= 17)
+            return "a" if p.sel == i else "right"
+        if p.state == "bet":
+            if gm.STAKES[p.stake] * 20 < caps and p.stake < p.most():
+                return "right"
+            return "down" if p.g and self.rnd.random() < .5 else "a"
+        return "b" if up else "a"
 
     def round(self, a, w):
         """The whole game, over and over: after the ending a while longer, then NEW GAME+. The game is also
@@ -1047,7 +1070,7 @@ class Finisher(Learner):
             if w.tile(x, y) == "C":
                 x, y = 2 * x - w.px, 2 * y - w.py
             n = w.npc_at(x, y)
-            if n and "team" not in n:
+            if n and "team" not in n and "drift" not in n:
                 self.touch = ("people", n["name"])
             elif (x, y) in w.m["signs"]:
                 self.touch = ("signs", "%s:%d:%d" % (w.map, x, y))
@@ -1064,6 +1087,8 @@ class Finisher(Learner):
     def pages_out(self, a, w):
         """Every page that is not the map, a talk or a fight: straight to what it came for."""
         m, err = a.mode, self.errand
+        if m == "gamble":
+            return self.gamble(a)
         if m == "title":
             items = a.title_items()
             want = "NEW GAME+" if self.again and "NEW GAME+" in items else "CONTINUE" if "CONTINUE" in items else "NEW GAME"
@@ -1208,7 +1233,7 @@ class Finisher(Learner):
                                 if f not in w.flags:
                                     w.flags.add(f)
                                     new.append(f)
-                        if "ending" in op[2] or any(t[:3] == "go." or t[:8] == "commune." for t in op[2]):
+                        if "ending" in op[2] or any(t[:3] == "go." or t[:8] == "commune." or t[:6] == "games." for t in op[2]):
                             return sum_
                     if op[0] == "c":
                         return sum_ + max([self.choice(nodes, c, w, seen) for c in ops[i:] if c[0] == "c" and talk.test(w, c[1])] or [0])
@@ -1327,7 +1352,7 @@ class Finisher(Learner):
                     if any((x, y) in c for c in done.get(to, ())):
                         continue
                     t = copy.copy(s)
-                    t.stats, t.party = dict(w.stats), w.party
+                    t.stats, t.party, t.tail = dict(w.stats), w.party, None
                     t.load_map(to, x, y, turn)
                     cells = self.cells(t)
                     done.setdefault(to, []).append(cells)
@@ -1379,6 +1404,8 @@ class Finisher(Learner):
             good = any(self.entry(s, e) > 0 for e in self.listed(s, s.m.get("terminal", "")))
             return [("terminal", 0)] * good + [("box", 10)] * bool(self.swap(s))
         n = next(n for n in s.npcs if n["id"] == rest.rsplit(":", 1)[1])
+        if "drift" in n:                    # (they come by themselves)
+            return []
         if "team" in n and not s.beaten(n):
             if "again" in n and not ("wild" in n and any(t[0] not in self.have["critters"] for t in n["team"])):
                 return []
@@ -1410,6 +1437,7 @@ class Diary:
         self.w = self.map = self.cell = None
         self.frames = self.flags = self.at = 0
         self.fighting = False
+        self.bets = None                    # at the tables: the bets and the caps they sat down with
         self.now = None                     # the fight that is on: its line so far, and the keys, wins, losses and caps then
         self.ng = None                      # the New Game+ round it is in
         self.foe = None                     # the last trainer it stood against: (name, map, best level it had)
@@ -1447,12 +1475,20 @@ class Diary:
                 self.log.append((i, "round", str(w.ng)))
             self.ng = w.ng
             self.was, self.had = {k: w.stats.get(k, 0) for k in self.COUNTS}, set(w.flags)
+        if a.mode == "gamble" and self.bets is None:
+            self.bets = (w.stats.get("bet:n", 0), w.caps)
+        elif a.mode != "gamble" and self.bets is not None:
+            n, caps = w.stats.get("bet:n", 0) - self.bets[0], w.caps - self.bets[1]
+            if n:
+                self.log.append((i, "bet", "%+d caps in %d bets, %s" % (caps, n, w.map)))
+            self.bets = None
         if a.bt is not None and not self.fighting:
             self.tile(w)[1] += 1
             t = a.bt.trainer
-            self.foe = (t["name"] if t else "Wild critters", w.map, max([m.level for m in w.party] or [0]))
+            who = "Drifters" if t and "drift" in t else t and t["name"]     # (one name for all who follow you)
+            self.foe = (who or "Wild critters", w.map, max([m.level for m in w.party] or [0]))
             e = a.bt.e.mon
-            self.now = ([i, w.map, w.px, w.py, t["name"] if t else e.species, e.level, self.foe[2]],
+            self.now = ([i, w.map, w.px, w.py, who or e.species, e.level, self.foe[2]],
                         len(g.keys), w.stats.get("win", 0), w.stats.get("lose", 0), w.caps)
         elif a.bt is None and self.now:
             line, keys, win, lose, caps = self.now      # (neither won nor lost: one of them ran, or it was caught)

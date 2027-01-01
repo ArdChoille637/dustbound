@@ -4544,3 +4544,73 @@ Steward Harlan: I painted the door blue. Nobody told me to. Nobody told me not t
 ! commune.rust
 =bye
 Steward Harlan: Mind the road, courier.
+
+# ---- the dealers (v2.4): each tree opens the tables (gamble.py) with the most a bet may be there
+
+@deal_hill
+=start
+Dealer Jonah: Cards, dice, and a race on Saturdays. It's always Saturday.
+Dealer Jonah: Two hundred is the most I take. I've a family, and so have you.
+> Let me see the tables. -> play
+> What are the odds? -> odds
+> Not today. -> bye
+=odds
+Dealer Jonah: Honest ones, and they're mine. Play cards well and I keep a cap in a hundred. The race, one in eight. Dice, one in six.
+Dealer Jonah: So bring what you can lose, and leave while you still like me.
+> Let me see the tables. -> play
+> Not today. -> bye
+=play
+! games.200
+=bye
+Dealer Jonah: Smartest bet in the house.
+
+@deal_ring
+=start
+Dealer Beau: There was a track down the river once, with hats and roses. I keep the races. The hats burned.
+Dealer Beau: A thousand a bet. Critters, cards or dice.
+> Let me see the tables. -> play
+> What are the odds? -> odds
+> Not today. -> bye
+=odds
+Dealer Beau: Honest ones, and they're mine. Play cards well and I keep a cap in a hundred. The race, one in eight. Dice, one in six.
+Dealer Beau: So bring what you can lose, and leave while you still like me.
+> Let me see the tables. -> play
+> Not today. -> bye
+=play
+! games.1000
+=bye
+Dealer Beau: Smartest bet in the house.
+
+@deal_bunk
+=start
+Dealer Mags: Rook's crew get paid Fridays and broke by Saturday. I do the middle part.
+Dealer Mags: Five thousand a bet, if you've got the boots for it.
+> Let me see the tables. -> play
+> What are the odds? -> odds
+> Not today. -> bye
+=odds
+Dealer Mags: Honest ones, and they're mine. Play cards well and I keep a cap in a hundred. The race, one in eight. Dice, one in six.
+Dealer Mags: So bring what you can lose, and leave while you still like me.
+> Let me see the tables. -> play
+> Not today. -> bye
+=play
+! games.5000
+=bye
+Dealer Mags: Smartest bet in the house.
+
+@deal_mess
+=start
+Dealer Ace: The Terminal had a grand hall for trains. Now this is the only thing in it that still departs on time: money.
+Dealer Ace: Twenty thousand a bet. Nobody has made me cry yet.
+> Let me see the tables. -> play
+> What are the odds? -> odds
+> Not today. -> bye
+=odds
+Dealer Ace: Honest ones, and they're mine. Play cards well and I keep a cap in a hundred. The race, one in eight. Dice, one in six.
+Dealer Ace: So bring what you can lose, and leave while you still like me.
+> Let me see the tables. -> play
+> Not today. -> bye
+=play
+! games.20000
+=bye
+Dealer Ace: Smartest bet in the house.

@@ -65,6 +65,8 @@
 #   queen   - in Queen's Hollow: wake the Glass Queen, a pair of critters that don't glow
 #   shade   - in Peebles on a second run: the last courier, with the last run's party
 # The testers' page (v1.8.1):
+#   gamble  - beside Dealer Beau at the Caravan Ring: a hand of Twenty-One, a throw, a race, and out
+#   drifter - on Route 73 with a drifter three steps from stepping out: the purse, and the fight
 #   cheats  - the START menu with CHEATS in it: to chapter 9 and on to another place
 # The communes (v2.2):
 #   commune - at Brush Creek beside Steward Hedda: found it, build, staff, and leave again
@@ -192,6 +194,19 @@ def _start(vm):
         w.flags.add("beat:vex")
         w.caps = 1000
         w.load_map("Brush Creek", 7, 6, "right")
+        a.enter_world()
+        a.redraw()
+    elif sc == "gamble":
+        w.caps = 5000
+        w.load_map("Caravan Ring", 12, 6, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "drifter":
+        w.caps = 5000
+        w.flags.update(("boss", "beat:vex", "beat:bo"))
+        w.stats.update({"drift:next": 0, "drift:seed": 7, "drift:left": 3})
+        w.load_map("Route 73", 6, 13, "up")
+        w.m["rate"] = 1
         a.enter_world()
         a.redraw()
     elif sc == "cole":

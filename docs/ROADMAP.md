@@ -453,3 +453,6 @@ guide, and the decision of whether to share it publicly (D4).
   names of 19 letters or more ran off the speech page, and a save made where a
   beaten trainer first stood loaded with both on one tile while the creek was up. A click on a game opens that bot's stats, with one heat map
   of all places stitched together (time, fights, losses). File, Save and Close keep a run's numbers for later.
+- **v2.4.0-alpha.1** (2026-12-31): drifters ([README](../README.md#drifters)) and gambling ([README](../README.md#gambling)).
+  `drifter.py` and `gamble.py` are loaded only while they are needed. No new save key: the drifter on your trail and the
+  bets are counters in `n`. On the heap model the two cost normal play 1 KB; a drifter takes 7 KB while one is about.

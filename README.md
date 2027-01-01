@@ -222,6 +222,29 @@ workshop and watch to build (three levels each), the hands to put to work, and s
 
 The days are worked out when you open a page, up to 20 at a time. The places are lines in `apps/dbound/commune.txt`.
 
+## Drifters
+
+Once Vex is beaten, every 500 to 1,000 steps a drifter picks up your trail in open country. They keep a few paces
+behind, wait outside while you are in a town, and are still there after a save. Then they step out and ask for a fight.
+
+- Name, look and words are made up on the spot, and so is their team: it is built when they step out, from the
+  critters you have on their feet and the HP those have left. A player who only attacks wins about half to two thirds
+  of these fights, whatever the party; items, aimed shots and switching tip it.
+- The purse is half of what you carry, but at least 80 and at most 300 caps for each level of their best critter.
+  Losing is a blackout as always: half your caps.
+- You may say no. They leave, and another one comes sooner. Or turn around and talk to them first.
+
+## Gambling
+
+Four dealers keep tables: Hillsboro's store (bets up to 200 caps), the Caravan Ring (1,000), the Bunkhouse in
+Middletown (5,000) and the fort's Mess Hall (20,000).
+
+| Game | Pays | The house keeps |
+|---|---|---|
+| Twenty-One: hit, stand or double; the house draws to 17 | 1 to 1, a natural 3 to 2 | about 1 cap in 100, played well |
+| River Dice: under seven, seven or over | 1 to 1, the seven 4 to 1 | 1 in 6 |
+| Critter Derby: four runners, one lap | 2.2 to 5.9 times the stake | 1 in 8 |
+
 ## Hardware
 
 Dustbound uses the PicoCalc's PWM stereo audio, battery gauge, backlight, microSD, real-time clock

@@ -689,6 +689,8 @@ class App(Menus, Fight, Box, Converse):
             self.auto_save()
 
     def trainer_talk(self, n):
+        if "drift" in n:                        # a drifter: they size you up now, and you may say no
+            return self.w.tail.challenge(self)
         b = n.get("before", () if n.get("wild") else ["Let's battle!"])   # (a critter just fights)
         if isinstance(b, str):                  # a dialogue tree: it can end in a fight or not
             self.front([("do", self.open_talk, b, n, None, TALK, None, True)])

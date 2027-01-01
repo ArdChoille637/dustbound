@@ -153,6 +153,10 @@ SCENARIOS = {
                  ["ERROR in load picoware/dustbound/save.json: ValueError: not a save file", "loaded save.bak"]),
     "commune": ("w40 enter w60 enter w60 enter w60 enter w60 enter w60 enter w60 down w10 enter w20 down w10 enter "
                 "w20 left w10 back w40", ["[mode] commune", "Then it's a commune."], []),
+    "gamble": ("w40 enter w60 enter w60 enter w60 enter w60 enter w60 enter w60 right w10 enter w30 right w20 enter w60 back w20",
+               ["[mode] gamble"], []),
+    "drifter": ("w40 up w30 up w30 up w30 up w60 enter w40 up w60 enter w40 up w60 enter w60 enter w60 enter w60 enter w60",
+                ["of mine against yours, for 1500 caps", "[mode] yesno"], ["battle drifter "]),
     "cheats": ("w40 up enter*2 w20 down*8 enter w40 back up enter*2 w20 enter", [], ["map Mill Fork |"]),
     "link": ("w40 down*6 enter w100 up*2 enter w80 enter*5 w60 enter*4 w60 enter*4 w60 enter*3 w40 down enter w20 back "
              "w20 enter w60 back w20 back w20",     # (PRACTICE, three turns of Claw, no other match; LINK once more)

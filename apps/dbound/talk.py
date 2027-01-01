@@ -34,11 +34,12 @@
 #   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Peebles:7:9:up)
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
 #   commune.<id>              the conversation ends on that commune's page (commune.py, commune.txt)
+#   games.<caps>              ... on the gambling tables' page, with bets up to that many caps (gamble.py)
 from dbound import data
 
 OPS = (">=", "<=", "!=", "=", ">", "<")
 UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end")
-UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.", "commune.")
+UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.", "commune.", "games.")
 MAX_JUMPS = 64                  # a goto loop ends the conversation instead of hanging the game
 
 
@@ -312,7 +313,7 @@ def _hint(t):
         return ("Remembered", 0)
     return {"fight": ("Fight", -1), "job": ("New job", 0), "done": ("Job done", 1), "fail": ("Job lost", -1),
             "note": ("Field Note", 1), "heal": ("Healing", 1), "sick": ("Poison", -1), "hurt": ("Injury", -1),
-            "go": ("Travel", 0), "shop": ("Trade", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
+            "go": ("Travel", 0), "shop": ("Trade", 0), "games": ("Gambling", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
 
 
 def _ahead(nodes, w, node, stop, out):

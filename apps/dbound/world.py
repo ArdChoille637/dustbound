@@ -206,6 +206,7 @@ class World:
         self.com = {}               # the communes (commune.py says what the numbers are, save "com")
         self.peace = self.easy = False      # CHEATS (menus.py), never saved: walk past everyone; win
         self.cheated = False        # a cheat changed this game, and the save on the card has none yet
+        self.tail = None            # the drifter on your trail (drifter.py), while one is near
         self.moved = ""             # set by from_dict when the saved position was no longer valid
         self.heal = HEAL_SPOT       # where a blackout wakes you: the last clinic that healed you
         self.load_map(*data.START)
@@ -245,6 +246,27 @@ class World:
                     n["x"], n["y"], n["face"] = e[1:]
             n["home"] = (n["x"], n["y"])
         self.grey_watch()
+        if self.tail and not self.wild():
+            self.tail.drop()
+
+    def wild(self):
+        """Open country: no roof, and wild critters about."""
+        return "indoor" not in self.m and self.m["rate"] > 0
+
+    def shadow(self):
+        """Every so often, once Vex is beaten, a drifter follows you and asks for a fight. Their file is
+        loaded only while one is about (drifter.py). -> events"""
+        if self.tail:
+            return self.tail.step()
+        if "boss" in self.flags and self.wild() and self.lead_alive():
+            at = self.stats.setdefault("drift:next", self.steps + 150)
+            if self.steps >= at:
+                try:
+                    from dbound.drifter import Drifter
+                    self.tail = Drifter(self)
+                except MemoryError:
+                    self.stats["drift:next"] = self.steps + 150
+        return []
 
     # ------------------------------------------------------------ the Grey Coat
     def fights(self):
@@ -511,6 +533,10 @@ class World:
         if spot:
             ev.append(spot)
             return ev
+        tail = self.shadow()
+        ev += tail
+        if tail and tail[0][0] == "trainer":
+            return ev
         if self.tile(nx, ny) in self.m.get("den", ",")[0] and self.party and self.m["rate"] and self.rnd(256) < self.m["rate"]:
             sp, lv = self.pick_wild()
             ev.append(("wild", sp, lv + self.ng_levels()))
@@ -639,6 +665,8 @@ class World:
     def beat_trainer(self, n, caps, how="won"):
         """You won, or (how="caught") snared the wild critter that stood there. -> what their
         line asks of the screen: the jobs it moved along (talk.apply)."""
+        if "drift" in n:
+            return self.drifted(caps)
         if n.get("boss") and ("beat:" + n["id"]) not in self.flags:     # the tries a boss took, kept
             self.stats["tier:" + n["id"]] = min(3, self.stats.get("lost:" + n["id"], 0) + 1)   # for good
         self.flags.add("beat:" + n["id"])
@@ -653,8 +681,17 @@ class World:
 
     def lost_to(self, n):
         """A trainer beat you: counted per trainer ("lost:<id>"), for the ending and New Game+."""
+        if "drift" in n:
+            return self.drifted(0)
         self.count("lost:" + n["id"])
         return talk.apply(self, n.get("lost", "").split())
+
+    def drifted(self, caps):
+        """A fight with a drifter is over: caps won, or 0."""
+        self.caps += caps
+        self.count("drift:won" if caps else "drift:lost")
+        self.tail.over()
+        return ()
 
     def tier(self, tid):
         """How many tries the first win over trainer tid took: 1, 2 or 3 (three or more), and 0
@@ -720,7 +757,7 @@ class World:
                 return [("heal", n)]
             if role == "shop":
                 return [("shop", n)]
-            if "team" in n and not self.beaten(n):
+            if "drift" in n or "team" in n and not self.beaten(n):
                 return [("trainer", n)]
             said = n.get("after", ["..."]) if "team" in n else n.get("talk", ["..."])
             if isinstance(said, str):                   # a dialogue tree in talk.txt

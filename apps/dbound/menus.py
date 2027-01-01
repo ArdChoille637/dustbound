@@ -293,6 +293,17 @@ class Menus:
             self.say(["Not enough memory. Save,", "then switch off and on."])
             self.run_q()
 
+    def open_gamble(self, limit):
+        """The gambling tables (gamble.py), loaded here and unloaded when they close, like CHEATS."""
+        self.free_memory()
+        try:
+            from dbound.gamble import Gamble
+            Gamble(self, limit)
+        except MemoryError as e:
+            blackbox.error("gamble", e)
+            self.say(["Not enough memory. Save,", "then switch off and on."])
+            self.run_q()
+
     def do_quit(self):
         self.w = None
         self.mode = "title"

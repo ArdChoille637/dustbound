@@ -267,6 +267,9 @@ def check_fx(t, where, out, tid):
         with open(os.path.join(APPS, "dbound", "commune.txt")) as f:
             if key not in [ln.split("|")[0].strip() for ln in f if "|" in ln and ln[:1] != "#"]:
                 out.append(("error", where, "%r: no commune %r in commune.txt" % (t, key)))
+    elif kind == "games":
+        if not key.isdigit() or int(key) < 10:
+            out.append(("error", where, "%r: games.<the most a bet may be, in caps>" % t))
     elif kind in JOB_FX:
         if key not in jobs():
             out.append(("error", where, "%r: no job %r in the @jobs list" % (t, key)))

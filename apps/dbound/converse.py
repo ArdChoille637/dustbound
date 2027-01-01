@@ -86,7 +86,7 @@ class Converse:
             self.ix = ()
             self.front([("do", self.travel, t[3:])])
             return
-        if t in ("shop", "starter", "ending", "end") or t[:8] == "commune.":
+        if t in ("shop", "starter", "ending", "end") or t[:8] == "commune." or t[:6] == "games.":
             self.tk.node = None
             self.tk.fx = []
             done = self.tk_done
@@ -95,6 +95,8 @@ class Converse:
                 self.front([("do", self.open_shop)])
             elif t[:8] == "commune.":
                 self.front([("do", self.open_commune, t[8:])])
+            elif t[:6] == "games.":
+                self.front([("do", self.open_gamble, t[6:])])
             elif t == "starter":
                 self.front([("do", self.open_starter)])
             elif t == "ending":

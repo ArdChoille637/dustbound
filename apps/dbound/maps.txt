@@ -461,6 +461,9 @@ warp 4 5 Hillsboro 10 5 down
 npc trader 3 1 down clerk Trader
   role shop
   stock Snare Stim Super_Stim Antidote Pick-Me-Up Trail_Mix
+npc deal_hill 2 3 right rook Dealer Jonah
+  bark Jonah: Trader says I|can have this corner.
+  talk @deal_hill
 npc brandt 6 3 left drifter Carter Brandt
   if hour!=1
   talk Brandt: Vex's gate kept|my cart here a month.|Thanks for the road.
@@ -1494,6 +1497,9 @@ npc gorse 3 8 right prospector Drover Gorse
   talk @gorse
 npc juke 11 11 left clerk Cook Juke
   talk @juke
+npc deal_ring 12 5 down caravan Dealer Beau
+  bark Beau: Step up! It's|Kentucky. We race here.
+  talk @deal_ring
 npc dace2 6 5 down drifter Runner Dace
   if dace_safe
   talk Dace: I don't remember|you. They say I should.|So: thank you.
@@ -2844,6 +2850,9 @@ indoor
 |##########
 warp 4 6 Middletown 11 3 down
 warp 5 6 Middletown 11 3 down
+npc deal_bunk 2 4 right rook Dealer Mags
+  bark Mags: Lights or no|lights, we're open.
+  talk @deal_bunk
 npc dov 7 4 left prospector Watchman Dov
   bark Dov: Power's out. Help|me drag this thing in?
   mark !done:lights
@@ -3360,6 +3369,9 @@ npc barnaby 3 1 down clerk Cook Barnaby
   talk @barnaby
 npc quill_b 8 1 down kid Pot Boy Wim
   talk Wim: The big stove went|out at night. So did the|lights. So did I.
+npc deal_mess 9 6 left rook Dealer Ace
+  bark Ace: Officers left.|Money right.
+  talk @deal_mess
 npc ruta 5 4 down drifter Off-Duty Ruta
   if !beat:cinder
   talk Ruta: I signed up for|the soup. Don't tell the|Captains.
