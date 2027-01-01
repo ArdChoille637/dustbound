@@ -133,7 +133,7 @@ body:not(.wall) header.fold~main #world{height:max(340px,76vh)}
 <button id="best" aria-pressed="false" title="Each of them tries to finish everything there is: no cheats, no easy wins">Best players only</button>
 <button id="fold" aria-expanded="true">Hide menu</button>
 </header>
-<div id="off" role="status">The bots have stopped. Start them again in Pico Workbench to go on.</div>
+<div id="off" role="status">The bots have stopped. Start them again to go on.</div>
 <div id="note" role="status" hidden></div>
 <dialog id="ask"><h2>Close the bots?</h2><p>All games stop. A saved run can be opened again under File.</p><div class="sp"><button id="yes">Save and close</button><button id="no">Close without saving</button><button id="stay">Keep playing</button></div></dialog>
 <main>
@@ -231,7 +231,7 @@ $("#close").onclick=()=>{shut();$("#ask").showModal()}
 $("#stay").onclick=()=>$("#ask").close()
 async function end(save){const r=await post("/close"+(save?"?save":""));$("#ask").close()
 if(r.error)return say("Not closed: "+r.error)
-closed=true;asked++;$("#off").textContent=(r.saved?`Closed, and saved as ${r.saved}.`:"Closed without saving.")+' Start them again in Pico Workbench to play on.';$("#off").style.display="block"
+closed=true;asked++;$("#off").textContent=(r.saved?`Closed, and saved as ${r.saved}.`:"Closed without saving.")+' Start them again to play on.';$("#off").style.display="block"
 for(const b of document.querySelectorAll("header button"))b.disabled=true}
 $("#yes").onclick=()=>end(true);$("#no").onclick=()=>end(false)
 async function turn(){let s
@@ -475,7 +475,7 @@ $("#full").onclick=()=>{if(VIEW)return document.fullscreenElement?document.exitF
 if(walled)wall(false);else{wall(true);screen_()}}
 document.addEventListener("fullscreenchange",()=>{const on=!!document.fullscreenElement;if(VIEW)$("#full").textContent=on?"Leave full screen":"Full screen";else if(!on&&walled)wall(false)})
 $("#leave").onclick=()=>VIEW?close():wall(false)
-$("#pop").onclick=()=>{const w=open(`/?view=map&scope=${scope}&layer=${layer}`,"dustbound-map","popup,width=1280,height=800");if(w){if(walled)wall(false);w.focus()}else say("No window came up. In Pico Workbench, press Open in browser and try it there.")}
+$("#pop").onclick=()=>{const w=open(`/?view=map&scope=${scope}&layer=${layer}`,"dustbound-map","popup,width=1280,height=800");if(w){if(walled)wall(false);w.focus()}else say("No window came up. Allow pop-ups for this page, or open it in your browser and try it there.")}
 function bare(on){document.body.classList.toggle("bare",on);$("#bare").setAttribute("aria-pressed",!on);keep("bare",on?1:0);if(cam&&(cam.all||!to&&chase==null)&&W)to=whole()}
 $("#bare").onclick=()=>bare(!document.body.classList.contains("bare"))
 let rest;addEventListener("pointermove",wake);addEventListener("keydown",wake)
