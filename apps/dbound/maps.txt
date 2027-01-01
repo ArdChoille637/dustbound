@@ -2275,7 +2275,7 @@ wild 10 Glazard 26
 warp 7 17 Ash_Gate 6 1 down
 warp 3 0 Char_Hollow 17 11 up
 sign 8 16 BLACK RIDGE|Dead trees fall without|asking. Keep walking.
-npc selby 4 12 right prospector Ash Sifter Selby
+npc selby 3 12 right prospector Ash Sifter Selby
   sight 1
   team Kilnbeak 26
   team Charbuck 26

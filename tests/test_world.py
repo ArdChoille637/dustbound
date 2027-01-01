@@ -797,6 +797,40 @@ def test_a_road_can_open_by_tier():
     assert [p for p, wp in sorted(m["warps"].items()) if len(wp) < 5 or w.allows(wp[4])] == [(0, 0), (2, 0)]
 
 
+def test_nobody_stands_in_the_only_way():
+    """A beaten trainer stays where it stands. On Black Ridge one did so in the only gap to the north, and who was
+    not welcome on the Fire Road could never go on (only strollers change places with you)."""
+    from dbound.world import DIRS
+
+    def reach(m, start, shut=None):
+        rows, seen, todo = m["rows"], {start}, [start]
+        while todo:
+            x, y = todo.pop()
+            for d, (dx, dy) in DIRS.items():
+                c = (x + dx, y + dy)
+                if 0 <= c[0] < len(rows[0]) and 0 <= c[1] < len(rows) and rows[c[1]][c[0]] == " v<>"["udlr".find(d[0])]:
+                    c = (c[0] + dx, c[1] + dy)
+                if c in seen or c == shut or not (0 <= c[0] < len(rows[0]) and 0 <= c[1] < len(rows)):
+                    continue
+                t = rows[c[1]][c[0]]
+                if data.TILES[t][1] and t not in "v<>":
+                    seen.add(c)
+                    if c not in m["warps"]:
+                        todo.append(c)
+        return seen & set(m["warps"])
+    come = {}
+    for m in MAPS.values():
+        for v in m["warps"].values():
+            come.setdefault(v[0], set()).add((v[1], v[2]))
+    for k, m in MAPS.items():
+        for n in m["npcs"]:
+            if "roam" in n or "wild" in n:
+                continue
+            for p in {(n["x"], n["y"])} | {(a[1], a[2]) for a in n.get("at", ())}:
+                for c in come.get(k, ()):
+                    assert reach(m, c) == reach(m, c, p), (k, n["id"], p)
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
