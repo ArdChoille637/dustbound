@@ -446,6 +446,19 @@ def test_no_bot_goes_in_circles_in_a_talk():
     assert 2 in said, said
 
 
+def test_a_question_after_a_long_walk_is_no_trap():
+    found = []
+    G = type("G", (), {"found": lambda self, *what: found.append(what[0]), "setup": {"way": "story", "seed": 1}})()
+    G.app = type("A", (), {"mode": "yesno", "w": None, "bt": None, "page": None})()
+    bot = playbot.Bot(G, collections.Counter(), lambda k: None)
+    bot.mode, bot.menu = "world", playbot.STUCK * 2     # (a thousand keys on the road, and only then the question)
+    bot.watch()
+    assert found == [], found
+    bot.mode = "yesno"
+    bot.watch()
+    assert found == ["a screen nobody gets out of"], found
+
+
 def test_what_was_learned_outlives_the_farm():
     with tempfile.TemporaryDirectory() as t:
         f = playbot.Farm.__new__(playbot.Farm)

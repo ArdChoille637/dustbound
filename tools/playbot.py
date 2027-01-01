@@ -573,7 +573,7 @@ class Bot:
         spot = (a.mode, w and (w.map, w.px, w.py), w and len(w.flags), a.bt is not None, a.page is None)
         self.here = self.here + 1 if spot == self.spot else 0
         self.spot = spot
-        if self.menu == STUCK * 2 and a.mode not in ("world", "battle", "title") and self.way != "masher":
+        if self.menu == STUCK * 2 and a.mode == self.mode and a.mode not in ("world", "battle", "title") and self.way != "masher":
             self.g.found("a screen nobody gets out of", a.mode, "")
             return False
         if self.fight == LONG_FIGHT and self.way != "masher":
