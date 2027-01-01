@@ -172,7 +172,7 @@ tells you so. The same folder holds `log.txt`, a small diagnostic log (see
   has stopped you wants an answer first.
 - **COURIER** (Start menu) shows your karma, your standing with each faction and the road so far.
 - **The ending** looks back on your run. Save it when asked, and the title screen offers
-  **NEW GAME+**: a fresh start with critters 2 levels tougher per run, your Field Notes and critter
+  **NEW GAME+**: a fresh start with critters 2 levels tougher per run (your first one, too), your Field Notes and critter
   sightings kept, and people (some new) who remember what you did.
 
 Type matchups (attacker → defender):

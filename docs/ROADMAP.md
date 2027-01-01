@@ -464,3 +464,6 @@ guide, and the decision of whether to share it publicly (D4).
   levels come from simulated fights: a mixed party of four without items wins about six in ten.
 - **v2.5.1-alpha.1** (2027-01-01), found by the bots on the first morning: a save made while standing in an open gate woke
   up at the clinic. It loads in the gate now (`standable` in `world.py`).
+- **v2.5.2-alpha.1** (2027-01-01), from the log of 7,791 bot runs: the first critter of a NEW GAME+ starts as many levels
+  up as the road does. At level 5 it won 57% of its fights in the first game, 36% in the second and 3 to 4% from the
+  fourth on, and four playthroughs never got past Route 41.

@@ -843,7 +843,7 @@ class World:
 
     # ------------------------------------------------------------ services
     def give_starter(self, species):
-        m = Mon(species, 5, self.rnd)
+        m = Mon(species, 5 + self.ng_levels(), self.rnd)   # (New Game+: as far up as the road)
         self.party = [m]
         self.bag["Snare"] = self.bag.get("Snare", 0) + 5
         self.bag["Stim"] = self.bag.get("Stim", 0) + 2

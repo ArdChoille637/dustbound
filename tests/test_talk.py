@@ -361,6 +361,15 @@ def test_new_game_plus_toughens_wild_and_trainer_critters():
         raise AssertionError("no wild encounter in 800 scrub steps")
 
 
+def test_the_starter_keeps_up_with_new_game_plus():
+    """The road is 2 levels tougher per run: a level 5 starter lost all its first fights from the third on."""
+    for ng, lv in ((0, 5), (1, 7), (2, 9), (3, 11), (9, 11)):
+        w = World(1)
+        w.ng = ng
+        w.give_starter("Gilla")
+        assert w.party[0].level == lv and w.party[0].hp == w.party[0].maxhp, (ng, w.party[0].level)
+
+
 def test_npcs_can_wait_for_new_game_plus():
     w = world()
     assert not any(n["id"] == "stranger" for n in w.npcs)
