@@ -1907,16 +1907,150 @@ def frontier(maps, pos, room=16):
     return out
 
 
+class RunLog(threading.Thread):
+    """Every run that ends, a line each, in <folder>/<session>.jsonl: its first line says what the session is.
+    At 50 MB, and when the session ends, the file becomes a compressed part. The folder may be on another
+    drive (playbot-saves/logs-folder.txt). While that is away the log goes on at home, in playbot-saves/runs,
+    under a name of its own. It writes from its own thread: a slow drive never holds up the games."""
+    PART, FREE = 50 << 20, 2 << 30          # bytes: when a log becomes a part, and what the disk keeps free
+
+    def __init__(self, saves, session, folder=None):
+        super().__init__(daemon=True)
+        self.home, self.session, self.folder = os.path.join(saves, "runs"), session, folder
+        self.head = ""                      # the first line of every file
+        self.state = "on"                   # ... or where else it goes, or why there is none
+        self.todo, self.doing = queue.Queue(), None
+
+    @staticmethod
+    def setting(saves, folder=None):
+        """The folder for the logs: folder itself, which is then remembered, or the one from before, or None."""
+        p = os.path.join(saves, "logs-folder.txt")
+        if folder is not None:
+            os.makedirs(saves, exist_ok=True)
+            with open(p + ".tmp", "w") as f:
+                f.write((os.path.abspath(os.path.expanduser(folder)) if folder else "") + "\n")
+            os.replace(p + ".tmp", p)
+        try:
+            with open(p) as f:
+                return f.readline().strip() or None
+        except OSError:
+            return None
+
+    @staticmethod
+    def there(folder):
+        """Is the drive there? (Else its folder would quietly be made on the Mac's own disk.)"""
+        at = os.path.normpath(folder).split(os.sep)
+        return at[:2] != ["", "Volumes"] or len(at) > 2 and os.path.ismount(os.sep.join(at[:3]))
+
+    def write(self, text):
+        """One line, on the drive if it can be had."""
+        away = None
+        if self.folder:
+            try:
+                if self.there(self.folder):
+                    return self.put(self.folder, self.session, text, "on")
+                away = "on: Mac, the log drive is missing"
+            except OSError as e:
+                away = "on: Mac, the log drive can't be written (%s)" % (e.strerror or type(e).__name__)
+        try:
+            self.put(self.home, self.session + ("-mac" if away else ""), text, away or "on")
+        except OSError as e:                # (the games go on)
+            self.state = "off: %s" % (e.strerror or type(e).__name__)
+
+    def put(self, folder, name, text, state):
+        if not os.path.isdir(folder):
+            (os.makedirs if folder == self.home else os.mkdir)(folder)
+        if shutil.disk_usage(folder).free < self.FREE:
+            self.state = "off: disk full"
+            return
+        p = os.path.join(folder, name + ".jsonl")
+        with open(p, "ab+") as f:
+            if not f.tell():
+                text = self.head + text
+            else:
+                f.seek(-1, 2)
+                if f.read(1) != b"\n":      # (the drive was pulled out in the middle of a line)
+                    text = "\n" + text
+            f.write(text.encode())
+            f.flush()
+            os.fsync(f.fileno())
+            size = f.tell()
+        self.state = state
+        if size > self.PART:
+            self.part(p)
+
+    @staticmethod
+    def part(p):
+        """A log becomes its session's next compressed part. Broken off halfway, its runs are there twice, never lost."""
+        n = 1
+        while os.path.exists("%s-%03d.jsonl.gz" % (p[:-6], n)):
+            n += 1
+        name = "%s-%03d.jsonl.gz" % (p[:-6], n)
+        with open(p, "rb") as f, open(name + ".tmp", "wb") as out:
+            with gzip.GzipFile("", "wb", 6, out) as z:
+                shutil.copyfileobj(f, z, 1 << 20)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(name + ".tmp", name)
+        os.remove(p)
+
+    def folders(self):
+        return [self.home] + [self.folder] * bool(self.folder and self.there(self.folder))
+
+    def leftovers(self, mine=False):
+        """Logs of sessions that broke off, or this one's at its end. (One touched in the last hour may belong
+        to bots that still run.)"""
+        for d in self.folders():
+            try:
+                for n in os.listdir(d) if os.path.isdir(d) else ():
+                    p = os.path.join(d, n)
+                    if n.endswith(".jsonl") and not n.startswith("."):
+                        if n in (self.session + ".jsonl", self.session + "-mac.jsonl") if mine else time.time() - os.path.getmtime(p) > 3600:
+                            self.part(p)
+            except OSError:
+                pass                        # (the plain file stays, for the next start)
+
+    def add(self, d):
+        text = json.dumps(d, separators=(",", ":")) + "\n"
+        if "dustbound-runs" in d:
+            self.head, text = text, ""
+        self.todo.put(text)
+
+    def run(self):
+        first = True
+        while True:
+            self.doing = self.todo.get()
+            if self.doing is None:
+                return self.leftovers(mine=True)
+            self.write(self.doing)
+            self.doing = ""
+            if first:
+                first = False
+                self.leftovers()
+
+    def close(self, wait=30):
+        """The end of the session: everything still waiting is written."""
+        self.todo.put(None)
+        self.join(wait)
+        if self.is_alive():                 # the drive hangs: what it didn't take goes home
+            rest = [self.doing or ""]
+            while not self.todo.empty():
+                rest.append(self.todo.get() or "")
+            try:
+                self.put(self.home, self.session + "-mac", "".join(rest), self.state)
+            except OSError:
+                pass
+
+
 class Farm:
-    def __init__(self, games, seed, out, delay, saves=None, best=False):
+    def __init__(self, games, seed, out, delay, saves=None, best=False, logs=None):
         self.saves = saves or os.path.join(ROOT, "playbot-saves")
         self.over = False                   # the page's Close button
         self.reports = out
         self.session = time.strftime("%Y%m%d-%H%M%S-") + "%04x" % random.SystemRandom().randrange(1 << 16)
         self.parent = None                  # the saved run this session's numbers go on from
-        self.logging = "on"                 # the log of runs, or why there is none
+        self.book = RunLog(self.saves, self.session, RunLog.setting(self.saves, logs))
         self.whole = []                     # the playthroughs that ended, complete or not
-        self.leftovers()
         self.brain, self.kept = self.recall(), time.time()
         self.cards = self.rounds(games)
         self.ctx = mp.get_context("spawn")
@@ -1955,60 +2089,14 @@ class Farm:
         self.names = {"beat": {n["id"]: n["name"] for m in maps.values() for n in m["npcs"] if "team" in n},
                       "note": {n[0]: n[1] for n in data.NOTES}}
         from dbound.app import VERSION
-        self.log({"dustbound-runs": 1, "session": self.session, "parent": None, "started": round(self.t0, 2), "version": VERSION,
+        self.book.add({"dustbound-runs": 1, "session": self.session, "parent": None, "started": round(self.t0, 2), "version": VERSION,
                   "games": games, "mode": self.mode(), "seed": seed, "learned_runs": self.brain.runs})
+        self.book.start()
         for i in range(games):
             self.start(i)
 
     def mode(self):
         return "best" if self.best.value else "mixed"
-
-    PART, FREE = 50 << 20, 2 << 30          # bytes: when the log becomes a compressed part, and what the disk keeps free
-
-    def log(self, d):
-        """One more line in this session's log: first what the session is, then every run that ends."""
-        p = os.path.join(self.saves, "runs")
-        try:
-            os.makedirs(p, exist_ok=True)
-            if shutil.disk_usage(p).free < self.FREE:
-                self.logging = "off: disk full"
-                return
-            p = os.path.join(p, self.session + ".jsonl")
-            if "dustbound-runs" in d:
-                self.head = json.dumps(d, separators=(",", ":")) + "\n"
-            new = not os.path.exists(p)
-            with open(p, "a") as f:
-                f.write((self.head if new else "") + ("" if "dustbound-runs" in d else json.dumps(d, separators=(",", ":")) + "\n"))
-            self.logging = "on"
-            if os.path.getsize(p) > self.PART:
-                self.part(p)
-        except OSError as e:                # (the games go on)
-            self.logging = "off: %s" % (e.strerror or type(e).__name__)
-
-    @staticmethod
-    def part(p):
-        """A log becomes its session's next compressed part. Broken off halfway, its runs are there twice, never lost."""
-        n = 1
-        while os.path.exists("%s-%03d.jsonl.gz" % (p[:-6], n)):
-            n += 1
-        name = "%s-%03d.jsonl.gz" % (p[:-6], n)
-        with open(p, "rb") as f, open(name + ".tmp", "wb") as out:
-            with gzip.GzipFile("", "wb", 6, out) as z:
-                shutil.copyfileobj(f, z, 1 << 20)
-            out.flush()
-            os.fsync(out.fileno())
-        os.replace(name + ".tmp", name)
-        os.remove(p)
-
-    def leftovers(self):
-        """Logs of sessions that broke off. (One touched in the last hour may belong to bots that still run.)"""
-        p = os.path.join(self.saves, "runs")
-        for n in os.listdir(p) if os.path.isdir(p) else ():
-            try:
-                if n.endswith(".jsonl") and time.time() - os.path.getmtime(os.path.join(p, n)) > 3600:
-                    self.part(os.path.join(p, n))
-            except OSError:
-                pass
 
     def pictures(self, maps):
         """Every map as its tiles, for the heat maps."""
@@ -2231,7 +2319,7 @@ class Farm:
             elif m[0] == "diary":
                 self.diary(*m[1:])
             elif m[0] == "run":
-                self.log(dict(m[1], parent=self.parent))
+                self.book.add(dict(m[1], parent=self.parent))
                 if m[1]["over"]:
                     self.whole = self.whole[-499:] + [{k: m[1][k] for k in ("playthrough", "over", "complete", "missing", "round", "id")}]
             elif m[0] == "full":
@@ -2270,7 +2358,7 @@ class Farm:
             return {"frames": self.frames, "bits": self.bits[since:], "nbits": len(self.bits), "games": len(self.procs),
                     "done": self.done, "keys": self.keys, "ms": self.ms, "cover": self.cover(),
                     "t": int(time.time() - self.t0), "delay": self.delay.value, "session": self.session, "parent": self.parent,
-                    "mode": self.mode(), "log": self.logging, "playthroughs": self.whole[-50:], "reports": self.reports,
+                    "mode": self.mode(), "log": self.book.state, "logs": self.book.folder or self.book.home, "playthroughs": self.whole[-50:], "reports": self.reports,
                     "bugs": [{x: b[x] for x in ("kind", "what", "where", "detail", "times", "slot", "file", "at")}
                              for b in self.bugs.values()]}
 
@@ -2285,12 +2373,7 @@ class Farm:
         self.keep_rounds()
         for p in self.procs:
             p.terminate()
-        p = os.path.join(self.saves, "runs", self.session + ".jsonl")
-        try:
-            if os.path.exists(p):
-                self.part(p)
-        except OSError:
-            pass                            # (the plain file stays, for the next start)
+        self.book.close()
         for q in self.news + [self.out]:
             q.cancel_join_thread()          # (nobody reads them any more: don't wait at the end)
 
@@ -2420,12 +2503,13 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="don't open the browser")
     ap.add_argument("--out", default=os.path.join(ROOT, "playbot-reports"), help="where the bug reports go")
     ap.add_argument("--saves", default=os.path.join(ROOT, "playbot-saves"), help="where the page's Save button writes")
+    ap.add_argument("--logs", metavar="FOLDER", help="where the log of runs goes, from now on (default: runs/ beside the saves; \"\" goes back to it)")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--replay", metavar="REPORT", help="press the keys of a bug report again")
     a = ap.parse_args()
     if a.replay:
         return 0 if replay(a.replay) else 1
-    farm = Farm(a.games, a.seed or int(time.time()) % 10 ** 6 * 1000, a.out, 0 if a.headless else 0.06, a.saves, a.best)
+    farm = Farm(a.games, a.seed or int(time.time()) % 10 ** 6 * 1000, a.out, 0 if a.headless else 0.06, a.saves, a.best, a.logs)
     if not a.headless:
         url = serve(farm, a.port)
         print("%d games are on, watch them at %s\nClose them with the page's Close button or Ctrl-C. Bug reports go to %s" % (a.games, url, a.out))

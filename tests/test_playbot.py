@@ -353,34 +353,68 @@ def test_the_best_answer_gets_the_job_done():
 
 
 def test_the_log_becomes_parts_and_loses_nothing():
-    import gzip
-    f = playbot.Farm.__new__(playbot.Farm)
+    """... also when its drive comes and goes, and it never makes a folder where a drive should be."""
+    import gzip, time
+    RunLog = playbot.RunLog
+
+    def ids(*folders):
+        out = []
+        for d in folders:
+            for n in sorted(os.listdir(d)):
+                with (gzip.open if n.endswith(".gz") else open)(os.path.join(d, n), "rt") as t:
+                    ls = [json.loads(x) for x in t]
+                assert ls[0]["dustbound-runs"] == 1, n
+                out += [x["id"] for x in ls[1:]]
+        return sorted(out)
     with tempfile.TemporaryDirectory() as d:
-        f.saves, f.session, f.logging = d, "s1", "on"
-        f.PART, f.FREE = 300, 0
-        f.log({"dustbound-runs": 1, "session": "s1"})
-        for i in range(30):
-            f.log({"id": "s1-%d" % i, "x": "y" * 40})
-        runs = os.path.join(d, "runs")
-        parts = sorted(n for n in os.listdir(runs) if n.endswith(".gz"))
-        assert parts[0] == "s1-001.jsonl.gz" and len(parts) > 2, parts
-        got = []
-        for n in sorted(os.listdir(runs)):
-            with (gzip.open if n.endswith(".gz") else open)(os.path.join(runs, n), "rt") as t:
-                ls = [json.loads(x) for x in t]
-            assert ls[0]["dustbound-runs"] == 1, n
-            got += [x["id"] for x in ls[1:]]
-        assert sorted(got) == sorted("s1-%d" % i for i in range(30)), got
-        f.log({"id": "s1-30"})
-        p = os.path.join(runs, "s1.jsonl")
-        f.leftovers()
-        assert os.path.exists(p), "bots that still run are left alone"
+        saves, drive = os.path.join(d, "saves"), os.path.join(d, "ExtSSD")
+        os.mkdir(drive)
+        far, home = os.path.join(drive, "Bot logs"), os.path.join(saves, "runs")
+        assert RunLog.setting(saves) is None and not os.path.exists(saves)
+        assert RunLog.setting(saves, far) == far == RunLog.setting(saves), "remembered"
+        log = RunLog(saves, "s1", far)
+        log.PART, log.FREE, there = 300, 0, [True]
+        log.there = lambda f: there[0]
+        log.add({"dustbound-runs": 1, "session": "s1"})
+        log.start()
+
+        def some(a, b, state):
+            for i in range(a, b):
+                log.add({"id": i, "x": "y" * 40})
+            end = time.time() + 10
+            while (log.todo.qsize() or log.doing) and time.time() < end:
+                time.sleep(.01)
+            assert log.state == state, log.state
+        some(0, 30, "on")
+        assert ids(far) == list(range(30)) and "s1-002.jsonl.gz" in os.listdir(far) and not os.path.exists(home)
+        there[0] = False
+        some(30, 40, "on: Mac, the log drive is missing")
+        assert ids(home) == list(range(30, 40)) and all("-mac" in n for n in os.listdir(home)), os.listdir(home)
+        there[0] = True
+        some(40, 42, "on")
+        log.close()
+        assert ids(far, home) == list(range(42)) and all(n.endswith(".gz") for f in (far, home) for n in os.listdir(f))
+        log.FREE = 1 << 62
+        log.write("{}\n")
+        assert log.state == "off: disk full" and ids(far, home) == list(range(42))
+        # a log that broke off becomes a part at the next start, unless it may still be in use
+        log = RunLog(saves, "s2")
+        log.head, log.FREE = '{"dustbound-runs":1}\n', 0
+        log.write('{"id":50}\n')
+        p = os.path.join(home, "s2.jsonl")
+        with open(p, "a") as f:
+            f.write('{"id":')
+        log.write('{"id":51}\n')
+        with open(p) as f:
+            assert f.read().splitlines()[-2:] == ['{"id":', '{"id":51}'], "a broken line stays alone"
+        log = RunLog(saves, "s3")
+        log.leftovers()
+        assert os.path.exists(p)
         os.utime(p, (1, 1))
-        f.leftovers()
-        assert not os.path.exists(p) and len(os.listdir(runs)) == len(parts) + 1
-        f.FREE = 1 << 62
-        f.log({"id": "s1-31"})
-        assert f.logging == "off: disk full" and not os.path.exists(p)
+        log.leftovers()
+        assert not os.path.exists(p) and os.path.exists(p[:-6] + "-001.jsonl.gz")
+        assert RunLog.setting(saves, "") is None, "back home"
+    assert not RunLog.there("/Volumes/No such drive/logs") and not RunLog.there("/Volumes") and RunLog.there("/tmp/x")
 
 
 def test_places_to_grow_have_open_land():
