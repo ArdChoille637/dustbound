@@ -1,6 +1,6 @@
 """tools/playbot.py, the bots that hunt for bugs: a short run of each way to play finds nothing wrong,
 and a bug report played again ends in the same place. And the bugs they found so far."""
-import collections, json, os, sys, tempfile
+import collections, json, os, sys, tempfile, types
 HERE = os.path.dirname(os.path.abspath(__file__))
 if os.environ.get("PYTHONHASHSEED") != "0":     # (as the tool itself does: the same order in sets)
     os.environ["PYTHONHASHSEED"] = "0"
@@ -184,7 +184,9 @@ def test_a_saved_run_opens_again():
         f.fair, f.full = playbot.Tally(), playbot.Tally()
         f.seen, f.bugs, f.news, f.grown, f.every = collections.Counter(), {}, [], [(0, 1, 0)], 5
         f.done, f.keys, f.ms, f.t0 = 3, 40, 2000, 0
-        f.scores = {0: 77}
+        f.scores, f.frames = {0: 77}, {}
+        f.whole = [{"playthrough": "s%d-1" % n, "over": "complete"}]
+        f.session, f.parent, f.best = "s%d" % n, None, types.SimpleNamespace(value=0)
         return f
     d = playbot.Diary()
     playbot.play({"seed": 3, "way": "fighter"}, collections.Counter(), lambda k: None, lambda b: None, d.see, limit=300)
@@ -279,6 +281,108 @@ def test_a_playthrough_goes_on_into_new_game_plus():
     assert {k: again.vm.storage.files[k] for k in g.card} == g.card, "a report of such a run plays again"
 
 
+def test_the_log_tells_all_of_a_run():
+    """Its line in the log adds up, and a run of the best players is theirs alone."""
+    t, d = playbot.Tally(), playbot.Diary()
+    t.moves, t.fights = [], []
+    setup = {"seed": 3, "way": "fighter", "run": 7, "id": "s-000007", "session": "s"}
+    g = playbot.play(setup, collections.Counter(), lambda k: None, lambda b: None, d.see, limit=1500)
+    d = d.take()
+    t.add(d)
+    for k in ("line", "log", "moves", "fights"):
+        getattr(t, k).extend(d[k])
+    r = json.loads(json.dumps(playbot.record(g, t, 0, 2)))
+    assert (r["id"], r["mode"], r["slot"], r["score"], r["practice"]) == ("s-000007", "mixed", 2, None, False)
+    assert r["win"] == sum(f[7] is True for f in r["fights"]) > 0 and r["lose"] == sum(f[7] is False for f in r["fights"]), r["fights"]
+    assert all(f[8] > 0 and f[5] > 0 and f[6] > 0 for f in r["fights"]) and r["talk"] and all(len(x) == 3 for x in r["talk"])
+    assert len(r["moves"]) == sum(m[1] for m in r["maps"].values()) and r["moves"][0] == [0, "Peebles"] and r["moves"][-1][1] == r["last"]["map"]
+    b, rnd = playbot.Brain(), playbot.random.Random(1)
+    b.pool = [[dict(GENES, value=float(i)), 30, 100.0 * i] for i in range(1, 11)] + [[dict(GENES, value=20.0), 2, 9999.0]]
+    assert {b.champion(rnd)["value"] for _ in range(200)} == {float(i) for i in range(3, 11)}, "the eight best, as they are, and nobody who was lucky twice"
+    assert playbot.setup_for(3, 5, True) == {"seed": 8, "way": "complete", "easy": False, "best": True}
+
+
+def test_the_best_want_everything_and_go_on_where_they_were():
+    """Two runs of one playthrough: the second has all that the first had, and both plays again key by key."""
+    bugs, setup = [], {"seed": 5, "way": "complete", "easy": False, "run": 1, "genes": GENES, "best": True, "whole": {"id": "s-1"}}
+    g = playbot.play(setup, collections.Counter(), lambda k: None, bugs.append, lambda *a: None, limit=2500)
+    b = g.bot
+    want = b.complete()
+    assert not bugs and {k: n for k, (_, n) in want.items()} == {k: len(v) for k, v in b.all.items()}, (bugs, want)
+    assert set(want) == set(b.KINDS) and want["places"][1] == len(playbot.Bot.land) and want["critters"][1] == len(g.data.SPECIES)
+    assert want["places"][0] > 5 and want["people"][0] > 5 and want["jobs"][0] + want["notes"][0] > 1, want
+    was = json.loads(g.card["picoware/dustbound/save.json"])
+    assert "cheats" not in was["n"]
+    whole = json.loads(json.dumps(b.pack()))
+    g2 = playbot.play(dict(setup, seed=6, run=2, files=g.card, whole=whole), collections.Counter(), lambda k: None, bugs.append, lambda *a: None, limit=800)
+    assert not bugs and json.loads(g2.card["picoware/dustbound/save.json"])["steps"] > was["steps"] and all(g2.bot.have[k] >= b.have[k] for k in b.have)
+    assert {(k, n) for _, k, n in g2.bot.got} == {(k, n) for k in b.have for n in g2.bot.have[k] - b.have[k]}
+    w = g2.world.World.from_dict(was)
+    full = playbot.Finisher(g2, collections.Counter(), lambda k: None, playbot.Brain())
+    full.have = {k: set(v) for k, v in full.all.items()}
+    full.have["trainers"].discard("cinder")
+    full.g.step = 9
+    full.notice(g2.app, w)
+    assert full.over is None
+    full.add("trainers", "cinder")
+    full.notice(g2.app, w)
+    assert full.over == "complete" and not full.missing()
+    full = playbot.Finisher(g2, collections.Counter(), lambda k: None, playbot.Brain())
+    full.total, full.last, full.best = 10 ** 6, 0, 100
+    full.old, full.hadf = (w, w.map, len(w.flags)), set(w.flags)
+    full.notice(g2.app, w)
+    assert full.over == "stuck"
+
+
+def test_the_best_answer_gets_the_job_done():
+    """They look ahead in a talk: what finishes a job comes first, what loses it never."""
+    setup = {"seed": 5, "way": "complete", "easy": False, "run": 1, "genes": GENES, "whole": {"id": "s-1"}}
+    g = playbot.Game(setup, lambda *a: None)
+    b, w = playbot.Finisher(g, collections.Counter(), lambda k: None, playbot.Brain()), g.world.World()
+
+    def best(tid, node):
+        from dbound import talk
+        cs = [c for c in b.tree(tid)[0][node] if c[0] == "c" and talk.test(w, c[1])]
+        return max(cs, key=lambda c: b.choice(b.tree(tid)[0], c, w, (node,)))[2]
+    w.caps = 100
+    had = set(w.flags)
+    assert "80 caps" in best("pip", "ask")
+    assert "Walk with me" in best("tam", "start")
+    assert "Wake her" in best("queen", "ask"), "a critter sent away can't be snared"
+    assert w.flags == had, "looking ahead changes nothing"
+
+
+def test_the_log_becomes_parts_and_loses_nothing():
+    import gzip
+    f = playbot.Farm.__new__(playbot.Farm)
+    with tempfile.TemporaryDirectory() as d:
+        f.saves, f.session, f.logging = d, "s1", "on"
+        f.PART, f.FREE = 300, 0
+        f.log({"dustbound-runs": 1, "session": "s1"})
+        for i in range(30):
+            f.log({"id": "s1-%d" % i, "x": "y" * 40})
+        runs = os.path.join(d, "runs")
+        parts = sorted(n for n in os.listdir(runs) if n.endswith(".gz"))
+        assert parts[0] == "s1-001.jsonl.gz" and len(parts) > 2, parts
+        got = []
+        for n in sorted(os.listdir(runs)):
+            with (gzip.open if n.endswith(".gz") else open)(os.path.join(runs, n), "rt") as t:
+                ls = [json.loads(x) for x in t]
+            assert ls[0]["dustbound-runs"] == 1, n
+            got += [x["id"] for x in ls[1:]]
+        assert sorted(got) == sorted("s1-%d" % i for i in range(30)), got
+        f.log({"id": "s1-30"})
+        p = os.path.join(runs, "s1.jsonl")
+        f.leftovers()
+        assert os.path.exists(p), "bots that still run are left alone"
+        os.utime(p, (1, 1))
+        f.leftovers()
+        assert not os.path.exists(p) and len(os.listdir(runs)) == len(parts) + 1
+        f.FREE = 1 << 62
+        f.log({"id": "s1-31"})
+        assert f.logging == "off: disk full" and not os.path.exists(p)
+
+
 def test_places_to_grow_have_open_land():
     from dbound import world
     maps = world.all_maps()
@@ -291,7 +395,7 @@ def test_places_to_grow_have_open_land():
 def test_no_bot_goes_in_circles_in_a_talk():
     """Marshal Cinder's questions lead back to each other, and only one answer ends them."""
     class G:
-        setup = {"way": "chapter", "seed": 1}
+        setup, said, step = {"way": "chapter", "seed": 1}, [], 0
 
     class Talk:
         tk_sel, tk_head = 0, ("", "Marshal Cinder")

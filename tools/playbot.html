@@ -101,6 +101,7 @@ dialog::backdrop{background:#000a}
 <div id="nums"></div>
 <button id="allb">Heat map of all bots</button>
 <div class="sp" id="speed" role="group" aria-label="Speed"></div>
+<button id="best" aria-pressed="false" title="Each of them tries to finish everything there is: no cheats, no easy wins">Best players only</button>
 </header>
 <div id="off" role="status">The bots have stopped. Start them again in Pico Workbench to go on.</div>
 <div id="note" role="status" hidden></div>
@@ -138,7 +139,7 @@ dialog::backdrop{background:#000a}
 </main>
 <div id="tip" role="status"></div>
 <script>
-const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter",learner:"Learner",full:"Whole game"}
+const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter",learner:"Learner",full:"Whole game",complete:"Completionist"},PC=f=>{if(!f.complete)return"";const v=Object.values(f.complete),a=v.reduce((t,x)=>t+x[0],0),b=v.reduce((t,x)=>t+x[1],0);return`, ${a==b?100:Math.min(99.9,100*a/b).toFixed(1)}% done`}
 const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={},numbered=0
 const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
 const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
@@ -207,9 +208,9 @@ if(s.nbits<nb){nb=0;bits.clear();pics.clear();return turn()}
 for(const [k,v] of s.bits)bits.set(k,v);nb=s.nbits
 if(cards.length!=s.games)build(s.games)
 for(const i in s.frames){const f=s.frames[i],c=cards[i];last[i]=f;draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
-c.t.textContent=`Bot ${+i+1}, ${WAY[f.way].toLowerCase()}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
+c.t.textContent=`Bot ${+i+1}${PC(f)||", "+WAY[f.way].toLowerCase()}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
 c.f.classList.toggle("bug",s.bugs.some(b=>b.slot==i&&Date.now()/1e3-b.at<20))}
-if(Date.now()-numbered>2000||s.done<1){numbered=Date.now();nums(s)}bugs(s);if(who!=null&&who!="all")live();document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
+if(Date.now()-numbered>2000||s.done<1){numbered=Date.now();nums(s)}bugs(s);if(who!=null&&who!="all")live();$("#best").setAttribute("aria-pressed",s.mode=="best");document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
 setTimeout(turn,document.hidden?1500:120)}
 // ---- a bot's own page (who: its number, or "all"; null: every game)
 const RAMP=[[74,35,6],[122,58,8],[173,84,12],[224,122,28],[255,171,77],[255,220,163]],EVERY=5000
@@ -227,6 +228,7 @@ for(const q of ["#left","#step","#folw","#logb"])$(q).hidden=i=="all"
 for(const q of ["#l1","#l2"])$(q).c=null
 const sc=$("#scope").children;sc[0].textContent=i=="all"?"Fair runs":"This run";sc[2].textContent=i=="all"?"All runs":"All its runs";sc[1].hidden=i!="all";if(i!="all"&&scope=="full")scope="all"
 hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask();requestAnimationFrame(move)}}
+$("#best").onclick=async()=>{const on=$("#best").getAttribute("aria-pressed")!="true",r=await post("/best?"+(on?1:0));say(r.error?"Not changed: "+r.error:on&&!r.best?"The bots have learned nothing yet, so there are no best players":on?"From their next run on, only the best players play, and each tries to finish everything":"All kinds of bots play again, from their next run on")}
 $("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
 addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(who!=null)open_(null)})
 $("#step").onclick=e=>{const d=+e.target.dataset.d;if(d)open_((who+d+cards.length)%cards.length)}
@@ -413,7 +415,7 @@ table(pt,["Way to play","Points","Places","Level","Won","Lost"],p.map(b=>[WAY[b.
 table($("#party"),["Name","Level","Health"],(D.party||[]).map(m=>[m[0],m[1],`${m[2]} of ${m[3]}${m[4]?", "+m[4]:""}`]))
 $("#log").replaceChildren(...(D.log||[]).slice().reverse().map(e=>{const q=el("p");q.append(el("span",N(e[0])),(EV[e[1]]||String)(e[2]));return q}))}
 function live(){const f=last[who];if(!f)return
-draw($("#live"),f.ops);$("#at").textContent=`${WAY[f.way]}${f.chapter?", chapter "+f.chapter:""}: ${f.map}, step ${N(f.i)} of ${N(f.n)}`}
+draw($("#live"),f.ops);$("#at").textContent=`${WAY[f.way]}${f.chapter?", chapter "+f.chapter:""}: ${f.map}, step ${N(f.i)} of ${N(f.n)}${PC(f)}`}
 turn()
 </script>
 </body>
