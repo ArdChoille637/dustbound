@@ -659,6 +659,7 @@ clinic_log | Clinic | Day 212
 [end] truth | Courier Office | About the notes
 [end] again | Courier Office | How it turned out
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_tinroof
 tinroof_notice | Town Hall | Water notice
@@ -666,13 +667,18 @@ pump_log | Pump House | This week's count
 [job:mail !mail_b] mail_b | Old Mail | For the mayor | prop
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_tinclinic
 tinclinic_log | Clinic | The pump line
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @bank
 ! bank
+
+@contract
+! contract
 
 @office_hello
 =start
@@ -814,16 +820,19 @@ Clinic log. Two more fainted in the pump line today. Shade, rest, and water in s
 bounty_board | Town Hall | Bounty board
 hall_minutes | Town Hall | Last meeting
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_works
 works_log | Waterworks | Valve log
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_mesa
 camp_board | Hilltop Camp | Storm rules
 [job:mail !mail_c] mail_c | Old Mail | For the operator | prop
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 # ---------------------------------------------------------------- Peebles and Route 41
 @bea
@@ -1584,22 +1593,26 @@ Courier Post: Suit yourself.
 ring_log | Caravan Ring | The water count
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_glass
 glass_board | Felicity | Who's where
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_post
 post_log | Command Post | Shake log
 mine_log | Command Post | The mine's own count
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_green
 green_board | Lastgreen | Who's ready
 green_log | Lastgreen | The night of the fire
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_barter
 barter_board | Middletown | Wanted, for sale
@@ -1607,6 +1620,7 @@ rook_log | Quartermaster | The count
 [job:mail !mail_d] mail_d | Old Mail | For the book | prop
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @ring_log
 Caravan Ring. Cups in, cups out. A cup each every quarter hour on the road, and nobody saves theirs for later.
@@ -3253,11 +3267,13 @@ gate_board | Queensgate | Who is waiting
 [job:proof] proof_board | Queensgate | An empty nail
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @term_keep
 keep_log | The Keep | Stores, in ink
 keep_order | Marshal Cinder | Standing orders
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @gate_board
 ! +gate_seen
@@ -4097,6 +4113,7 @@ crater_board | Fernald Camp | Wanted, very
 crater_log | The Blockhouse | The old log
 [done:relayline] post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @crater_board
 =start
@@ -5227,6 +5244,7 @@ Farmer Ennis: I'm good at that.
 
 @term_toll
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 toll_log | Toll Shack | How the book is kept
 
 @toll_log
@@ -5609,6 +5627,7 @@ Last Doc: Door on the right, courier. Go and be early for something.
 @term_ward
 ward_log | Clinic | The last page
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 
 @ward_log
 Clinic log. No day on it. One patient, who isn't here. Kept the bed made.
@@ -6426,6 +6445,7 @@ Steward Gretel: Mind the third plank.
 @term_north
 post | Courier Post | Ride along
 bank | Courier Office | Your box
+contract | Courier Office | Contracts
 north_log | Clerk of Works | The four spans
 
 @north_log

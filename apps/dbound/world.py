@@ -267,14 +267,21 @@ class World:
     def shadow(self):
         """Every so often, once Vex is beaten, a drifter follows you and asks for a fight. Their file is
         loaded only while one is about (drifter.py). -> events"""
+        mark = ("mark:" + self.map) in self.flags       # a contract of the Courier Office leads here
         if self.tail:
-            return self.tail.step()
-        if "boss" in self.flags and self.wild() and self.lead_alive():
+            if self.tail.mark == mark:
+                return self.tail.step()
+            self.tail.drop()
+        if (mark or "boss" in self.flags) and self.wild() and self.lead_alive():
             at = self.stats.setdefault("drift:next", self.steps + 150)
-            if self.steps >= at:
+            if self.steps >= at or mark:
                 try:
-                    from dbound.drifter import Drifter
-                    self.tail = Drifter(self)
+                    if mark:
+                        from dbound.drifter import Mark
+                        self.tail = Mark(self, _card)
+                    else:
+                        from dbound.drifter import Drifter
+                        self.tail = Drifter(self)
                 except MemoryError:
                     self.stats["drift:next"] = self.steps + 150
         return []
@@ -718,7 +725,7 @@ class World:
         """You won, or (how="caught") snared the wild critter that stood there. -> what their
         line asks of the screen: the jobs it moved along (talk.apply)."""
         if "drift" in n:
-            return self.drifted(caps)
+            return self.drifted(caps, True)
         if n.get("boss") and ("beat:" + n["id"]) not in self.flags:     # the tries a boss took, kept
             self.stats["tier:" + n["id"]] = min(3, self.stats.get("lost:" + n["id"], 0) + 1)   # for good
         self.flags.add("beat:" + n["id"])
@@ -734,15 +741,17 @@ class World:
     def lost_to(self, n):
         """A trainer beat you: counted per trainer ("lost:<id>"), for the ending and New Game+."""
         if "drift" in n:
-            return self.drifted(0)
+            return self.drifted(0, False)
         self.count("lost:" + n["id"])
         return talk.apply(self, n.get("lost", "").split())
 
-    def drifted(self, caps):
-        """A fight with a drifter is over: caps won, or 0."""
+    def drifted(self, caps, won):
+        """A fight with a drifter, or over a contract, is over: caps won, or 0."""
         self.caps += caps
-        self.count("drift:won" if caps else "drift:lost")
-        self.tail.over()
+        if self.tail:
+            self.tail.done(won)
+        elif won:
+            self.stats["mark:won"] = 1      # (a contract: fight.leave_battle has the office pay)
         return ()
 
     def tier(self, tid):

@@ -147,7 +147,7 @@ class FakeVM:
         if sound:
             self.storage.files["picoware/apps/games/dbound/wav/town.wav"] = "RIFF"
         apps = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "dbound")
-        for name in ("talk.txt", "ending.txt", "portraits.txt", "maps.txt", "dex.txt", "cheats.txt", "commune.txt", "learn.txt"):    # the text an install carries
+        for name in ("talk.txt", "ending.txt", "portraits.txt", "maps.txt", "dex.txt", "cheats.txt", "commune.txt", "contract.txt", "learn.txt"):    # the text an install carries
             with open(os.path.join(apps, name)) as f:
                 self.storage.files["picoware/apps/games/dbound/" + name] = f.read()
 

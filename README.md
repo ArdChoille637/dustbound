@@ -240,6 +240,14 @@ behind, wait outside while you are in a town, and are still there after a save. 
   Losing is a blackout as always: half your caps.
 - You may say no. They leave, and another one comes sooner. Or turn around and talk to them first.
 
+## Contracts
+
+Every Courier Office terminal has a line "Contracts". The office reads one out: somebody wanted, a critter that got too
+big, or a parcel, in a place where you have beaten somebody. Take it, and JOBS on the dex keeps the place. They stand
+somewhere on that map. Somebody wanted tells you their side first: fight them, or let them go, for no pay and a better
+name. Lose, and they are still there. Every fifth contract brings something extra, and from then on the fights are
+closer and pay a tenth more. The places and the cards are lines in `apps/dbound/contract.txt`.
+
 ## Your box
 
 Every terminal opens the same box at the Courier Office. A blackout costs half of the caps you carry, never what is

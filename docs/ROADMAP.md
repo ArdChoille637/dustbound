@@ -476,3 +476,7 @@ guide, and the decision of whether to share it publicly (D4).
   its rooftops. 19 maps, 34 fighters, three bosses (Jute, Calder, Enoch), four bridges raised one by one, eight jobs, a
   seventh commune. Opens after Marshal Cinder. The books on the card (maps, talk, portraits) take three bytes a block in
   memory instead of five, and are looked through at the start.
+- **v3.2.0-alpha.1** (2027-01-01), contracts ([README](../README.md#contracts)): one more line at every Courier Office
+  terminal. They live in `drifter.py`, which is loaded for the board and on the map a contract leads to, and is out of
+  memory again in the fight. `contract.txt` holds 42 places and 28 cards. No new save key: a flag `mark:<map>` and the
+  counters `mark:seed`, `mark:pay`, `mark:done`, `mark:free` and `mark:won`.

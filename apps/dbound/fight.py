@@ -184,6 +184,8 @@ class Fight:
         elif r == "win" and trainer and (trainer.get("boss") or trainer.get("ending")):
             items += [("jingle", "victory"), ("wait", 2400)]
             items.append(("do", self.auto_save))
+        if trainer and trainer["id"] == "mark":
+            items.append(("do", self.contract_here))
         after = trainer.get("after") if r == "win" and trainer else None
         if isinstance(after, str):              # a dialogue tree after the fade (and any ending pages)
             items.append(("do", self.open_talk, after, trainer))

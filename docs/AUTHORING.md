@@ -428,3 +428,10 @@ the story choices made, the jobs taken and how each stands, what New Game+ will 
 whether the ending was reached. It counts the rests at rest spots beside the visits to Doc, and
 checks every opened lock (the flag `open:<map>:<x>:<y>`) against the map. Saves
 from v1.0 and v1.1 still load; the next save upgrades them to format v3.
+
+## Contracts: `contract.txt`
+
+`@places`: `[beat:<who you have beaten there>] map | near where`, in the order the game goes (later ones come up more
+often). The map must be open country (a `rate` above 0, not `indoor`). `@wanted` and `@parcel`: what the office reads out,
+with WHO for the name, then `|` and what they say to you. `@beast`: what the office reads out `|` the name people gave it
+(16 characters at most). `@names`: who it can be. `tests/test_contract.py` checks all of it.

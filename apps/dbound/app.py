@@ -699,8 +699,19 @@ class App(Menus, Fight, Box, Converse):
         self.snd.sfx("door")
         self.q[0:0] = [("anim", self.a_fade())]
         blackbox.mark("map " + self.w.map)
+        self.contract_here()
         if self.w.play_ms - self.auto_at > AUTO_MS:
             self.auto_save()
+
+    def contract_here(self):
+        """A new map, or a fight over a contract is done: the office pays, or whoever it is about stands here (again).
+        Their file needs room, so the caches go first."""
+        w = self.w
+        if w.stats.get("mark:won"):
+            self.open_contract()
+        elif ("mark:" + w.map) in w.flags:
+            self.free_memory()
+            w.shadow()
 
     def trainer_talk(self, n):
         if "drift" in n:                        # a drifter: they size you up now, and you may say no

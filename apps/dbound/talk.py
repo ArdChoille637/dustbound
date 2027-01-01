@@ -38,11 +38,12 @@
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
 #   commune.<id>              the conversation ends on that commune's page (commune.py, commune.txt)
 #   bank                      ... on the page of your box at the Courier Office: caps a blackout can't touch
+#   contract                  ... on the contract that the Courier Office has for you (drifter.py)
 #   games.<caps>              ... on the gambling tables' page, with bets up to that many caps (gamble.py)
 from dbound import data
 
 OPS = (">=", "<=", "!=", "=", ">", "<")
-UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end", "bank")
+UI_FX = ("fight", "heal", "shop", "starter", "ending", "legacy", "end", "bank", "contract")
 UI_PRE = ("note.", "title.", "sfx.", "jingle.", "go.", "commune.", "games.")
 MAX_JUMPS = 64                  # a goto loop ends the conversation instead of hanging the game
 
@@ -323,7 +324,7 @@ def _hint(t):
         return ("Remembered", 0)
     return {"fight": ("Fight", -1), "job": ("New job", 0), "done": ("Job done", 1), "fail": ("Job lost", -1),
             "note": ("Field Note", 1), "heal": ("Healing", 1), "sick": ("Poison", -1), "hurt": ("Injury", -1),
-            "go": ("Travel", 0), "shop": ("Trade", 0), "games": ("Gambling", 0), "join": ("A critter", 1), "bank": ("Your box", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
+            "go": ("Travel", 0), "shop": ("Trade", 0), "games": ("Gambling", 0), "join": ("A critter", 1), "bank": ("Your box", 0), "contract": ("A contract", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
 
 
 def _ahead(nodes, w, node, stop, out):

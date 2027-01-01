@@ -48,6 +48,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "grey:at", "grey:met", "grey:seen",     # v1.9: the Grey Coat: at which fight, how often, watched
             "drift:seed", "drift:left", "drift:next",   # v2.4: the drifter on your trail, when the next one comes,
             "drift:won", "drift:lost",             # fights with them,
+            "mark:seed", "mark:pay", "mark:done", "mark:free", "mark:won",  # v3.1: the contract on the board, what it pays, closed, let go
             "bank", "corners", "shied",            # v2.5: caps in the box, corners of the survey, weak ones that kept away
             "bet:n", "bet:won", "bet:lost",        # bets at the tables, caps won and lost there
             "cheats",                              # v1.8.1: times the CHEATS page changed something
@@ -259,6 +260,9 @@ def check_save(d):
                     out.append((ERR, "flag %s: %s cannot be reached with these flags" % (f, mapname)))
             except (ValueError, KeyError):
                 out.append((ERR, "flag %s: malformed" % f))
+        elif kind == "mark":                        # the map an open contract leads to
+            if rest not in ways or "mark:seed" not in w.stats:
+                out.append((ERR, "flag %s: no contract can lead there" % f))
         elif kind == "r":                           # a message or terminal entry that was read
             if rest not in listed_trees():
                 out.append((WARN, "flag %s: no list opens the tree %s" % (f, rest)))

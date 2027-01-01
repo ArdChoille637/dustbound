@@ -1145,7 +1145,8 @@ class Finisher(Learner):
         if m == "slots":
             return self.rnd.choice(("down", "a", "a"))
         if m == "yesno":
-            return "a" if a.sel["yn"] == 0 else "down"
+            yes = "Give it up?" not in a.yn[1]          # (an open contract)
+            return "a" if (a.sel["yn"] == 0) == yes else "down"
         if m == "starter":
             return "a" if self.rnd.random() < .4 else "right"
         if m == "start" and err == "mail":
@@ -1262,6 +1263,8 @@ class Finisher(Learner):
             return 15 * (t[1:] not in f)
         if t == "bank":
             return 25 * (w.caps >= 2500 or (w.caps < 300 and w.stats.get("bank", 0) > 0))
+        if t == "contract":                 # (there is always another one: as many as a good player might do)
+            return 12 * (w.stats.get("mark:done", 0) < 10 * w.ng + 10 and not any(x[:5] == "mark:" for x in f))
         return {"ending": -5 if "end" in f else 100, "go": -5, "fight": 15, "starter": 50 * (not w.party)}.get(k, 0)
 
     def ahead(self, nodes, node, w, seen=()):
@@ -1286,7 +1289,7 @@ class Finisher(Learner):
                                 if f not in w.flags:
                                     w.flags.add(f)
                                     new.append(f)
-                        if "ending" in op[2] or "bank" in op[2] or any(t[:3] == "go." or t[:8] == "commune." or t[:6] == "games." for t in op[2]):
+                        if "ending" in op[2] or "bank" in op[2] or any(t[:3] == "go." or t == "contract" or t[:8] == "commune." or t[:6] == "games." for t in op[2]):
                             return sum_
                     if op[0] == "c":
                         return sum_ + max([self.choice(nodes, c, w, seen) for c in ops[i:] if c[0] == "c" and talk.test(w, c[1])] or [0])
@@ -1439,6 +1442,8 @@ class Finisher(Learner):
                 for kind, more in self.wants(s, name, hurt, snares, top):
                     out.append((cost + more, name, kind, go))
             grass = [c for c in was if s.tile(*c) == ","]
+            if "mark:" + s.map in w.flags and not hurt and (s.map != w.map or s is w and not (w.tail and w.tail.mark)):
+                out.append((10 * far, "mark:" + s.map, "trainer", first or ("stroll", [c for c in was if c not in s.m["warps"]], None)))
             if grass and w.party and not hurt:
                 table = s.wild_table()
                 name, go = "train:" + s.map, first or ("train:" + s.map, grass, None)
@@ -1484,8 +1489,8 @@ class Finisher(Learner):
             good = any(self.entry(s, e) > 0 for e in self.listed(s, s.m.get("terminal", "")))
             return [("terminal", 0)] * good + [("box", 10)] * bool(self.swap(s))
         n = next(n for n in s.npcs if n["id"] == rest.rsplit(":", 1)[1])
-        if "drift" in n:                    # (they come by themselves)
-            return []
+        if "drift" in n:                    # (they come by themselves; who a contract is about waits)
+            return [("trainer", 0)] if n["id"] == "mark" and not hurt else []
         if "team" in n and not s.beaten(n):
             if "again" in n and not ("wild" in n and any(t[0] not in self.have["critters"] for t in n["team"])):
                 return []

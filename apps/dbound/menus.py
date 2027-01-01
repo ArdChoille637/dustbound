@@ -70,6 +70,7 @@ class Menus:
             self.redraw()
         elif k in ("a", "b"):
             self.mode = prev
+            self.yn = None                  # (the answers would keep the file they come from in memory)
             self.yn_b = k == "b"            # (backed out, not a NO)
             self.snd.sfx("blip")
             if k == "a" and self.sel["yn"] == 0:
@@ -301,6 +302,17 @@ class Menus:
             (Bank if limit == "bank" else Gamble)(self, limit)
         except MemoryError as e:
             blackbox.error("gamble", e)
+            self.say(["Not enough memory. Save,", "then switch off and on."])
+            self.run_q()
+
+    def open_contract(self):
+        """The Courier Office's contracts (drifter.py), loaded and unloaded the same way."""
+        self.free_memory()
+        try:
+            from dbound.drifter import board
+            board(self)
+        except MemoryError as e:
+            blackbox.error("contract", e)
             self.say(["Not enough memory. Save,", "then switch off and on."])
             self.run_q()
 

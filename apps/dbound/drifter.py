@@ -3,8 +3,13 @@
 # else may import it. Who they are comes from a seed (the counter "drift:seed"), so it is the same one after
 # a map change or a load. Who fights for them is worked out when they step out, from your party as it stands
 # at that moment: a close fight, whoever you travel with.
+# The Courier Office's contracts (v3.2) lie here too, because they pick the same teams: somebody wanted, a big
+# critter or a parcel, in a place you know. One is open at a time, as the flag "mark:<map>"; the counter "mark:seed"
+# says what it is, "mark:pay" what it pays and "mark:done" how many are closed. Where they lead and what they say is
+# contract.txt (docs/AUTHORING.md).
 from sys import modules
-from dbound import data
+from dbound import data, talk
+from dbound.book import Book
 from dbound.mon import Mon
 from dbound.world import DIRS, Rng
 
@@ -79,7 +84,7 @@ def pool(lv):
             and not (len(data.SPECIES[s]) > 6 and lv >= data.SPECIES[s][6][0]) and sum(data.SPECIES[s][1]) <= 230 + 5 * lv]
 
 
-def build(party, rnd):
+def build(party, rnd, edge=EDGE):
     """A team for a close fight with this party, as it stands: as many as you have on their feet (one more now
     and then), every other one picked against your best, and all at the level where duel() calls it close."""
     mine = sorted([m for m in party if not m.fainted], key=lambda m: -m.level)
@@ -95,7 +100,7 @@ def build(party, rnd):
     off[-1] = 0                         # (the best of them comes last)
     best, near = top, None
     whole = sum(m.hp for m in mine) * 100 // sum(m.maxhp for m in mine)
-    edge = EDGE - max(0, 24 - top) * len(mine) - (100 - whole) // 2     # (the young waste turns, and so does
+    edge -= max(0, 24 - top) * len(mine) - (100 - whole) // 2     # (the young waste turns, and so does
     lo, hi = 2, min(100, top + 15)                                      # whoever only has to finish you off)
     while lo <= hi:                     # the higher they are, the less is left of you
         lv = (lo + hi) // 2
@@ -118,6 +123,8 @@ def level(foes, off, lv, rnd):
 
 
 class Drifter:
+    mark = False
+
     def __init__(self, w):
         self.w = w
         s = w.stats
@@ -223,6 +230,11 @@ class Drifter:
         a.front(a.tell(n, [WEAK if weak else self.hail, "%d of mine against yours, for %d caps. Well?" % (
             len(foes), n["reward"] * top)]) + [("do", a.ask, ["Fight for", "%d caps?" % (n["reward"] * top)], yes, no)])
 
+    def done(self, won):
+        """The fight is over."""
+        self.w.count("drift:won" if won else "drift:lost")
+        self.over()
+
     def over(self, wait=NEXT):
         """Fought or turned down: they are gone, and some day another one picks up your trail."""
         s = self.w.stats
@@ -235,6 +247,192 @@ class Drifter:
         w = self.w
         w.npcs = [x for x in w.npcs if x is not self.n]
         w.tail = None
-        modules.pop("dbound.drifter", None)
-        if hasattr(modules["dbound"], "drifter"):
-            del modules["dbound"].drifter
+        unload()
+
+
+def unload():
+    modules.pop("dbound.drifter", None)
+    if hasattr(modules["dbound"], "drifter"):
+        del modules["dbound"].drifter
+
+
+# ---------------------------------------------------------------- contracts
+BOOK = Book("contract.txt")
+KINDS = ("wanted", "wanted", "wanted", "wanted", "wanted", "beast", "beast", "beast", "parcel", "parcel")
+PAY = {"wanted": 90, "beast": 70, "parcel": 35}     # caps for every level of your best
+EXTRA = ("Field Kit", "Pick-Me-Up", "Wire Snare", "Trail Mix")      # with every fifth one
+CLERK = ("CONTRACT", "Courier Office", "", "clerk")
+
+
+def rank(w):
+    """Every five contracts closed: harder ones, and a tenth more pay. 5 at the most."""
+    return min(5, w.stats.get("mark:done", 0) // 5)
+
+
+def offer(st, w):
+    """The contract that the counter "mark:seed" stands for -> (kind, who, look, [what the card says of it], the
+    generator, to draw the place from), or None when the card can't be read."""
+    s = w.stats
+    if "mark:seed" not in s:
+        s["mark:seed"] = (w.rnd.s ^ w.steps * 7919) % 99991 + 1
+    r = Rng(s["mark:seed"])
+    kind = KINDS[r(len(KINDS))]
+    names = BOOK.block(st, "names") or ("Nobody",)
+    who = names[r(len(names))]
+    look = LOOKS[r(len(LOOKS))]
+    ls = BOOK.block(st, kind)
+    return (kind, who, look, [x.strip() for x in ls[r(len(ls))].split("|")], r) if ls else None
+
+
+def board(a):
+    """The contracts at a Courier Office terminal: one is read out, and you take it, or not."""
+    w, st = a.w, a.vm.storage
+    s = w.stats
+    if s.get("mark:won"):
+        return pay(a)
+    at = [f[5:] for f in w.flags if f[:5] == "mark:"]
+    c = offer(st, w)
+    places = []
+    for ln in BOOK.block(st, "places") or ():           # [who you have beaten there] map | near where
+        i = ln.find("]")
+        if talk.test(w, ln[1:i]):
+            places.append([x.strip() for x in ln[i + 1:].split("|")])
+    near = [p[1] for p in places if p[0] in at]
+    if not at and c and places:
+        p = places[max(c[4](len(places)), c[4](len(places)))]   # (rather where you have been lately)
+        at, near = [p[0]], [p[1]]
+        s["mark:pay"] = PAY[c[0]] * max([m.level for m in w.party] or [5]) * (10 + rank(w)) // 10
+    if not c or not at:
+        a.front(a.tell(CLERK, ["Nothing for you on the board. Get to know the roads first: we only send a courier where they have won a fight."])
+                + [("do", unload)])
+        return
+    on = ("mark:" + at[0]) in w.flags
+    what = c[3][0].replace("WHO", c[1])
+    says = [what, "Where: %s%s. Pays: %d caps." % (at[0], ", near " + near[0] if near else "", s.get("mark:pay", 0))]
+
+    def end(take):
+        if take:
+            w.flags.add("mark:" + at[0])
+        else:
+            w.flags.discard("mark:" + at[0])
+            s["mark:seed"] = s["mark:seed"] * 7919 % 99991 + 1      # (the next one on the board)
+            s.pop("mark:pay", 0)
+        unload()
+        a.front(a.tell(CLERK, ["It's yours. Walk around there, and you'll meet. JOBS on your dex keeps the place."] if take else
+                       ["Back on the board it goes. There will be another one."]))
+        a.run_q()
+    if on:
+        a.front(a.tell(CLERK, ["Your open contract."] + says) + [("do", a.ask, ["Give it up?"], lambda: end(False), lambda: (unload(), a.redraw()))])
+    else:
+        a.front(a.tell(CLERK, ["Contract %d. %s" % (s.get("mark:done", 0) + 1, says[0]), says[1]])
+                + [("do", a.ask, ["Take it?"], lambda: end(True), lambda: end(False))])
+
+
+class Mark(Drifter):
+    """Who or what an open contract is about. They stand somewhere on its map, out of your sight when you
+    come in, and wait for you."""
+    mark = True
+
+    def __init__(self, w, st):
+        self.w, self.map = w, w.map
+        c = offer(st, w)
+        if not c:
+            raise MemoryError               # (the card can't be read: world.shadow tries again later)
+        self.kind, who, look, self.says, _ = c
+        self.n = {"id": "mark", "x": 0, "y": 0, "face": "down", "sight": 0, "drift": True, "name": who, "look": look}
+        if self.kind == "beast":
+            self.n["wild"] = True
+            left = [s for s in data.DEX if 200 < sum(data.SPECIES[s][1]) <= 230 + 5 * self.top()]
+            sp = left[w.stats["mark:seed"] % len(left)]
+            self.n.update(name=self.says[1], look="critter", team=[(sp, self.top() + 4 + rank(w))])
+        self.place()
+
+    def top(self):
+        return min(95, max(m.level for m in self.w.party))
+
+    def step(self):
+        """The courier took a step: nobody here moves. -> events"""
+        if not any(x is self.n for x in self.w.npcs):
+            self.place()
+        return []
+
+    def place(self):
+        """On open ground that you can walk to, six steps away at the least."""
+        w, n = self.w, self.n
+        seen = bytearray(w.w * w.h)
+        todo, spots = [(w.px, w.py)], []
+        while todo:
+            x, y = todo.pop()
+            k = 0
+            for dx, dy in DIRS.values():
+                i, j = x + dx, y + dy
+                if 0 <= i < w.w and 0 <= j < w.h and w.free(i, j):
+                    k += 1
+                    if not seen[j * w.w + i]:
+                        seen[j * w.w + i] = 1
+                        todo.append((i, j))
+            if k > 2 and abs(x - w.px) + abs(y - w.py) > 5:     # (never in a narrow way)
+                spots.append(y * w.w + x)
+        if spots:
+            spots.sort()
+            k = spots[w.stats["mark:seed"] % len(spots)]
+            n["x"], n["y"] = k % w.w, k // w.w
+            w.npcs.append(n)
+            self.look()
+
+    def challenge(self, a):
+        """You speak to them. Before a fight this file's memory is freed: who won is left in the counter
+        "mark:won" (world.drifted), and pay() settles it afterwards."""
+        w, n = self.w, self.n
+        if self.kind == "parcel":
+            self.drop()
+            w.stats["mark:won"] = 1
+            a.front(a.tell(n, [self.says[1]]) + [("do", a.open_contract)])
+            return
+        if self.kind == "beast":
+            self.drop()
+            a.front(a.pg([n["name"] + "!"]) + [("do", a.free_memory), ("do", a.start_battle, w.trainer_team(n), n)])
+            return
+        a.free_memory()
+        foes = build(w.party, w.rnd, EDGE - 2 - 2 * rank(w))
+        n["reward"], n["after"] = 20, ["That's that, then. I'll come quietly."]
+
+        def fight():
+            self.drop()
+            a.q += [("do", a.free_memory), ("do", a.start_battle, foes, n)]
+            a.run_q()
+
+        def spare():
+            w.karma += 1
+            w.count("mark:free")
+            self.drop()
+            close(w)
+            a.q += a.tell(n, ["I won't forget it, courier. You never saw me."])
+            a.run_q()
+        a.front(a.tell(n, [self.says[1]]) + [("do", a.ask, ["Bring them in?"], fight,
+                lambda: a.ask(["Let them go", "for good?"], spare, a.redraw))])
+
+
+def pay(a):
+    """Beaten, caught, or handed over: the office pays, and with every fifth there is something extra."""
+    w = a.w
+    s = w.stats
+    caps = s.get("mark:pay", 0)
+    w.caps += caps
+    w.count("mark:done")
+    k = s["mark:done"]
+    says = ["Contract %d closed. The Courier Office pays %d caps." % (k, caps)]
+    if k % 5 == 0:
+        it = EXTRA[k // 5 % len(EXTRA)]
+        w.bag[it] = w.bag.get(it, 0) + 1
+        says.append("That makes %d. There is a %s with it%s." % (
+            k, it, ", and from now on the harder ones are yours" if k <= 25 else ""))
+    close(w)
+    a.front([("sfx", "levelup")] + a.tell(CLERK, says) + [("do", unload)])
+
+
+def close(w):
+    for f in [f for f in w.flags if f[:5] == "mark:"]:
+        w.flags.discard(f)
+    for k in ("mark:seed", "mark:pay", "mark:won"):
+        w.stats.pop(k, 0)

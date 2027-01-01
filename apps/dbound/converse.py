@@ -86,7 +86,7 @@ class Converse:
             self.ix = ()
             self.front([("do", self.travel, t[3:])])
             return
-        if t in ("shop", "starter", "ending", "end", "bank") or t[:8] == "commune." or t[:6] == "games.":
+        if t in ("shop", "starter", "ending", "end", "bank", "contract") or t[:8] == "commune." or t[:6] == "games.":
             self.tk.node = None
             self.tk.fx = []
             done = self.tk_done
@@ -99,6 +99,8 @@ class Converse:
                 self.front([("do", self.open_gamble, t[6:])])
             elif t == "bank":
                 self.front([("do", self.open_gamble, t)])
+            elif t == "contract":
+                self.front([("do", self.open_contract)])
             elif t == "starter":
                 self.front([("do", self.open_starter)])
             elif t == "ending":
@@ -180,6 +182,9 @@ class Converse:
         if self.ix_id == "jobs":                # the jobs taken: what is still open stands first
             st = talk.job_state
             ix = [e for e in ix if st(w, e[0]) == 1] + [e for e in ix if st(w, e[0]) > 1]
+            for f in w.flags:
+                if f[:5] == "mark:":            # the open contract, above them all (drifter.py)
+                    ix.insert(0, ("contract", "Courier Office", "Contract: " + f[5:], "prop"))
         self.ix = ix
         n = len(self.ix) + (self.mode == "term")        # (a terminal's first row is its storage)
         self.sel["ix"] = max(0, min(self.sel.get("ix", 0), n - 1))
@@ -216,7 +221,7 @@ class Converse:
                 g.text(34, y, first, S3, F_M)
                 continue
             e = ix[i - k]
-            st = talk.job_state(self.w, e[0]) if jobs else 0
+            st = (talk.job_state(self.w, e[0]) or 1) if jobs else 0     # (1: the contract)
             if st == 1 or not jobs and ("r:" + e[0]) not in read:
                 g.rect(22, y + 3, 6, 6, S3)
             g.text(34, y, e[2], S3, F_M)
