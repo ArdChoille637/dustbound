@@ -90,6 +90,35 @@ dialog{background:var(--ink);color:var(--sand);border:2px solid var(--leaf);padd
 dialog::backdrop{background:#000a}
 #note{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9;background:var(--leaf);color:var(--ink);padding:8px 16px}
 #off{display:none;background:var(--red);color:var(--ink);padding:6px 16px}
+#fold{margin-left:auto}
+header.fold{flex-wrap:nowrap;padding:4px 16px;gap:8px 22px}header.fold h1{font-size:13px;white-space:nowrap}
+header.fold>*:not(h1):not(#nums):not(#fold){display:none}header.fold #nums{order:0;flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;font-size:12px}header.fold button{padding:2px 10px;font-size:12px;white-space:nowrap}
+body:not(.wall) header.fold~main #world{height:max(340px,76vh)}
+/* the map alone, over the whole page (body.wall), its numbers along the edges */
+#wall{display:none}
+.wall header,.wall aside,.wall #tools,.wall #left,.wall #learn,.wall #low,.wall #games{display:none!important}
+.wall #stats{padding:0;overflow:hidden}.wall #top{display:block}
+.wall #world{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:1}
+.wall #wall{display:block}
+.pane{position:fixed;z-index:2;background:#000d00c7;border:1px solid var(--pine);font-size:12px}
+.pane h3{font-size:12px;color:var(--leaf);font-weight:600;margin:12px 0 4px}.side>h3:first-child{margin-top:0}
+#wtop{left:0;right:0;top:0;border-width:0 0 1px;padding:8px 16px;display:flex;flex-wrap:wrap;gap:2px 24px;align-items:baseline;justify-content:center}
+#wtop b{color:var(--leaf);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}#wtop .bad b{color:var(--red)}
+.side{top:calc(var(--top,42px) + 10px);width:clamp(200px,19vw,300px);padding:10px 12px;max-height:calc(100vh - var(--top,42px) - 56px);overflow:auto;scrollbar-width:none}
+#wleft{left:10px}#wright{right:10px}
+.side table{table-layout:fixed}.side td{overflow:hidden;text-overflow:ellipsis}.side th{white-space:nowrap}
+#wbots th:first-child{width:2.2em}#wbots th:nth-child(2),#wbots td:nth-child(2){text-align:left;padding-left:0}#wbots th:nth-child(3){width:3.6em}#wbots th:nth-child(4){width:4.6em}
+#wbots tr.on td{background:var(--leaf);color:var(--ink)}
+#wbusy th:nth-child(2){width:8em}#wfoes th:nth-child(2){width:6.6em}
+.wall #mapbar,.wall #key{position:fixed;z-index:3;left:50%;transform:translateX(-50%);margin:0;background:#000d00f0;border:1px solid var(--pine);padding:6px 10px;width:max-content;max-width:calc(100vw - 20px);justify-content:center;transition:opacity .4s}
+.wall #mapbar{bottom:42px}.wall #key{bottom:8px;padding:3px 10px}.wall #key span:last-child{margin-left:12px}.wall #mapbar button,.wall #mapbar select{font-size:12px;padding:4px 9px}.wall:not(.view) #leave{display:none!important}
+@media(max-width:1100px){.wall #key span:last-child{display:none}}
+.wall #folw{display:none}#mapbar .only{display:none}.wall #mapbar .only{display:block}
+.wall.idle #mapbar{opacity:0}.wall.idle #world{cursor:none}
+.wall #mapbar:focus-within{opacity:1}
+.wall.bare #wall{display:none}
+.wall #off{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(var(--top,42px) + 10px);width:max-content;max-width:90vw}
+.app #save,.app #close,.app #speed{display:none}
 @media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games,#stats{overflow:visible}#top{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -102,6 +131,7 @@ dialog::backdrop{background:#000a}
 <button id="allb">Heat map of all bots</button>
 <div class="sp" id="speed" role="group" aria-label="Speed"></div>
 <button id="best" aria-pressed="false" title="Each of them tries to finish everything there is: no cheats, no easy wins">Best players only</button>
+<button id="fold" aria-expanded="true">Hide menu</button>
 </header>
 <div id="off" role="status">The bots have stopped. Start them again in Pico Workbench to go on.</div>
 <div id="note" role="status" hidden></div>
@@ -120,7 +150,8 @@ dialog::backdrop{background:#000a}
 <h3>Critters</h3><table id="party"></table></div>
 <div><div id="mapbar"><div class="sp" id="layer" role="group" aria-label="What the colors show"><button data-v="0">Time</button><button data-v="1">Fights</button><button data-v="2">Fights lost</button></div>
 <div class="sp" id="zoom"><button data-z="0">Whole map</button><button data-z="1.6" aria-label="Zoom in">+</button><button data-z=".625" aria-label="Zoom out">&minus;</button></div>
-<select id="map" aria-label="Go to a place"><option value="">Go to a place</option></select><label id="folw"><input type="checkbox" id="fol"> Follow the bot</label></div>
+<select id="map" aria-label="Go to a place"><option value="">Go to a place</option></select><label id="folw"><input type="checkbox" id="fol"> Follow the bot</label>
+<div class="sp"><button id="bare" class="only" aria-pressed="true">Stats</button><button id="full">Full screen</button><button id="pop">Own window</button><button id="leave" class="only">Back to the page</button></div></div>
 <canvas id="world" tabindex="0"></canvas>
 <div id="key"><span id="few"></span><i></i><span id="most"></span><span>Drag to move, pinch or Cmd and scroll to zoom, click a place to go there</span></div></div>
 </div>
@@ -135,6 +166,9 @@ dialog::backdrop{background:#000a}
 <div id="landb" class="wide"><h3>Where the map could grow: least visited places with open land</h3><div class="scroll"><table id="land"></table></div></div>
 <div id="foeb" class="wide"><h3>Who beats the bots</h3><div class="scroll"><table id="foes"></table></div></div>
 </div></section>
+<div id="wall"><div class="pane" id="wtop"></div>
+<div class="pane side" id="wleft"><h3>Bots, click one to follow it</h3><table id="wbots"></table><h3 id="wbugh">Bugs</h3><div id="wbugs"></div></div>
+<div class="pane side" id="wright"><h3 id="wbz"></h3><table id="wbusy"></table><div id="wfoeb"><h3>Who beats the bots</h3><table id="wfoes"></table></div><div id="wlb"><h3>Points a learner makes</h3><svg id="l4"></svg></div></div></div>
 <aside id="side"><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
 </main>
 <div id="tip" role="status"></div>
@@ -207,22 +241,25 @@ $("#off").style.display="none"
 if(s.nbits<nb){nb=0;bits.clear();pics.clear();return turn()}
 for(const [k,v] of s.bits)bits.set(k,v);nb=s.nbits
 if(cards.length!=s.games)build(s.games)
-for(const i in s.frames){const f=s.frames[i],c=cards[i];last[i]=f;draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
+for(const i in s.frames){const f=s.frames[i],c=cards[i];last[i]=f;if(!VIEW)draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
 c.t.textContent=`Bot ${+i+1}${PC(f)||", "+WAY[f.way].toLowerCase()}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
 c.f.classList.toggle("bug",s.bugs.some(b=>b.slot==i&&Date.now()/1e3-b.at<20))}
-if(Date.now()-numbered>2000||s.done<1){numbered=Date.now();nums(s)}bugs(s);if(who!=null&&who!="all")live();$("#best").setAttribute("aria-pressed",s.mode=="best");document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
-setTimeout(turn,document.hidden?1500:120)}
+if(Date.now()-numbered>2000||s.done<1){numbered=Date.now();nums(s);if(walled)wnow(s)}bugs(s);if(who!=null&&who!="all")live();$("#best").setAttribute("aria-pressed",s.mode=="best");document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
+setTimeout(turn,document.hidden?1500:VIEW?250:120)}
 // ---- a bot's own page (who: its number, or "all"; null: every game)
 const RAMP=[[74,35,6],[122,58,8],[173,84,12],[224,122,28],[255,171,77],[255,220,163]],EVERY=5000
 const MODE={world:"Walking",fight:"Fighting",talk:"Talking",title:"Title",start:"Menu",bag:"Bag",party:"Party",shop:"Shop",shopmenu:"Shop",sell:"Selling",yesno:"Yes or no",cheats:"Cheats"}
 const KEY={up:"Up",down:"Down",left:"Left",right:"Right",a:"Enter",b:"Backspace",start:"Tab"}
 const CALM=matchMedia("(prefers-reduced-motion:reduce)")
-let who=null,scope="all",layer=0,W=null,D=null,asked=0
+const ASKED=new URLSearchParams(location.search),VIEW=ASKED.get("view")=="map"
+let walled=false
+let who=null,scope="all",layer=0,W=null,D=null,asked=0,chase=null
+const free=()=>{$("#fol").checked=false;if(chase!=null){chase=null;wbots()}}
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e}
 const dur=ms=>{const s=Math.round(ms/1e3);return s<60?s+" s":s<3600?(s/60|0)+" min "+(s%60)+" s":N(s/3600|0)+" h "+(s/60%60|0)+" min"}
 const brief=ms=>{const m=Math.round(ms/6e4);return ms<6e4?dur(ms):m<60?m+" min":N(m/60|0)+" h "+m%60+" min"}
 const val=(v,l)=>l?N(v):dur(v)
-function open_(i){who=i;D=null;$("#fol").checked=false
+function open_(i){who=i;D=null;free()
 $("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#top").className=i=="all"?"all":""
 for(const q of ["#left","#step","#folw","#logb"])$(q).hidden=i=="all"
 for(const q of ["#l1","#l2"])$(q).c=null
@@ -230,7 +267,7 @@ const sc=$("#scope").children;sc[0].textContent=i=="all"?"Fair runs":"This run";
 hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask();requestAnimationFrame(move)}}
 $("#best").onclick=async()=>{const on=$("#best").getAttribute("aria-pressed")!="true",r=await post("/best?"+(on?1:0));say(r.error?"Not changed: "+r.error:on&&!r.best?"The bots have learned nothing yet, so there are no best players":on?"From their next run on, only the best players play, and each tries to finish everything":"All kinds of bots play again, from their next run on")}
 $("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
-addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(who!=null)open_(null)})
+addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(chase!=null){free();to=whole()}else if(walled)VIEW||wall(false);else if(who!=null)open_(null)})
 $("#step").onclick=e=>{const d=+e.target.dataset.d;if(d)open_((who+d+cards.length)%cards.length)}
 $("#scope").onclick=e=>{if(e.target.dataset.v){scope=e.target.dataset.v;for(const q of ["#l1","#l2"])$(q).c=null;ask()}}
 $("#layer").onclick=e=>{if(e.target.dataset.v){layer=+e.target.dataset.v;if(D)paint()}}
@@ -270,13 +307,18 @@ for(const k of land){const v=field[k];if(v<.01)continue
 const t=Math.min(4.999,v*5),i=t|0,f=t-i,a=RAMP[i],b=RAMP[i+1],o=k*4
 d[o]=a[0]+(b[0]-a[0])*f;d[o+1]=a[1]+(b[1]-a[1])*f;d[o+2]=a[2]+(b[2]-a[2])*f;d[o+3]=255*Math.min(.92,v*5,.45+v*.6)}
 heatc.getContext("2d").putImageData(im,0,0)}
-const whole=()=>({x:W.w/2,y:W.h/2,z:Math.min(wc.clientWidth/(W.w+4),wc.clientHeight/(W.h+4)),all:true})
+// how much of the canvas the numbers at its edges cover: left, top, right, bottom
+function pad(){if(!walled||document.body.classList.contains("bare"))return [0,0,0,0]
+return [$("#wleft").offsetWidth+16,$("#wtop").offsetHeight+6,$("#wright").offsetWidth+16,34]}
+// the camera that shows tile x, y in the middle of what they leave free
+const aim=(x,y,z,p)=>({x:x-(p[0]-p[2])/2/z,y:y-(p[1]-p[3])/2/z,z})
+const whole=()=>{const p=pad(),z=Math.max(.5,Math.min((wc.clientWidth-p[0]-p[2])/(W.w+4),(wc.clientHeight-p[1]-p[3])/(W.h+4)));return {...aim(W.w/2,W.h/2,z,p),all:true}}
 const clamp=c=>{const lo=whole().z;c.z=Math.max(lo,Math.min(48,c.z));c.x=Math.max(0,Math.min(W.w,c.x));c.y=Math.max(0,Math.min(W.h,c.y));return c}
-function goTo(m){const [x,y]=W.at[m],r=W.maps[m],w=r[0].length,h=r.length;$("#fol").checked=false
-to={x:x+w/2,y:y+h/2,z:Math.min(34,.62*Math.min(wc.clientWidth/w,wc.clientHeight/h))}}
+function goTo(m){const [x,y]=W.at[m],r=W.maps[m],w=r[0].length,h=r.length;free()
+const p=pad();to=aim(x+w/2,y+h/2,Math.min(34,.62*Math.min((wc.clientWidth-p[0]-p[2])/w,(wc.clientHeight-p[1]-p[3])/h)),p)}
 function zoomBy(f,px,py){const s=to||cam,w=wc.clientWidth,h=wc.clientHeight;if(px==null){px=w/2;py=h/2}
 const z=Math.max(whole().z,Math.min(48,s.z*f)),k=1/s.z-1/z;to=z<=whole().z*1.01?whole():clamp({x:s.x+(px-w/2)*k,y:s.y+(py-h/2)*k,z})}
-$("#zoom").onclick=e=>{const z=e.target.dataset.z;if(!z||!cam)return;if(+z)zoomBy(+z);else{$("#fol").checked=false;to=whole()}}
+$("#zoom").onclick=e=>{const z=e.target.dataset.z;if(!z||!cam)return;if(+z)zoomBy(+z);else{free();to=whole()}}
 $("#map").onchange=e=>{if(e.target.value)goTo(e.target.value);e.target.value=""}
 $("#fol").onchange=e=>{if(!e.target.checked)to=whole()}
 wc.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey)||!cam)return;e.preventDefault();const r=wc.getBoundingClientRect();zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.012:.003)),e.clientX-r.left,e.clientY-r.top)},{passive:false})
@@ -286,7 +328,7 @@ return x<0||y<0||x>=W.w||y>=W.h?null:[y*W.w+x,x,y]}
 wc.onpointerdown=e=>{if(!cam)return;wc.setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,far:false}}
 wc.onpointermove=e=>{if(!cam||!D)return
 if(grab){const dx=e.clientX-grab.x,dy=e.clientY-grab.y;if(Math.abs(dx)+Math.abs(dy)>5)grab.far=true
-if(grab.far){hide();$("#fol").checked=false;cam=clamp({x:grab.cx-dx/cam.z,y:grab.cy-dy/cam.z,z:cam.z});to=null;stir=true}return}
+if(grab.far){hide();free();cam=clamp({x:grab.cx-dx/cam.z,y:grab.cy-dy/cam.z,z:cam.z});to=null;stir=true}return}
 const u=under(e),m=u&&W.own[u[0]];if(!m)return hide()
 const v=D.maps[m],k=exact.get(u[0]),c=D.cells[m],[x,y]=W.at[m]
 tip(e.clientX,e.clientY,m,(k!=null?`This tile: ${facts(c[k+2],c[k+3],c[k+4])}\n`:"This tile: never stood on\n")+(v?`The place: ${facts(v[0],v[2],v[3])}, ${N(v[1])} ${v[1]==1?"visit":"visits"}`:"The place: not seen yet"))}
@@ -294,7 +336,7 @@ wc.onpointerup=e=>{const g=grab;grab=null;if(g&&!g.far){const u=under(e),m=u&&W.
 wc.onpointercancel=()=>grab=null
 wc.onpointerleave=hide
 wc.onkeydown=e=>{if(!cam)return;const s=to||cam,d=60/s.z,k={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key]
-if(k){to=clamp({x:s.x+k[0],y:s.y+k[1],z:s.z});$("#fol").checked=false}else if(e.key=="+"||e.key=="=")zoomBy(1.6);else if(e.key=="-")zoomBy(.625);else if(e.key=="0")to=whole();else return
+if(k){to=clamp({x:s.x+k[0],y:s.y+k[1],z:s.z});free()}else if(e.key=="+"||e.key=="=")zoomBy(1.6);else if(e.key=="-")zoomBy(.625);else if(e.key=="0")to=whole();else return
 e.preventDefault()}
 const spots={}
 function draw_(){const g=wc.getContext("2d"),w=wc.clientWidth,h=wc.clientHeight,R=devicePixelRatio||1
@@ -318,17 +360,18 @@ requestAnimationFrame(move)
 if(t-before<30||!W||!wc.clientWidth)return
 const s=Math.min(.2,(t-before)/1e3),calm=CALM.matches,ease=v=>calm?1:1-Math.exp(-s*v);before=t
 if(!cam)cam=whole()
-else if(cam.all&&!to&&!$("#fol").checked)Object.assign(cam,whole())
+else if(cam.all&&!to&&chase==null&&!$("#fol").checked)Object.assign(cam,whole())
 for(const i of who=="all"?Object.keys(last):[who]){const f=last[i];if(!f||!f.xy||!W.at[f.map])continue
 const x=W.at[f.map][0]+f.xy[0],y=W.at[f.map][1]+f.xy[1],p=spots[i],k=ease(9)
 if(!p||Math.abs(p.x-x)+Math.abs(p.y-y)>30)spots[i]={x,y};else{p.x+=(x-p.x)*k;p.y+=(y-p.y)*k}}
 for(const i in spots)if(who!="all"&&i!=who)delete spots[i]
+if(chase!=null&&spots[chase])to=aim(spots[chase].x,spots[chase].y,Math.max(20,(to||cam).z),pad())
 if($("#fol").checked&&spots[who])to={x:spots[who].x,y:spots[who].y,z:Math.max(20,(to||cam).z)}
 if(to){const k=ease(5);for(const q of ["x","y","z"])cam[q]+=(to[q]-cam[q])*k
 if(Math.abs(to.z-cam.z)<.01&&Math.abs(to.x-cam.x)+Math.abs(to.y-cam.y)<.02){cam=to;to=null}else cam.all=false}
 if(stir){const k=ease(2.2);let far=0;for(const q of land){const d=goal[q]-field[q];field[q]+=d*k;far=Math.max(far,Math.abs(d))}
 if(far<.004)stir=false;tint()}
-draw_();for(const q of ["#l1","#l2","#l3"])flow($(q),s)
+draw_();for(const q of ["#l1","#l2","#l3","#l4"])flow($(q),s)
 for(const n of rolling){n.p=Math.min(1,n.p+(calm?1:s/1.2));const e=n.p*n.p*(3-2*n.p);n.v=n.a+(n.b-n.a)*e;const x=n.f(n.v);if(n.e.textContent!=x)n.e.textContent=x;if(n.p>=1)rolling.delete(n)}}
 
 // ---- numbers that roll, curves that grow
@@ -400,6 +443,7 @@ const SIDE={N:"north",E:"east",S:"south",W:"west"},la=all?Object.entries(W.open)
 table($("#land"),["Place","Open to the","Visits","Time"],la.map(l=>[l[0],l[1],N(l[3]),brief(l[2])]),i=>{goTo(la[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
 const fo=Object.entries(D.foes||{}).filter(f=>f[1][1]).sort((a,b)=>b[1][1]-a[1][1]);$("#foeb").hidden=!fo.length
 table($("#foes"),["Opponent","Place","Fights","Lost","Lost in %","Bot's level"],fo.map(([k,v])=>{const n=v[0]+v[1];return[...k.split("|"),N(n),N(v[1]),Math.round(100*v[1]/n)+"%",Math.round(v[2]/n)]}),i=>{goTo(fo[i][0].split("|")[1]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
+if(walled)wmap(top,fo,ix,what)
 $("#nh").textContent=all?(scope=="run"?"Fair runs: from the start, no easy wins":scope=="full"?"Whole playthroughs, New Game+ after New Game+":"Everybody's numbers"):run?"This run":"All its runs"
 const won=r.win+r.lose?100*r.win/(r.win+r.lose):0,I=v=>N(Math.round(v))
 const T=[["highest level",r.lv,I],["places",r.maps,I],["bosses, trainers",r.beat,I],["fights won",r.win,I],["fights lost",r.lose,I],["won",won,v=>Math.round(v)+"%"],["caught",r.caught,I],["notes",r.note,I],["played",r.ms/36e5,v=>v.toFixed(1)+" h"]]
@@ -416,6 +460,42 @@ table($("#party"),["Name","Level","Health"],(D.party||[]).map(m=>[m[0],m[1],`${m
 $("#log").replaceChildren(...(D.log||[]).slice().reverse().map(e=>{const q=el("p");q.append(el("span",N(e[0])),(EV[e[1]]||String)(e[2]));return q}))}
 function live(){const f=last[who];if(!f)return
 draw($("#live"),f.ops);$("#at").textContent=`${WAY[f.way]}${f.chapter?", chapter "+f.chapter:""}: ${f.map}, step ${N(f.i)} of ${N(f.n)}${PC(f)}`}
+// ---- headers that fold away
+const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function fold(on){$("header").classList.toggle("fold",on);const b=$("#fold");b.textContent=on?"Show menu":"Hide menu";b.setAttribute("aria-expanded",!on);if(on)shut();keep("fold",on?1:0);if(who==null)fit()}
+$("#fold").onclick=()=>fold(!$("header").classList.contains("fold"))
+// ---- the map alone: over this page, over the screen, or (VIEW: the address has ?view=map) in a window of its own
+function wall(on){walled=on;document.body.classList.toggle("wall",on);free();hide();$("#full").textContent=on&&!VIEW?"Leave full screen":"Full screen"
+if(!on){document.body.classList.remove("idle");if(document.fullscreenElement)document.exitFullscreen()}
+else{if(who==null)open_("all");numbered=0;if(D)paint()}
+cam=W&&wc.clientWidth?whole():null;to=null}
+const screen_=()=>{const q=document.documentElement;if(q.requestFullscreen)q.requestFullscreen().catch(()=>{})}
+$("#full").onclick=()=>{if(VIEW)return document.fullscreenElement?document.exitFullscreen():screen_()
+if(walled)wall(false);else{wall(true);screen_()}}
+document.addEventListener("fullscreenchange",()=>{const on=!!document.fullscreenElement;if(VIEW)$("#full").textContent=on?"Leave full screen":"Full screen";else if(!on&&walled)wall(false)})
+$("#leave").onclick=()=>VIEW?close():wall(false)
+$("#pop").onclick=()=>{const w=open(`/?view=map&scope=${scope}&layer=${layer}`,"dustbound-map","popup,width=1280,height=800");if(w){if(walled)wall(false);w.focus()}else say("No window came up. In Pico Workbench, press Open in browser and try it there.")}
+function bare(on){document.body.classList.toggle("bare",on);$("#bare").setAttribute("aria-pressed",!on);keep("bare",on?1:0);if(cam&&(cam.all||!to&&chase==null)&&W)to=whole()}
+$("#bare").onclick=()=>bare(!document.body.classList.contains("bare"))
+let rest;addEventListener("pointermove",wake);addEventListener("keydown",wake)
+function wake(){document.body.classList.remove("idle");clearTimeout(rest);if(walled)rest=setTimeout(()=>{if(walled&&!$("#mapbar").matches(":hover"))document.body.classList.add("idle")},3500)}
+function wbots(){if(!walled)return
+const ids=Object.keys(last);table($("#wbots"),["","Where","Level","Done"],ids.map(i=>{const f=last[i],c=PC(f);return[+i+1,f.map,f.lv,c?c.slice(2).replace(" done",""):Math.round(100*f.i/f.n)+"%"]}),i=>{const n=ids[i];if(chase==n){free();to=whole()}else{chase=n;wbots()}})
+;[...$("#wbots").tBodies[0].rows].forEach((r,i)=>{r.classList.toggle("on",ids[i]==chase);r.title=WAY[last[ids[i]].way]})}
+function wnow(s){const box=$("#wtop"),src=[...$("#nums").children];box.replaceChildren(...src.map(d=>d.cloneNode(true)))
+const b=el("span"),n=el("b",N(s.bugs.length));b.append(n,s.bugs.length==1?" bug":" bugs");b.className=s.bugs.length?"bad":"";box.append(b);document.body.style.setProperty("--top",box.offsetHeight+"px");wbots()
+$("#wbugh").textContent=s.bugs.length?"Latest bugs":"No bugs found";$("#wbugs").replaceChildren(...s.bugs.slice(-3).reverse().map(x=>el("p",`${x.kind}: ${x.what.slice(0,70)}`)))}
+function wmap(top,fo,ix,what){const f=layer?N:brief
+$("#wbz").textContent="Most "+what;table($("#wbusy"),["Place",["Time","Fights","Lost"][layer]],top.slice(0,8).map(([m,v])=>[m,f(v[ix])]),i=>goTo(top[i][0]))
+$("#wfoeb").hidden=!fo.length;table($("#wfoes"),["Opponent","Lost"],fo.slice(0,6).map(([k,v])=>[k.startsWith("Wild")?"Wild, "+k.split("|")[1]:k.split("|")[0],`${N(v[1])} (${Math.round(100*v[1]/(v[0]+v[1]))}%)`]),i=>goTo(fo[i][0].split("|")[1]))
+const c=D.brain&&D.brain.curve;$("#wlb").hidden=!(c&&c.length);if(c&&c.length){const e=nice(c[c.length-1][0]);line($("#l4"),{pts:c.map(p=>[p[0],Math.round(p[1])]),x0:0,x1:e,key:"brain",from:"first run",till:"run "+N(e),name:"Points a run",at:x=>`around learning run ${N(x)}`})}}
+// (?app=workbench: the app around this page has Save, Stop and the speeds itself)
+const APP=ASKED.get("app")=="workbench";if(APP)document.body.classList.add("app")
+if((keep("fold")??(APP?"1":"0"))=="1")fold(true)
+if(keep("bare")=="1")bare(true)
+if(VIEW){const q=ASKED;document.title="Dustbound heat map";document.body.classList.add("view")
+if(["run","full","all"].includes(q.get("scope")))scope=q.get("scope");if("012".includes(q.get("layer")||"x"))layer=+q.get("layer")
+$("#pop").hidden=true;$("#leave").textContent="Close window";wall(true);wake()}
 turn()
 </script>
 </body>
