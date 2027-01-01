@@ -112,7 +112,7 @@ dialog::backdrop{background:#000a}
 <button id="back">Back to all games</button>
 <h2 id="who"></h2>
 <div class="sp" id="step"><button data-d="-1">Previous bot</button><button data-d="1">Next bot</button></div>
-<div class="sp" id="scope" role="group" aria-label="Which runs"><button data-v="run">This run</button><button data-v="all">All its runs</button></div>
+<div class="sp" id="scope" role="group" aria-label="Which runs"><button data-v="run">This run</button><button data-v="full">Whole playthroughs</button><button data-v="all">All its runs</button></div>
 </div>
 <div id="top">
 <div id="left"><canvas id="live" width="320" height="320"></canvas><p id="at" class="dim"></p>
@@ -131,13 +131,14 @@ dialog::backdrop{background:#000a}
 <div><h3 id="h1"></h3><svg id="l1"></svg><h3 id="h2"></h3><svg id="l2"></svg><h3>Keys pressed</h3><div id="keys"></div></div>
 <div><div id="logb"><h3>What happened in this run</h3><div id="log"></div></div><div id="pastb"><h3 id="ph"></h3><div class="scroll"><table id="past"></table></div></div></div>
 <div><h3 id="bz"></h3><div class="scroll"><table id="busy"></table></div></div>
+<div id="landb" class="wide"><h3>Where the map could grow: least visited places with open land</h3><div class="scroll"><table id="land"></table></div></div>
 <div id="foeb" class="wide"><h3>Who beats the bots</h3><div class="scroll"><table id="foes"></table></div></div>
 </div></section>
 <aside id="side"><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
 </main>
 <div id="tip" role="status"></div>
 <script>
-const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter",learner:"Learner"}
+const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter",learner:"Learner",full:"Whole game"}
 const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={},numbered=0
 const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
 const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
@@ -166,7 +167,7 @@ box.style.gridTemplateColumns=`repeat(${best},minmax(0,${Math.max(150,Math.floor
 addEventListener("resize",fit)
 const N=x=>x.toLocaleString("en-US")
 function nums(s){const c=s.cover,r=[["runs done",N(s.done)],["hours of play",(s.ms/36e5).toFixed(1)],["maps",c["been:"].join(" of ")],["trainers beaten",c["beat:"].join(" of ")],
-["field notes",c["note:"].join(" of ")],["answers tried",N(c["talk:"][0])],["endings",N(c.end[0])]]
+["field notes",c["note:"].join(" of ")],["answers tried",N(c["talk:"][0])],["endings",N(c.end[0])],["times into New Game+",N(c.round[0])],["highest round",N(c.round[1])]]
 $("#nums").replaceChildren(...r.map(([k,v])=>{const d=document.createElement("span"),b=document.createElement("b");b.textContent=v;d.append(b," "+k);return d}))}
 let shown=""
 function bugs(s){const key=s.bugs.map(b=>b.file+b.times).join();if(key==shown)return;shown=key
@@ -224,7 +225,7 @@ function open_(i){who=i;D=null;$("#fol").checked=false
 $("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#top").className=i=="all"?"all":""
 for(const q of ["#left","#step","#folw","#logb"])$(q).hidden=i=="all"
 for(const q of ["#l1","#l2"])$(q).c=null
-const sc=$("#scope").children;sc[0].textContent=i=="all"?"Fair runs":"This run";sc[1].textContent=i=="all"?"All runs":"All its runs"
+const sc=$("#scope").children;sc[0].textContent=i=="all"?"Fair runs":"This run";sc[2].textContent=i=="all"?"All runs":"All its runs";sc[1].hidden=i!="all";if(i!="all"&&scope=="full")scope="all"
 hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask();requestAnimationFrame(move)}}
 $("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
 addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(who!=null)open_(null)})
@@ -373,7 +374,7 @@ $("#lsay").textContent=c.length?`${N(b.runs)} learning runs from the start of th
 line($("#l3"),{pts:c.map(p=>[p[0],Math.round(p[1])]),x0:0,x1:nice(c.length?c[c.length-1][0]:20),key:"brain",from:"first run",till:"run "+N(nice(c.length?c[c.length-1][0]:20)),name:"Points a run",at:x=>`around learning run ${N(x)}`})
 const box=$("#genes");b.genes.forEach(([k,was,now],i)=>{let d=box.children[i];if(!d){d=el("div");d.className="gene";d.append(el("span",GENE[k]||k),el("b"));box.append(d)}
 roll(d.lastChild,now/was,v=>v>=1.095?"x "+v.toFixed(1):v<=.905?"x "+v.toFixed(v<.1?2:1):"same")})}
-const EV={map:x=>"Reached "+x,beat:x=>"Beat "+x,note:x=>"Found the note: "+x,lost:x=>"Lost a fight in "+x,caught:()=>"Caught a critter",end:()=>"Finished the story"}
+const EV={map:x=>"Reached "+x,beat:x=>"Beat "+x,note:x=>"Found the note: "+x,lost:x=>"Lost a fight in "+x,caught:()=>"Caught a critter",end:()=>"Finished the story",round:x=>"Started New Game+ "+x}
 const mean=p=>p.map((q,i)=>{const v=p.slice(Math.max(0,i-4),i+1);return [q[0],v.reduce((a,b)=>a+b[1],0)/v.length]})
 function curves(all,run){let a,b
 if(all){const g=D.grown,x1=60*nice((g.length?g[g.length-1][0]:0)/60),t={x0:0,x1,key:"all",from:"start",till:N(x1/60)+" min",at:x=>`after ${dur(x*1e3)}`}
@@ -393,9 +394,11 @@ wc.setAttribute("role","application");wc.setAttribute("aria-label",`Map of all p
 const ix=[0,2,3][layer],top=Object.entries(D.maps).sort((a,b)=>b[1][ix]-a[1][ix]||b[1][0]-a[1][0])
 $("#bz").textContent=`Places by ${what} (${top.length} of ${Object.keys(W.maps).length} seen)`
 table($("#busy"),["Place","Time","Visits","Fights","Lost"],top.map(([m,v])=>[m,brief(v[0]),N(v[1]),N(v[2]),N(v[3])]),i=>{goTo(top[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
+const SIDE={N:"north",E:"east",S:"south",W:"west"},la=all?Object.entries(W.open).filter(o=>o[1].length).map(([m,o])=>[m,o.map(d=>SIDE[d]).join(", "),...(D.maps[m]||[0,0])]).sort((a,b)=>a[3]-b[3]||a[2]-b[2]):[];$("#landb").hidden=!all
+table($("#land"),["Place","Open to the","Visits","Time"],la.map(l=>[l[0],l[1],N(l[3]),brief(l[2])]),i=>{goTo(la[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
 const fo=Object.entries(D.foes||{}).filter(f=>f[1][1]).sort((a,b)=>b[1][1]-a[1][1]);$("#foeb").hidden=!fo.length
 table($("#foes"),["Opponent","Place","Fights","Lost","Lost in %","Bot's level"],fo.map(([k,v])=>{const n=v[0]+v[1];return[...k.split("|"),N(n),N(v[1]),Math.round(100*v[1]/n)+"%",Math.round(v[2]/n)]}),i=>{goTo(fo[i][0].split("|")[1]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
-$("#nh").textContent=all?(scope=="run"?"Fair runs: from the start, no easy wins":"Everybody's numbers"):run?"This run":"All its runs"
+$("#nh").textContent=all?(scope=="run"?"Fair runs: from the start, no easy wins":scope=="full"?"Whole playthroughs, New Game+ after New Game+":"Everybody's numbers"):run?"This run":"All its runs"
 const won=r.win+r.lose?100*r.win/(r.win+r.lose):0,I=v=>N(Math.round(v))
 const T=[["highest level",r.lv,I],["places",r.maps,I],["bosses, trainers",r.beat,I],["fights won",r.win,I],["fights lost",r.lose,I],["won",won,v=>Math.round(v)+"%"],["caught",r.caught,I],["notes",r.note,I],["played",r.ms/36e5,v=>v.toFixed(1)+" h"]]
 const tb=$("#tiles");T.forEach(([n,v,f],i)=>{let d=tb.children[i];if(!d){d=el("div");d.append(el("b"),el("span",n));tb.append(d)}roll(d.firstChild,v,f)})

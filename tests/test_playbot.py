@@ -181,7 +181,7 @@ def test_a_saved_run_opens_again():
         f.saves, f.lock, f.names, f.total = d, threading.Lock(), {}, {"been:": 1, "beat:": 1, "note:": 1}
         f.now, f.bots, f.ran = [None] * n, [playbot.Tally() for _ in range(n)], [0] * n
         f.past, f.everyone = [collections.deque(maxlen=60) for _ in range(n)], playbot.Tally()
-        f.fair = playbot.Tally()
+        f.fair, f.full = playbot.Tally(), playbot.Tally()
         f.seen, f.bugs, f.news, f.grown, f.every = collections.Counter(), {}, [], [(0, 1, 0)], 5
         f.done, f.keys, f.ms, f.t0 = 3, 40, 2000, 0
         f.scores = {0: 77}
@@ -252,6 +252,40 @@ def test_who_beat_the_bot_is_known():
     t.add(d.take())
     assert [sum(f[i] for f in t.foes.values()) for i in (0, 1)] == [t.row()["win"], t.row()["lose"]] and t.foes, t.foes
     assert playbot.Tally.unpack(json.loads(json.dumps(t.pack()))).foes == t.foes
+
+
+def test_a_playthrough_goes_on_into_new_game_plus():
+    """The ending is there: the bot saves, switches off and on and takes NEW GAME+. The next run goes on from the card."""
+    import harness
+    from dbound import savefile
+    from dbound.world import World
+    st = harness.FakeVM().storage
+    w = World(3)
+    w.give_starter("Gilla")
+    w.seal_legacy()
+    savefile.write(st, w.to_dict(), 0)
+    card = {k: v for k, v in st.files.items() if k.startswith("picoware/dustbound/save")}
+    marks, bugs, d = [], [], playbot.Diary()
+    setup = {"seed": 4, "way": "full", "easy": True, "files": card}
+    g = playbot.play(setup, collections.Counter(), marks.append, bugs.append, d.see, limit=7000)
+    assert not bugs and "round:1" in marks and g.far[0] == 1 and g.keys.count("^") >= 2, (bugs, g.far)
+    assert d.take()["stats"]["round"] == 1
+    g2 = playbot.play(dict(setup, files=g.card), collections.Counter(), lambda k: None, bugs.append, lambda *a: None, limit=50)
+    assert not bugs and g2.far[0] == 1, "it went on in round 1"
+    again = playbot.Game(json.loads(json.dumps(setup)), lambda *a: None)
+    again.begin()
+    for c in g.keys[len(again.keys):]:
+        again.tick(c)
+    assert {k: again.vm.storage.files[k] for k in g.card} == g.card, "a report of such a run plays again"
+
+
+def test_places_to_grow_have_open_land():
+    from dbound import world
+    maps = world.all_maps()
+    pos, _ = playbot.atlas(maps)
+    land = playbot.frontier(maps, pos)
+    assert set(land) == {k for k, m in maps.items() if "indoor" not in m}
+    assert "N" not in land["Peebles"] and {s for v in land.values() for s in v} == set("NESW")
 
 
 def test_no_bot_goes_in_circles_in_a_talk():

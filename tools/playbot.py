@@ -40,11 +40,13 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PORT = 4750
-WAYS = ("learner", "chapter", "learner", "story", "learner", "masher")
-RUN_KEYS = {"story": 9000, "chapter": 5000, "masher": 4000, "fighter": 7000, "learner": 7000}    # key presses a run lasts
+WAYS = ("learner", "chapter", "full", "story", "learner", "masher", "learner", "full")
+RUN_KEYS = {"story": 9000, "chapter": 5000, "masher": 4000, "fighter": 7000, "learner": 7000,     # key presses a run lasts
+            "full": 12000}              # (the next "full" run goes on from there, through NEW GAME+ after NEW GAME+)
 CHAPTERS = 12
 KEYS = {"u": "up", "d": "down", "l": "left", "r": "right", "a": "a", "b": "b", "s": "start"}
 CODE = {v: k for k, v in KEYS.items()}
+CODE["^"] = "^"         # no key: save, switch off, and on again
 STUCK = 500             # keys on one screen, or on one spot, before that counts as stuck
 LONG_FIGHT = 1500       # keys in one fight
 HANG_S = 30             # seconds one key press may take
@@ -120,6 +122,7 @@ class Game:
         self.vm.storage.files["picoware/dustbound/options.json"] = json.dumps({"cheats": bool(setup.get("chapter"))})
         self.app = None
         self.dapp = dapp
+        self.vm.storage.files.update(json.loads(json.dumps(setup.get("files", {}))))       # (the card of the run before)
         if setup.get("from"):               # (practice: from where another run got to)
             savefile.write(self.vm.storage, json.loads(json.dumps(setup["from"])))
         self.launch()
@@ -147,9 +150,9 @@ class Game:
         self.blackbox.begin(self.vm.storage)
         self.app = self.dapp.App(self.vm)
         self.app.fast = self.setup["way"] != "masher"
-        if self.setup.get("genes"):         # (they soon found out that the options can turn CHEATS on)
+        if self.setup.get("genes") or self.setup["way"] == "full":      # (they soon found out that the options can turn CHEATS on)
             a = self.app
-            a.open_cheats = lambda: (a.say(["(no CHEATS for learners)"]), a.run_q())
+            a.open_cheats = lambda: (a.say(["(no CHEATS for this bot)"]), a.run_q())
         draw, left = self.app.ow.draw, [0]
 
         def seldom(*a, **k):
@@ -160,11 +163,21 @@ class Game:
         self.app.ow.draw = seldom
         self.app.redraw()
 
+    far = None                              # a "full" run's round, and how much was done in it
+    card = None                             # a "full" run's files at its end, for the next one
     every = 1                               # of so many pictures of the map, one is drawn
 
     def tick(self, c):
-        """One frame. c: a key's letter, "." for none, "!" for the battery running low."""
+        """One frame. c: a key's letter, "." for none, "!" for the battery running low, "^" for a save
+        and a restart of the game."""
         self.keys.append(c)
+        a = self.app
+        if c == "^":
+            if a.w is not None and a.mode == "world" and a.bt is None:
+                a.do_save()
+            return self.launch()
+        if a.w is not None and self.setup["way"] == "full":     # (every NEW GAME+ and CONTINUE turns it off)
+            a.w.easy = bool(self.setup.get("easy"))
         if c == "!":
             self.vm.battery.percentage = 4
             c = "."
@@ -235,6 +248,7 @@ class Game:
 # ================================================================ the player
 class Bot:
     """Decides the next key. seen: how often any bot saw each thing ("map:", "talk:", "npc:", ...)."""
+    land = None                             # all maps, once somebody asks
     def __init__(self, game, seen, mark):
         self.g, self.seen, self.mark = game, seen, mark
         self.way = game.setup["way"]
@@ -244,6 +258,8 @@ class Bot:
         self.spot = self.mode = None
         self.pick, self.route = None, {}    # route: {cell on the way to the goal: (the next one, the key)}
         self.genes, self.whim = None, False     # (a Learner's)
+        self.been = {}                      # map -> how often it set out from there
+        self.n = self.over = 0              # keys so far, and those since the ending
 
     def know(self, k):
         self.mark(k)
@@ -262,6 +278,10 @@ class Bot:
         self.fight = self.fight + 1 if a.bt is not None else 0
         if self.way == "masher":
             return self.rnd.choice(("up", "down", "left", "right", "a", "a", "a", "b", "start"))
+        if self.way == "full":
+            k = self.round(a, w)
+            if k:
+                return k
         if a.mode == "world" and w is not None:
             return self.walk(a, w)
         if a.mode == "talk" and a.tk is not None and a.tk.shown:
@@ -283,6 +303,26 @@ class Bot:
         if self.menu > 60:                  # enough of this page
             return "b" if self.rnd.random() < 0.8 else self.rnd.choice(("a", "down", "start"))
         return self.rnd.choice(("a", "a", "a", "down", "down", "up", "left", "right", "b"))
+
+    def round(self, a, w):
+        """The whole game, over and over: after the ending a while longer, then NEW GAME+. The game is also
+        switched off and on again every now and then, and all three saves are used. -> a key, or None"""
+        if a.mode == "title":
+            items = a.title_items()
+            want = next(i for i in ("NEW GAME+", "CONTINUE", "NEW GAME") if i in items)
+            if "SAVES" in items and self.rnd.random() < .02:
+                want = "SAVES"
+            return "a" if items[a.sel.get("title", 0)] == want else "down"
+        if a.mode == "slots":               # (SAVES, or which save a NEW GAME+ may replace)
+            return self.rnd.choice(("down", "a", "b") if a.why == "title" else ("down", "a"))
+        if a.mode == "slot":                # (never ERASE: that would be the end of this playthrough)
+            return "a" if a.slot_items()[a.sel["slot"]] == "COPY" else self.rnd.choice(("down", "b"))
+        if w is None or a.mode != "world" or a.q or not w.party:
+            return None
+        self.over += "end" in w.flags
+        if self.over > 5000 or self.rnd.random() < .0005:
+            self.over = 0
+            return "^"
 
     def know_page(self, a):
         if a.tk is not None and a.tk.node is not None:
@@ -425,7 +465,8 @@ class Bot:
                     return self.rnd.choice(("up", "down", "left", "right", "a"))
                 gs = [("stroll", self.rnd.choice(cells), None)]
             self.whim = bool(self.genes) and self.rnd.random() < self.genes["whim"]
-            self.goal = (w.map,) + min(gs, key=stale)
+            g = self.compass(w, gs) if self.way == "full" and self.rnd.random() < .5 else None
+            self.goal = (w.map,) + (g or min(gs, key=stale))
             self.whim = False
             self.tries = 0
         self.tries += 1
@@ -448,6 +489,27 @@ class Bot:
         if c == cell and face is None:
             self.reached(name)
         return was[c][1]
+
+    def compass(self, w, gs):
+        """Somebody who plays the whole game has the story's next step in mind: the nearest place where
+        somebody is left to beat, or where this run has not been. -> the goal that leads there, or None"""
+        if Bot.land is None:
+            Bot.land = self.g.world.all_maps()
+        self.been[w.map] = self.been.get(w.map, 0) + 1
+        todo, first, best = collections.deque([(w.map, 0)]), {w.map: None}, None
+        while todo:
+            k, far = todo.popleft()
+            left = any("team" in n and "beat:" + n["id"] not in w.flags for n in Bot.land[k]["npcs"])
+            if k != w.map and (left or k not in self.been):
+                c = far + 4 * self.been.get(k, 0)       # (not for ever to one who can't be met yet)
+                if best is None or c < best[0]:
+                    best = (c, first[k])
+            for v in Bot.land[k]["warps"].values():
+                if v[0] not in first and (len(v) < 5 or w.allows(v[4])):
+                    first[v[0]] = first[k] or v[0]
+                    todo.append((v[0], far + 1))
+        if best:
+            return next((g for g in gs if g[0] == "map:%s>%s" % (w.map, best[1])), None)
 
     def worth(self, name, hurt):
         return 0
@@ -849,6 +911,7 @@ class Diary:
         self.w = self.map = self.cell = None
         self.frames = self.flags = self.at = 0
         self.fighting = False
+        self.ng = None                      # the New Game+ round it is in
         self.foe = None                     # the last trainer it stood against: (name, map, best level it had)
         self.was, self.had, self.maps = {}, set(), set()
         self.empty()
@@ -877,6 +940,10 @@ class Diary:
             return
         if w is not self.w:                 # a new game (a masher starts several), or CHEATS's chapter
             self.w, self.map, self.flags = w, None, len(w.flags)
+            if self.ng is not None and w.ng > self.ng:
+                self.stats["round"] += 1
+                self.log.append((i, "round", str(w.ng)))
+            self.ng = w.ng
             self.was, self.had = {k: w.stats.get(k, 0) for k in self.COUNTS}, set(w.flags)
         if a.bt is not None and not self.fighting:
             self.tile(w)[1] += 1
@@ -974,7 +1041,7 @@ class Tally:
     def row(self):
         s = self.stats
         return {"ms": sum(self.modes.values()), "maps": len(self.maps), "lv": self.best, "win": s["win"],
-                "lose": s["lose"], "beat": s["beat"], "note": s["note"], "caught": s["caught"], "end": s["end"],
+                "lose": s["lose"], "beat": s["beat"], "note": s["note"], "caught": s["caught"], "end": s["end"], "round": s["round"],
                 "presses": sum(self.keys.values())}
 
 
@@ -996,7 +1063,7 @@ def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None
         g.begin()
         bot = g.bot = Learner(g, seen, mark, brain or Brain()) if setup.get("genes") else Bot(g, seen, mark)
         n = limit or RUN_KEYS[setup["way"]]
-        last, had = None, set()
+        last, had, ng = None, set(), -1
         for i in range(n):
             if hasattr(signal, "SIGALRM"):
                 signal.alarm(HANG_S)
@@ -1015,6 +1082,10 @@ def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None
                     if f[:5] in ("beat:", "note:") or f == "end":
                         mark(f)
                 had |= w.flags
+                if w.ng > ng >= 0 and setup["way"] == "full":       # (CHEATS can start one at once)
+                    mark("round:%d" % w.ng)
+                    had = set(w.flags)
+                ng = w.ng
             if i % 1500 == 1499:
                 g.check_save()
             show(g, i, n)
@@ -1023,6 +1094,10 @@ def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None
             if not bot.watch():
                 break
         g.check_save()
+        if setup["way"] == "full":
+            g.far = (g.app.w.ng, len(g.app.w.flags)) if g.app.w else None
+            g.tick("^")
+            g.card = {k: v for k, v in g.vm.storage.files.items() if k.startswith("picoware/dustbound/save") or k.endswith("/options.json")}
     except Exception as e:
         tb = traceback.extract_tb(e.__traceback__)
         at = [f for f in tb if "dbound" in f.filename] or tb
@@ -1065,6 +1140,8 @@ def worker(slot, runs, news, out, delay, seed):
     last = [0.0, 0.0, 0]                # when the page got a frame and the totals, frames counted so far
     fresh = collections.Counter()
     diary = [Diary(), 0.0]              # this run's, and when the page last got news of it
+    still = [[None, 0], [None, 0]]      # how far they were, and for how many runs nothing came of it
+    full, turn = [None, None], 0        # the two playthroughs of the whole game: with easy wins, with real fights
 
     def tell(g):
         out.put(("diary", slot, {"run": g.setup["run"], "way": g.setup["way"], "chapter": g.setup.get("chapter"), "practice": bool(g.setup.get("from"))},
@@ -1117,6 +1194,8 @@ def worker(slot, runs, news, out, delay, seed):
                     seen.update(m)
                 elif m[0] == "brain":
                     brain.unpack(m[1])
+                elif m[0] == "full":
+                    full = m[1]
                 else:
                     brain.learn(*m[1:])
             except queue.Empty:
@@ -1130,9 +1209,25 @@ def worker(slot, runs, news, out, delay, seed):
             setup["genes"] = brain.breed(rnd)
             if run // len(WAYS) % 2:
                 setup["from"] = brain.door(rnd)
+        if setup["way"] == "full":
+            turn = 1 - turn
+            setup["easy"] = turn == 1
+            if not setup["easy"]:
+                setup["genes"] = brain.breed(random.Random(setup["seed"]))
+            if full[turn]:
+                setup["files"] = full[turn]
         g = play(setup, seen, lambda k: fresh.update((k,)), lambda b: out.put(("bug", slot, b)), show, pause, brain=brain,
                  every=lambda: 1 if delay.value else 12)
-        if g is not None and g.bot is not None and g.bot.genes:
+        if setup["way"] == "full" and g is not None and g.card:
+            full[turn] = g.card
+            still[turn] = [g.far, still[turn][1] + 1 if g.far == still[turn][0] else 0]
+            if still[turn][1] >= 10:        # (120,000 keys)
+                if turn:
+                    out.put(("bug", slot, {"kind": "a playthrough that gets no further", "what": "round %d" % g.far[0] if g.far else "title",
+                                           "detail": "%s: nothing new in ten runs" % (g.far,), "setup": setup, "keys": "".join(g.keys), "where": where(g)}))
+                full[turn], still[turn] = None, [None, 0]
+            out.put(("full", slot, full))
+        if g is not None and g.bot is not None and setup["way"] == "learner":
             g.bot.count()
             out.put(("learned", slot, setup["genes"], g.bot.score) + g.bot.lessons() + (not setup.get("from"),))
         if g is not None:
@@ -1215,12 +1310,28 @@ def atlas(maps):
     return pos, lines
 
 
+def frontier(maps, pos, room=16):
+    """{outdoor map: the sides ("N", "E", "S", "W") where a new road could start}: no road leaves there yet, and on
+    the big sheet no other land lies within so many tiles."""
+    land = {k: (pos[k][0], pos[k][1], len(m["rows"][0]), len(m["rows"])) for k, m in maps.items() if "indoor" not in m}
+    out = {}
+    for k, (x, y, w, h) in land.items():
+        doors = {{"up": "N", "down": "S", "left": "W", "right": "E"}[v[3]] for v in maps[k]["warps"].values()
+                 if "indoor" not in maps[v[0]]}
+        out[k] = [d for d, (a, b, c, e) in (("N", (x, y - room, w, room)), ("E", (x + w, y, room, h)),
+                                            ("S", (x, y + h, w, room)), ("W", (x - room, y, room, h)))
+                  if d not in doors and not any(a < u + p and u < a + c and b < v + q and v < b + e
+                                                for o, (u, v, p, q) in land.items() if o != k)]
+    return out
+
+
 class Farm:
     def __init__(self, games, seed, out, delay, saves=None):
         self.saves = saves or os.path.join(ROOT, "playbot-saves")
         self.over = False                   # the page's Close button
         self.reports = out
         self.brain, self.kept = self.recall(), time.time()
+        self.cards = self.rounds(games)
         self.ctx = mp.get_context("spawn")
         self.runs = self.ctx.Value("i", 0)
         self.delay = self.ctx.Value("d", delay)
@@ -1236,6 +1347,7 @@ class Farm:
         self.past = [collections.deque(maxlen=60) for _ in range(games)]
         self.everyone = Tally()
         self.fair = Tally()                 # only learners' runs from the start: no easy wins, no save, no CHEATS
+        self.full = Tally()                 # only the playthroughs of the whole game
         self.grown, self.every = [], 5      # (seconds, maps, trainers) every so many seconds
         self.have = set()
         self.done = self.keys = self.ms = 0
@@ -1259,6 +1371,7 @@ class Farm:
         from dbound import art
         pos, lines = atlas(maps)
         return json.dumps({"maps": {k: m["rows"] for k, m in maps.items()}, "at": pos, "lines": lines,
+                           "open": frontier(maps, pos),
                            "tiles": {c: bytes(art.tile(c)).hex() for c in {c for m in maps.values() for c in "".join(m["rows"])}}}).encode()
 
     def diary(self, slot, setup, d):
@@ -1272,6 +1385,8 @@ class Farm:
             t.add(d)
         if setup["way"] == "learner" and not setup.get("practice"):
             self.fair.add(d)
+        elif setup["way"] == "full":
+            self.full.add(d)
         t = now[1]
         t.line += d["line"]
         t.log = (t.log + [(i, k, self.names.get(k, {}).get(v, v)) for i, k, v in d["log"]])[-200:]
@@ -1284,7 +1399,7 @@ class Farm:
                     "bugs": len(self.bugs), "games": len(self.bots)}
             body = {"done": self.done, "keys": self.keys, "ms": self.ms, "seen": self.seen, "ran": self.ran,
                     "bots": [b.pack() for b in self.bots], "past": [list(p) for p in self.past],
-                    "everyone": self.everyone.pack(), "fair": self.fair.pack(), "grown": self.grown, "every": self.every,
+                    "everyone": self.everyone.pack(), "fair": self.fair.pack(), "full": self.full.pack(), "grown": self.grown, "every": self.every,
                     "bugs": [dict(b, keys="") for b in self.bugs.values()], "t": time.time() - self.t0}
             text = json.dumps(head) + "\n" + json.dumps(body) + "\n"
             os.makedirs(self.saves, exist_ok=True)
@@ -1326,10 +1441,10 @@ class Farm:
         past = [collections.deque(p, maxlen=60) for p in d["past"][:n]]
         past += [collections.deque(maxlen=60) for _ in range(n - len(past))]
         everyone, seen = Tally.unpack(d["everyone"]), collections.Counter(d["seen"])
-        fair = Tally.unpack(d["fair"]) if "fair" in d else Tally()
+        fair, full = (Tally.unpack(d[k]) if k in d else Tally() for k in ("fair", "full"))
         kept = self.save()
         with self.lock:
-            self.bots, self.past, self.everyone, self.fair, self.seen = bots, past, everyone, fair, seen
+            self.bots, self.past, self.everyone, self.fair, self.full, self.seen = bots, past, everyone, fair, full, seen
             self.ran = (d["ran"] + [0] * n)[:n]
             self.done, self.keys, self.ms, self.every = d["done"], d["keys"], d["ms"], d["every"]
             self.grown = [tuple(g) for g in d["grown"]]
@@ -1361,10 +1476,10 @@ class Farm:
 
     def bot(self, slot, scope):
         """One bot's page: this run or all of its runs (scope), or everybody's (slot None; scope "run" for
-        the fair runs only)."""
+        the fair runs only, "full" for the playthroughs of the whole game)."""
         with self.lock:
             now = self.now[slot] if slot is not None else None
-            t = (self.fair if scope == "run" else self.everyone) if slot is None else now[1] if now and scope == "run" else self.bots[slot]
+            t = {"run": self.fair, "full": self.full}.get(scope, self.everyone) if slot is None else now[1] if now and scope == "run" else self.bots[slot]
             out = {"row": t.row(), "maps": t.maps, "modes": t.modes, "keys": t.keys, "foes": t.foes,
                    "cells": t.pack()["cells"]}
             if slot is None:
@@ -1396,6 +1511,26 @@ class Farm:
             print("The bots' memory can't be read (%s). It is put aside, and they start to learn anew." % type(e).__name__)
         return Brain()
 
+    def rounds(self, games):
+        """How far the playthroughs of the whole game have come, whatever run this is: two cards for each bot."""
+        cards = []
+        try:
+            with open(os.path.join(self.saves, "rounds.json")) as f:
+                cards = [c for c in json.load(f) if len(c) == 2]
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError, TypeError) as e:
+            print("The playthroughs can't be read (%s), so they start anew." % type(e).__name__)
+        return cards + [[None, None] for _ in range(games - len(cards))]
+
+    def keep_rounds(self):
+        if any(any(c) for c in self.cards):
+            os.makedirs(self.saves, exist_ok=True)
+            p = os.path.join(self.saves, "rounds.json")
+            with open(p + ".part", "w") as f:
+                f.write(json.dumps(self.cards))
+            os.replace(p + ".part", p)
+
     def keep(self):
         """What was learned, onto the disk."""
         self.kept = time.time()
@@ -1407,6 +1542,7 @@ class Farm:
 
     def start(self, i):
         self.news[i].put(("brain", self.brain.play()))
+        self.news[i].put(("full", self.cards[i]))
         self.procs[i] = self.ctx.Process(target=worker, args=(i, self.runs, self.news[i], self.out, self.delay, self.seed),
                                          daemon=True)
         self.procs[i].start()
@@ -1419,6 +1555,7 @@ class Farm:
         with self.lock:
             if time.time() - self.kept > 180:
                 self.keep()
+                self.keep_rounds()
             self.grow()
             if m is None:
                 for i, p in enumerate(self.procs):
@@ -1443,6 +1580,8 @@ class Farm:
                     self.scores[m[1]] = m[3]
             elif m[0] == "diary":
                 self.diary(*m[1:])
+            elif m[0] == "full":
+                self.cards[m[1]] = m[2]
             elif m[0] == "done":
                 self.done += 1
             else:
@@ -1468,6 +1607,8 @@ class Farm:
         out = {k: [sum(1 for s in self.seen if s.startswith(k)), n] for k, n in self.total.items()}
         out["talk:"] = [sum(1 for s in self.seen if s.startswith("talk:")), 0]
         out["end"] = [self.seen["end"], 0]
+        ng = [int(s[6:]) for s in self.seen if s.startswith("round:")]
+        out["round"] = [sum(self.seen["round:%d" % n] for n in ng), max(ng or [0])]
         return out
 
     def state(self, since):
@@ -1480,6 +1621,7 @@ class Farm:
 
     def stop(self):
         self.keep()
+        self.keep_rounds()
         for p in self.procs:
             p.terminate()
         for q in self.news + [self.out]:
@@ -1495,6 +1637,11 @@ class Farm:
                 self.brain.runs, self.brain.curve[0][1], self.brain.curve[-1][1], self.brain.best))
         for b in sorted(self.bugs.values(), key=lambda b: -b["times"]):
             print("%4dx %s: %s (%s)  %s" % (b["times"], b["kind"], b["what"], b["where"], b["file"]))
+        n, top = c["round"]
+        print("whole playthroughs: %d endings, NEW GAME+ started %d times, the highest round %d" % (self.full.row()["end"], n, top))
+        land = json.loads(self.world)["open"]
+        few = sorted((self.full.maps.get(k, [0, 0])[1], k) for k in land if land[k])[:10]
+        print("least visited places with open land beside them: " + ", ".join("%s (%s, %d visits)" % (k, "".join(land[k]), v) for v, k in few))
         if not self.bugs:
             print("no bugs found")
 
