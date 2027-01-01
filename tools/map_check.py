@@ -44,7 +44,7 @@ USAGE = {
     "music": ("track", 1, 1, ()), "border": ("tile", 1, 1, ()), "indoor": ("", 0, 0, ()),
     "terminal": ("the list's name in talk.txt", 1, 1, ()), "flood": ("condition", 1, 99, ()),
     "gas": ("condition", 1, 99, ()), "dry": ("", 0, 0, ()),
-    "lock": ("x y", 2, 2, (0, 1)), "open": ("tile", 1, 1, ()),
+    "lock": ("x y", 2, 2, (0, 1)), "gate": ("x y condition", 3, 99, (0, 1)), "lever": ("x y flag ...", 3, 99, (0, 1)), "open": ("tile", 1, 1, ()),
     "rate": ("0 to 255", 1, 1, (0,)), "wild": ("weight Species level", 3, 3, (0, 2)),
     "wildif": ("condition", 1, 99, ()), "warp": ("x y Map x y facing", 6, 6, (0, 1, 3, 4)),
     "sign": ("x y line|line", 3, 99, (0, 1)), "item": ("x y Item_Name", 3, 3, (0, 1)),
@@ -53,7 +53,7 @@ USAGE = {
     "role": ("doc or shop", 1, 1, ()), "if": ("condition", 1, 99, ()), "talk": ("@tree or line|line", 1, 99, ()),
     "before": ("@tree or line|line", 1, 99, ()), "after": ("@tree or line|line", 1, 99, ()),
     "bark": ("line|line", 1, 99, ()), "mark": ("condition", 1, 99, ()),
-    "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)), "patrol": ("cells", 1, 1, (0,)),
+    "sight": ("tiles", 1, 1, (0,)), "reward": ("caps per level", 1, 1, (0,)), "level": ("what it takes", 1, 1, (0,)), "patrol": ("cells", 1, 1, (0,)),
     "at": ("hour x y facing", 4, 4, (0, 1, 2)), "roam": ("cells", 1, 1, (0,)),
     "team": ("Species level [Move ...]", 2, 99, (1,)), "heals": ("Item count", 2, 2, (1,)),
     "stock": ("Item ...", 1, 99, ()), "boss": ("", 0, 0, ()), "crew": ("", 0, 0, ()), "flag": ("flag", 1, 1, ()),
@@ -62,11 +62,11 @@ USAGE = {
     "back": ("condition", 1, 99, ()),
     "den": ("tiles [words]", 1, 99, ()), "rule": ("name [condition]", 1, 99, ()),
 }
-TOP = ("music", "border", "indoor", "terminal", "flood", "gas", "dry", "den", "rate", "wild", "wildif", "warp", "lock", "sign",
+TOP = ("music", "border", "indoor", "terminal", "flood", "gas", "dry", "den", "rate", "wild", "wildif", "warp", "lock", "gate", "lever", "sign",
        "item", "npc")
 UNDER = {"needs": "warp or a lock", "says": "warp or a lock", "note": "sign or an npc", "open": "lock"}
 # (the rest: under an npc)
-TRAINER_ONLY = ("sight", "patrol", "team", "heals", "reward", "boss", "crew", "flag", "won", "lost", "before", "after", "back", "rule")
+TRAINER_ONLY = ("sight", "level", "patrol", "team", "heals", "reward", "boss", "crew", "flag", "won", "lost", "before", "after", "back", "rule")
 
 
 def nm(s):
@@ -134,12 +134,12 @@ def scan(name, lines, E):
             under = ("npc", inpc)
             at[under] = n
             who = " ".join(a[5:])
-        elif k in ("warp", "sign", "item", "lock"):
+        elif k in ("warp", "sign", "item", "lock", "gate", "lever"):
             p = (int(a[0]), int(a[1]))
             if (k, p) in at:
                 E(n, "two %ss at %s (the other: line %d)" % (k, p, at[k, p]))
             at[k, p] = n
-            under = (k, p) if k != "item" else None
+            under = (k, p) if k in ("warp", "sign", "lock") else None
         elif k == "wild":
             at["post" if post else "wild", nwild] = n
             nwild += 1
@@ -177,10 +177,11 @@ def scan(name, lines, E):
 
 
 def walkable(m, x, y):
-    """Can someone stand there, sooner or later? A lock with a line counts: it can be opened."""
+    """Can someone stand there, sooner or later? A lock with a line counts: it can be opened, and so does a
+    gate with one (solve() looks at the puzzle itself)."""
     r = m["rows"]
     return 0 <= y < len(r) and 0 <= x < len(r[0]) and (
-        data.TILES.get(r[y][x], ("", False))[1] or (r[y][x] == "L" and (x, y) in m.get("locks", ())))
+        data.TILES.get(r[y][x], ("", False))[1] or (x, y) in m.get("locks", ()) or (x, y) in m.get("gates", ()))
 
 
 def on_map(m, x, y):
@@ -231,6 +232,71 @@ def stuck(m, seen):
                 out.add(p)
                 grew = True
     return seen - out if out else set()
+
+
+def puzzle(m):
+    return "levers" in m or "gates" in m or "i" in "".join(m["rows"])
+
+
+def solve(m, start, on=(), fixed=None, again=(), edges=None):
+    """Walk a puzzle map (levers, gates, ice, ledges) the way world.walk does, lever by lever. start: the cell, on:
+    the flags of levers that are over already. fixed: cells that are in the way (everybody here, without it).
+    again: where somebody who went out comes in again, with the levers as they were left. edges: a dict that gets
+    {state: [the states one key before it]}.
+    -> {state: (the state before, the key)} for every state (x, y, frozenset of flags) there is; the key at a
+    lever is its direction and "a"."""
+    rows, gates, levers, locks = m["rows"], m.get("gates", {}), m.get("levers", {}), m.get("locks", {})
+    solid = {(n["x"], n["y"]) for n in m["npcs"]} if fixed is None else set(fixed)
+    shut = {}
+
+    def tile(x, y, s):
+        if (x, y) in gates:
+            if (x, y, s) not in shut:
+                shut[x, y, s] = not all(any((a.lstrip("!") in s) != (a[:1] == "!") for a in t.split("|")) for t in gates[x, y].split())
+            return "G" if shut[x, y, s] else "h"
+        return "D" if (x, y) in locks else rows[y][x] if on_map(m, x, y) else "#"
+
+    def free(x, y, s):
+        return data.TILES[tile(x, y, s)][1] and (x, y) not in solid
+    first = (start[0], start[1], frozenset(on))
+    was, todo = {first: None}, [first]
+    for x, y, s in todo:                        # (the list grows while it is walked: nearest first)
+        if (x, y) in m["warps"]:
+            for q in again:
+                n = (q[0], q[1], s)
+                if edges is not None:
+                    edges.setdefault(n, []).append((x, y, s))
+                if n not in was:
+                    was[n] = ((x, y, s), "")
+                    todo.append(n)
+            continue
+        for (dx, dy), d in zip(DIRV, FACES):
+            a, b = x + dx, y + dy
+            if (a, b) in levers:
+                n, d = (x, y, s ^ frozenset(levers[a, b].split())), d + " a"
+            else:
+                if LEDGES.get(tile(a, b, s)) == (dx, dy):
+                    a, b = a + dx, b + dy
+                if not free(a, b, s):
+                    continue
+                while tile(a, b, s) == "i" and free(a + dx, b + dy, s) and (a + dx, b + dy) not in m["warps"]:
+                    a, b = a + dx, b + dy
+                n = (a, b, s)
+            if edges is not None:
+                edges.setdefault(n, []).append((x, y, s))
+            if n not in was:
+                was[n] = ((x, y, s), d)
+                todo.append(n)
+    return was
+
+
+def solution(was, state):
+    """The keys that lead to a state of solve()."""
+    out = []
+    while was[state]:
+        state, d = was[state]
+        out[:0] = d.split()
+    return out
 
 
 def near(seen, p, m=None):
@@ -584,8 +650,11 @@ def lint(path=MAPS_TXT):
             if not on_map(m, *p):
                 E(n, "the lock at %s is off the map (%d x %d)" % (p, w, h))
                 continue
-            if rows[p[1]][p[0]] != "L":
-                E(n, "the lock at %s is not on a lock tile (L): %r is there" % (p, rows[p[1]][p[0]]))
+            if rows[p[1]][p[0]] != "L":         # a hidden door: it looks like the wall it is in
+                if data.TILES.get(rows[p[1]][p[0]], ("", True))[1]:
+                    E(n, "the lock at %s is not on a lock tile (L) or a wall: %r is there" % (p, rows[p[1]][p[0]]))
+                elif ("lock", p, "says") not in at:
+                    Wn(n, "a hidden door without says: nobody is told that it opened")
             if p in taken and p not in m["warps"]:      # (a door can be both: locked, then a way out)
                 E(n, "two things at %s (the other: line %d)" % (p, taken[p]))
             taken.setdefault(p, n)
@@ -599,6 +668,25 @@ def lint(path=MAPS_TXT):
             for ln in lk[5]:
                 if len(ln) > LINE:
                     Wn(at.get(("lock", p, "says"), n), "line over %d characters (%d): %r" % (LINE, len(ln), ln))
+        turned = {f for v in m.get("levers", {}).values() for f in v.split()}
+        for p, v in m.get("levers", {}).items():
+            n = at["lever", p]
+            if place(p, "the lever", n) and rows[p[1]][p[0]] != "I":
+                E(n, "the lever at %s is not on a lever tile (I): %r is there" % (p, rows[p[1]][p[0]]))
+            for f in v.split():
+                if f[:3] != "sw:":
+                    E(n, "a lever's flags begin with sw: (%r)" % f)
+        for p, c in m.get("gates", {}).items():
+            n = at["gate", p]
+            if place(p, "the gate", n) and rows[p[1]][p[0]] not in "Gh":
+                E(n, "the gate at %s is not on a gate tile (G or h): %r is there" % (p, rows[p[1]][p[0]]))
+            for a in atoms(c):
+                if a not in turned:
+                    E(n, "the gate at %s asks for %r, and no lever on this map turns it over" % (p, a))
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if (ch == "I" and (x, y) not in m.get("levers", ())) or (ch == "G" and (x, y) not in m.get("gates", ())):
+                    E(at["row", y], "a %s tile at %s without its line" % (data.TILES[ch][0], (x, y)))
         for p, lines_ in m["signs"].items():
             n = at["sign", p]
             if place(p, "the sign", n) and walkable(m, *p):
@@ -673,6 +761,27 @@ def lint(path=MAPS_TXT):
             if cut:
                 p = min(cut, key=lambda q: (q[1], q[0]))
                 out.append(("error", W(at["row", p[1]]), "%s is cut off by bad air: nobody gets through it" % (p,)))
+        if puzzle(m):
+            # ---- a puzzle: can everything be had, and can nobody get stuck, whatever the levers say?
+            edges = {}
+            was = {}
+            for p in ways[name]:
+                was.update(solve(m, p, again=ways[name], edges=edges))
+            got = {c[:2] for c in was}
+            for what, p in [("the way out at", p) for p in m["warps"]] + [("the " + it, p) for p, it in m["items"].items()] \
+                    + [(n["name"], (n["x"], n["y"])) for n in m["npcs"]] + [("the lever at", p) for p in m.get("levers", ())]:
+                if p not in got and not near(got, p, m):
+                    out.append(("error", W(at0), "%s %s is out of reach: the puzzle can't be solved" % (what, p)))
+            ok = {c for c in was if c[:2] in m["warps"]}
+            todo = list(ok)
+            while todo:                         # (backwards, from the ways out)
+                for c in edges.get(todo.pop(), ()):
+                    if c not in ok:
+                        ok.add(c)
+                        todo.append(c)
+            pit = min((c for c in was if c not in ok), default=None, key=lambda c: (c[1], c[0], sorted(c[2])))
+            if pit:
+                out.append(("error", W(at0), "stuck at %s with the levers %s" % (pit[:2], sorted(pit[2]) or "as they were")))
         if "flood" not in m:
             continue
         # ---- the same map under water: low ground may be the short way, never the only way

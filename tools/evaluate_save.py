@@ -48,6 +48,7 @@ COUNTERS = ("wild", "trainer", "win", "lose", "run", "caught", "doc", "saves", "
             "grey:at", "grey:met", "grey:seen",     # v1.9: the Grey Coat: at which fight, how often, watched
             "drift:seed", "drift:left", "drift:next",   # v2.4: the drifter on your trail, when the next one comes,
             "drift:won", "drift:lost",             # fights with them,
+            "bank", "corners", "shied",            # v2.5: caps in the box, corners of the survey, weak ones that kept away
             "bet:n", "bet:won", "bet:lost",        # bets at the tables, caps won and lost there
             "cheats",                              # v1.8.1: times the CHEATS page changed something
             "evolved",                             # v1.5: critters that changed form

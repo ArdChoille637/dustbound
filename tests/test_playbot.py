@@ -43,7 +43,7 @@ def test_a_learner_scores_only_what_it_did_itself():
     assert g.bot.score == sum(k for _, k in g.bot.points) > 20 and len(ways) > 20, (g.bot.score, len(ways))
     assert all(x >= 0 for *_, x in ways) and all(0 <= x <= 1 for _, x in hits), (ways, hits)
     save = json.loads(json.dumps(g.app.w.to_dict()))
-    save["flags"] = sorted(set(save["flags"]) | {"beat:vex"})
+    save["flags"] = sorted(set(save["flags"]) | {"beat:vex", "boss"})
     p = learner(brain, 2, 300, **{"from": save})
     assert "beat:vex" in p.app.w.flags and p.bot.stage == 1, "practice starts from the save"
     assert sum(k for _, k in p.bot.points) < 100 <= p.bot.score, "and the boss in it is no merit of this run"

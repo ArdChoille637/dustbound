@@ -182,6 +182,21 @@ def _gen_tile(ch):
                 d = abs(2 * x - 15)
                 g[y][x] = 0 if y % 15 == 0 else 3 if y in (1, 14) or d in (5, 13) or (6 < y < 11 and d < 5) else 2
         g[8][7] = g[8][8] = 0
+    elif ch in "Gh":                        # gate: bars from side to side, or only their sockets in the floor
+        for y in range(16):
+            for x in range(16):
+                g[y][x] = (3 if y in (2, 3, 12, 13) or x % 4 in (1, 2) else 1) if ch == "G" else 3 if y in (7, 8) and x % 4 in (1, 2) else \
+                    ((x // 4) + (y // 4)) % 2
+    elif ch == "I":                         # lever: a plate on the wall, a handle with a knob
+        for y in range(1, 15):
+            for x in range(2, 14):
+                g[y][x] = 3 if x in (2, 13) or y in (1, 14) else 1
+        for k in range(8):
+            g[11 - k][6 + k // 2] = g[11 - k][7 + k // 2] = 3
+        g[3][9] = g[3][10] = g[3][11] = g[4][11] = g[2][10] = g[2][11] = 3
+    elif ch == "i":                         # ice: bare, with a few long scratches
+        for k in range(5):
+            g[3 + k][2 + k] = g[9 + k][9 + k] = g[2 + k][10 + k] = 1
     return g
 
 

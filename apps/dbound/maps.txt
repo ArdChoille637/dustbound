@@ -73,6 +73,7 @@ npc shade 10 12 up stranger Last Courier
   team Tinsmith 37
   team Beadback 38
   boss
+  level 45
   reward 60
   before @shade
   after @shade_after
@@ -259,6 +260,7 @@ npc vex 5 2 down boss Boss Vex
   heals Stim 1
   reward 25
   boss
+  level 13
   flag boss
   won rep.raiders-2 rep.town+3
   lost rep.raiders+1
@@ -411,6 +413,7 @@ npc volta 6 2 down mayor Mayor Volta
   heals Super_Stim 1
   reward 30
   boss
+  level 17
   won rep.tinroof+2
   lost rep.tinroof-1 -volta_steps
   before @volta
@@ -801,6 +804,7 @@ warp 7 11 Waterworks 8 12 down
 npc brine 6 3 down brine Old Brine
   critter Brineback 19 Tailsweep Shellslam Jawlock Rockfall
   boss
+  level 18
   rule shell !drained
   before @brine
   won +storms
@@ -1130,6 +1134,9 @@ indoor
 |########
 warp 3 5 Hilltop_Camp 12 11 down
 warp 4 5 Hilltop_Camp 12 11 down
+warp 1 1 Switch_Loft 3 7 up
+lock 1 1
+  says The shelf is a door.|Behind it, a ladder that|hums.
 npc pell 3 2 down clerk Assistant Pell
   bark Pell: Oh! A person. Hi.|Sorry about the wires.
   mark !met_pell
@@ -1203,6 +1210,7 @@ npc quill 4 3 down operator Operator Quill
   heals Super_Stim 1
   reward 35
   boss
+  level 21
   rule storm
   lost rep.mesa-1
   before @quill
@@ -1436,7 +1444,7 @@ music route
 border ^
 |^^^^^^^^^^^^^^^^
 |^..z...^^......^
-|^......^^.,,,..^
+|^......o^.,,,..^
 |^.........,,,..^
 |================
 |^....,,,.......^
@@ -1448,6 +1456,10 @@ wild 30 Yipper 17
 wild 30 Dustjack 17
 warp 0 4 River's_Edge 6 10 up
 warp 15 4 Caravan_Ring 1 10 right
+warp 7 2 Lock_Fourteen 3 7 up
+lock 7 2
+  says The rock rolls aside.|Steps, and the smell of|a river.
+  open =
 npc reth 8 3 down elder Auntie Reth
   sight 1
   team Dustjack 19
@@ -1544,6 +1556,7 @@ npc sura 3 2 down caravan Caravan Master Sura
   heals Super_Stim 1
   reward 35
   boss
+  level 23
   rule sand
   lost rep.raiders-1
   before @sura
@@ -1880,8 +1893,12 @@ indoor
 |########
 warp 3 5 Felicity 4 11 down
 warp 4 5 Felicity 4 11 down
+warp 6 1 Lamp_Cellar 2 7 up
+lock 6 1
+  says The cupboard swings out.|Cold air, and lamp oil.
 npc orla2 2 3 right clerk Lampmaker Orla
-  talk Orla: Tolly shut it off|at the street. I still|have the match. Unlit.
+  mark !job:lampoil
+  talk @orla2
 npc cat 5 2 left critter Orla's cat
   talk The cat was fine. The|cat was never in any|danger. Ask the cat.
 item 1 2 Field_Kit
@@ -1931,6 +1948,7 @@ npc dell 9 6 down miner Shift Boss Dell
   heals Super_Stim 1
   reward 35
   boss
+  level 28
   rule quake
   lost rep.glass-1
   before @dell
@@ -2207,6 +2225,7 @@ npc brack 8 5 up foreman Foreman Brack
   heals Field_Kit 1
   reward 40
   boss
+  level 30
   rule cavein !done:below
   lost rep.glass-1
   before @brack
@@ -2564,6 +2583,7 @@ npc ash 5 4 down warden Warden Embry
   heals Field_Kit 1
   reward 40
   boss
+  level 33
   rule smoke
   before @ash
   after @ash_after
@@ -2948,6 +2968,7 @@ npc rook 5 4 down rook Quartermaster Rook
   heals Field_Kit 1
   reward 45
   boss
+  level 35
   rule cut
   before @rook
   after @rook_after
@@ -3363,12 +3384,16 @@ indoor
 |############
 warp 5 7 Fort_Yard 7 8 down
 warp 6 7 Fort_Yard 7 8 down
+warp 1 1 Ice_House 7 9 up
+lock 1 1
+  says The shelf slides. The|cold behind it is older|than the fort.
 npc barnaby 3 1 down clerk Cook Barnaby
   bark Barnaby: Don't touch|the cold box! ...Or do?
   mark !done:cold
   talk @barnaby
 npc quill_b 8 1 down kid Pot Boy Wim
-  talk Wim: The big stove went|out at night. So did the|lights. So did I.
+  mark !job:ice
+  talk @wim
 npc deal_mess 9 6 left rook Dealer Ace
   bark Ace: Officers left.|Money right.
   talk @deal_mess
@@ -3393,6 +3418,10 @@ indoor
 |############
 warp 5 7 Fort_Yard 14 8 down
 warp 6 7 Fort_Yard 14 8 down
+warp 9 3 Dug_Way 1 9 up
+lock 9 3
+  says The bunk tips up. Under|it, a hole. Somebody dug|it with a spoon.
+  open h
 npc adair 3 2 down doc Medic Adair
   bark Adair: You've got|hands. Come here.
   mark !done:drops
@@ -3431,6 +3460,7 @@ npc vane 5 3 down boss Captain Vane
   heals Field_Kit 1
   reward 45
   boss
+  level 36
   rule pair
   before @vane
   after @vane_after
@@ -3651,6 +3681,10 @@ indoor
 |############
 warp 4 0 Union_Terminal 6 9 up
 warp 5 0 Union_Terminal 7 9 up
+warp 9 6 Lost_Platform 3 11 up
+lock 9 6
+  says The shelf rolls off a|hatch. Far below, rails.
+  open h
 npc tins 6 6 up prop Eleven years of tins
   bark Shelves of tins. Round|ones. Very round.
   mark !p_cellar
@@ -3685,6 +3719,7 @@ npc cinder 5 4 down marshal Marshal Cinder
   heals Field_Kit 2
   reward 60
   boss
+  level 37
   rule fire
   before @cinder
   after @cinder_after
@@ -3747,6 +3782,7 @@ npc shadow 1 6 right critter The Long Shadow
   if hunt_s
   critter Barrowl 45
   boss
+  level 41
   rule smoke
   before It's noon. It hasn't|got a shadow. It IS one.
   won caps+300 -hunt_s
@@ -3844,6 +3880,9 @@ indoor
 |##########
 warp 4 6 Fernald_Camp 3 3 down
 warp 5 6 Fernald_Camp 3 3 down
+warp 8 1 Deep_Shelter 7 9 up
+lock 8 1
+  says The shelf is bolted to a|steel door, and the door|is not locked.
 npc bess 5 2 down warden Keeper Bess
   bark Bess: Boots off! Coat|off! THEN you come in.
   mark !bess_drill
@@ -3891,6 +3930,7 @@ npc magpie 16 7 left critter Mother Magpie
   if hunt_m
   critter Magpicker 46
   boss
+  level 41
   rule storm
   before A nest of spoons. A|shadow over it, with|sparks in its wings.
   won caps+300 -hunt_m
@@ -3964,6 +4004,7 @@ warp 5 9 Glass_Crater 11 1 down
 npc queen 5 3 down critter The Glass Queen
   critter Shardwyrm 42 Shellslam Tailsweep Laser Irradiate
   boss
+  level 41
   rule glow
   before @queen
   won +queen_beat
@@ -3974,3 +4015,198 @@ npc lens_near 7 5 left prop Glass, close up
   mark job:photo !pic_far
   talk @lens_near
 item 10 1 Pick-Me-Up
+
+# ---------------- behind the rarely seen places (v2.5): one puzzle each, and a hidden door to it
+
+@Lock Fourteen
+music route
+border ~
+indoor
+|WWWWWWWWWWWWWWWW
+|WWWWWWIWWWWWDWWW
+|W____W____W____W
+|W____G____h____W
+|WWWWGWWWWGWWWWWW
+|WIWW_WIWW_WWWWWW
+|W____W____W____W
+|W____G_________W
+|WSWDWWWWWWWWWWWW
+warp 3 8 Towpath 6 2 left
+warp 12 1 Towpath 6 2 left
+gate 5 3 sw:lock_c
+gate 4 4 sw:lock_c
+gate 5 7 sw:lock_b
+gate 10 3 !sw:lock_b
+gate 9 4 sw:lock_a
+lever 6 5 sw:lock_a
+lever 1 5 sw:lock_b
+lever 6 1 sw:lock_c
+sign 1 8 LOCK FOURTEEN|A lever turns its gates|over. What was open may|be shut.
+npc box_lock 13 2 down prop A tin box
+  mark !done:canal
+  talk @box_lock
+item 7 3 Super_Stim
+
+@Switch Loft
+music town
+indoor
+|################
+|#I##########D###
+|#____#____#____#
+|#____h____#____#
+|####_####G####G#
+|####_#I##_#I##_#
+|#____#____#____#
+|#____G____G____#
+|#S#D############
+warp 3 8 Pell's_Place 1 2 down
+warp 12 1 Pell's_Place 1 2 down
+gate 5 3 !sw:loft_c
+gate 5 7 sw:loft_c
+gate 9 4 sw:loft_a
+gate 10 7 sw:loft_b
+gate 14 4 sw:loft_a
+lever 1 1 sw:loft_a
+lever 6 5 sw:loft_b sw:loft_a
+lever 11 5 sw:loft_c
+sign 1 8 SWITCH LOFT|Nine wires, 3 levers.|One does two jobs.
+npc board 13 2 down prop The old switchboard
+  mark !done:wires
+  talk @board
+item 7 7 Super_Stim
+
+@Lamp Cellar
+music town
+indoor
+|#################
+|#####I###I#######
+|#___#___#___#___#
+|#_______G___G___#
+|###h###h###h#####
+|#I#_#I#_###_###D#
+|#___#___#___#___#
+|#___G___G___G___#
+|##D##############
+warp 2 8 Orla's_House 6 2 down
+warp 15 5 Orla's_House 6 2 down
+gate 3 4 !sw:lamp_a
+gate 4 7 sw:lamp_b
+gate 8 3 sw:lamp_c
+gate 7 4 !sw:lamp_c
+gate 8 7 sw:lamp_a
+gate 12 3 sw:lamp_d
+gate 11 4 !sw:lamp_d
+gate 12 7 sw:lamp_d
+lever 5 5 sw:lamp_a
+lever 5 1 sw:lamp_b
+lever 1 5 sw:lamp_c sw:lamp_a
+lever 9 1 sw:lamp_d
+npc lamps 14 6 down prop A crate of lamps
+  mark !done:lampoil
+  talk @lamps
+item 10 7 Field_Kit
+
+@Lost Platform
+music town
+indoor
+|################
+|#I####I#####D###
+|#____#____#____#
+|#____G____G____#
+|####h###########
+|#I##_###########
+|#____#____#____#
+|#____#____G____#
+|####h####h####G#
+|####_####_#I##_#
+|#____#____#____#
+|#____G____G____#
+|#S#D############
+warp 3 12 The_Cellar 8 6 left
+warp 12 1 The_Cellar 8 6 left
+gate 5 3 sw:plat_b
+gate 4 4 !sw:plat_c
+gate 4 8 !sw:plat_b
+gate 5 11 sw:plat_a
+gate 10 3 sw:plat_d
+gate 10 7 sw:plat_b
+gate 9 8 !sw:plat_c
+gate 10 11 sw:plat_c
+gate 14 8 sw:plat_c
+lever 6 1 sw:plat_a
+lever 1 1 sw:plat_b
+lever 1 5 sw:plat_c
+lever 11 9 sw:plat_d
+sign 1 12 RACE STREET|Trains: never. They dug|it, then the money went.
+npc bigmap 13 2 down prop A map of tiles
+  mark !done:survey
+  talk @bigmap
+item 7 6 Pick-Me-Up
+
+@Ice House
+music town
+indoor
+|####D#########
+|#io__ioiiiiii#
+|#ioiiiiiiiiio#
+|#iioiiiiiioii#
+|#iiiiiiiiii_i#
+|#iiioiiiiii_i#
+|#iiiiiiiiiiii#
+|#oiiiiiiiiiii#
+|#iioiioiiiiii#
+|#iiiii___oiio#
+|######SD######
+warp 7 10 Mess_Hall 1 2 down
+warp 4 0 Mess_Hall 1 2 down
+sign 6 10 ICE HOUSE|Once you are moving, you|are moving.
+npc chest 3 1 right prop A chest in the ice
+  mark !done:ice
+  talk @chest
+
+@Dug Way
+music town
+indoor
+|###############
+|#________<____#
+|#_#########_#_#
+|#_____#_____<_#
+|#v###D#vv####_#
+|#_____>__#__>_#
+|#v#####v_##v#_#
+|#__>________<_#
+|#_##_v##v##v#_#
+|#__<_____#__>_#
+|#DS############
+warp 1 10 Stockade 8 3 left
+warp 5 4 Stockade 8 3 left
+sign 2 10 Scratched in the clay:|ONLY DOWN AND ALONG.|NEVER BACK UP.
+npc wallnames 4 5 right prop Names in the clay
+  mark !done:tunnel
+  talk @wallnames
+item 1 1 Field_Kit
+
+@Deep Shelter
+music town
+indoor
+|######D#######
+|#iiiii_iioiio#
+|#iiiiioiiioii#
+|#iiiiiioiioiiI
+|#########G#GI#
+|#iiiiiioiiiii#
+|#iiiiiiiiiiii#
+|#iiiiiiiiiiii#
+|#iiiiiiiiiiii#
+|#iiiii___ioii#
+|######SD######
+warp 7 10 Blockhouse 7 1 left
+warp 6 0 Blockhouse 7 1 left
+gate 11 4 sw:deep_a
+gate 9 4 sw:deep_b
+lever 12 4 sw:deep_a
+lever 13 3 sw:deep_b
+sign 6 10 DEEP SHELTER|The pipes burst in the|first winter. Mind the|ice.
+npc logbook 5 1 right prop A book on a stand
+  mark !done:shelter
+  talk @logbook

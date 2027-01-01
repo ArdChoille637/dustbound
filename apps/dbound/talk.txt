@@ -628,6 +628,13 @@ census4 | Doc | Thirty Kinds | doc
 raise | Old-timer | Raising Day | elder
 photo | Picturist Fay | One Good Picture | caravan
 mail | The Stranger | Old Mail | stranger
+canal | Auntie Reth | Lock Fourteen | elder
+wires | Assistant Pell | Nine Wires | clerk
+lampoil | Lampmaker Orla | The Lamp Cellar | clerk
+ice | Pot Boy Wim | Cold Feet | kid
+tunnel | Medic Adair | The Dug Way | doc
+shelter | Keeper Bess | Grandmother's Room | warden
+survey | The Survey | Seven Corners | prop
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -637,15 +644,21 @@ clinic_log | Clinic | Day 212
 [job:mail !mail_a] mail_a | Old Mail | For Pip | prop
 [end] truth | Courier Office | About the notes
 [end] again | Courier Office | How it turned out
+bank | Courier Office | Your box
 
 @term_tinroof
 tinroof_notice | Town Hall | Water notice
 pump_log | Pump House | This week's count
 [job:mail !mail_b] mail_b | Old Mail | For the mayor | prop
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @term_tinclinic
 tinclinic_log | Clinic | The pump line
+bank | Courier Office | Your box
+
+@bank
+! bank
 
 @office_hello
 =start
@@ -655,7 +668,11 @@ Courier Office: People who want a word reach you there. A terminal like this one
 =ask
 > How do I answer a message? -> how
 > What if I can't talk right now? -> later
+> Is there a safe place for caps? -> box
 > Understood. -> bye
+=box
+Courier Office: Your box. Every terminal opens it, and what's in it is yours, whoever knocks you down. What's in your pocket is halved when you black out.
+-> ask
 =how
 Courier Office: Press START and open the DEX. Left and Right turn its pages.
 -> ask
@@ -782,14 +799,17 @@ Clinic log. Two more fainted in the pump line today. Shade, rest, and water in s
 @term_hall
 bounty_board | Town Hall | Bounty board
 hall_minutes | Town Hall | Last meeting
+bank | Courier Office | Your box
 
 @term_works
 works_log | Waterworks | Valve log
+bank | Courier Office | Your box
 
 @term_mesa
 camp_board | Hilltop Camp | Storm rules
 [job:mail !mail_c] mail_c | Old Mail | For the operator | prop
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 # ---------------------------------------------------------------- Peebles and Route 41
 @bea
@@ -1319,12 +1339,18 @@ Assistant Pell: I'm Quill's assistant. I was. He locked the relay room a month a
 > [!has.Radio] Do you have a radio? -> radio
 > Can the relay be fixed? -> fix
 > I'll talk to him. -> bye
+=hum
+! job.wires
+Assistant Pell: Hear it hum? That's not the radio. It comes from behind the shelves. The corner ones, on the left. I've never dared to lean on them.
+Assistant Pell: There were nine wires into this house once. Three of them still go somewhere. I don't know where.
+-> ask
 =why
 Assistant Pell: He called a storm that never came. A caravan sat still for two days and lost its water. He never forgave himself.
 -> ask
 =radio
 ! give.Radio note.texts sfx.item
 Assistant Pell: Take mine. It's all static till the tower's back, but it hears thunder a long way off.
+[!job:wires] -> hum
 -> ask
 =fix
 Assistant Pell: With a lamp, a radio and a steady pair of hands? In an hour. If he'd let you near it.
@@ -1335,6 +1361,12 @@ Assistant Pell: With a lamp, a radio and a steady pair of hands? In an hour. If 
 [!has.Radio] -> gift
 [quill_left] Assistant Pell: Operator Pell! I practice saying it. I also practice the warnings.
 [!quill_left] Assistant Pell: He let me back in. We check each other's sums now. It's better with two.
+[echo:kept_line] Assistant Pell: And the farms ring in now! Mostly about cows. I write every cow down.
+[echo:sold_copper] Assistant Pell: The humming's stopped. I thought I'd like that.
+[!job:wires !done:wires] -> hum2
+=hum2
+! job.wires
+Assistant Pell: There's still that humming. Behind the corner shelves, on the left. Nine wires came into this house once. If you ever feel like leaning on a shelf...
 =gift
 ! give.Radio note.texts sfx.item
 Assistant Pell: You never took my radio! Here. It hears the tower now, clear as a bell.
@@ -1535,25 +1567,30 @@ Courier Post: Suit yourself.
 @term_ring
 ring_log | Caravan Ring | The water count
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @term_glass
 glass_board | Felicity | Who's where
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @term_post
 post_log | Command Post | Shake log
 mine_log | Command Post | The mine's own count
+bank | Courier Office | Your box
 
 @term_green
 green_board | Lastgreen | Who's ready
 green_log | Lastgreen | The night of the fire
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @term_barter
 barter_board | Middletown | Wanted, for sale
 rook_log | Quartermaster | The count
 [job:mail !mail_d] mail_d | Old Mail | For the book | prop
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @ring_log
 Caravan Ring. Cups in, cups out. A cup each every quarter hour on the road, and nobody saves theirs for later.
@@ -1696,6 +1733,14 @@ Auntie Reth: Shade's still here. So am I. Up you get.
 Auntie Reth: That'll do. Take this canteen. If you've got one, carry two. I'd carry three if I had the knees.
 Auntie Reth: Heavy ones first, remember. Slow is a kind of strong.
 =later
+[job:canal|done:canal] -> end
+! job.canal
+Auntie Reth: You walk like somebody who finds things. My grandfather kept Lock Fourteen, on the old canal. He left a tin box on the far side.
+Auntie Reth: It's under this path. There's one round rock in the cliff, by the rest spot, where no rock should be. Lean on it.
+=end
+[echo:toll_box] Auntie Reth: His last toll book! He let everyone through for nothing. I always wondered why we were poor.
+[echo:toll_taken] Auntie Reth: No box? No. Well. Water takes things.
+[!done:canal] Auntie Reth: The round rock, by the rest spot. Lean on it.
 Auntie Reth: Heavy ones first. And drink something.
 
 @gorse
@@ -3191,10 +3236,12 @@ Widow Sanna: We were one sack short. One. The road starts at the Crusher's north
 gate_board | Queensgate | Who is waiting
 [job:proof] proof_board | Queensgate | An empty nail
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @term_keep
 keep_log | The Keep | Stores, in ink
 keep_order | Marshal Cinder | Standing orders
+bank | Courier Office | Your box
 
 @gate_board
 ! +gate_seen
@@ -3582,6 +3629,14 @@ Medic Adair: Best way there is. And when there's no chair, it's the plain bleach
 =bye
 Medic Adair: They're thirsty now. I can't keep them off it for long.
 =later
+[!job:tunnel !done:tunnel] -> dig
+-> later2
+=dig
+! job.tunnel
+Medic Adair: While you're here. Somebody got out of this room once, before my time. The bunk by the east wall rocks when you lean on it. I never have. I'd only worry.
+-> later2
+=later2
+[echo:clay_names] Medic Adair: Thirty-one names. I read them out on Sunday. Somebody in the yard sat down when I got to the ninth.
 [!beat:cinder] Medic Adair: Nobody's ill. It's very dull. I love it.
 [beat:cinder] Medic Adair: The door's open. I'm staying a day or two. Somebody has to empty the barrel.
 
@@ -3728,6 +3783,7 @@ Baker Osric: In, hit, hit, out.
 [p_cellar] -> done
 Shelves to the ceiling. Tins, grain, blankets, eleven years of it. The tins at the back have swollen up like footballs.
 The grain has a floor of its own, and the floor is moving. The mice have eaten better than anyone in Peebles.
+One shelf stands by itself on the east side, and there's a draft under it that smells of rails.
 -> ask
 =ask
 > Write down what's here. -> write
@@ -4024,6 +4080,7 @@ Mayor Volta: Fine isn't elected. ...The offer stands. I'll be on the steps.
 crater_board | Fernald Camp | Wanted, very
 crater_log | The Blockhouse | The old log
 [done:relayline] post | Courier Post | Ride along
+bank | Courier Office | Your box
 
 @crater_board
 =start
@@ -4225,6 +4282,15 @@ Keeper Bess: It always looks clear! That's what's wrong with it. A day at the le
 ! note.fallout +bess_drill karma+1 give.Field_Kit give.Super_Stim
 Keeper Bess: Get in. Stay in. Stay listening. Grandmother stitched it on a cushion. You're sitting on it.
 =later
+[!job:shelter !done:shelter] -> room
+-> later2
+=room
+! job.shelter
+Keeper Bess: Coat, boots, wash, middle. Good. You're quicker than most. Quick enough for the other door, maybe.
+Keeper Bess: Behind the counter, the end shelf. Grandmother went down there every winter to write something, and never said what. My knees don't do ice.
+=later2
+[echo:read_log] Keeper Bess: So there was a light, north of the Hollow. She never told us. She didn't want anyone walking into that on a maybe.
+[echo:shut_log] Keeper Bess: You left it where it was? Good. Some things are only for the one who wrote them.
 Keeper Bess: Coat, boots, wash, middle. Good. You're quicker than most.
 [!beat:queen] Keeper Bess: The big one down there? She likes the glow. Yours don't, unless they've got it in them already. Bring ones that do.
 
@@ -4614,3 +4680,280 @@ Dealer Ace: So bring what you can lose, and leave while you still like me.
 ! games.20000
 =bye
 Dealer Ace: Smartest bet in the house.
+
+# ---- behind the rarely seen places (v2.5): what lies at the end of each puzzle. Every one of them has a corner
+# of the survey, a brass plate in the wall (mk:<map>, counted in n.corners); all six fit the map in Lost Platform
+
+@orla2
+=start
+[done:lampoil] -> end
+[job:lampoil] -> where
+Lampmaker Orla: Tolly shut it off at the street. I still have the match. Unlit.
+> Is there anything you need? -> need
+> Keep it that way. -> bye
+=need
+! job.lampoil
+Lampmaker Orla: My mother's lamps. She had a cellar for them, and a door so clever that she forgot it herself. The corner cupboard, on the right. It swings, if you mean it.
+=where
+Lampmaker Orla: The corner cupboard, on the right. Lean on it as if you mean it.
+=end
+[echo:lamps_out] Lampmaker Orla: Every window on the street! I stood outside and counted. I've never been so glad to be poor.
+[echo:lamps_sold] Lampmaker Orla: Empty? She must have sold them, then. She never said.
+=bye
+Lampmaker Orla: I mean to.
+
+@wim
+=start
+[done:ice] -> end
+[job:ice] -> where
+Pot Boy Wim: The big stove went out at night. So did the lights. So did I.
+> Why is that corner so cold? -> cold
+> Go back to bed. -> bye
+=cold
+! job.ice
+Pot Boy Wim: You feel it too? It's the corner shelf, on the left. There's a noise behind it like somebody skating. Nobody's skating. I've counted everybody.
+=where
+Pot Boy Wim: The corner shelf, on the left. Push it. I'll be over here.
+=end
+[echo:ice_shared] Pot Boy Wim: We've got ICE. The medic cried. I didn't know you could cry about ice.
+[echo:ice_sold] Pot Boy Wim: So it was empty? All that cold, for nothing?
+=bye
+Pot Boy Wim: It's cold in bed, too.
+
+@box_lock
+=start
+[!mk:lock] -> first
+-> ask
+=first
+! +mk:lock count.corners job.survey sfx.item
+There's a brass plate on the wall: a corner of a map, and the words CORNER 1 OF 6. You rub it onto paper.
+-> ask
+=ask
+[done:canal] -> done
+A tin box, dry as the day it was shut. A toll book, and 400 caps in a sock.
+> Take the book to Reth. Sock and all. -> give
+> Leave the book. Keep the sock. -> keep
+> Leave it all where it is. -> bye
+=give
+! done.canal karma+1 give.Field_Kit give.Super_Stim echo.toll_box
+The last page says: "No toll today. Too many walking." It says so on the page before, as well. Under the sock there was something for the road.
+=keep
+! done.canal karma-1 caps+400 echo.toll_taken
+It's a good sock, too.
+=bye
+The water goes on going down, a cup at a time.
+=done
+The shelf where the box was has a clean square in the dust.
+
+@board
+=start
+[!mk:loft] -> first
+-> ask
+=first
+! +mk:loft count.corners job.survey sfx.item
+There's a brass plate under the board: a corner of a map, and the words CORNER 2 OF 6. You rub it onto paper.
+-> ask
+=ask
+[done:wires] -> done
+A switchboard for nine farms. Three lamps still blink. Somebody is ringing, and has been for eleven years.
+> Plug all three lines through. -> plug
+> Pull the copper. 700 caps of it. -> pull
+> Let it ring. -> bye
+=plug
+! done.wires karma+1 rep.town+1 give.Field_Kit give.Pick-Me-Up echo.kept_line
+Click. Click. Click. "Hello?" says a very old voice. "Hello? Is that the exchange? ...Oh, thank goodness. It's about the cow."
+=pull
+! done.wires karma-2 caps+700 echo.sold_copper
+The three lamps go out, one after the other. The humming stops. It's a lot of copper.
+=bye
+It rings. It waits. It rings.
+=done
+[!echo:sold_copper] The three lamps are lit, and steady.
+[echo:sold_copper] A board full of holes.
+
+@lamps
+=start
+[!mk:lamp] -> first
+-> ask
+=first
+! +mk:lamp count.corners job.survey sfx.item
+There's a brass plate behind the crate: a corner of a map, and the words CORNER 3 OF 6. You rub it onto paper.
+-> ask
+=ask
+[done:lampoil] -> done
+Forty lamps in straw, and oil for a year. On the lid, in paint: FOR WHEN IT GETS DARK.
+> Carry them up. One for every window. -> out
+> Carry them up, and sell them. 600. -> sell
+> Leave them in the straw. -> bye
+=out
+! done.lampoil karma+1 rep.glass+2 give.Field_Kit give.Super_Stim echo.lamps_out
+It takes you nine trips. By the last one there are people in the street, looking up at the windows.
+=sell
+! done.lampoil karma-2 caps+600 echo.lamps_sold
+Nobody asks where they came from. That's how you know that they know.
+=bye
+It isn't dark enough yet, perhaps.
+=done
+Straw, and the lid. FOR WHEN IT GETS DARK.
+
+@chest
+=start
+[!mk:ice] -> first
+-> ask
+=first
+! +mk:ice count.corners job.survey sfx.item
+There's a brass plate in the frost: a corner of a map, and the words CORNER 4 OF 6. You rub it onto paper.
+-> ask
+=ask
+[done:ice] -> done
+A chest, frozen shut since before the fort. Inside, in rows, little bottles: INSULIN. KEEP COLD. Somebody did.
+> Tell Wim, and the medic. -> tell
+> Officers pay well. 900 caps. -> sell
+> Shut the lid again. -> bye
+=tell
+! done.ice karma+2 rep.raiders+1 give.Field_Kit give.Pick-Me-Up echo.ice_shared
+You leave the door on the latch, and a line of sand on the ice to walk on. By evening there's a queue, and nobody in it is shouting.
+=sell
+! done.ice karma-3 caps+900 echo.ice_sold
+They pay before you've finished the sentence. You don't ask who it's for. They don't say who it isn't for.
+=bye
+It has kept this long.
+=done
+[!echo:ice_sold] Half the rows are empty, and there's a list on the lid, with names and dates.
+[echo:ice_sold] An empty chest. The cold hasn't noticed.
+
+@wallnames
+=start
+[!mk:dug] -> first
+-> ask
+=first
+! +mk:dug count.corners job.survey sfx.item
+There's a brass plate in the clay, dug round very carefully: a corner of a map, and the words CORNER 5 OF 6. You rub it onto paper.
+-> ask
+=ask
+[done:tunnel] -> done
+Thirty-one names, scratched with a spoon. Everybody who dug. The tunnel stops here, a yard short of the river. A bag of caps hangs on the last nail: FOR WHOEVER GOES NEXT.
+> Copy the names for Adair. -> copy
+> You're next. Take the bag. -> take
+> Put your hand on the wall. -> bye
+=copy
+! done.tunnel karma+1 rep.raiders+1 give.Field_Kit give.Super_Stim echo.clay_names
+It takes a whole page, both sides. You leave the bag on its nail. Somebody may still come this way in a hurry.
+=take
+! done.tunnel karma-1 caps+800 echo.clay_bag
+800 caps, in very small change. You ARE next. It said so.
+=bye
+The clay's still a little warm.
+=done
+Thirty-one names.
+[echo:clay_bag] And a nail.
+
+@logbook
+=start
+[!mk:deep] -> first
+-> ask
+=first
+! +mk:deep count.corners job.survey sfx.item
+There's a brass plate on the stand: a corner of a map, and the words CORNER 6 OF 6. You rub it onto paper.
+-> ask
+=ask
+[done:shelter] -> done
+A book on a stand, in Grandmother's hand. Winter after winter, the same line: "Cold. Clear. The light to the north again. Three short, one long."
+> Copy it out, and tell Bess. -> read
+> It's hers. Shut the book. -> shut
+> Not yet. -> bye
+=read
+! done.shelter karma+1 +saw_north give.Field_Kit give.Super_Stim echo.read_log
+North of the Hollow there's nothing on any map. On the last page she drew it all the same: a river, a mast, a lamp.
+=shut
+! done.shelter karma+1 +saw_north give.Field_Kit give.Pick-Me-Up echo.shut_log
+You shut it. But you've read the last line by then. You can't unread it: "If they can see us too, why has nobody come?"
+=bye
+The ice ticks.
+=done
+"Three short, one long."
+
+@bigmap
+=start
+[done:survey] -> done
+A map of the whole county, in tiles, for passengers who never came. All six corners are missing. Brass edges, empty.
+> {n.corners>=6} Put your six corners in. -> fit | few
+> Just look at it. -> look
+> Leave it. -> bye
+=few
+You hold up what you have. It fits. But a map with holes in it is how people get lost.
+-> start
+=look
+[saw_north] The top edge has the hills, and the glass, and then a river that no road goes to.
+[!saw_north] The top edge is the worst. Whatever was north of the hills, somebody has picked it off, tile by tile.
+=fit
+Six corners, six clicks. The lamps over the map come on, and for the first time in your life you see how it all hangs together.
+Somebody has written along the top: FERRY TO THE NORTH SHORE. ASK AT THE HOLLOW.
+> Copy it, for every town's wall. -> all
+> Copy it once. For yourself. -> mine
+=all
+! done.survey karma+1 rep.town+1 rep.glass+1 +saw_north caps+1500 give.Field_Kit echo.map_shared
+It takes all night. By the end of the month there's one in every clinic, and people stand in front of it and point. Somebody has left caps in the box: FOR THE MAP.
+=mine
+! done.survey +saw_north caps+500 give.Field_Kit give.Field_Kit give.Super_Stim give.Super_Stim echo.map_kept
+One copy. One pocket. In the box under the map there's what the last surveyor left behind.
+=bye
+The rails shine a little, as if somebody used them.
+=done
+The whole county, lit up. FERRY TO THE NORTH SHORE. ASK AT THE HOLLOW.
+
+@canal
+[done:canal] -> done
+Auntie Reth's grandfather kept Lock Fourteen, and left a tin box there. The way in is on the Towpath: one round rock in the cliff by the rest spot.
+=done
+[echo:toll_box] "No toll today. Too many walking."
+[!echo:toll_box] A good sock, and what was in it.
+
+@wires
+[done:wires] -> done
+Something hums behind the corner shelves in Pell's Place, on the left. Nine wires came into that house once.
+=done
+[!echo:sold_copper] Three farms are on the line again. It's mostly about the cow.
+[echo:sold_copper] It doesn't hum any more.
+
+@lampoil
+[done:lampoil] -> done
+Orla's mother kept lamps in a cellar, behind the corner cupboard of the house in Felicity, on the right.
+=done
+[!echo:lamps_sold] A lamp in every window.
+[echo:lamps_sold] Forty lamps, sold.
+
+@ice
+[done:ice] -> done
+It's cold behind the corner shelf in the fort's Mess Hall, on the left. Wim says it sounds like skating.
+=done
+[!echo:ice_sold] It was medicine. It went to those who need it.
+[echo:ice_sold] It was medicine. It went to those who pay.
+
+@tunnel
+[done:tunnel] -> done
+Somebody dug their way out of the fort's Stockade. Medic Adair says the bunk by the east wall rocks.
+=done
+[!echo:clay_bag] Thirty-one names, on one page.
+[echo:clay_bag] You were next.
+
+@shelter
+[done:shelter] -> done
+Keeper Bess's grandmother wrote something down, every winter, below the Blockhouse. The end shelf behind the counter.
+=done
+A light in the north. Three short, one long.
+
+@survey
+[done:survey] -> done
+Somebody surveyed the whole county, and left the six corners of the map in six places where nobody looks.
+[!mk:lock] "1: where boats climbed stairs." A path beside an old canal?
+[!mk:loft] "2: where nine farms talked." A house full of wires?
+[!mk:lamp] "3: under a house that must not have a light."
+[!mk:ice] "4: in winter, behind the soup."
+[!mk:dug] "5: where the only way was down." People who wanted out?
+[!mk:deep] "6: the middle room, and then lower."
+[n.corners>=6] You have all six.
+The map itself is where trains were meant to run, below a cellar that has a shelf too many.
+=done
+[!echo:map_kept] The whole county is on every clinic's wall now.
+[echo:map_kept] The whole county is in your pocket.

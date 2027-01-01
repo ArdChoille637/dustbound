@@ -222,6 +222,12 @@ workshop and watch to build (three levels each), the hands to put to work, and s
 
 The days are worked out when you open a page, up to 20 at a time. The places are lines in `apps/dbound/commune.txt`.
 
+## Weak and strong
+
+Walk in on a boss with nobody strong enough and word reaches you what they bring, and what level couriers who won had.
+Wild critters ten levels below the one in front keep away, unless you don't have their kind yet. To meet them, put a
+weaker one first.
+
 ## Drifters
 
 Once Vex is beaten, every 500 to 1,000 steps a drifter picks up your trail in open country. They keep a few paces
@@ -233,6 +239,17 @@ behind, wait outside while you are in a town, and are still there after a save. 
 - The purse is half of what you carry, but at least 80 and at most 300 caps for each level of their best critter.
   Losing is a blackout as always: half your caps.
 - You may say no. They leave, and another one comes sooner. Or turn around and talk to them first.
+
+## Your box
+
+Every terminal opens the same box at the Courier Office. A blackout costs half of the caps you carry, never what is
+in the box. It costs nothing and pays nothing.
+
+## Behind the rarely seen places
+
+Seven places have a door nobody mentions at first: a path by the canal, and six rooms most couriers look into once. Each
+leads to a puzzle (levers and gates, ice, ledges), something to decide at the end, and a corner of an old survey. The
+people next door give a job that hints at the way in, and JOBS lists a riddle for each corner. All six corners fit the map in the seventh.
 
 ## Gambling
 

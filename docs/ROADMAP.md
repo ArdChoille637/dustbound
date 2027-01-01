@@ -456,3 +456,9 @@ guide, and the decision of whether to share it publicly (D4).
 - **v2.4.0-alpha.1** (2026-12-31): drifters ([README](../README.md#drifters)) and gambling ([README](../README.md#gambling)).
   `drifter.py` and `gamble.py` are loaded only while they are needed. No new save key: the drifter on your trail and the
   bets are counters in `n`. On the heap model the two cost normal play 1 KB; a drifter takes 7 KB while one is about.
+- **v2.5.0-alpha.1** (2027-01-01), from what the bots' runs showed: a box at the Courier Office that a blackout can't touch
+  (counter `bank`, page in `gamble.py`), word of what level a boss takes (`level` under a boss in `maps.txt`), weak wild
+  ones that keep away from a strong lead, and seven puzzle maps (111 maps in all) behind the least visited places, with
+  seven jobs (39 in all). New tiles: gate, lever, ice; any wall can hide a door ([AUTHORING.md](AUTHORING.md), "Puzzles
+  and hidden doors"). `map_check.py` solves each puzzle, `tests/test_puzzles.py` plays the solutions in the game. The
+  levels come from simulated fights: a mixed party of four without items wins about six in ten.

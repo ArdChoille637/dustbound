@@ -1,6 +1,7 @@
 # dbound/gamble.py - the tables: three games to play for caps. A dealer's tree opens the page (the effect
 # games.<the most a bet may be>); converse.py loads this file then and close() unloads it, like a commune's
-# page (commune.py). Nothing else may import it. Every game says what it pays, and the house keeps a little
+# page (commune.py). Nothing else may import it. The box at the Courier Office (Bank) lies here too, because it is
+# opened and closed the same way. Every game says what it pays, and the house keeps a little
 # of every cap on average: about 1 in 100 at Twenty-One played well, 1 in 8 on the Derby, 1 in 6 at River Dice.
 from sys import modules
 from dbound import art, blackbox, data
@@ -279,3 +280,52 @@ class Gamble:
 
     def ran(self):
         self.settle(PAYS[self.sel] if self.win == self.sel else 0, "%s wins!" % self.runners[self.win])
+
+
+class Bank(Gamble):
+    """Your box at the Courier Office, the same one from every terminal: what lies in it (the counter
+    "bank") is safe when you black out. It pays nothing and costs nothing."""
+    AMOUNTS = (10, 50, 100, 500, 1000, 5000, 10000, 0)      # (0: all of it)
+
+    def __init__(self, a, _):
+        super().__init__(a, 0)
+        self.stake = 2
+
+    def draw(self):
+        g, w = self.a.g, self.a.w
+        n = self.AMOUNTS[self.stake]
+        g.clear(S0)
+        g.box(0, 0, 320, 320)
+        g.text(16, 14, "YOUR BOX", S3, F_B)
+        g.rect(12, 36, 296, 2, S2)
+        for y, s, v in ((54, "With you", w.caps), (80, "In the box", w.stats.get("bank", 0))):
+            g.text(24, y, s, S3, F_M)
+            g.right(296, y, "%d caps" % v, S3, F_B)
+        for i, s in enumerate(("PUT IN", "TAKE OUT", "LEAVE")):
+            if i == self.sel:
+                g.cursor(24, 128 + i * 30)
+            g.text(40, 126 + i * 30, s, S3, F_B)
+        if self.sel < 2:
+            g.right(296, 126 + self.sel * 30, "< %s >" % (n or "ALL"), S3, F_B)
+        g.text(24, 226, self.msg or "A blackout costs half of what", S3, F_M)
+        if not self.msg:
+            g.text(24, 246, "you carry. Never what's in here.", S3, F_M)
+        g.text(16, 300, "A do it   Left/Right how much   B leave", S2, F_S)
+
+    def key(self, k):
+        w = self.a.w
+        if k in ("up", "down"):
+            self.sel = (self.sel + (1 if k == "down" else -1)) % 3
+            self.msg = ""
+        elif k in ("left", "right"):
+            self.stake = (self.stake + (1 if k == "right" else -1)) % len(self.AMOUNTS)
+        elif k in ("b", "start") or k == "a" and self.sel == 2:
+            return self.close()
+        elif k == "a":
+            have = w.stats.get("bank", 0) if self.sel else w.caps
+            n = min(have, self.AMOUNTS[self.stake] or have)
+            self.msg = "%d caps %s." % (n, "out of the box" if self.sel else "in the box") if n else "There's nothing to move."
+            w.caps += n if self.sel else -n
+            w.count("bank", -n if self.sel else n)
+            self.a.snd.sfx("item" if n else "bump")
+        self.a.redraw()

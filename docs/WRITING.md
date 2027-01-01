@@ -275,7 +275,7 @@ node. Lines starting with `#` are comments.
 | `pass.brine` | a boss is settled without a fight: beaten, its flag set, its tier as if won now, and `passed:brine` remembers how |
 | `hurt`, `sick` | every critter with you loses a quarter of its HP (an eighth with three go-bag items), or the first is poisoned |
 | `go.Hillsboro:6:9:up` | the courier wakes up in another town: map (`_` is a space), x, y, facing |
-| `heal`, `shop`, `starter` | Doc's heal, the shop, the starter pick |
+| `heal`, `shop`, `starter`, `bank` | Doc's heal, the shop, the starter pick, the box at the Courier Office |
 | `ending` | start the ending (ending.txt) |
 | `title.Peebles`, `title.` | ending slides: a title card (`_` is a space), or back to the map |
 | `sfx.item`, `jingle.heal` | a sound from `apps/dbound/wav/` |
@@ -346,7 +346,7 @@ Doc has your count on file.
 - See the list for a state: `python3 tools/talk_check.py --play jobs`. Play a job's page:
   `python3 tools/talk_check.py --play census --flags job:census,own:Gilla`.
 
-Thirty-two jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
+Thirty-nine jobs are in the game. From v1.3: Doc's Census (taken and reported at the Clinic's terminal)
 and Pup's Sting (Pip in Peebles; refusing her fails it). From v1.4: The Go-Bag (Old-timer), Rat
 Mess (Moe), Stay Put (Baker Bea), Loose Chain (Vex), Bo's Parts, Water Run (Doc), The Well Ledger
 (Clerk Nettie), Bounty Board (Hillsboro's town hall), Sixteen Kinds (Doc) and Relay Line (Pell). From v1.5: The Letter (Quill), Down on the Pan (Runner
@@ -354,7 +354,10 @@ Dace), Count the Cracks and Three Doors (Chief Marrow), Smell of Gas (Orla), Lit
 (Medic Imre) and Two Dozen Kinds (Doc). From v1.6: Go Early and The Clean Room (Teacher Amity), Sal's Debt (Drifter
 Sal), Four Tags (Keeper Ilse) and Lights On (Watchman Dov). From v1.7: Two Thirds of What (Mason Reed), The Cold Box
 (Cook Barnaby), Drops in a Barrel (Medic Adair), Thirty Kinds (Doc) and Raising Day (Old-timer). From v1.8: One Good Picture
-(Picturist Fay) and Old Mail (the Stranger, New Game+).
+(Picturist Fay) and Old Mail (the Stranger, New Game+). From v2.5, each leading to a
+puzzle map: Lock Fourteen (Auntie Reth), Nine Wires (Assistant Pell), The Lamp Cellar (Lampmaker Orla), Cold Feet (Pot
+Boy Wim), The Dug Way (Medic Adair), Grandmother's Room (Keeper Bess) and Seven Corners (six brass corners, one in each
+of them, for the survey map on the Lost Platform).
 
 ### Patterns that work (in the spirit of classic open-world RPG conversations)
 

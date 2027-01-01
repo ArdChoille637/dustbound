@@ -76,7 +76,7 @@ def test_data_integrity():
         for (x, y), wp in m["warps"].items():
             dst, dx, dy, f = wp[:4]
             assert dst in MAPS and f in ("up", "down", "left", "right"), (name, wp)
-            assert data.TILES[m["rows"][y][x]][1], (name, x, y)                 # you can stand on the warp
+            assert data.TILES[m["rows"][y][x]][1] or (x, y) in m.get("locks", ()), (name, x, y)                 # you can stand on the warp
             assert data.TILES[MAPS[dst]["rows"][dy][dx]][1], (name, dst, dx, dy)
             assert (dx, dy) not in MAPS[dst]["warps"], (name, wp)         # ... and arrive beside it
             assert all((n["x"], n["y"]) != (dx, dy) for n in MAPS[dst]["npcs"]), (name, wp)

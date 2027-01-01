@@ -268,7 +268,7 @@ def test_locks_and_their_lines():
     def lock(lines):
         return changed(gate, (DW_SIGN, DW_SIGN + lines))
     found, at = changed((DW_SIGN, DW_SIGN + "lock 2 8\n  needs starter\n"))
-    assert said(found, "error", "the lock at (2, 8) is not on a lock tile (L): 'o' is there", at("lock 2 8")), found
+    assert said(found, "warn", "a hidden door without says", at("lock 2 8")), found
     found, at = changed(gate)
     assert said(found, "warn", "a lock tile (L) at (2, 8) with no lock line: it never opens", at("|T.L....")), found
     found, at = lock("lock 2 8\n  open o\n")
@@ -289,6 +289,23 @@ def test_locks_and_their_lines():
     assert said(found, "error", "open belongs under a lock", at("  open =")), found
     found, at = lock("lock 2 8\nsign 2 8 Hello.\n")
     assert said(found, "error", "two things at (2, 8)"), found
+
+
+def test_levers_and_gates():
+    row = "|#B______P#\n|#__CCCC__#\n|#________#\n|#________#"
+    gated = (row, "|#B______P#\n|#__CCCC__#\n|#________#\n|####G###I#")
+    lever = "lever 8 4 %s\ngate 4 4 %s\nnpc hale"
+    found, at = changed(gated, ("  role doc\nnpc hale", "  role doc\n" + lever % ("sw:x", "sw:x")))
+    assert found == [], found                           # the lever can be had from both sides
+    far = (row, "|#B______P#\n|#__CCCC__#\n|I________#\n|####G#####")
+    found, at = changed(far, ("  role doc\nnpc hale", "  role doc\nlever 0 3 sw:x\ngate 4 4 sw:x\nnpc hale"))
+    assert said(found, "error", "the lever at (0, 3) is out of reach: the puzzle can't be solved"), found
+    found, at = changed(gated, ("  role doc\nnpc hale", "  role doc\n" + lever % ("sw:x", "sw:y")))
+    assert said(found, "error", "no lever on this map turns it over"), found
+    found, at = changed(gated, ("  role doc\nnpc hale", "  role doc\n" + lever % ("x", "sw:x")))
+    assert said(found, "error", "a lever's flags begin with sw:"), found
+    found, at = changed((DW_SIGN, DW_SIGN + "lever 2 8 sw:x\n"))
+    assert said(found, "error", "the lever at (2, 8) is not on a lever tile (I)"), found
 
 
 def test_a_lock_is_a_way_through_and_a_lock_tile_without_a_line_is_a_wall():
@@ -488,7 +505,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 104 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 111 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Peebles" in out and "16x14" in out and "Hillsboro" in out, out
     rc, out = run("--show", "Brush Creek")

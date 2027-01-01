@@ -81,6 +81,8 @@ lock 4 9                              the lock tile ("L") at (4, 9): shut until 
   needs done:rats                     ...which is any dialogue condition (none: it opens at a push)
   says Chained shut.|Moe has the key. what you read while it is shut ("It's locked." without it)
   open =                              the tile it becomes once open (a door, "D", without it)
+gate 5 3 sw:lock_a !sw:lock_b         a gate (tile "G" shut, "h" open): open while this holds
+lever 6 5 sw:lock_a                   a lever ("I"): A turns these flags over, and the gates follow
 sign 6 7 PEEBLES|Clinic west.       a sign at (6, 7) and its lines
   note water                          the Field Note it hands out
 item 3 4 Super_Stim                   something to pick up (item 3 4 note:boil is a note page)
@@ -100,6 +102,7 @@ npc vex 6 3 down boss Boss Vex        a person: id, x, y, facing, look, then the
   team Clawmaw 12 Rend Dust_Cloud     ...and, when given, its moves
   heals Stim 1                        the item they use on a hurt critter, and how many
   reward 60                           caps per level of their last critter (20 without it)
+  level 13                            a boss: who walks in with nobody this strong is told what it takes
   boss                                victory jingle and a pause when they fall
   rule shell !valve                   the ground's rule in this fight (battle.RULES), while this holds
   flag boss                           the flag their defeat sets (beat:<id> is set anyway)
@@ -136,6 +139,12 @@ Rules of the format:
 Conditions (`needs`, `if`, `wildif`, `flood`) are the ones dialogue uses: a flag (`beat:vex`), `!` for not,
 `a|b` for either, and numbers such as `party>=1`, `karma>=3` or `n.lose<2`
 ([WRITING.md](WRITING.md) lists them all).
+
+**Puzzles and hidden doors** (v2.5). A `lock` on any solid tile but "L" is a hidden door: it looks like the wall it
+is in, opens for good at the first push once its `needs` holds (without one, always), and its `says` lines tell what
+happened. Put the `warp` on the same cell. Levers turn `sw:` flags over, and gates read them; a lever may turn two. On ice
+(tile `i`) the courier slides on until something is in the way or the ice ends. The check walks every such map lever by
+lever and refuses one where something can't be had or anybody could get stuck. Keep trainers and wild critters off them.
 
 **Roads by tier.** Where the courier may go after a boss depends on how many tries the boss took.
 `tier.vex` is 1 for a first-try win, 2 for a second and 3 for three or more, and it never changes

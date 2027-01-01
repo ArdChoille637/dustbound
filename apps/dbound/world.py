@@ -19,6 +19,8 @@ HOUR_STEPS = 100                # a quarter of the day (hour: 0 morning, 1 noon,
 SKY_STEPS = 60                  # the weather (sky) turns this often, in steps; eight turns are a round
 STORM_RADIO = ["Radio: Storm in the", "hills. Keep out of the", "low water. Get inside."]
 STORM_SIGNS = ["Thunder, in the hills.", "The creek will rise."]
+SHY_LEVELS = 10                 # wild ones this far below the critter in front keep away (timid)
+TIMID = ["Something small looks at", "your critter, and turns", "round. Weak wild ones", "keep away from a strong", "one in front."]
 WATER = 60                      # steps a courier's water lasts in open desert (three times that
                                 # with a canteen); shade, or any map that isn't "dry", fills it up
 WATER_LOW = ["Water's running low.", "Find some shade, soon."]
@@ -93,6 +95,8 @@ def parse_map(ls):
             m["warps"][(int(a[0]), int(a[1]))] = cur
         elif k == "lock":                   # an "L" tile: shut until its needs holds
             cur = m.setdefault("locks", {})[(int(a[0]), int(a[1]))] = [0, 0, 0, 0, "", ["It's locked."], "D"]
+        elif k in ("gate", "lever"):        # gate: open while its condition holds. lever: turns its flags over
+            m.setdefault(k + "s", {})[(int(a[0]), int(a[1]))] = " ".join(a[2:])
         elif k == "sign":
             cur = (int(a[0]), int(a[1]))
             m["signs"][cur] = _lines(v.split(" ", 2)[2])
@@ -121,7 +125,8 @@ def parse_map(ls):
             cur[6] = v
         elif type(cur) is not dict:
             raise ValueError("not a map line: " + ln)
-        elif k in ("sight", "reward", "patrol", "roam"):    # patrol: paces that many cells and back
+        elif k in ("sight", "reward", "patrol", "roam", "level"):   # patrol: paces that many cells and back
+                                                    # level: what a boss takes (warned)
             cur[k] = int(v)
         elif k in ("role", "flag", "won", "lost", "caught", "if", "note", "mark", "back"):
             cur[k] = v
@@ -207,6 +212,7 @@ class World:
         self.peace = self.easy = False      # CHEATS (menus.py), never saved: walk past everyone; win
         self.cheated = False        # a cheat changed this game, and the save on the card has none yet
         self.tail = None            # the drifter on your trail (drifter.py), while one is near
+        self.told = {}              # boss -> your best level when word reached you what they take (warned)
         self.moved = ""             # set by from_dict when the saved position was no longer valid
         self.heal = HEAL_SPOT       # where a blackout wakes you: the last clinic that healed you
         self.load_map(*data.START)
@@ -335,6 +341,8 @@ class World:
         for (x, y), lk in self.m.get("locks", {}).items():
             if ("open:%s:%d:%d" % (self.map, x, y)) in self.flags:
                 self.set_tile(x, y, lk[6])
+        for (x, y), c in self.m.get("gates", {}).items():
+            self.set_tile(x, y, "h" if talk.test(self, c) else "G")
         if wet:
             self.rows = [r.replace("w", "~") for r in self.rows]
 
@@ -437,15 +445,18 @@ class World:
     def try_lock(self, x, y):
         """Push at the lock at (x, y): None when nothing is locked there, its lines while it
         stays shut, or [] when it gives way. Then it is open for good (the flag
-        open:<map>:<x>:<y>), whatever becomes of what it needed."""
-        lk = self.tile(x, y) == "L" and self.m.get("locks", {}).get((x, y))
-        if not lk:
+        open:<map>:<x>:<y>), whatever becomes of what it needed. One on any other tile than "L" is a
+        hidden door: a wall like the rest until its needs holds, and its lines say how it opens."""
+        lk = self.m.get("locks", {}).get((x, y))
+        f = "open:%s:%d:%d" % (self.map, x, y)
+        if not lk or f in self.flags:
             return None
+        plain = self.tile(x, y) == "L"
         if not self.allows(lk[4]):
-            return lk[5]
-        self.flags.add("open:%s:%d:%d" % (self.map, x, y))
+            return lk[5] if plain else None
+        self.flags.add(f)
         self.set_tile(x, y, lk[6])
-        return []
+        return [] if plain else lk[5]
 
     def npc_at(self, x, y):
         for n in self.npcs:
@@ -505,6 +516,9 @@ class World:
                 n["x"], n["y"], n["push"] = self.px, self.py, 0
         if self.blocked(nx, ny):
             return [("bump",)]
+        if self.tile(nx, ny) == "i":            # ice: on you go, until something stops you
+            nx, ny = self.slide(nx, ny)
+            hop = True
         if warp and get_map(warp[0]) is None:       # the card can't give us the next map
             return [("text", NO_MAP)]
         near = self.smells()
@@ -515,7 +529,7 @@ class World:
         if warp:
             self.load_map(*warp[:4])
             ev.append(("warp", warp[0]))
-            return ev + self.storm_warning()
+            return ev + self.storm_warning() + self.warned()
         ev += self.poison_steps() + self.thirst()
         if self.smells() and not near and self.lead_alive():
             nose = next(m for m in self.party if not m.fainted)
@@ -539,8 +553,41 @@ class World:
             return ev
         if self.tile(nx, ny) in self.m.get("den", ",")[0] and self.party and self.m["rate"] and self.rnd(256) < self.m["rate"]:
             sp, lv = self.pick_wild()
-            ev.append(("wild", sp, lv + self.ng_levels()))
+            lv += self.ng_levels()
+            if not self.timid(sp, lv):
+                ev.append(("wild", sp, lv))
+            elif not self.stats.get("shied"):
+                ev.append(("text", TIMID))
+                self.count("shied")
         return ev
+
+    def slide(self, x, y):
+        """Where a push the way you face ends, for somebody who just stepped on the ice at (x, y)."""
+        dx, dy = DIRS[self.face]
+        while self.tile(x, y) == "i" and not self.blocked(x + dx, y + dy) and (x + dx, y + dy) not in self.m["warps"]:
+            x, y = x + dx, y + dy
+        return x, y
+
+    def timid(self, sp, lv):
+        """A wild one far below the critter in front keeps away, unless you have none of its kind yet (or
+        Bo waits for parts)."""
+        lead = next((m.level for m in self.party if not m.fainted), 0)
+        return lead >= lv + SHY_LEVELS and "own:" + sp in self.flags and not (
+            "job:boparts" in self.flags and "done:boparts" not in self.flags)
+
+    def warned(self):
+        """Somebody walks in where a boss stands, too weak for them: word gets round what it takes. Once,
+        and again when they come back two levels stronger and it still won't do. -> events"""
+        best = max([m.level for m in self.party] or [99])
+        for n in self.npcs:
+            need = n.get("level", 0) + self.ng_levels()
+            if "level" in n and not self.beaten(n) and best < need and best > self.told.get(n["id"], 0) + 1 and not self.peace:
+                self.told[n["id"]] = best
+                top = max(t[1] for t in n["team"]) + self.ng_levels()
+                return [("text", ["Level %d is the strongest you'll meet here, and your best is level %d." % (top, best),
+                                  "Couriers who won brought a few around level %d." % need],
+                         ("WORD ON THE ROAD", n["name"], "", n["look"]))]
+        return []
 
     def storm_warning(self):
         """What the step that turned the sky brings: the radio's word, or what the wash shows."""
@@ -770,6 +817,11 @@ class World:
             return [("box",)]
         if self.tile(x, y) == "z":
             return [("rest",)]
+        if self.tile(x, y) == "I":                      # a lever: its flags turn over, the gates follow
+            for f in self.m["levers"][(x, y)].split():
+                self.flags ^= {f}
+            self.lay(self.wet)
+            return [("sfx", "door")]
         lock = self.try_lock(x, y)
         if lock is not None:
             return [("text", lock)] if lock else [("sfx", "door")]

@@ -323,6 +323,11 @@ class Bot:
         from dbound import gamble as gm
         p = a.k_gamble.__self__
         caps = a.w.caps
+        if isinstance(p, gm.Bank):          # the box: what it needs on the road stays with it
+            out = caps < 300 and a.w.stats.get("bank", 0) > 0
+            if not out and caps < 1500:
+                return "b"
+            return "down" if p.sel != int(out) else "a" if p.AMOUNTS[p.stake] == 1000 else "right"
         if self.sit is None or self.sit[0] is not p:
             self.sit = (p, self.rnd.randrange(3), caps, self.rnd.randrange(5, 25), a.w.stats.get("bet:n", 0))
         _, game, had, rounds, n = self.sit
@@ -431,6 +436,10 @@ class Bot:
                     continue
                 if w.tile(a, b) == ":" and "lamp" not in w.flags:
                     continue
+                while w.tile(a, b) == "i" and not w.blocked(a + dx, b + dy) and (a + dx, b + dy) not in warps:
+                    a, b = a + dx, b + dy       # (as world.slide does)
+                if (a, b) in was:
+                    continue
                 was[(a, b)] = ((x, y), d)
                 if (a, b) not in warps:
                     todo.append((a, b))
@@ -466,6 +475,8 @@ class Bot:
             for x in range(w.w):
                 if w.tile(x, y) in "Pz":
                     beside(x, y, "use:%s:%s" % (w.map, w.tile(x, y)))
+                elif w.tile(x, y) == "I":
+                    beside(x, y, "use:%s:I%d_%d" % (w.map, x, y))
         return out
 
     def walk(self, a, w):
@@ -1209,6 +1220,8 @@ class Finisher(Learner):
             return 5 if t[0] == "+" else -3
         if t[:1] == "+":
             return 15 * (t[1:] not in f)
+        if t == "bank":
+            return 25 * (w.caps >= 2500 or (w.caps < 300 and w.stats.get("bank", 0) > 0))
         return {"ending": -5 if "end" in f else 100, "go": -5, "fight": 15, "starter": 50 * (not w.party)}.get(k, 0)
 
     def ahead(self, nodes, node, w, seen=()):
@@ -1233,7 +1246,7 @@ class Finisher(Learner):
                                 if f not in w.flags:
                                     w.flags.add(f)
                                     new.append(f)
-                        if "ending" in op[2] or any(t[:3] == "go." or t[:8] == "commune." or t[:6] == "games." for t in op[2]):
+                        if "ending" in op[2] or "bank" in op[2] or any(t[:3] == "go." or t[:8] == "commune." or t[:6] == "games." for t in op[2]):
                             return sum_
                     if op[0] == "c":
                         return sum_ + max([self.choice(nodes, c, w, seen) for c in ops[i:] if c[0] == "c" and talk.test(w, c[1])] or [0])
@@ -1291,7 +1304,32 @@ class Finisher(Learner):
             if isinstance(g, str):
                 return g
             self.goal, self.tries, self.route = (w.map,) + g, 0, {}
+        if "levers" in w.m and self.goal[2] != (w.px, w.py):
+            return self.levers(w)
         return super().walk(a, w)
+
+    def states(self, s):
+        """A puzzle map with levers, walked lever by lever from where s stands (map_check.solve)."""
+        import map_check
+        return map_check.solve(s.m, (s.px, s.py), [f for f in s.flags if f[:3] == "sw:"],
+                               [(n["x"], n["y"]) for n in s.npcs] + [c for c in s.m["items"] if s.item_at(*c)])
+
+    def levers(self, w):
+        """The next key towards the goal, and if that takes a lever first, to the lever."""
+        import map_check
+        was = self.states(w)
+        at = next((c for c in was if c[:2] == self.goal[2]), None)
+        self.tries += 1
+        if at is None:
+            self.goal = None
+            return self.rnd.choice(("up", "down", "left", "right"))
+        keys = map_check.solution(was, at)
+        if len(keys) == 1 and self.goal[3] is None:
+            self.reached(self.goal[1])
+        return "a" if keys[1:2] == ["a"] and w.face == keys[0] else keys[0]
+
+    def paths(self, w):
+        return {c[:2]: None for c in self.states(w)} if "levers" in w.m else super().paths(w)
 
     def reached(self, name):
         self.goal, self.route = None, {}
@@ -1393,12 +1431,14 @@ class Finisher(Learner):
         if what == "item":
             return [("item", 0)]
         if what == "sign":
-            if s.tile(*xy) == "L":
-                lk = s.m["locks"].get(xy)
-                return [("lock", 0)] if lk and s.allows(lk[4]) else []
+            lk = s.m.get("locks", {}).get(xy)       # (a hidden door, too: a good guide book names them)
+            if lk:
+                return [("lock", 0)] if "open:%s:%d:%d" % ((s.map,) + xy) not in s.flags and s.allows(lk[4]) else []
             nid = s.m.get("notes", {}).get(xy)
             return [("sign", 0)] if rest not in self.have["signs"] or (nid and not s.has_note(nid)) else []
         if what == "use":
+            if "_" in rest.rsplit(":", 1)[1]:       # (a lever: only on the way to something)
+                return []
             if rest[-1] == "z":
                 return [("heal", 0)] if hurt else []
             good = any(self.entry(s, e) > 0 for e in self.listed(s, s.m.get("terminal", "")))

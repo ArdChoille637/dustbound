@@ -66,6 +66,9 @@
 #   shade   - in Peebles on a second run: the last courier, with the last run's party
 # The testers' page (v1.8.1):
 #   gamble  - beside Dealer Beau at the Caravan Ring: a hand of Twenty-One, a throw, a race, and out
+#   hidden  - on the Towpath beside the round rock: it gives way, and down to Lock Fourteen's first lever
+#   ice     - in the Ice House: one push up slides to the far wall
+#   bank    - a terminal's box: 100 caps in, and out of the page again
 #   drifter - on Route 73 with a drifter three steps from stepping out: the purse, and the fight
 #   cheats  - the START menu with CHEATS in it: to chapter 9 and on to another place
 # The communes (v2.2):
@@ -201,6 +204,20 @@ def _start(vm):
         w.load_map("Caravan Ring", 12, 6, "up")
         a.enter_world()
         a.redraw()
+    elif sc == "hidden":
+        w.load_map("Towpath", 6, 2, "right")
+        a.enter_world()
+        a.redraw()
+    elif sc == "ice":
+        w.load_map("Ice House", 7, 9, "up")
+        a.enter_world()
+        a.redraw()
+    elif sc == "bank":
+        w.caps = 5000
+        w.load_map("Hillsboro Clinic", 4, 5, "up")
+        a.enter_world()
+        a.open_talk("bank")
+        a.run_q()
     elif sc == "drifter":
         w.caps = 5000
         w.flags.update(("boss", "beat:vex", "beat:bo"))

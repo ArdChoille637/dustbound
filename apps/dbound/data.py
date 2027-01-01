@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v2.4.0-alpha.1"
+VERSION = "v2.5.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -256,6 +256,7 @@ TILES = {
     "L": ("lock", False),           # west or east, onto the cell beyond (world.walk). A lock is
     ":": ("dark floor", True),      # shut until what its "lock" line needs holds, then open for
     "g": ("bad air", True),         # looks like floor; nobody gets in while the "gas" line holds
+    "G": ("gate", False), "h": ("open gate", True), "I": ("lever", False), "i": ("ice", True),   # (puzzles)
     "w": ("low ground", True),      # good. Nobody walks onto a dark floor without the flag "lamp".
 }                                   # Low ground is water while the map's "flood" condition holds
 
