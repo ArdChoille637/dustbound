@@ -196,7 +196,7 @@ $("#close").onclick=()=>{shut();$("#ask").showModal()}
 $("#stay").onclick=()=>$("#ask").close()
 async function end(save){const r=await post("/close"+(save?"?save":""));$("#ask").close()
 if(r.error)return say("Not closed: "+r.error)
-closed=true;asked++;$("#off").textContent=(r.saved?`Closed, and saved as ${r.saved}.`:"Closed without saving.")+' Double-click "Start Dustbound bots" to play on.';$("#off").style.display="block"
+closed=true;asked++;$("#off").textContent=(r.saved?`Closed, and saved as ${r.saved}.`:"Closed without saving.")+' Start them again in Pico Workbench to play on.';$("#off").style.display="block"
 for(const b of document.querySelectorAll("header button"))b.disabled=true}
 $("#yes").onclick=()=>end(true);$("#no").onclick=()=>end(false)
 async function turn(){let s
