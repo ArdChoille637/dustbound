@@ -1086,4 +1086,4 @@ def standable(name, x, y, f):
     m = get_map(name) if isinstance(name, str) else None
     rows = m["rows"] if m else ()
     return f in DIRS and isinstance(x, int) and isinstance(y, int) and 0 <= y < len(rows) \
-        and 0 <= x < len(rows[0]) and (data.TILES[rows[y][x]][1] or rows[y][x] == "L")  # (a lock: open then)
+        and 0 <= x < len(rows[0]) and (data.TILES[rows[y][x]][1] or rows[y][x] in "LG")  # (a lock or a gate: open then)

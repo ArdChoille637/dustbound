@@ -88,6 +88,18 @@ def test_levers_turn_gates_and_survive_a_save():
     assert w.tile(5, 7) == "G" and "sw:lock_b" not in w.flags
 
 
+def test_a_save_made_in_an_open_gate_loads_there():
+    seen = 0
+    for name, m in MAPS.items():
+        for x, y in m.get("gates", {}):
+            app, w = strong()
+            w.load_map(name, x, y, "up")        # (the flags of its levers go into the save, so it is open then, too)
+            again = world.World.from_dict(w.to_dict())
+            assert (again.map, again.px, again.py, again.face) == (name, x, y, "up"), (name, x, y, again.map)
+            seen += 1
+    assert seen > 10, seen
+
+
 def test_ice_carries_you_until_something_stops_you():
     app, w = strong()
     w.load_map("Ice House", 7, 9, "up")

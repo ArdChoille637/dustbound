@@ -462,3 +462,5 @@ guide, and the decision of whether to share it publicly (D4).
   seven jobs (39 in all). New tiles: gate, lever, ice; any wall can hide a door ([AUTHORING.md](AUTHORING.md), "Puzzles
   and hidden doors"). `map_check.py` solves each puzzle, `tests/test_puzzles.py` plays the solutions in the game. The
   levels come from simulated fights: a mixed party of four without items wins about six in ten.
+- **v2.5.1-alpha.1** (2027-01-01), found by the bots on the first morning: a save made while standing in an open gate woke
+  up at the clinic. It loads in the gate now (`standable` in `world.py`).
