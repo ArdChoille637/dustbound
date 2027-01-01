@@ -42,6 +42,11 @@ def mount(card):
     global _card, _held
     _card, _held = card, (None, None)
     MAPBOOK.forget()
+    if not data.LEARN:
+        try:
+            data.learn(Book("learn.txt").block(card, "learn") or ())
+        except Exception:               # (a misread: NEW GAME and CONTINUE try again, app.begin)
+            pass
 
 
 def get_map(name):
@@ -786,6 +791,7 @@ class World:
         w.crew = [(m.species, m.level, list(m.moves)) for m in self.party]
         if "cheats" in self.stats:
             w.count("cheats")
+        w.flags.add("again")            # its beginning is still to come (talk.txt, @again1 and on)
         w.load_map(*data.START)         # again, now that NG+-only people can show up
         return w
 
@@ -851,6 +857,20 @@ class World:
         self.flags.add("echo:starter:" + species)     # New Game+ remembers who you chose first
         self.own(species)
         return m
+
+    def join(self, species, level):
+        """A critter comes along without a catch (the effect join.<Species>:<level>). "kin" is one of
+        the kind that led your last run's party, as young as that level is."""
+        if species == "kin":
+            species = self.crew[0][0] if self.crew else data.STARTERS[self.rnd(3)]
+            for sp in data.SPECIES:         # (back to the form it was hatched in)
+                e = data.SPECIES[sp]
+                if len(e) > 6 and e[6][1] == species:
+                    species = sp
+                    break
+        self.flags.add("starter")           # (nobody without a critter: Doc has none to hand out)
+        if self.room():
+            self.add_caught(Mon(species, level + self.ng_levels(), self.rnd))
 
     # ---- critter log (the dex): seen in battle / caught
     def see(self, species):

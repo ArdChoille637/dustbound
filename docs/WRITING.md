@@ -275,6 +275,8 @@ node. Lines starting with `#` are comments.
 | `pass.brine` | a boss is settled without a fight: beaten, its flag set, its tier as if won now, and `passed:brine` remembers how |
 | `hurt`, `sick` | every critter with you loses a quarter of its HP (an eighth with three go-bag items), or the first is poisoned |
 | `go.Hillsboro:6:9:up` | the courier wakes up in another town: map (`_` is a space), x, y, facing |
+| `wake.The_Pen:3:9:up` | from now on a blackout wakes the courier here: map, x, y, facing |
+| `join.Yipper:5`, `join.kin:5` | a critter joins for good, at that level and as much higher as the run's critters are. `kin` is a young one of the line that led the last run's party. It counts as the starter |
 | `heal`, `shop`, `starter`, `bank` | Doc's heal, the shop, the starter pick, the box at the Courier Office |
 | `ending` | start the ending (ending.txt) |
 | `title.Peebles`, `title.` | ending slides: a title card (`_` is a space), or back to the map |
@@ -434,6 +436,21 @@ critters, items or caps) with wild and trainer critters 2 levels higher per run 
 - the last run's numbers as `past.karma`, `past.win`, `past.lose`, `past.caught`, `past.dex`,
   `past.notes` and `past.t`;
 - Field Notes found and the critter log's "seen" marks.
+
+**Each run begins somewhere else** (v3.0). The trees `again1` to `again5` open runs two to six, and from
+the seventh on `again6` lets the player choose. Each puts the courier (`go.`, `wake.`) at the start of a
+short act on maps of its own, gives them a critter (`join.`), and lets them out near Peebles past a boss:
+
+| Run | Tree | Begins in | Boss | Comes out at |
+|---|---|---|---|---|
+| NG+1 | `again1` | the Drowned Works | Gault | Cistern |
+| NG+2 | `again2` | The Pen | Roe | Brush Creek, east |
+| NG+3 | `again3` | Claim Nine | the Grinder, a critter | Route 41, east |
+| NG+4 | `again4` | Wagon Camp | Lotte | Brush Creek, west |
+| NG+5 | `again5` | The Empty Town | Hollow | Clinic |
+
+The maps are in the last section of `maps.txt`. Their doors open from outside too, once that run has come. Keeper
+Sol and Boss Vex speak of the act's boss later.
 
 The game also echoes on its own: `echo:starter:<species>` (the first partner) and
 `echo:released:<species>` (critters let go at the terminal).

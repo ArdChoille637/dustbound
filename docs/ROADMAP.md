@@ -467,3 +467,8 @@ guide, and the decision of whether to share it publicly (D4).
 - **v2.5.2-alpha.1** (2027-01-01), from the log of 7,791 bot runs: the first critter of a NEW GAME+ starts as many levels
   up as the road does. At level 5 it won 57% of its fights in the first game, 36% in the second and 3 to 4% from the
   fourth on, and four playthroughs never got past Route 41.
+- **v3.0.0-alpha.1** (2027-01-01), the first part of 40 more hours: each of the first five NEW GAME+ runs begins
+  somewhere else, with an act of its own before Peebles (17 maps, 34 conversations, five bosses), and from the sixth on the
+  player picks one. What critters learn moved from memory to the card (`learn.txt`), which freed the room for it. The
+  rest comes in seven acts of about five hours each: The Ferry; Three Short, One Long; Powder; The South Bank; The
+  Hollers; Below; The Last Circuit.

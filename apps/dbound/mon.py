@@ -28,7 +28,7 @@ class Mon:
         self.exp = exp_for(level)
         if moves is None:
             moves = []
-            for lv, m in data.SPECIES[species][4]:
+            for lv, m in data.learnset(species):
                 if lv <= level and m not in moves:
                     moves.append(m)
             moves = moves[-4:]
@@ -90,7 +90,7 @@ class Mon:
             self.calc()
             self.hp += self.maxhp - old
             msgs.append("%s grew to Lv%d!" % (self.species, self.level))
-            for lv, m in data.SPECIES[self.species][4]:
+            for lv, m in data.learnset(self.species):
                 if lv == self.level and m not in self.moves:
                     if len(self.moves) < 4:
                         self.moves.append(m)

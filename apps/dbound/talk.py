@@ -32,6 +32,9 @@
 #                             tier their lost fights gave them, and the flag passed:<trainer>
 #   sick hurt                 the lead critter is poisoned; every critter with you loses 1/4 of its HP
 #   go.<Map>:<x>:<y>:<face>   the conversation ends and the courier is there (go.Peebles:7:9:up)
+#   wake.<Map>:<x>:<y>:<face> a blackout wakes the courier there from now on, as if healed there
+#   join.<Species>:<level>    a critter joins the courier, as many levels up as the road is in New Game+.
+#                             join.kin:<level> is one of the kind that led the last run's party
 #   fight heal shop starter ending legacy  note.<id>  title.Some_Text  sfx.<name>  jingle.<name>
 #   commune.<id>              the conversation ends on that commune's page (commune.py, commune.txt)
 #   bank                      ... on the page of your box at the Courier Office: caps a blackout can't touch
@@ -194,6 +197,12 @@ def apply(w, fx):
                 w.bag[it] -= 1
         elif t[:5] == "pass.":
             w.pass_by(t[5:])
+        elif t[:5] == "join.":
+            k, _, lv = t[5:].partition(":")
+            w.join(k.replace("_", " "), int(lv))
+        elif t[:5] == "wake.":
+            k, x, y, f = t[5:].replace("_", " ").split(":")
+            w.heal = (k, int(x), int(y), f)
         elif t == "sick":
             if w.party and not w.party[0].fainted:
                 w.party[0].status = "poison"
@@ -314,7 +323,7 @@ def _hint(t):
         return ("Remembered", 0)
     return {"fight": ("Fight", -1), "job": ("New job", 0), "done": ("Job done", 1), "fail": ("Job lost", -1),
             "note": ("Field Note", 1), "heal": ("Healing", 1), "sick": ("Poison", -1), "hurt": ("Injury", -1),
-            "go": ("Travel", 0), "shop": ("Trade", 0), "games": ("Gambling", 0), "bank": ("Your box", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
+            "go": ("Travel", 0), "shop": ("Trade", 0), "games": ("Gambling", 0), "join": ("A critter", 1), "bank": ("Your box", 0), "ending": ("The ending", 0), "starter": ("A critter", 1)}.get(k)
 
 
 def _ahead(nodes, w, node, stop, out):

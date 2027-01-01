@@ -220,6 +220,28 @@ def reach(m, starts):
         seen |= {p for p in got if walkable(m, *p)}
 
 
+def shut_in(m, seen):
+    """A trainer who sees the courier walks up and stays there, beaten: [(npc, cell, what that cuts off)]
+    for each cell of a sight line where they would shut a road that is open while they keep their post."""
+    out = []
+    for n in m["npcs"]:
+        if "team" not in n or n.get("wild") or n["face"] not in FACES:
+            continue
+        dx, dy = DIRV[FACES.index(n["face"])]
+        for k in range(1, n.get("sight", 3)):
+            c = (n["x"] + dx * k, n["y"] + dy * k)
+            if not walkable(m, *c) or any((p["x"], p["y"]) == c for p in m["npcs"]):
+                break
+            you = (c[0] + dx, c[1] + dy)
+            if you not in seen:
+                continue
+            there = dict(m, npcs=[dict(p, x=c[0], y=c[1]) if p is n else p for p in m["npcs"]])
+            gone = reach(m, {you}) - reach(there, {you}) - {c}
+            if gone:
+                out.append((n, c, sorted(gone)[0]))
+    return out
+
+
 def stuck(m, seen):
     """The cells of seen from which no way out can be walked to: where a one-way ledge drops you
     with no road back. (A map with no way out at all is found elsewhere: nothing leads there.)"""
@@ -741,6 +763,9 @@ def lint(path=MAPS_TXT):
                 out.append(("error", W(at["row", p[1]]), "a way in lands on dark floor at %s: whoever walks in "
                             "there is in the dark without the lamp" % (p,)))
         seen = reach(m, ways[name])
+        for n, c, gone in shut_in(m, seen):
+            out.append(("error", W(at["npc", m["npcs"].index(n)]), "%s, walking up to the courier, can end up at %s and "
+                        "shut off %s" % (n["name"], c, gone)))
         things = [("the way out at", p, at["warp", p]) for p in m["warps"] if p not in seen]
         things += [(n["name"], (n["x"], n["y"]), at["npc", i]) for i, n in enumerate(m["npcs"])
                    if not near(seen, (n["x"], n["y"]), m)]

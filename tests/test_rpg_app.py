@@ -311,12 +311,14 @@ def test_boss_ending_save_and_new_game_plus():
     tick(b, "a")
     drive(b)
     v = b.w
-    assert v.ng == 1 and not v.party and v.map == "Peebles"
+    assert v.ng == 1 and v.map == "Drowned Works" and "again" not in v.flags   # its own beginning (test_again.py)
+    assert [(m.species, m.level) for m in v.party] == [("Clawmaw", 10)]     # one of the kind that led the last
     assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= v.flags
     assert "echo:redeemed_vex" not in v.flags and "boss" not in v.flags and "end" not in v.flags
     assert v.past["karma"] == 11 and v.ng_levels() == 2
+    v.load_map("Peebles", 7, 9, "up")
     assert any(n["id"] == "stranger" for n in v.npcs)        # NG+ only
-    assert "it remembers you" in text(b)
+    assert "The road remembers you" in text(b)
     v.load_map("Peebles", 11, 12, "right")
     b.seen.clear()
     tick(b, "a")

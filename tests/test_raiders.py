@@ -128,7 +128,7 @@ def test_every_patrol_can_walk_its_whole_line():
             if "patrol" in n:
                 seen += 1
                 assert len({c[:2] for c in beats(name, n)}) == n["patrol"] + 1, (name, n["id"])
-    assert seen == 18
+    assert seen == 19
 
 
 def test_a_patrol_beaten_anywhere_on_its_line_leaves_every_exit_open():

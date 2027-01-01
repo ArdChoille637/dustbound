@@ -239,14 +239,13 @@ def test_the_server_builds_the_critters_itself_so_an_edited_save_gains_nothing()
 class learning:
     """While it lasts these critters learn just this, whatever a release of the game gives them."""
     def __init__(self, **moves):
-        self.now, self.was = moves, {sp: data.SPECIES[sp] for sp in moves}
+        self.now, self.was = moves, data.learnset
 
     def __enter__(self):
-        for sp, m in self.now.items():
-            data.SPECIES[sp] = self.was[sp][:4] + (m,) + self.was[sp][5:]
+        data.learnset = lambda sp: self.now.get(sp) or self.was(sp)
 
     def __exit__(self, *_):
-        data.SPECIES.update(self.was)
+        data.learnset = self.was
 
 
 def test_a_young_critter_knows_what_it_would_have_learned_by_the_servers_level():

@@ -208,7 +208,8 @@ def test_everything_on_a_map_can_be_reached():
     assert said(found, "error", "the terminal at (8, 1) can't be reached", at), found
     found, at = broken("warp 11 4 Trading_Post 4 5 up\n", "")
     assert said(found, "error", "nothing leads to Trading Post"), found
-    found, at = broken("|T....==....T\n|T.T..==..T.T", "|TTTTTTTTTTTT\n|T.T..==..T.T")   # the Flats, cut in two:
+    found, at = changed(("|T....==....T\n|T.T..==..T.T", "|TTTTTTTTTTTT\n|T.T..==..T.T"),   # the Flats, cut in two:
+                        ("Brush_Creek 1 5 right", "Brush_Creek 5 8 up"), ("Brush_Creek 10 3 left", "Brush_Creek 5 8 up"))
     assert said(found, "error", "the Super Stim (10, 2) can't be reached"), found       # both ends have a way
     assert not said(found, "error", "Boss Vex"), found                                  # in, the sides don't
 
@@ -330,7 +331,7 @@ def test_a_dark_floor_wants_a_lamp_somewhere_in_the_game():
     finally:
         talk_check.effects_set = real
     assert said(found, "warn", "dark floor (:) but nothing in the game gives the lamp (+lamp)", at("|T.::")), found
-    assert len(found) == 5, found               # (and Moe's Claim and three floors of the mine)
+    assert len(found) == 6, found               # (and Moe's Claim, three floors of the mine and Cross Drift)
 
 
 def test_no_way_in_lands_on_a_dark_floor():
@@ -505,7 +506,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 111 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 128 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Peebles" in out and "16x14" in out and "Hillsboro" in out, out
     rc, out = run("--show", "Brush Creek")

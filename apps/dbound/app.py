@@ -510,7 +510,9 @@ class App(Menus, Fight, Box, Converse):
     def begin(self, what, slot):
         """CONTINUE the run in a slot, or start a NEW GAME or NEW GAME+ that will be saved there."""
         t = ticks_ms()                  # the first read finds every map in maps.txt: log its cost
-        if world.get_map(data.START[0]) is None:    # the card has no maps: the save is fine,
+        if not data.LEARN:
+            world.mount(self.vm.storage)
+        if not data.LEARN or world.get_map(data.START[0]) is None:    # the card has no maps: the save is fine,
             blackbox.line("maps.txt can't be read")  # so it is neither loaded nor written off
             self.say(["The maps can't be read.", "Install the game again."])
             return self.run_q()
@@ -537,14 +539,16 @@ class App(Menus, Fight, Box, Converse):
             if bak:
                 self.say(["Your last save was", "damaged, so the one", "before it was loaded."])
             self.say(["Welcome back. You're in", w.map + "."])
+            self.again()
         elif w:
             self.w = w.new_game_plus(seed=ticks_ms() & 0xFFFFFF or 1)
             w = None
             blackbox.line("new game+ %d" % self.w.ng)
             self.enter_world()
-            self.q += self.story("NEW GAME+", "The tri-state, again. The road looks the same, but it remembers you.",
-                                 "Critters out there are tougher now. Doc is expecting you.")
+            self.q += self.story("NEW GAME+", "The tri-state, again. The road remembers you, and it has moved.",
+                                 "Critters out there are tougher now.")
             self.q.append(("do", self.do_save))     # (at once, so the run can't be lost)
+            self.again()
         else:
             self.w = World(seed=ticks_ms() & 0xFFFFFF or 1)
             self.enter_world()
@@ -552,6 +556,14 @@ class App(Menus, Fight, Box, Converse):
                                  "Critters roam the hills and the dead mills, and couriers who befriend them run the roads.",
                                  "Doc at the clinic in Peebles is expecting you. It's only the one run, you said. Then you'd stop.")
         self.run_q()
+
+    def again(self):
+        """A New Game+ that hasn't begun yet: each round has a beginning of its own (the trees @again1 to
+        @again5 in talk.txt), and from the sixth on @again6 asks which. Every one of them takes the
+        flag "again" away; until then the courier is in Peebles, and Doc is the way to begin."""
+        if "again" in self.w.flags:
+            self.q.append(("do", self.open_talk, "again%d" % min(self.w.ng, 6), None, None, TALK,
+                           ("", "NEW GAME+ %d" % self.w.ng, "", "")))
 
     def enter_world(self):
         art.drop_portraits()

@@ -687,6 +687,12 @@ FORT_ROADS = (((32, 29, POOL10), ("harl", "tove", "corvin", "basha", "fisk", "um
 POOL11 = POOL10 + ("Glazard", "Halorat")
 CRATER = {"queen": (37, 34, POOL11), "shadow": (37, 34, POOL11), "magpie": (37, 34, POOL11),
           "volta2": (36, 33, POOL10), "shade": (42, 39, POOL11)}
+# The maps New Game+ begins on, one line a round (v3.0). tests/test_again.py plays them with the bots.
+AGAIN = ("Drowned Works", "Pump Gallery", "Gault's Landing",
+         "The Pen", "Cut Camp", "Creek Head",
+         "Claim Nine", "Cross Drift", "The Grinder",
+         "Wagon Camp", "Burning Cut", "Ember Ridge",
+         "The Empty Town", "Empty Road", "Empty Creek")
 HUNTS = ("shadow", "magpie")        # one wild critter, off the road: the right starter may do it alone
 CRATER_ROADS = (((36, 33, POOL10), ("mercy", "tobin", "ravel", "quincy", "sefa", "dunstan", "oriel")),
                 ((37, 34, POOL11), ("lior", "vesna")))

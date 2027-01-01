@@ -107,6 +107,13 @@ npc doc 4 1 down doc Doc
 npc hale 2 5 right drifter Hauler Hale
   if !boss
   talk Hale: Got dizzy on the|road. Doc put me in the|shade with water to sip.
+warp 9 5 Last_Ward 10 4 left
+  needs ng>=5
+  says Not this time round.
+lock 9 5
+  needs ng>=5
+  says The wall is warm here.|It opens like a door|that was always there.
+  open _
 
 @Trading Post
 music town
@@ -185,6 +192,13 @@ warp 11 4 Moe's_Claim 1 10 right
   says Moe: That's my claim!|Nobody goes in till my|shack's clean.
 warp 6 23 Peebles 7 1 down
 warp 7 23 Peebles 8 1 down
+warp 11 13 The_Grinder 1 6 right
+  needs ng>=3
+  says Not this time round.
+lock 11 13
+  needs ng>=3
+  says The rocks roll aside.|Cold air, and the smell|of old drilling.
+  open .
 npc sal 8 13 left drifter Drifter Sal
   if !sal_away
   sight 3
@@ -252,6 +266,20 @@ warp 6 9 Route_41 6 1 down
 warp 0 7 Ash_Gate 12 5 left
   needs beat:brack
   says Smoke that way, and|no road on your map. Not|yet.
+warp 11 3 Creek_Head 1 5 right
+  needs ng>=2
+  says Not this time round.
+lock 11 3
+  needs ng>=2
+  says The cedars part. You|know this gap. You came|in by it.
+  open .
+warp 0 5 Ember_Ridge 14 9 left
+  needs ng>=4
+  says Not this time round.
+lock 0 5
+  needs ng>=4
+  says Burnt trunks. One push,|and they lie down.
+  open .
 npc vex 5 2 down boss Boss Vex
   sight 3
   team Rattler 8 Venom_Fang Spit Neurotoxin Dust_Cloud
@@ -1232,6 +1260,13 @@ indoor
 |##########
 warp 4 8 Peebles 5 12 down
 warp 5 8 Peebles 5 12 down
+warp 9 5 Gault's_Landing 1 3 right
+  needs ng>=1
+  says Not this time round.
+lock 9 5
+  needs ng>=1
+  says The wall sounds hollow.|Two bricks out, and the|rest follow.
+  open _
 npc sol 2 7 right elder Keeper Sol
   bark Sol: Mind the edge. It's|deeper than it looks.
   mark cans
@@ -4210,3 +4245,731 @@ sign 6 10 DEEP SHELTER|The pipes burst in the|first winter. Mind the|ice.
 npc logbook 5 1 right prop A book on a stand
   mark !done:shelter
   talk @logbook
+
+# ---------------------------------------------------------------- the beginnings of New Game+ (v3.0)
+# One for each of the first five rounds (talk.txt, @again1 to @again5). From outside, the doors into them
+# open from that round on.
+
+@Drowned Works
+music route
+indoor
+den _: dark
+|###############D##
+|#z___#_____#_____#
+|#____#_~~~_#_~~~_#
+|#____#_~~~___~~~_#
+|#_~~___~~~_#_~~~_#
+|#_~~_#_____#_____#
+|#_######_#########
+|#______#_____B__B#
+|#_~~~~_#_~~~~____#
+|#_~~~~___~~~~_~~_#
+|#S_____#______~~_#
+|##################
+rate 12
+wild 35 Mudhopper 6
+wild 25 Murkbat 6
+wild 20 Flyblow 6
+wild 15 Glowrat 7
+wild 5 Siltfang 8
+warp 15 0 Pump_Gallery 8 8 up
+npc lise 3 2 left miner Diver Lise
+  bark Lise: You're breathing.|Good. Keep doing that.
+  mark !lise_told
+  talk @lise
+npc norb 10 1 down prospector Silt Picker Norb
+  sight 2
+  team Mudhopper 6
+  reward 25
+  before Norb: Finders keepers!|And I find everything|that falls down here.
+  after Norb: All right, you're|a keeper. Keep walking.
+npc ona 6 7 left drifter Dredger Ona
+  sight 4
+  team Flyblow 7
+  team Mudhopper 6
+  reward 25
+  before @ona
+  after Ona: He's up the|gallery. Three levers.|He thinks that's clever.
+npc bilge 15 7 left clerk Bilge Clerk Otis
+  sight 1
+  team Glowrat 7
+  team Murkbat 7
+  reward 25
+  before Otis: Water's metered!|You've been swimming in|it. That's forty caps.
+  after Otis: I'll write you|down as a leak.
+sign 1 10 PEEBLES WATERWORKS|Built dry. Ask it how|that went.
+item 1 7 Stim
+item 16 10 Snare
+item 16 1 Antidote
+
+@Pump Gallery
+music route
+indoor
+|############D###
+|#____#_____#___#
+|#_I__#_____#___#
+|#____G_____G___#
+|#____#_____#___#
+|##_####G########
+|#____#_____#___#
+|#____G__I__G_I_#
+|#_S__#_____#___#
+|########D#######
+warp 8 9 Drowned_Works 15 1 down
+warp 12 0 Gault's_Landing 2 8 up
+gate 5 7 sw:pump_b
+gate 11 7 sw:pump_a !sw:pump_b
+gate 7 5 sw:pump_c
+gate 5 3 sw:pump_c
+gate 11 3 sw:pump_b sw:pump_c
+lever 2 2 sw:pump_a
+lever 8 7 sw:pump_b
+lever 13 7 sw:pump_c
+sign 2 8 PUMP GALLERY|A gate may want a lever|up, or down, or two.
+item 9 1 Super_Stim
+
+@Gault's Landing
+music route
+indoor
+den _: dark
+|##################
+|#z___#B___B___B__#
+|#____#___________#
+|D________________#
+|#____#___________#
+|#~~~~#~~~~~__~~~~#
+|#~~~~#~~~~~__~~~~#
+|##########______##
+|#________________#
+|########D#########
+rate 6
+wild 50 Murkbat 7
+wild 50 Mudhopper 8
+warp 8 9 Pump_Gallery 12 1 down
+warp 0 3 Cistern 8 5 left
+  needs beat:gault
+  says Gault: That way's my|front door. Folks who|owe me use the drain.
+npc gault 9 2 down foreman Pumpman Gault
+  sight 2
+  team Mudhopper 9
+  team Siltfang 9
+  team Tincrab 10
+  reward 30
+  boss
+  level 11
+  rule shell !gault_why
+  won rep.town+1 rep.raiders-1
+  before @gault
+  after @gault_after
+  mark beat:gault !gault_open !gault_paid
+npc tuck 14 8 left kid Valve Boy Tuck
+  sight 3
+  team Voltick 8
+  team Mudhopper 8
+  reward 20
+  before Tuck: I'm not a boy. I'm|eleven. And this is a|Voltick.
+  after @tuck_after
+item 1 8 Wire_Snare
+item 16 1 Trail_Mix
+
+@The Pen
+music route
+border T
+|TTTTTTTT=TTTTTTT
+|T,,,,,T.=.T,,,,T
+|T,,,,,..=..,,,,T
+|T,,,,,T.=.T,,,,T
+|TTT.TTT.=.TTTTTT
+|T.......======.T
+|T.FFFFFFF.T.T=.T
+|T.F.....F....=.T
+|T.F.k...L=====.T
+|T.F.....F....z.T
+|T.FFFFFFF.S....T
+|TTTTTTTTTTTTTTTT
+rate 24
+wild 35 Yipper 7
+wild 25 Rattler 7
+wild 20 Hornback 8
+wild 15 Scorpling 7
+wild 5 Ramshack 9
+lock 8 8
+  needs beat:stroud
+  says The gate has no keyhole|on this side. Somebody|has to come and look.
+warp 8 0 Cut_Camp 8 10 up
+npc stroud 6 9 up drifter Penkeeper Stroud
+  sight 0
+  team Yipper 7
+  reward 20
+  before @stroud
+  after Stroud: Nobody's ever|gone out by the gate|before. It's|embarrassing.
+npc ennis 3 9 up elder Farmer Ennis
+  bark Ennis: Sit down, kid.|They feed us at dark.
+  mark !ennis_told
+  talk @ennis
+npc lash 9 3 left drifter Raider Lash
+  sight 2
+  team Rattler 8
+  team Scorpling 7
+  reward 25
+  before Lash: Who let you out?|Who let YOU out with|THAT?
+  after Lash: I saw nothing. I|was looking at a tree.
+npc tinny 11 9 up kid Cook's Boy Tinny
+  sight 2
+  team Glowrat 8
+  reward 20
+  before Tinny: If I shout,|you're in trouble. If I|don't, I am. Sorry!
+  after Tinny: I didn't shout.|Say I didn't shout.
+sign 10 10 THE PEN|Tolls owed are tolls|worked off.
+item 1 5 Stim
+item 14 5 Snare
+
+@Cut Camp
+music route
+border T
+|TTTTTTTTT=TTTTTTTT
+|T.....T...=..T,,,T
+|T.RRR.T.T.=..T,,,T
+|T.WDW...T.=......T
+|T..=..T.T.=..T,,,T
+|TT.====.==...T,,,T
+|T....T.=..T..TTTTT
+|T,,,.T.=..T......T
+|T,,,...=....T.kk.T
+|T,,,.T.=..T...kz.T
+|T,,,.T.==.T......T
+|TTTTTTTT=TTTTTTTTT
+rate 24
+wild 35 Yipper 8
+wild 25 Hornback 8
+wild 20 Rattler 8
+wild 15 Plodshell 9
+wild 5 Ramshack 10
+warp 8 11 The_Pen 8 1 down
+warp 9 0 Creek_Head 10 12 up
+warp 3 3 Toll_Shack 3 4 up
+npc brill 2 6 right drifter Lookout Brill
+  sight 2
+  patrol 2
+  team Yipper 9
+  team Rattler 8
+  reward 25
+  before Brill: I counted you in.|I never counted you out.
+  after Brill: One short. I'll|say it was a bad count.
+npc sledge 11 8 left prospector Woodcutter Sledge
+  sight 3
+  team Hornback 9
+  team Hornback 9
+  reward 25
+  before Sledge: These trees pay|my toll. What pays|yours?
+  after Sledge: Forty cedars a|day. I used to like|cedars.
+npc olive 16 1 left clerk Quartermaster Olive
+  sight 2
+  team Ramshack 9
+  team Glowrat 9
+  reward 30
+  before Olive: Boots, belt, bag.|All of that is stock.|Put it back.
+  after Olive: Keep the boots.|They were always your|size.
+item 1 1 Super_Stim
+item 11 10 Antidote
+item 16 7 Wire_Snare
+
+@Toll Shack
+music town
+indoor
+|########
+|#B_PB_B#
+|#______#
+|#_CC___#
+|#______#
+|#__m___#
+|########
+terminal term_toll
+warp 3 5 Cut_Camp 3 4 down
+npc ledger 2 2 down prop The toll book
+  mark !tollbook
+  talk @tollbook
+item 5 1 Trail_Mix
+
+@Creek Head
+music route
+border T
+|TTTTTTTTTTTTTTTTT
+|TTTT.........,,,T
+|TTT..~~~~~~..,,,T
+|TT..~~~~~~~~.,,,T
+|T...~~~~~~~~...TT
+|.....~~~~~~....TT
+|T......==.......T
+|T,,,,...=...T.z.T
+|T,,,,T..=..T....T
+|T,,,,T..==.T,,,,T
+|TTTTTT...=..,,,,T
+|TTTTTTT..=.T,,,,T
+|TTTTTTTT..=.TTTTT
+|TTTTTTTTTT=TTTTTT
+rate 24
+wild 35 Yipper 9
+wild 25 Rattler 9
+wild 20 Plodshell 9
+wild 15 Hornback 10
+wild 5 Clawmaw 11
+warp 10 13 Cut_Camp 9 1 down
+warp 0 5 Brush_Creek 10 3 left
+  needs beat:roe
+  says Roe: That gap's how|Vex's stock comes in.|Nothing goes out by it.
+npc roe 6 6 right boss Jailer Roe
+  sight 4
+  team Rattler 9
+  team Ramshack 9
+  team Clawmaw 10 Rend Snarl Lunge
+  reward 35
+  boss
+  level 12
+  won rep.town+1 rep.raiders-1
+  lost rep.raiders+1
+  before @roe
+  after @roe_after
+  mark beat:roe !roe_freed !roe_sold !roe_gone
+npc lyle 9 8 down drifter Gate Hand Lyle
+  sight 3
+  team Scorpling 9
+  team Yipper 10
+  reward 25
+  before Lyle: Roe's having her|supper. Nobody walks in|on her supper.
+  after Lyle: She'll be cross.|It was soup.
+item 15 1 Pick-Me-Up
+item 1 9 Stim
+
+@Claim Nine
+music route
+indoor
+den _: dark
+|####################
+|#z_____#______#____#
+|#______#______#____#
+|#__##__________#___#
+|#__##__#__##__#____#
+|#______#__##__#____#
+|####_###______#_##_#
+|#______#______#____#
+|#______###_####____#
+|#______#_______#___#
+|#_##________________
+|#_##___#_______#___#
+|#S_____#_______#___#
+|####################
+rate 14
+wild 30 Murkbat 7
+wild 25 Glowrat 7
+wild 20 Hornback 7
+wild 15 Tincrab 8
+wild 10 Glazard 8
+warp 19 10 Cross_Drift 1 2 right
+npc wendell 2 2 right miner Miner Wendell
+  bark Wendell: Roof's done|falling. I think.
+  mark !wendell_told
+  talk @wendell
+npc cart 6 11 left prop An ore cart
+  mark !got_minelamp
+  talk @minecart
+npc virgil 12 1 down prospector Claim Jumper Virgil
+  sight 4
+  team Hornback 8
+  reward 30
+  before Virgil: Roof came down,|so the claim's open.|That's the law. I think.
+  after Virgil: Law's the law.|It's still your claim.
+npc effie 17 2 down miner Driller Effie
+  sight 3
+  team Tincrab 8
+  team Tincrab 8
+  reward 30
+  before Effie: I've been in the|dark six hours and|you're the first thing I|can hit.
+  after Effie: Better. Thank|you. I'm better.
+npc clem 14 9 left miner Timberman Clem
+  sight 4
+  team Hornback 9
+  reward 30
+  before Clem: Don't touch that|prop! Don't touch ANY|prop!
+  after Clem: That's the prop.|That one there. We're|all friends of that|prop.
+sign 1 12 CLAIM NINE|Days without a fall: 0
+item 1 7 Stim
+item 18 1 Snare
+item 8 12 Antidote
+
+@Cross Drift
+music route
+indoor
+den :: dark
+|################
+|#___::::::::::_#
+|____::oo::oo::_#
+|#___::oo::oo::_#
+|####::::::::::_#
+|#__#oo:::ooo:::#
+|#_z#::::::::::o#
+|#__::::oo:::::o#
+|####:::oo::____#
+|#:::::::::o____#
+|#:oo::oo::o____#
+|#:oo::oo::o____#
+|#::::::::::____#
+|#############L##
+|############___#
+|############_D_#
+rate 16
+wild 30 Murkbat 8
+wild 25 Glazard 8
+wild 20 Tincrab 9
+wild 15 Glowrat 9
+wild 10 Voltick 10
+lock 13 13
+  needs fuse_out
+  says The cage is live. It|hums. Something on the|other side hums back.
+  open _
+warp 0 2 Claim_Nine 18 10 left
+warp 13 15 The_Grinder 13 1 down
+npc fusebox 11 11 right prop A fuse box
+  mark !fuse_out
+  talk @fusebox
+npc bett 4 6 right miner Shotfirer Bett
+  sight 2
+  team Voltick 9
+  team Hornback 9
+  reward 30
+  before Bett: Who's that? Say|your name or say|goodbye!
+  after @bett_after
+npc quentin 13 2 down miner Surveyor Quentin
+  sight 3
+  team Glazard 9
+  team Murkbat 9
+  reward 30
+  before Quentin: My map has a|wall where you're|standing. Hold still.
+  after Quentin: One of us is|wrong, and the map cost|money.
+item 1 3 Super_Stim
+item 1 12 Wire_Snare
+item 14 8 Stim
+
+@The Grinder
+music route
+indoor
+|################
+|#____oo_____#_D#
+|#____oo_____#__#
+|#_____________##
+|##__________o__#
+|##__oo______o__#
+|D______________#
+|#___oo______ooo#
+|#_z_________ooo#
+|################
+warp 14 1 Cross_Drift 13 14 up
+warp 0 6 Route_41 10 13 left
+  needs beat:grinder
+  says It's between you and|the daylight.
+npc grinder 5 4 right critter Old Grinder
+  sight 5
+  critter Borebot 13 Grind Zap Self-Repair
+  boss
+  level 12
+  rule cavein !beat:grinder
+  before @grinder
+  won +grinder_down caps+150
+npc hugh 13 5 up miner Boilerman Hugh
+  if grinder_down
+  mark !grinder_end
+  talk @grinder_end
+item 9 1 Trail_Mix
+item 9 8 Super_Stim
+
+@Wagon Camp
+music route
+border t
+|tttttttttttttttttt
+|t,,,,t......t,,,,t
+|t,,,,..kk.....,,,t
+|t,,,,t.kk...z.,,,t
+|t............t,,,t
+|ttt.=============t
+|t...=.....t.....=t
+|t.t.=..F..t.tt..=t
+|t...=..F....t,,,=t
+|t,,,=..F..t.t,,,=t
+|t,,,==....t.t,,,=t
+|tttttttttttttttt=t
+rate 24
+wild 35 Yipper 8
+wild 25 Hornback 8
+wild 20 Burrowl 7
+wild 15 Flyblow 8
+wild 5 Ramshack 10
+warp 16 11 Burning_Cut 14 1 down
+npc haska 6 3 left caravan Wagoner Haska
+  bark Haska: Breathe low.|Count heads.
+  mark !haska_told
+  talk @haska
+npc rolf 5 8 up drifter Looter Rolf
+  sight 3
+  team Yipper 8
+  team Flyblow 7
+  reward 30
+  before Rolf: Wagon's burning.|Burning's the same as|free.
+  after Rolf: It's still|burning. It's just not|free.
+npc dunya 14 6 left caravan Teamster Dunya
+  sight 3
+  team Hornback 9
+  reward 30
+  before Dunya: Looters, all of|you! Oh. You're... Too|late, I've said it.
+  after Dunya: I hit the one who|was helping. Write that|on my wagon.
+item 9 1 Stim
+item 1 4 Cool_Wrap
+item 11 10 Snare
+
+@Burning Cut
+music route
+border t
+gas !fire_line
+|tttttttttttttt=ttt
+|t,,,,t....t...=..t
+|t,,,,t.tt.t.t.=..t
+|t......tt...t.==.t
+|t,,,,t.tt.t.tt.=.t
+|tt.ttt....tttt.=.t
+|t.......t.gggg.=.t
+|t.kk.tt.t.tttt.=.t
+|t.kk....z.t....=.t
+|t.....tt..t.====.t
+|ttt=tttttttttttttt
+rate 24
+wild 35 Burrowl 9
+wild 25 Yipper 9
+wild 20 Glowrat 9
+wild 15 Hornback 10
+wild 5 Sootwing 11
+warp 14 0 Wagon_Camp 16 10 up
+warp 3 10 Ember_Ridge 3 1 down
+npc line 12 9 up prop A half-dug ditch
+  mark !fire_line
+  talk @fireline
+npc otto 16 5 left drifter Scavver Otto
+  sight 2
+  team Yipper 10
+  team Glowrat 9
+  reward 30
+  before Otto: You run from a|fire? I run behind one.|It leaves the best|things.
+  after Otto: Nails. It leaves|you all the nails.
+npc thea 9 1 left warden Smoke Jumper Thea
+  sight 3
+  team Burrowl 10
+  team Hornback 9
+  reward 30
+  before Thea: Stop! Nobody moves|till I know who lit it!
+  after Thea: Not you, then.|She's down on the ridge.
+npc corey 5 9 up kid Runaway Corey
+  if !haska_lost
+  mark !corey_found
+  talk @corey
+item 1 6 Cool_Wrap
+item 1 9 Super_Stim
+item 12 6 Pick-Me-Up
+
+@Ember Ridge
+music route
+border t
+|ttt=tttttttttttt
+|t..=...t.,,,,,.t
+|t..=...t.,,,,,.t
+|t..==..t.,,,,,.t
+|t...=..tt.tttt.t
+|tt..=......t...t
+|t...====...t.z.t
+|t.oo...=.......t
+|t.oo...=..oo...t
+|t......=========
+|t.,,,,..t..oo..t
+|tttttttttttttttt
+rate 24
+wild 30 Burrowl 10
+wild 25 Yipper 10
+wild 20 Glowrat 10
+wild 15 Hornback 10
+wild 10 Sootwing 11
+warp 3 0 Burning_Cut 3 9 up
+warp 15 9 Brush_Creek 1 5 right
+  needs beat:lotte
+  says Lotte: Downwind's|mine, courier. Look how|well it's going.
+npc lotte 7 5 left boss Firebug Lotte
+  sight 3
+  team Glowrat 10
+  team Sootwing 10
+  team Burrowl 11 Scorch Rake Snarl
+  reward 35
+  boss
+  level 12
+  rule smoke !fire_line
+  won rep.town+1 rep.raiders-1
+  lost rep.raiders+1
+  before @lotte
+  after @lotte_after
+  mark beat:lotte !lotte_end
+npc ivo 10 7 left drifter Torch Hand Ivo
+  sight 2
+  team Flyblow 10
+  team Yipper 10
+  reward 30
+  before Ivo: I only carry the|can. That's all I do. I|carry it very well.
+  after Ivo: Here. You carry it.|No? No. Smart.
+item 1 1 Stim
+item 14 10 Trail_Mix
+
+@The Empty Town
+music town
+border t
+|ttttttt==ttttttt
+|t......==......t
+|t.RRRR.==.RRRR.t
+|t.RRRR.==.RRRR.t
+|t.WWDW.==.WWWW.t
+|t...=..==......t
+|t...========...t
+|t.....S==......t
+|t.oo...==..RRR.t
+|t,,,,..==..RRR.t
+|t,,,,..==..WWW.t
+|t,,,,..==.,,,,.t
+|t,,,,..==.,,,,zt
+|tttttttttttttttt
+rate 22
+wild 30 Glowrat 9
+wild 25 Yipper 9
+wild 20 Glazard 9
+wild 15 Murkbat 9
+wild 10 Flyblow 9
+warp 7 0 Empty_Road 5 14 up
+warp 8 0 Empty_Road 6 14 up
+warp 4 4 Last_Ward 4 5 up
+  needs beat:hollow
+  says Boards on the door, and|a card: GONE UP THE ROAD|TO FIND THE COURIER.
+npc oldpip 13 6 left elder Old Pip
+  bark Pip: Hey... courier?
+  mark !oldpip_met
+  talk @oldpip
+npc dust_a 3 7 right grey Dust Courier Asa
+  sight 2
+  team Gilla 9
+  reward 20
+  before Asa: I had a letter for|you. I had it. I had it|right here.
+  after Asa: You read it to me.|It was about rain.
+npc dust_b 12 7 left grey Dust Courier Beth
+  sight 2
+  team Burrowl 8
+  reward 20
+  before Beth: They sent me. Then|they sent you. Then who|is minding the town?
+  after Beth: Nobody was. That|was the trouble.
+sign 6 7 WELCOME TO PEEBLES|Pop. 41 30 12 2 1
+item 1 1 Stim
+item 14 1 Wire_Snare
+
+@Empty Road
+music route
+border o
+|ooooo==oooooo
+|o,,,,==,,,,,o
+|o,,,,==,,,,,o
+|o..t.==..t..o
+|o....===....o
+|o,,,...==...o
+|o,,,.t..=.t.o
+|o,,,....=...o
+|o..======...o
+|o..=..,,,,,.o
+|ot.=..,,,,,.o
+|o..====.....o
+|o.z...==.t..o
+|o.....==....o
+|o....==.....o
+|ooooo==oooooo
+rate 24
+wild 30 Yipper 10
+wild 25 Rattler 10
+wild 20 Glazard 10
+wild 15 Hornback 10
+wild 10 Plodshell 11
+warp 5 15 The_Empty_Town 7 1 down
+warp 6 15 The_Empty_Town 8 1 down
+warp 5 0 Empty_Creek 6 8 up
+warp 6 0 Empty_Creek 6 8 up
+npc dust_c 9 8 left grey Dust Courier Corrie
+  sight 3
+  team Tinker 10
+  team Scorpling 10
+  reward 20
+  before Corrie: Turn around. I|did. I turned around|every time.
+  after Corrie: Oh. You can also|just keep going.
+npc dust_d 3 4 right grey Dust Courier Dean
+  sight 3
+  team Gilla 9
+  team Burrowl 9
+  reward 20
+  before Dean: One more run, I|said. Then I'd stop.
+  after Dean: Did I stop? Is|this what stopping is?
+npc oldsal 11 12 left drifter Older Sal
+  mark !oldsal_met
+  talk @oldsal
+item 11 1 Super_Stim
+item 1 14 Antidote
+
+@Empty Creek
+music route
+border t
+|tttttttttttt
+|t..FF..FF..t
+|t..F....F..t
+|t..F....F..t
+|t..FF==FF..t
+|t,,..==..,,t
+|t,,,.==.,,,t
+|t,,,.==.,,,t
+|t,,..==..zzt
+|tttttt=ttttt
+rate 20
+wild 40 Glazard 10
+wild 30 Yipper 11
+wild 20 Rattler 11
+wild 10 Sootwing 12
+warp 6 9 Empty_Road 5 1 down
+npc hollow 5 2 down stranger The Hollow Courier
+  sight 3
+  team Gilla 11
+  team Tinker 11
+  team Burrowl 11
+  reward 40
+  boss
+  level 13
+  rule glow !oldsal_salt
+  before @hollow
+  after @hollow_after
+  mark beat:hollow !hollow_end
+item 1 1 Pick-Me-Up
+item 10 1 Trail_Mix
+
+@Last Ward
+music town
+indoor
+terminal term_ward
+|############
+|#B_____PB__#
+|#__CCCC____#
+|#__________#
+|#__________D
+|#__________#
+|#___mm_____#
+|############
+warp 4 6 The_Empty_Town 4 5 down
+warp 5 6 The_Empty_Town 4 5 down
+warp 11 4 Clinic 8 5 left
+npc lastdoc 4 1 down doc Last Doc
+  bark Doc: You took your time.
+  mark !lastdoc_met
+  talk @lastdoc
+item 10 1 Field_Kit

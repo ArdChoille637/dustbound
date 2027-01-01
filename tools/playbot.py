@@ -923,7 +923,10 @@ class Learner(Bot):
                 can = [i for i in range(len(m.moves)) if m.pp[i] > 0] or [0]
 
                 def hard(i):
-                    n, x = self.brain.hits.get(m.moves[i] + "|" + foe.species, (0, .35))
+                    t, power = data.MOVES[m.moves[i]][:2]       # (never tried on it: what its page says)
+                    for ft in data.SPECIES[foe.species][0]:
+                        power = power * data.CHART[t].get(ft, 10) // 10
+                    n, x = self.brain.hits.get(m.moves[i] + "|" + foe.species, (0, min(.5, power / 200)))
                     return x + .3 / (n + 1) ** .5
                 self.pick = ("move", self.rnd.choice(can) if self.rnd.random() < g["try"] / 4 else max(can, key=hard))
             if a.msel != self.pick[1]:
@@ -962,6 +965,7 @@ class Finisher(Learner):
     rare = {}                               # wild one that stands somewhere -> its kinds
     late = {}                               # job -> who is gone once it is done: (kind, name)
     trees = {}                              # the talk trees read so far
+    acts = {}                               # kind -> {name: the New Game+ round it is first to be had in}
     AGAIN, GIVE_UP = 60000, 250000          # keys without anything new: then NEW GAME+, or a new playthrough
 
     def __init__(self, game, seen, mark, brain):
@@ -998,12 +1002,46 @@ class Finisher(Learner):
                 "jobs": {ln.split("|")[0].strip() for ln in Book("talk.txt").block(st, "jobs")},
                 "communes": {ln.split("|")[0].strip() for ln in Book("commune.txt").block(st, "sites")}, "ending": {"end"}}
 
+            cls.acts = cls.rounds(game)
             for _, n in people:
                 if "wild" in n:
                     cls.rare[n["id"]] = {t[0] for t in n["team"]}
                 for c in n.get("if", "").split():
                     if c[:6] == "!done:":
                         cls.late.setdefault(c[6:], set()).add(("trainers", n["id"]) if "team" in n else ("people", n["name"]))
+
+    @classmethod
+    def rounds(cls, game):
+        """The beginnings of New Game+ (talk.txt, @again1 to @again5): whose maps, people and things are first met
+        in which round. Each is a few maps of its own; the ways out of them lead to a hidden door that opens from that
+        round on."""
+        from dbound import talk
+        from dbound.converse import TALK
+        out, k = {kind: {} for kind in cls.KINDS}, 0
+        for k in range(1, 6):
+            ops = talk.parse(TALK.block(game.vm.storage, "again%d" % k) or ["=start"])[0].values()
+            todo = [t[3:].split(":")[0].replace("_", " ") for o in ops for op in o if op[0] == "x" for t in op[2] if t[:3] == "go."]
+            while todo:
+                name = todo.pop()
+                if name in out["places"]:
+                    continue
+                out["places"][name], m = k, Bot.land[name]
+                for n in m["npcs"]:
+                    if "team" in n:
+                        out["trainers"][n["id"]] = k
+                    else:
+                        out["people"][n["name"]] = k
+                for kind in ("signs", "items"):
+                    out[kind].update({"%s:%d:%d" % (name, x, y): k for x, y in m[kind]})
+                for wp in m["warps"].values():      # (not out of its door)
+                    if not any(lk[4] == "ng>=%d" % k for lk in Bot.land[wp[0]].get("locks", {}).values()):
+                        todo.append(wp[0])
+        return out
+
+    def later(self, w):
+        """Is all that is still missing first to be had in a later round?"""
+        left = [self.acts[k].get(n, 0) for k, v in self.missing().items() for n in v]
+        return bool(left) and min(left) > w.ng
 
     # ---- what is done
     def pack(self):
@@ -1056,7 +1094,7 @@ class Finisher(Learner):
             self.over = "complete"
         elif late > self.GIVE_UP:
             self.over = "stuck"
-        elif late > self.AGAIN and "end" in w.flags and not self.again:
+        elif "end" in w.flags and not self.again and (late > self.AGAIN or self.got and self.got[-1][0] == self.g.step and self.later(w)):
             self.again = True
             self.last = self.total          # (time enough for the way there)
 
@@ -1210,6 +1248,8 @@ class Finisher(Learner):
             return {"job": 30, "done": 60, "fail": -80}[k]
         if k == "note":
             return 40 * ("note:" + v not in f)
+        if k == "join":
+            return 20                           # (somebody to walk with)
         if k == "commune":
             return 60 * ("com:" + v not in f)
         if k == "pass":

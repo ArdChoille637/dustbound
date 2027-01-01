@@ -374,6 +374,12 @@ The page carries its own copy of the tiles. After adding or redrawing a tile (`d
 when it is behind. `tests/test_painter.py` drives the page in a real browser where node and
 Playwright are installed, and skips those tests where they are not.
 
+### What a critter learns
+
+`apps/dbound/learn.txt`, one line a critter in the critter log's order: `Gilla: 1 Tailsweep, 1 Hide Up, ...`, a level
+and a move each. The game packs it into half a kilobyte when it starts; `data.learnset(species)` reads it. Run
+`python3 tools/balance_sim.py --targets -n 2400` after a change.
+
 ## Renaming
 
 ```bash

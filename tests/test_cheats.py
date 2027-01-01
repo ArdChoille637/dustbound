@@ -131,7 +131,7 @@ def test_every_place_can_be_walked_out_of():
     app, vm = cheats()
     use(app, "GO TO A PLACE")
     names = [p[0] for p in page(app).pick]
-    assert names == list(world.MAPBOOK.ids(vm.storage)) and len(names) == 111
+    assert names == list(world.MAPBOOK.ids(vm.storage)) and len(names) == 128
     chapter(app, 11)
     w = app.w
     for name in names:

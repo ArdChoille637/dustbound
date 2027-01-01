@@ -105,7 +105,7 @@ def test_data_integrity():
                 assert len(n["name"]) <= 7, n["name"]
             assert all(isinstance(p, list) and 1 <= len(p) <= 3 for p in n.get("ending", ())), n["id"]
     for sp, s in data.SPECIES.items():
-        for _, mv in s[4]:
+        for _, mv in data.learnset(sp):
             assert mv in data.MOVES, (sp, mv)
         assert all(t in data.TYPES for t in s[0])
     for it, v in data.ITEMS.items():
@@ -827,7 +827,7 @@ def test_burrowl_gets_rend_at_12_and_a_lighter_crit_move_before_it():
     assert mon("Burrowl", 15).moves == ["Lunge", "Dust Cloud", "Rend", "Grind"]
     rake, rend = data.MOVES["Rake"], data.MOVES["Rend"]
     assert rake[0] == data.FERAL and rake[4] == "high_crit" and rake[1] < rend[1] and rake[2] == 100
-    assert [sp for sp, s in data.SPECIES.items() if any(mv == "Rake" for _, mv in s[4])] == ["Burrowl", "Barrowl"]
+    assert [sp for sp in data.SPECIES if any(mv == "Rake" for _, mv in data.learnset(sp))] == ["Burrowl", "Barrowl"]
     m = mon("Burrowl", 11)                    # levelling up from Lv6 learns the same moves
     g = mon("Burrowl", 6)
     g.gain_exp(exp_for(11) - g.exp)
@@ -942,7 +942,7 @@ def test_the_ai_estimate_is_the_crit_weighted_mean_of_what_damage_deals():
                 p, e = mon(sp, lv), mon(sq, lv)
                 b = Battle([p], [e], Seq([255]))
                 b.p.st["atk"], b.p.st["spc"], b.e.st["def"], b.e.st["spc"] = atk, spc, df, fspc
-                for _, move in s[4]:
+                for _, move in data.learnset(sp):
                     mtype, power, _, _, eff, _ = data.MOVES[move]
                     if not power:
                         continue

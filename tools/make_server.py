@@ -70,8 +70,8 @@ def page_data():
     art.PIXELS = art_tool.rows_of                       # hand-drawn portraits count, as in the game
     sp, dex, card = {}, Book("dex.txt"), FileCard()
     for k in data.DEX:
-        types, _, rate, _, learns = data.SPECIES[k][:5]
-        sp[k] = {"t": types, "l": learns, "x": " ".join(dex.block(card, k)), "w": int(rate > BOSSES), "p": picture(k)}
+        types, _, rate = data.SPECIES[k][:3]
+        sp[k] = {"t": types, "l": data.learnset(k), "x": " ".join(dex.block(card, k)), "w": int(rate > BOSSES), "p": picture(k)}
     mv = {k: [m[0], m[1], m[3], int(m[4] == "high_crit")] for k, m in data.MOVES.items()}
     return json.dumps({"sp": sp, "mv": mv, "st": STATUS}, separators=(",", ":"))
 
@@ -94,6 +94,10 @@ def main():
                 text = f.read()
             if name == "page.html":
                 text = re.sub(rb"(/\*DATA\*/).*(/\*END\*/)", lambda m: m.group(1) + page_data().encode() + m.group(2), text)
+            if name == "dbound/data.py":                # (the server has no card: what critters learn goes in here)
+                data.learnset("Gilla")
+                assert text.count(b"LEARN = bytearray() ") == 1
+                text = text.replace(b"LEARN = bytearray() ", b"LEARN = bytearray(%r) " % bytes(data.LEARN))
             if name == "main.py":
                 text = SETTING.sub(lambda m: own.get(m.group(1), m.group(0)), text)
             with open(os.path.join(folder, name), "wb") as f:

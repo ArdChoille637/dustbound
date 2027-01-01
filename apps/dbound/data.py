@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v2.5.2-alpha.1"
+VERSION = "v3.0.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"
@@ -71,7 +71,7 @@ MOVES = {
 }
 
 # ---------------------------------------------------------------- creatures
-# name -> (types, base (HP, STR, END, AGI, INT), catch_rate, base_exp, learnset [(level, move)], dex text
+# name -> (types, base (HP, STR, END, AGI, INT), catch_rate, base_exp, 0 (what it learns is in learn.txt), dex text
 #          and, for some, (level, next form): what it becomes after the battle that brings it there)
 # Base AGI is also the crit stat: a high-crit move (Rend, Rake) crits AGI // 2 * 8 times in 256, so
 # at base AGI 64 or more it always crits. Burrowl and Yipper are over that line, Clawmaw is kept
@@ -80,129 +80,88 @@ MOVES = {
 # Burrowl's Rend came at Lv7 until v1.3.0-alpha.2. Rake holds its place until Lv12: with Lunge alone
 # a Burrowl party beat Vex 33% of the time (the target is 60-75%).
 SPECIES = {
-    "Gilla": ((SCALE,), (45, 52, 62, 55, 45), 45, 64,
-              [(1, "Tailsweep"), (1, "Hide Up"), (7, "Barb"), (10, "Jawlock"), (15, "Rockfall"),
-               (18, "Venom Fang"), (22, "Shellslam")], "", (22, "Beadback")),
-    "Burrowl": ((FERAL,), (40, 56, 40, 66, 45), 45, 64,
-                [(1, "Claw"), (1, "Snarl"), (7, "Rake"), (7, "Lunge"), (8, "Dust Cloud"), (12, "Rend"),
-                 (15, "Grind")], "", (22, "Barrowl")),
-    "Tinker": ((TECH,), (45, 45, 50, 45, 62), 45, 64,
-               [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate"),
-                (20, "Thunderclap")], "", (22, "Tinsmith")),
-    "Scorpling": ((VENOM,), (35, 55, 50, 45, 30), 190, 55,
-                  [(1, "Barb"), (5, "Claw"), (10, "Neurotoxin"), (15, "Spit"), (19, "Acid Wash")], "", (20, "Scaldtail")),
-    "Glowrat": ((RAD,), (30, 45, 35, 60, 45), 255, 50,
-                [(1, "Claw"), (3, "Irradiate"), (9, "Rad Haze"), (13, "Ion Beam"), (17, "Gamma Burst")], "", (19, "Halorat")),
-    "Flyblow": ((VENOM,), (40, 35, 30, 55, 52), 200, 52,
-                [(1, "Barb"), (4, "Spit"), (11, "Neurotoxin"), (14, "Venom Fang")], "", (20, "Blightfly")),
-    "Hornback": ((GRIT,), (55, 60, 58, 35, 30), 120, 70,
-                 [(1, "Sandkick"), (6, "Dust Cloud"), (12, "Rockfall"), (16, "Landslide")], "", (21, "Cragback")),
-    "Yipper": ((FERAL,), (40, 55, 35, 66, 35), 190, 56,
-               [(1, "Claw"), (4, "Snarl"), (10, "Lunge"), (18, "Night Bite")], "", (19, "Yowler")),
-    "Rattler": ((VENOM,), (40, 58, 40, 56, 40), 150, 62,
-                [(1, "Barb"), (7, "Spit"), (13, "Venom Fang")], "", (20, "Rattlash")),
-    "Clawmaw": ((FERAL,), (75, 95, 70, 48, 57), 25, 150,
-                [(1, "Rend"), (1, "Jawlock"), (1, "Snarl"), (1, "Lunge")], ""),
-    "Plodshell": ((SCALE, GRIT), (60, 50, 75, 20, 40), 90, 80,
-                  [(1, "Tailsweep"), (1, "Sandkick"), (8, "Hide Up"), (11, "Jawlock"), (15, "Rockfall"),
-                   (19, "Landslide")], ""),
-    "Ramshack": ((GRIT,), (60, 70, 50, 50, 30), 100, 78,
-                 [(1, "Sandkick"), (1, "Hackles"), (8, "Grind"), (12, "Rockfall"), (17, "Landslide")], ""),
-    "Tincrab": ((TECH,), (45, 55, 70, 35, 50), 120, 72,
-                [(1, "Pinch"), (1, "Zap"), (7, "Hide Up"), (12, "Laser"), (17, "Jawlock"), (21, "Thunderclap")], ""),
-    "Glazard": ((RAD, GRIT), (45, 45, 50, 55, 65), 90, 78,
-                [(1, "Sandkick"), (1, "Irradiate"), (9, "Dust Cloud"), (13, "Ion Beam"), (18, "Gamma Burst")], ""),
-    "Sootwing": ((RAD, VENOM), (45, 30, 40, 62, 65), 150, 70,
-                 [(1, "Barb"), (1, "Dust Cloud"), (8, "Irradiate"), (12, "Rad Haze"), (16, "Ion Beam"),
-                  (21, "Gamma Burst")], ""),
-    "Sparkjaw": ((FERAL, TECH), (70, 70, 65, 50, 70), 25, 160,
-                 [(1, "Lunge"), (1, "Hide Up"), (1, "Arc Blast"), (1, "Gamma Burst")], ""),
-    "Mudhopper": ((GRIT, VENOM), (55, 50, 55, 48, 45), 140, 82,
-                  [(1, "Barb"), (1, "Sandkick"), (9, "Dust Cloud"), (12, "Grind"), (14, "Spit"),
-                   (18, "Acid Wash"), (23, "Landslide")], ""),
-    "Voltick": ((TECH, RAD), (40, 40, 46, 63, 62), 140, 84,
-                [(1, "Zap"), (1, "Irradiate"), (10, "Overclock"), (13, "Laser"), (17, "Ion Beam"),
-                 (21, "Thunderclap")], ""),
-    "Murkbat": ((RAD, FERAL), (48, 55, 40, 63, 54), 120, 86,
-                [(1, "Claw"), (1, "Irradiate"), (9, "Snarl"), (13, "Lunge"), (16, "Ion Beam"),
-                 (18, "Night Bite")], ""),
-    "Siltfang": ((VENOM, SCALE), (52, 62, 52, 58, 40), 90, 90,
-                 [(1, "Barb"), (1, "Tailsweep"), (10, "Jawlock"), (15, "Venom Fang"), (20, "Shellslam")], ""),
-    "Brineback": ((SCALE, RAD), (98, 75, 76, 25, 58), 45, 175,
-                  [(1, "Tailsweep"), (1, "Jawlock"), (1, "Rockfall"), (1, "Shellslam")], ""),
+    "Gilla": ((SCALE,), (45, 52, 62, 55, 45), 45, 64, 0, "", (22, "Beadback")),
+    "Burrowl": ((FERAL,), (40, 56, 40, 66, 45), 45, 64, 0, "", (22, "Barrowl")),
+    "Tinker": ((TECH,), (45, 45, 50, 45, 62), 45, 64, 0, "", (22, "Tinsmith")),
+    "Scorpling": ((VENOM,), (35, 55, 50, 45, 30), 190, 55, 0, "", (20, "Scaldtail")),
+    "Glowrat": ((RAD,), (30, 45, 35, 60, 45), 255, 50, 0, "", (19, "Halorat")),
+    "Flyblow": ((VENOM,), (40, 35, 30, 55, 52), 200, 52, 0, "", (20, "Blightfly")),
+    "Hornback": ((GRIT,), (55, 60, 58, 35, 30), 120, 70, 0, "", (21, "Cragback")),
+    "Yipper": ((FERAL,), (40, 55, 35, 66, 35), 190, 56, 0, "", (19, "Yowler")),
+    "Rattler": ((VENOM,), (40, 58, 40, 56, 40), 150, 62, 0, "", (20, "Rattlash")),
+    "Clawmaw": ((FERAL,), (75, 95, 70, 48, 57), 25, 150, 0, ""),
+    "Plodshell": ((SCALE, GRIT), (60, 50, 75, 20, 40), 90, 80, 0, ""),
+    "Ramshack": ((GRIT,), (60, 70, 50, 50, 30), 100, 78, 0, ""),
+    "Tincrab": ((TECH,), (45, 55, 70, 35, 50), 120, 72, 0, ""),
+    "Glazard": ((RAD, GRIT), (45, 45, 50, 55, 65), 90, 78, 0, ""),
+    "Sootwing": ((RAD, VENOM), (45, 30, 40, 62, 65), 150, 70, 0, ""),
+    "Sparkjaw": ((FERAL, TECH), (70, 70, 65, 50, 70), 25, 160, 0, ""),
+    "Mudhopper": ((GRIT, VENOM), (55, 50, 55, 48, 45), 140, 82, 0, ""),
+    "Voltick": ((TECH, RAD), (40, 40, 46, 63, 62), 140, 84, 0, ""),
+    "Murkbat": ((RAD, FERAL), (48, 55, 40, 63, 54), 120, 86, 0, ""),
+    "Siltfang": ((VENOM, SCALE), (52, 62, 52, 58, 40), 90, 90, 0, ""),
+    "Brineback": ((SCALE, RAD), (98, 75, 76, 25, 58), 45, 175, 0, ""),
     # ---- next forms (v1.5): what the first nine become, at the level in their last field
-    "Beadback": ((SCALE, VENOM), (62, 70, 80, 60, 58), 45, 150,
-                 [(1, "Tailsweep"), (1, "Barb"), (10, "Jawlock"), (15, "Rockfall"), (18, "Venom Fang"),
-                  (22, "Shellslam"), (27, "Acid Wash"), (32, "Undertow")], ""),
-    "Barrowl": ((FERAL,), (58, 76, 55, 76, 58), 45, 150,
-                [(1, "Claw"), (1, "Snarl"), (7, "Rake"), (12, "Rend"), (15, "Grind"), (24, "Night Bite"),
-                 (31, "Bonecrush")], ""),
-    "Tinsmith": ((TECH,), (62, 55, 66, 55, 82), 45, 150,
-                 [(1, "Zap"), (1, "Overclock"), (9, "Laser"), (13, "Self-Repair"), (15, "Irradiate"),
-                  (20, "Thunderclap"), (30, "Arc Blast")], ""),
-    "Scaldtail": ((VENOM,), (55, 75, 68, 55, 45), 90, 135,
-                   [(1, "Barb"), (5, "Claw"), (10, "Neurotoxin"), (15, "Spit"), (19, "Acid Wash"),
-                    (25, "Grind"), (31, "Toxic Tide")], ""),
-    "Halorat": ((RAD,), (50, 58, 50, 63, 66), 110, 130,
-                [(1, "Claw"), (3, "Irradiate"), (9, "Rad Haze"), (13, "Ion Beam"), (17, "Gamma Burst"),
-                 (24, "Night Bite"), (33, "Meltdown")], ""),
-    "Blightfly": ((VENOM, RAD), (58, 45, 48, 60, 74), 100, 132,
-                  [(1, "Barb"), (4, "Spit"), (11, "Neurotoxin"), (14, "Venom Fang"), (22, "Ion Beam"),
-                   (31, "Toxic Tide")], ""),
-    "Cragback": ((GRIT,), (76, 80, 78, 40, 40), 60, 150,
-                 [(1, "Sandkick"), (6, "Dust Cloud"), (12, "Rockfall"), (16, "Landslide"), (25, "Jawlock"),
-                  (33, "Fault Line")], ""),
-    "Yowler": ((FERAL,), (60, 75, 50, 72, 45), 90, 132,
-               [(1, "Claw"), (4, "Snarl"), (10, "Lunge"), (18, "Night Bite"), (24, "Hackles"),
-                (30, "Bonecrush")], ""),
-    "Rattlash": ((VENOM,), (58, 78, 55, 62, 52), 75, 140,
-                 [(1, "Barb"), (7, "Spit"), (13, "Venom Fang"), (22, "Night Bite"), (30, "Toxic Tide")], ""),
+    "Beadback": ((SCALE, VENOM), (62, 70, 80, 60, 58), 45, 150, 0, ""),
+    "Barrowl": ((FERAL,), (58, 76, 55, 76, 58), 45, 150, 0, ""),
+    "Tinsmith": ((TECH,), (62, 55, 66, 55, 82), 45, 150, 0, ""),
+    "Scaldtail": ((VENOM,), (55, 75, 68, 55, 45), 90, 135, 0, ""),
+    "Halorat": ((RAD,), (50, 58, 50, 63, 66), 110, 130, 0, ""),
+    "Blightfly": ((VENOM, RAD), (58, 45, 48, 60, 74), 100, 132, 0, ""),
+    "Cragback": ((GRIT,), (76, 80, 78, 40, 40), 60, 150, 0, ""),
+    "Yowler": ((FERAL,), (60, 75, 50, 72, 45), 90, 132, 0, ""),
+    "Rattlash": ((VENOM,), (58, 78, 55, 62, 52), 75, 140, 0, ""),
     # ---- the pan and the mine (v1.5)
-    "Dustjack": ((FERAL, GRIT), (58, 68, 50, 63, 45), 120, 118,
-                 [(1, "Claw"), (1, "Sandkick"), (14, "Lunge"), (19, "Grind"), (24, "Night Bite"),
-                  (29, "Bonecrush")], ""),
-    "Pickmole": ((GRIT,), (66, 78, 66, 34, 40), 110, 124,
-                 [(1, "Sandkick"), (1, "Claw"), (14, "Grind"), (18, "Rockfall"), (23, "Landslide"),
-                  (31, "Fault Line")], ""),
-    "Borebot": ((TECH, GRIT), (60, 74, 74, 42, 55), 90, 130,
-                [(1, "Zap"), (1, "Grind"), (15, "Hide Up"), (20, "Laser"), (24, "Rockfall"),
-                 (28, "Thunderclap")], ""),
-    "Slagworm": ((SCALE, TECH), (72, 70, 80, 38, 58), 75, 138,
-                 [(1, "Pinch"), (1, "Zap"), (16, "Hide Up"), (21, "Laser"), (25, "Shellslam"),
-                  (32, "Undertow")], ""),
+    "Dustjack": ((FERAL, GRIT), (58, 68, 50, 63, 45), 120, 118, 0, ""),
+    "Pickmole": ((GRIT,), (66, 78, 66, 34, 40), 110, 124, 0, ""),
+    "Borebot": ((TECH, GRIT), (60, 74, 74, 42, 55), 90, 130, 0, ""),
+    "Slagworm": ((SCALE, TECH), (72, 70, 80, 38, 58), 75, 138, 0, ""),
     # ---- the burn and the scrapyard (v1.6)
-    "Sootmutt": ((FERAL, RAD), (62, 72, 56, 63, 58), 100, 140,
-                 [(1, "Claw"), (1, "Scorch"), (18, "Lunge"), (22, "Firebrand"), (26, "Night Bite"),
-                  (32, "Bonecrush")], ""),
-    "Charbuck": ((GRIT, FERAL), (74, 78, 64, 56, 42), 80, 146,
-                 [(1, "Sandkick"), (1, "Claw"), (18, "Grind"), (23, "Rockfall"), (27, "Firebrand"),
-                  (33, "Landslide")], ""),
-    "Kilnbeak": ((RAD,), (56, 52, 52, 63, 80), 90, 142,
-                 [(1, "Irradiate"), (1, "Dust Cloud"), (18, "Scorch"), (22, "Kindle"), (26, "Gamma Burst"),
-                  (34, "Cinder Rain")], ""),
-    "Wickmoth": ((TECH, VENOM), (54, 40, 50, 61, 78), 100, 138,
-                 [(1, "Zap"), (1, "Barb"), (17, "Acid Wash"), (22, "Laser"), (26, "Neurotoxin"),
-                  (31, "Thunderclap")], ""),
-    "Magpicker": ((TECH, FERAL), (56, 70, 52, 63, 62), 100, 142,
-                  [(1, "Claw"), (1, "Zap"), (18, "Lunge"), (23, "Slag Shot"), (27, "Night Bite"),
-                   (32, "Arc Blast")], ""),
-    "Balebox": ((TECH,), (84, 76, 86, 24, 56), 60, 154,
-                [(1, "Zap"), (1, "Pinch"), (18, "Hide Up"), (23, "Slag Shot"), (28, "Shellslam"),
-                 (34, "Arc Blast")], ""),
-    "Tirecoil": ((SCALE, FERAL), (70, 80, 62, 52, 40), 85, 146,
-                 [(1, "Tailsweep"), (1, "Claw"), (18, "Jawlock"), (23, "Lunge"), (27, "Shellslam"),
-                  (33, "Undertow")], ""),
+    "Sootmutt": ((FERAL, RAD), (62, 72, 56, 63, 58), 100, 140, 0, ""),
+    "Charbuck": ((GRIT, FERAL), (74, 78, 64, 56, 42), 80, 146, 0, ""),
+    "Kilnbeak": ((RAD,), (56, 52, 52, 63, 80), 90, 142, 0, ""),
+    "Wickmoth": ((TECH, VENOM), (54, 40, 50, 61, 78), 100, 138, 0, ""),
+    "Magpicker": ((TECH, FERAL), (56, 70, 52, 63, 62), 100, 142, 0, ""),
+    "Balebox": ((TECH,), (84, 76, 86, 24, 56), 60, 154, 0, ""),
+    "Tirecoil": ((SCALE, FERAL), (70, 80, 62, 52, 40), 85, 146, 0, ""),
     # ---- the fort (v1.7)
-    "Drumtusk": ((GRIT, FERAL), (82, 84, 74, 48, 40), 70, 160,
-                 [(1, "Sandkick"), (1, "Claw"), (18, "Grind"), (24, "Hackles"), (28, "Landslide"),
-                  (34, "Bonecrush")], ""),
-    "Flarehawk": ((RAD, FERAL), (68, 76, 58, 63, 73), 70, 160,
-                  [(1, "Irradiate"), (1, "Claw"), (18, "Scorch"), (24, "Night Bite"), (28, "Gamma Burst"),
-                   (34, "Cinder Rain")], ""),
+    "Drumtusk": ((GRIT, FERAL), (82, 84, 74, 48, 40), 70, 160, 0, ""),
+    "Flarehawk": ((RAD, FERAL), (68, 76, 58, 63, 73), 70, 160, 0, ""),
     # ---- the crater (v1.8)
-    "Shardwyrm": ((RAD, SCALE), (95, 80, 82, 45, 80), 25, 200,
-                  [(1, "Gamma Burst"), (1, "Shellslam"), (1, "Jawlock"), (1, "Rockfall")], ""),
+    "Shardwyrm": ((RAD, SCALE), (95, 80, 82, 45, 80), 25, 200, 0, ""),
 }
+LEARN = bytearray()             # what each critter learns, in DEX order: how many moves, then a level and a move's
+                                # place among the sorted MOVES for each (learn.txt; as tables they took 8 KB of heap)
+
+
+def learn(lines):
+    """Read learn.txt (its lines "<Species>: <level> <Move>, ...") into LEARN."""
+    ids, rows = sorted(MOVES), {}
+    for ln in lines:
+        sp, _, v = ln.partition(":")
+        rows[sp] = b = bytearray()
+        for e in v.split(","):
+            lv, _, mv = e.strip().partition(" ")
+            b.append(int(lv))
+            b.append(ids.index(mv))
+    out = bytearray()
+    for sp in DEX:
+        out.append(len(rows[sp]))
+        out.extend(rows[sp])
+    LEARN[:] = out
+
+
+def learnset(species):
+    """What a species learns -> [(level, move)], in the order it learns it."""
+    if not LEARN:                       # (nobody mounted a card: a tool or a test)
+        with open(__file__[:-7] + "learn.txt") as f:
+            learn([ln.strip() for ln in f if ":" in ln and ln[0] != "#"])
+    i, ids = 0, sorted(MOVES)
+    for _ in range(DEX.index(species)):
+        i += 1 + LEARN[i]
+    return [(LEARN[j], ids[LEARN[j + 1]]) for j in range(i + 1, i + 1 + LEARN[i], 2)]
+
+
 STARTERS = ("Gilla", "Burrowl", "Tinker")
 # Dex order. (MicroPython dicts are not insertion-ordered, so never rely on SPECIES order.)
 DEX = ("Gilla", "Burrowl", "Tinker", "Scorpling", "Glowrat", "Flyblow", "Hornback", "Yipper",

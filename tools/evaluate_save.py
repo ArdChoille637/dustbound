@@ -91,7 +91,7 @@ def check_mon(where, d, out):
             tag, m.dvs[0], hp_dv(m.dvs))))
     if not 1 <= len(m.moves) <= 4 or len(set(m.moves)) != len(m.moves):
         out.append((ERR, "%s: bad move list %r" % (tag, m.moves)))
-    known = {mv: lv for lv, mv in data.SPECIES[sp][4]}
+    known = {mv: lv for lv, mv in data.learnset(sp)}
     for mv in m.moves:
         if mv not in known:
             out.append((WARN, "%s knows %s, which %s never learns" % (tag, mv, sp)))

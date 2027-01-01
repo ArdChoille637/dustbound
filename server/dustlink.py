@@ -233,7 +233,7 @@ class Hub:
         if sp not in data.SPECIES or (self.level and data.SPECIES[sp][2] <= BOSSES):
             return None
         lv = self.level or own
-        known = [k for at, k in data.SPECIES[sp][4] if at <= lv]
+        known = [k for at, k in data.learnset(sp) if at <= lv]
         moves = []
         for mv in d.get("m") or ():
             if mv in known and mv not in moves and len(moves) < 4:

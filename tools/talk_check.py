@@ -257,7 +257,11 @@ def check_fx(t, where, out, tid):
     elif kind == "pass":
         if key not in {n["id"] for m in MAPS.values() for n in m["npcs"] if "team" in n}:
             out.append(("error", where, "%r: nobody with a team has the id %r" % (t, key)))
-    elif kind == "go":
+    elif kind == "join":
+        sp, _, lv = key.replace("_", " ").partition(":")
+        if (sp != "kin" and sp not in data.SPECIES) or not lv.isdigit() or not 2 <= int(lv) <= 90:
+            out.append(("error", where, "%r: join.<Species>:<level>" % t))
+    elif kind in ("go", "wake"):
         a = key.replace("_", " ").split(":")
         m = MAPS.get(a[0])
         if m is None or len(a) != 4 or a[3] not in world.DIRS or not (a[1] + a[2]).isdigit() \
@@ -409,7 +413,7 @@ def lint():
                 out.append(("error", "maps.txt", "%s's %r names tree @%s, which talk.txt doesn't have" % (n["name"], key, tid)))
     listed = trees_listed()
     for tid, book in have.items():
-        if book == "talk.txt" and tid not in trees_used() and tid not in listed and tid not in lists():
+        if book == "talk.txt" and tid[:5] != "again" and tid not in trees_used() and tid not in listed and tid not in lists():
             out.append(("warn", "talk.txt", "@%s isn't opened by anyone in maps.txt or by a list" % tid))
     for name, m in MAPS.items():
         if "terminal" in m and have.get(m["terminal"]) != "talk.txt":

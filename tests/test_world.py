@@ -391,16 +391,16 @@ def test_drop_a_text_and_names_follow_the_rules():
 def test_every_move_has_a_user_and_every_species_keeps_a_stab_attack():
     from dbound import art
     from dbound.mon import Mon
-    used = {mv for s in data.SPECIES.values() for _, mv in s[4]}
+    used = {mv for s in data.SPECIES for _, mv in data.learnset(s)}
     used |= {mv for m in MAPS.values() for n in m["npcs"] for e in n.get("team", ()) for mv in e[2:3] and e[2]}
     assert set(data.MOVES) <= used, set(data.MOVES) - used
-    assert any(mv == "Gamma Burst" for s in data.SPECIES.values() for _, mv in s[4])
+    assert any(mv == "Gamma Burst" for s in data.SPECIES for _, mv in data.learnset(s))
     for sp, s in data.SPECIES.items():
         for lv in range(3, 41):                   # (Glowrat learns its first RAD move at Lv3)
             assert any(data.MOVES[mv][1] and data.MOVES[mv][0] in s[0] for mv in Mon(sp, lv).moves), (sp, lv)
         # engine:R3: base AGI 64+ makes a high-crit move a sure crit; only Burrowl and its next form may
         if s[1][3] >= 64 and sp not in ("Burrowl", "Barrowl"):
-            assert not any(data.MOVES[mv][4] == "high_crit" for _, mv in s[4]), sp
+            assert not any(data.MOVES[mv][4] == "high_crit" for _, mv in data.learnset(sp)), sp
     looks = {n["look"] for m in MAPS.values() for n in m["npcs"]}
     assert looks <= set(art.LOOKS), looks - set(art.LOOKS)
 
@@ -447,6 +447,8 @@ def near(seen, p, m=None):
 def entries(mname):
     """Where you can arrive on a map: every warp that leads there, and the start."""
     out = {wp[1:3] for m in MAPS.values() for wp in m["warps"].values() if wp[0] == mname}
+    if mname == "The Pen":
+        out.add((3, 7))                         # (New Game+ 2 begins inside the fence: test_again.py)
     return out | ({data.START[1:3]} if data.START[0] == mname else set())
 
 
@@ -505,7 +507,7 @@ def test_a_save_made_where_a_trainer_stood_loads_with_the_trainer_a_step_ahead()
     from dbound.world import DIRS
     for mname, m in MAPS.items():
         for n0 in m["npcs"]:
-            if "team" not in n0 or n0.get("sight", 3) < 2:       # (one who only looks a step ahead stays put)
+            if "team" not in n0 or "wild" in n0 or n0.get("sight", 3) < 2:   # (one who only looks a step ahead stays put)
                 continue
             (dx, dy), x, y = DIRS[n0["face"]], n0["x"], n0["y"]
             w = World()
@@ -546,6 +548,23 @@ def test_a_save_made_where_pim_stood_loads_while_the_creek_is_up():
     v = World.from_dict(json.loads(json.dumps(w.to_dict())))
     assert v.tile(11, 9) == "~" and (v.px, v.py) == (11, 10) and v.npc_at(11, 10) is None
     assert any(n["id"] == "pim" and abs(n["x"] - 11) + abs(n["y"] - 10) == 1 for n in v.npcs)
+
+
+def test_what_critters_learn_comes_from_the_card():
+    with open(os.path.join(CARD.apps, "dbound", "learn.txt")) as f:
+        rows = [ln.strip() for ln in f if ":" in ln and ln[0] != "#"]
+    assert [ln.split(":")[0] for ln in rows] == list(data.DEX)          # one line each, in the dex's order
+    assert data.learnset("Burrowl")[:3] == [(1, "Claw"), (1, "Snarl"), (7, "Rake")]
+    for ln in rows:
+        sp, v = ln.split(": ")
+        got = data.learnset(sp)
+        assert ", ".join("%d %s" % e for e in got) == v and got == sorted(got, key=lambda e: e[0]), sp
+    was = bytes(data.LEARN)
+    data.LEARN[:] = b""
+    world.mount(type("Card", (), {"read": lambda *a: ""})())
+    assert not data.LEARN                                                # a misread leaves none, and the next try...
+    world.mount(FileCard())
+    assert bytes(data.LEARN) == was
 
 
 def test_trainers_see_down_a_clear_line_and_no_new_species_reaches_agi_64():
@@ -664,7 +683,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
         assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
         assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
         assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
-        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 111
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 128
     finally:
         world.mount(CARD)
 

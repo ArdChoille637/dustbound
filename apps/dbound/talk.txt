@@ -188,6 +188,11 @@ Prospector Moe: Hmph.
 @vex
 =start
 [past:redeemed_vex] -> dream
+[beat:roe] Boss Vex: You. You were in my pen this morning. I had you down in the book and everything.
+[beat:gault] Boss Vex: Gault's pump stopped. I listen for it, nights. Then it stopped, and here you are, dripping.
+[beat:lotte] Boss Vex: Lotte said there'd be nobody left up that road to worry about. She said that about the last one, too.
+[beat:grinder] Boss Vex: My crew heard drilling under the road all night. Then you come up out of the rocks. I don't want to know.
+[beat:hollow] Boss Vex: Why are you looking at me like that? Like I'm already... Quit it.
 Boss Vex: So you're the courier beating my crew.
 [rep.raiders>=2] Boss Vex: My boys say you pay your tolls like a good little mark.
 [karma>=4] Boss Vex: And the town loves you. Makes me sick.
@@ -966,6 +971,8 @@ The Cistern is full. You took the long road, and nothing spilled.
 [cans !done:waterrun] -> pour
 [fail:stayput !sol_whistle] -> whistle
 [done:waterrun] Keeper Sol: Full to the ring. Listen to it. That's what a good night's sleep sounds like.
+[gault_open] Keeper Sol: It's been creeping up since you climbed out of it. Somebody opened something down there.
+[gault_paid] Keeper Sol: It drops a finger a day. I can't find the leak. You were down there. Did you see a leak?
 [!done:waterrun] Keeper Sol: This is what keeps Peebles wet when the wells aren't. It's lower than I like.
 Keeper Sol: Folks ask how much is enough. I left the sum on a page in the corner.
 =pour
@@ -4957,3 +4964,643 @@ The map itself is where trains were meant to run, below a cellar that has a shel
 =done
 [!echo:map_kept] The whole county is on every clinic's wall now.
 [echo:map_kept] The whole county is in your pocket.
+
+# ---------------------------------------------------------------- the beginnings of New Game+ (v3.0)
+# @again1 to @again5 open those rounds, @again6 every later one (app.py, again). Each takes the flag "again"
+# away, gives the courier somebody to walk with and puts them on the first map.
+@again1
+=start
+! title.The_Cistern
+Same gate, same cedars. Nobody in Peebles knows your face. You've stopped minding. You say that every time.
+You go down to the cistern to fill the canteen before you see Doc. Just the one jug.
+The floor has other plans.
+! title.Under_Peebles
+Cold, and then dark. A long way up there's a small square of light, and Keeper Sol in it, shouting a name that isn't yours.
+Something paddles up and pushes its nose under your arm. You've never met. It doesn't seem to know that.
+! -again join.kin:8 give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.Drowned_Works:2:2:right go.Drowned_Works:2:2:right
+
+@again2
+=start
+! title.The_Toll
+You know about the toll on Route 41. You know who's collecting. So you take the long way round, through the cedars, like somebody clever.
+They're waiting in the cedars.
+! title.The_Pen
+They take your boots and read your hands and write down COURIER. Then somebody laughs, and they give the boots back. Where would you go?
+By the fence there are three crates, stacked like they're empty. They aren't. You have one good nail and about a minute.
+> The one that's growling. -> yip
+> The one that's very quiet. -> rat
+> The one that's leaning on you. -> horn
+=yip
+! join.Yipper:9
+It stops growling the moment the lid's off. It was only ever about the lid.
+-> go
+=rat
+! join.Rattler:9
+It looks at the nail, and at you, and winds itself around your wrist like it's been asked to hold something.
+-> go
+=horn
+! join.Hornback:9
+It falls out of the crate onto your foot, and stays there. That's settled, then.
+-> go
+=go
+! -again give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.The_Pen:3:7:right go.The_Pen:3:7:right
+
+@again3
+=start
+! title.Claim_Nine
+A day's work before the road, you thought. Six of you went down with a lamp and a lunch. Nobody asked where you'd been. That was the nice part.
+You hear it before you feel it. Everybody does. Everybody looks up.
+! title.Afterwards
+It's very quiet. Then it's not quiet, because everybody's calling everybody.
+There's a light by your hand, and it's warm, and it's got whiskers. It sat with you. You don't know how long.
+! -again join.Glowrat:9 give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.Claim_Nine:3:1:down go.Claim_Nine:3:1:down
+
+@again4
+=start
+! title.Hale's_Wagons
+You sign on with a wagon train, this time. Four wagons, west to Peebles. You sit on the back board and watch the road get smaller. It's a good trick, going forward and looking back.
+So you see it first. The line of light on the ridge, where there isn't a town.
+! title.The_Ridge
+By dark it's three wagons. By morning it's one, and that one's burning.
+Something small and black with soot has hold of your sleeve. You think it's pulling you out. Then you see that it's asking you to go back in.
+You go back in. You come out with two of them. It was asking about its brother.
+! -again join.Sootmutt:8 join.Burrowl:6 give.Snare give.Snare give.Snare give.Snare give.Stim give.Cool_Wrap wake.Wagon_Camp:7:4:left go.Wagon_Camp:7:4:left
+
+@again5
+=start
+! title.Peebles
+Same gate. Same cedars.
+No. The cedars are dead. They've been dead a long time.
+! title.Peebles,_Later
+You did the one run, and the next one, and the one after. You were always going to stop. Nobody here ever saw you come back from the last.
+You whistle. You don't know why. You always whistle, here. And from under the boards of the Trading Post, very old, and very slow, and then not slow at all, somebody comes.
+! -again join.kin:10 give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.The_Empty_Town:8:11:up go.The_Empty_Town:8:11:up
+
+@again6
+=start
+! title.Which_Road
+You've been here before. You've been here so often that you can choose which time it is.
+-> ask
+=ask
+> Through the cistern floor. -> one
+> In Vex's pen. -> two
+> Under Claim Nine. -> three
+> Some other way. -> more
+=more
+> With the wagons, in the fire. -> four
+> In a Peebles nobody lives in. -> five
+> The old way. Doc's waiting. -> doc
+> Let me think again. -> ask
+=one
+It knows you. You've stopped asking how.
+! -again join.kin:8 give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.Drowned_Works:2:2:right go.Drowned_Works:2:2:right
+=two
+Three crates. One nail. You know which. You always know which.
+> Growling. -> yip
+> Quiet. -> rat
+> Leaning. -> horn
+=yip
+! join.Yipper:9
+-> pen
+=rat
+! join.Rattler:9
+-> pen
+=horn
+! join.Hornback:9
+-> pen
+=pen
+! -again give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.The_Pen:3:7:right go.The_Pen:3:7:right
+=three
+You look up before anybody else does. It doesn't help.
+! -again join.Glowrat:9 give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.Claim_Nine:3:1:down go.Claim_Nine:3:1:down
+=four
+You go back in without being asked. They both come out.
+! -again join.Sootmutt:8 join.Burrowl:6 give.Snare give.Snare give.Snare give.Snare give.Stim give.Cool_Wrap wake.Wagon_Camp:7:4:left go.Wagon_Camp:7:4:left
+=five
+You whistle.
+! -again join.kin:10 give.Snare give.Snare give.Snare give.Snare give.Stim give.Stim wake.The_Empty_Town:8:11:up go.The_Empty_Town:8:11:up
+=doc
+! -again
+Doc at the clinic in Peebles is expecting you. It's only the one run, you said. You both pretend that's true.
+
+@lise
+=start
+[beat:gault] -> after
+[lise_told] -> ask
+Diver Lise: I pulled you out. Your friend there did the pulling, I did the swearing. I dive for scrap. You came down on my scrap.
+Diver Lise: You can't go up how you came. There's a way through the pump gallery, and past it there's Gault.
+! +lise_told
+-> ask
+=ask
+> Who's Gault? -> gault
+> Why's it flooded? -> flood
+> Anything I should know? -> tip
+> Thanks for the swearing. -> bye
+=gault
+Diver Lise: Pumpman. He kept this place dry once, and everybody said thank you, and then they stopped. Now he keeps it wet, and Vex pays him.
+-> ask
+=flood
+Diver Lise: Peebles is short a hand of water every week. Nobody up there knows where it goes. You're standing in it.
+! +gault_why
+-> ask
+=tip
+Diver Lise: He hides behind his shell, like those critters do. Ask him why, to his face. Ask it like you know. It puts him right off.
+! +gault_why
+-> ask
+=bye
+Diver Lise: There's a dry corner behind you, if anybody needs a rest. Any time. I don't charge. I should charge.
+=after
+[gault_open] Diver Lise: It's going down. I can see my scrap. It's all rubbish. I'm thrilled.
+[gault_paid] Diver Lise: Water's the same, I see. So he's the same. So... how are you?
+[!gault_open !gault_paid] Diver Lise: You beat him, and he's still sitting on the wheel. Somebody ought to tell him what it's for.
+
+@ona
+=start
+Dredger Ona: Nobody comes this way but what the water brings. Are you what the water brought?
+> I fell through a floor. -> fell
+> [lise_told] Lise sent me. -> lise
+> Let me by. -> go
+=fell
+Dredger Ona: They all say that. Well. One other one said that.
+-> go
+=lise
+Dredger Ona: Lise owes me a boat hook. So that's no help to you at all.
+-> go
+=go
+! fight
+
+@gault
+=start
+[n.lost:gault>=1] Pumpman Gault: Back up the drain? I can do this all week. I do do this all week.
+[!n.lost:gault] Pumpman Gault: I heard the gates go. Left, right, left. Eleven years I've been the only one who knew that.
+-> ask
+=ask
+> Peebles is going dry. -> dry
+> [gault_why] They stopped saying thank you. -> thanks
+> Open the door, Gault. -> go
+=dry
+Pumpman Gault: Peebles was dry for eleven years. I kept it dry. That's what a pumpman's for. You know what they gave me? A calendar.
+-> ask
+=thanks
+Pumpman Gault: ...Who told you that? I never said that. I never said that to anybody.
+-> go
+=go
+! fight
+
+@gault_after
+=start
+[gault_open] -> open
+[gault_paid] -> paid
+Pumpman Gault: That's that, then. Door's yours. Wheel's there. I don't suppose it matters who turns it.
+> It matters. You do it. -> him
+> I'll turn it. -> me
+> Leave it. What's it worth? -> sell
+=him
+! +gault_open karma+2 rep.town+1 echo.gault_turned
+He looks at the wheel for a while. Then he spits on his hands. It takes him three goes. You don't help. It seems important not to help.
+Pumpman Gault: There. Don't tell them it was me. ...You can tell them it was somebody.
+=me
+! +gault_open karma+1 rep.town+2
+It turns easily. Somebody's kept it oiled, all this time, in case.
+=sell
+! +gault_paid caps+300 karma-3 rep.raiders+1 echo.gault_sold
+Pumpman Gault: Ha. Here I was, feeling bad. That's Vex's money. It spends the same as anybody's.
+=open
+Pumpman Gault: Listen. You can hear it going down. I forgot it made that noise.
+=paid
+Pumpman Gault: You were never here. Neither was I. That's the whole trouble, isn't it?
+
+@tuck_after
+=start
+[gault_open] Valve Boy Tuck: He let me hold the wrench! It's a good wrench.
+[!gault_open] Valve Boy Tuck: Gault says I get to be pumpman, after him. He says it like he's sorry.
+
+@stroud
+=start
+Penkeeper Stroud: Hey. Hey! That crate was full. Why's that crate not full?
+> What crate? -> what
+> It wanted out. So do I. -> out
+=what
+Penkeeper Stroud: The crate with the... There were three. I counted three. It's my one job.
+-> go
+=out
+Penkeeper Stroud: Everybody wants out. I want out. I've been on this gate since the spring.
+-> go
+=go
+! fight
+
+@ennis
+=start
+[beat:roe] -> after
+[ennis_told] -> ask
+Farmer Ennis: Forty caps' toll, they said. I had thirty-eight. That was in June.
+! +ennis_told
+-> ask
+=ask
+> How do we get out? -> out
+> Who runs this place? -> roe
+> Come with me. -> come
+> Hold on a bit longer. -> bye
+=out
+Farmer Ennis: The gate opens from Stroud's side. So make him come round to ours. Then it's the cut, and then the creek head. There's a gap in the cedars there.
+-> ask
+=roe
+Farmer Ennis: Roe. She keeps the book. If it's in the book, you owe it. There's a copy in the toll shack. I've never dared look.
+-> ask
+=come
+Farmer Ennis: With this knee? I'd get us both caught. You go and make the gate not matter. Then I'll walk out of it. I'd like to walk.
+-> ask
+=bye
+Farmer Ennis: I'm good at that.
+=after
+[roe_freed] Farmer Ennis: It's open. I know it's open. I'm just sitting here a minute because nobody's making me.
+[!roe_freed] Farmer Ennis: You're still here. Gate's still here. I suppose so am I.
+
+@term_toll
+bank | Courier Office | Your box
+toll_log | Toll Shack | How the book is kept
+
+@toll_log
+Toll shack, standing orders. One: everybody owes. Two: if they don't, write it down till they do.
+Three: Vex doesn't read the book. So it had better add up.
+
+@tollbook
+=start
+[tollbook] -> again
+It's a big book, with a neat hand in it. Names down the left. What they owe, down the right. It goes back nine years.
+On the last page with writing it says COURIER. There's no name. There's a little space, where somebody thought about it.
+> Tear out the page. -> mine
+> [!tollbook] Tear out every page. -> all
+> Put it back. -> back
+=mine
+! +tollbook
+Now you don't owe anybody anything. It's one page lighter. You can't feel the difference.
+=all
+! +tollbook +toll_torn karma+2 rep.town+1 rep.raiders-1 echo.tore_book
+It takes longer than you'd think. Nine years is a lot of paper. ENNIS, 2 CAPS. You keep that one, to show him.
+=back
+You put it back exactly where it was. It's funny, what you're careful of.
+=again
+[toll_torn] An empty cover. It still looks heavy.
+[!toll_torn] Everybody else is still in it.
+
+@roe
+=start
+[toll_torn] -> torn
+Jailer Roe: You're in the book. People in the book don't get up and walk.
+-> ask
+=torn
+Jailer Roe: Nine years. Nine years, in ink. Do you know how hard it is to get ink?
+-> ask
+=ask
+> What do I owe? -> owe
+> Let them go, Roe. -> let
+> Close the book. -> go
+=owe
+Jailer Roe: It doesn't say. I never got that far. You looked like you'd work out what you owed on your own.
+-> ask
+=let
+Jailer Roe: And then what are they? They're farmers with no farms. In here they're at least a number.
+-> go
+=go
+! fight
+
+@roe_after
+=start
+[roe_freed|roe_sold|roe_gone] -> later
+Jailer Roe: All right. Here's the keys. There's nine people in that pen. You tell me what they are.
+> They're free. Open it. -> free
+> Come and open it yourself. -> come
+> What would you pay me to forget? -> sell
+=free
+! +roe_freed karma+1 rep.town+2 echo.roe_freed
+You open it. Nobody moves. You have to go and stand outside it before they understand which side is out.
+=come
+! +roe_freed +roe_gone karma+2 rep.town+1 echo.roe_walked
+She says their names as she unlocks it. All nine. She never needed the book. That's the part you'll remember.
+=sell
+! +roe_sold caps+300 karma-3 rep.raiders+1 echo.roe_sold
+Jailer Roe: Three hundred. That's what nine of them come to, less what they ate. See? It adds up. It always adds up.
+=later
+[roe_sold] Jailer Roe: We're square. It's in the book.
+[roe_gone] Jailer Roe: I thought I'd plant something. I don't know what. Ennis says beans.
+[roe_freed !roe_gone] Jailer Roe: It's very quiet, without them. I don't like it as much as I thought I would.
+
+@wendell
+=start
+[grinder_down] -> after
+[wendell_told] -> ask
+Miner Wendell: That's you, and me, and Effie's shouting, so that's Effie. That leaves Clem and Bett and Hugh.
+Miner Wendell: My leg's fine. It's just not coming. So you'll have to be the one who goes.
+! +wendell_told
+-> ask
+=ask
+> Which way's out? -> out
+> What's that noise? -> noise
+> Were you always this calm? -> calm
+> Sit tight. -> bye
+=out
+Miner Wendell: East, through the cross drift. It's dark as a boot. There's a lamp in the ore cart. Take it, or you'll not get three steps.
+-> ask
+=noise
+Miner Wendell: That's the Grinder. Company left it running when they left. Nobody came back to tell it to stop. It thinks it's still a mine.
+-> ask
+=calm
+Miner Wendell: First fall, I cried. Second, I prayed. This one I thought, well, who's going to count heads? It helps to have a job.
+-> ask
+=bye
+Miner Wendell: I've got the easy part. I've got the sitting.
+=after
+[grinder_end] Miner Wendell: Five. And you. That's six heads. I've counted it four times. I just like how it comes out.
+[!grinder_end] Miner Wendell: It's stopped. Did you hear it stop? Is Hugh through? Somebody go and look if Hugh's through.
+
+@minecart
+=start
+[got_minelamp] An empty cart. Somebody's lunch is in it. It isn't yours to eat.
+[!got_minelamp] -> take
+=take
+! +got_minelamp +lamp sfx.item
+[!has.Lamp] A lamp, and it's full. Somebody filled it this morning, like you would. Dark floors won't stop you now.
+[has.Lamp] Another lamp, and it's full. You top up your own.
+[!has.Lamp] ! give.Lamp
+
+@bett_after
+=start
+Shotfirer Bett: Courier? They said a courier signed on. I thought they meant a letter.
+[!fuse_out] Shotfirer Bett: The cage is live, past the fuse box. Pull the fuse, then the gate. Not the gate first. I'd like you to remember it's not the gate first.
+[fuse_out] Shotfirer Bett: You pulled it. Good. Most people try the gate.
+
+@fusebox
+=start
+[fuse_out] The fuse is in your pocket. The box ticks, cooling down.
+[!fuse_out] -> box
+=box
+It's humming. There's a wooden stick on a hook, a wet rag, and a switch with a red handle.
+> Throw the switch. Then the stick. -> right
+> Wrap your hand in the rag. -> wrong
+> Leave it alone. -> leave
+=right
+! +fuse_out karma+1
+Switch first. Then dry wood, and one hand behind your back. The humming stops. You didn't know how loud it was.
+=wrong
+! +fuse_out hurt
+It's a wet rag. You think about that on the way across the room. Your critters felt it, too. Dry wood, next time, and the power off.
+=leave
+You let it hum.
+
+@grinder
+=start
+[n.lost:grinder>=1] It doesn't know it beat you. It's gone back to work.
+It's drilled this room so many times that there's no room left, only the shape of it. It turns around. It has a little plate on it. It says PROPERTY OF.
+[wendell_told] Nobody ever came back to tell it to stop. So you tell it. It doesn't stop.
+! fight
+
+@grinder_end
+=start
+[grinder_end] Boilerman Hugh: Go on up. I'll bring them out. I'm the only one who can carry Wendell without being told how to do it.
+[!grinder_end] -> first
+=first
+Boilerman Hugh: I've been behind that thing since the fall. I was sure it was coming for me. It wasn't. It just wanted the wall I was leaning on.
+Boilerman Hugh: It's still warm. I could set it going again. It'd dig us a proper road out, if somebody told it where. Or I could let it be done.
+> Give it something to dig for. -> dig
+> Let it be done. -> done
+> Sell it for scrap. -> scrap
+=dig
+! +grinder_end +grinder_dug karma+1 rep.town+1 echo.grinder_dug
+He turns it to face the daylight, and pats it, and it goes. It goes so gladly. You could swear it goes gladly.
+=done
+! +grinder_end karma+2 echo.grinder_rest
+Boilerman Hugh: Shift's over, old girl. ...That's all it wanted. Somebody to say it.
+=scrap
+! +grinder_end caps+300 karma-2 echo.grinder_scrap
+It comes apart very neatly. Whoever built it thought that somebody would mend it.
+
+@haska
+=start
+[beat:lotte] -> after
+[corey_found] -> found
+[haska_told] -> ask
+Wagoner Haska: That's nine. We were ten. Dunya's swinging at shadows, and Corey's gone. He's twelve. He's fast, and he's got no sense. I was the same.
+! +haska_told
+-> ask
+=ask
+> I'll look for him. -> look
+> Who lit it? -> who
+> [caps>=100] What do you need? -> need
+> Keep them low. -> bye
+=look
+Wagoner Haska: He'll run from it. So he'll run wrong. If he sits still, fire finds him. If he runs uphill, it finds him faster. Try down by the cut.
+-> ask
+=who
+Wagoner Haska: Lotte. She's Vex's. A burnt road's a road with one way round it, and guess who takes the toll there.
+-> ask
+=need
+! caps-100 karma+2 rep.town+1 +haska_paid echo.haska_wagon
+Wagoner Haska: Wheels. Flour. A hundred would... You'd do that? You only rode with us two days.
+-> ask
+=bye
+Wagoner Haska: Low and together. I know. It's what I'd tell them, if I could talk without coughing.
+=found
+[!haska_thanked] Wagoner Haska: Ten. That's ten. Say it with me, Corey. What do we do when there's fire? That's right. We don't run uphill.
+[!haska_thanked] ! +haska_thanked give.Super_Stim sfx.item
+[haska_thanked] Wagoner Haska: Ten. I keep counting. I'll stop when we're somewhere with a door.
+=after
+[corey_found] Wagoner Haska: Ten heads, one wagon, no fire. I've had worse weeks. I've had worse weeks with four wagons.
+[!corey_found] Wagoner Haska: It's out. You put it out. ...He's still out there, though. He won't know that it's out.
+
+@fireline
+=start
+[fire_line] A bare strip, as wide as you could dig it. The smoke stands on the other side and doesn't come.
+[!fire_line] -> dig
+=dig
+Somebody started a ditch here, across the slope. Two spades. One of them's yours now.
+> Scrape it down to bare dirt. -> bare
+> Chop the brush and pile it up. -> pile
+> There's no time. -> leave
+=bare
+! +fire_line karma+1
+Bare dirt, no roots, no leaves. Fire can't eat dirt. It takes an hour. Your friend digs, too, mostly in the wrong place.
+The air over the short cut clears. So does the ridge.
+=pile
+A nice dry heap, right in front of a fire. You look at it. Your friend looks at it. You take it apart again.
+-> dig
+=leave
+It'll still be here. So will the fire.
+
+@corey
+=start
+[corey_found] Runaway Corey: I'm going back. I'm going now. I'm just saying goodbye to the hole.
+[!corey_found] -> first
+=first
+Runaway Corey: I ran. Then I couldn't tell which way I'd run. So I got in this hole. Is that stupid?
+> No. That's where I'd get. -> good
+> Your wagon's waiting. Go. -> go
+> [caps>=50] Here. For the next town. -> caps
+=good
+! +corey_found karma+2 rep.town+1 echo.found_corey
+Runaway Corey: It's got no grass in it. I thought, if there's nothing in it to burn... I thought about it. I did think.
+=go
+! +corey_found karma+1 rep.town+1 echo.found_corey
+Runaway Corey: Is she cross? She's cross. Did she count? She always counts.
+=caps
+! +corey_found +haska_lost caps-50 karma-1
+Runaway Corey: I'm not going back? I could just... not? Huh. He's gone before you've thought about what you did.
+
+@lotte
+=start
+[fire_line] Firebug Lotte: You dug a ditch. I make the biggest thing anybody ever made on this ridge, and you dig a ditch.
+[!fire_line] Firebug Lotte: Don't come round the side. It's prettiest from here.
+-> ask
+=ask
+> There were people on that road. -> people
+> Why do you do it? -> why
+> Put it down, Lotte. -> go
+=people
+Firebug Lotte: There's always people on the road. I lit it behind them. I thought they'd run. I'd have run.
+-> ask
+=why
+Firebug Lotte: It's the only thing I ever started that somebody came to look at.
+-> go
+=go
+! fight
+
+@lotte_after
+=start
+[lotte_end] -> later
+Firebug Lotte: It's going out. I can't even see where it was. So what now? You'll want to do something about me.
+> Dig. There's a spade left over. -> dig
+> Go and tell Haska yourself. -> tell
+> Just go. -> go
+=dig
+! +lotte_end +lotte_digs karma+2 rep.town+1 echo.lotte_digs
+She digs like she's looking for something. By evening there's a line all down the ridge. People could come and look at it, if they liked.
+=tell
+! +lotte_end +lotte_told karma+1 echo.lotte_told
+You don't hear what gets said. You see Haska's hand go up, and stay up, and come down on her shoulder, not hard.
+=go
+! +lotte_end rep.raiders+1 echo.lotte_loose
+Firebug Lotte: You shouldn't let me do that. ...I'm only saying. I wouldn't.
+=later
+[lotte_digs] Firebug Lotte: Nothing's ever going to cross that. I made that.
+[lotte_told] Firebug Lotte: She's got me counting heads. It's ten. It's been ten all day.
+[!lotte_digs !lotte_told] Firebug Lotte: Still here. I can't think where to go that hasn't got trees.
+
+@oldpip
+=start
+[oldpip_met] -> ask
+Old Pip: I knew it. I said so. I said, they'll walk in one day like they've been round the corner. And everybody said, Pip, come in, it's cold.
+! +oldpip_met
+-> ask
+=ask
+> Where is everybody? -> where
+> [past:helped_pip] How's the pup? -> pup
+> You got old, Pip. -> old
+> I'm sorry I was gone. -> sorry
+=where
+Old Pip: They went up the road. One at a time. To look for you, mostly. I told them you don't look for a courier. You wait.
+-> ask
+=pup
+Old Pip: She had eleven good years. Somebody was kind to her, once, at the start. I don't think she ever got over it.
+-> ask
+=old
+Old Pip: You didn't. That's how I knew it wasn't really you.
+-> ask
+=sorry
+! +oldpip_sorry
+Old Pip: I know. You always say so. Go up to the creek. There's one of you up there that never learned how to turn round.
+
+@oldsal
+=start
+[oldsal_met] -> ask
+Older Sal: Road toll's... No. I'm only joking. I haven't asked anybody for a toll in years. There hasn't been anybody.
+! +oldsal_met
+-> ask
+=ask
+> Who's at the creek? -> who
+> [!oldsal_salt caps>=30] Here's your toll anyway. -> pay
+> [!oldsal_salt] How do I beat it? -> how
+> So long, Sal. -> bye
+=who
+Older Sal: You, near enough. The bit that kept going after the rest of you had stopped. It glows. Everything that won't lie down glows, around here.
+-> ask
+=pay
+! caps-30 karma+1 +oldsal_salt echo.paid_old_sal
+Older Sal: Thirty. Exactly thirty. ...I'm keeping this. Not to spend. Here, take my salt. Throw it down in a ring. It eats the glow.
+-> ask
+=how
+! +oldsal_salt
+Older Sal: Salt. Take mine. I only kept it for the road, and I'm not going anywhere. Throw it down, and that glow won't bite.
+-> ask
+=bye
+Older Sal: It was good, being robbed by you. I mean, it was good robbing you. You know what I mean.
+
+@hollow
+=start
+[n.lost:hollow>=1] It doesn't look pleased. It looks like it's waiting for you to finish.
+[!n.lost:hollow] It's wearing your bag. All the letters are still in it. There are so many that it can't stand up straight.
+> Put the bag down. -> down
+> What happened to you? -> what
+> [oldpip_sorry] Pip says it's time to turn round. -> pip
+=down
+The Hollow Courier: Just the one more.
+-> go
+=what
+The Hollow Courier: Nothing happened. I kept waiting for it to. I kept walking so I'd be there when it did.
+-> go
+=pip
+The Hollow Courier: ...Pip? Pip's nine. Pip's got a pup.
+-> go
+=go
+! fight
+
+@hollow_after
+=start
+[hollow_end] The bag's where it was put down. Nobody's wearing it.
+[!hollow_end] -> first
+=first
+The Hollow Courier: There. Look at that. It's only a bag.
+> Read the letters. -> read
+> Carry it for a while. -> carry
+> Leave it here. -> leave
+=read
+! +hollow_end karma+1 echo.read_bag
+They're all to you. They all say the same. It's all right. Come home. There's soup. You read every one of them.
+-> go
+=carry
+! +hollow_end +hollow_bag give.Field_Kit karma+1 echo.took_bag
+It's not as heavy as it looked. Or there are two of you carrying it.
+-> go
+=leave
+! +hollow_end echo.left_bag
+You leave it by the water. It takes you a while to get used to your own shoulder.
+-> go
+=go
+The Hollow Courier: The clinic'll be open now. It's always open, if you've somewhere to come back from.
+
+@lastdoc
+=start
+[lastdoc_met] Last Doc: Go on. It's the door on the right. It's always been the door on the right.
+[!lastdoc_met] -> first
+=first
+! heal +lastdoc_met
+Last Doc: There. That's your friend seen to. You I can't do anything about. Lie down a minute.
+Last Doc: When you wake up it'll be summer, and there'll be a boy with a dizzy spell in the next bed, and I'll ask if you've done this before. Be nice about it.
+> Is this real? -> real
+> Will I come back here? -> back
+> I'll be nice about it. -> bye
+=real
+Last Doc: It's the one where you didn't stop. There's always that one. You don't have to live in it.
+-> bye
+=back
+Last Doc: That's rather up to you, isn't it? Everybody thinks it's up to the road.
+-> bye
+=bye
+Last Doc: Door on the right, courier. Go and be early for something.
+
+@term_ward
+ward_log | Clinic | The last page
+bank | Courier Office | Your box
+
+@ward_log
+Clinic log. No day on it. One patient, who isn't here. Kept the bed made.
+Kept the lamp lit, too, which is a waste of oil, and I'll thank you not to mention it.

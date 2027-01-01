@@ -77,7 +77,8 @@ def test_the_folder_for_a_board_holds_the_server_and_the_games_own_rules():
     for f in got:
         if f != "page.html":
             src = os.path.join(ROOT, *(("apps", f) if f.startswith("dbound") else ("server", f)))
-            assert read(os.path.join(d, f)) == read(src), f
+            own = re.sub(rb"(?m)^LEARN = bytearray\(.+?'\) ", b"LEARN = bytearray() ", read(os.path.join(d, f)))
+            assert own == read(src), f                  # (what critters learn is written into its data.py)
 
 
 def test_the_page_carries_every_critter_and_move_as_the_game_has_them():
@@ -88,9 +89,10 @@ def test_the_page_carries_every_critter_and_move_as_the_game_has_them():
     g = json.loads(cut.search(page).group(1))
     assert list(g["sp"]) == list(data.DEX) and sorted(g["mv"]) == sorted(data.MOVES)
     assert g["st"] == STATUS
-    for sp, (types, _, rate, _, learns, *_) in data.SPECIES.items():
+    assert b"LEARN = bytearray(b" in read(os.path.join(OUT, "dustbound-server", "dbound", "data.py"))    # (it has no learn.txt)
+    for sp, (types, _, rate, *_) in data.SPECIES.items():
         x = g["sp"][sp]
-        assert (x["t"], x["l"], x["x"]) == (list(types), [list(m) for m in learns], DEX[sp]), sp
+        assert (x["t"], x["l"], x["x"]) == (list(types), [list(m) for m in data.learnset(sp)], DEX[sp]), sp
         assert x["w"] == (rate > 25), sp                # the bosses' own can't be picked
         b, grid = base64.b64decode(x["p"]), art.creature_grid(sp)
         assert len(b) == 400
@@ -107,7 +109,7 @@ def test_a_critter_may_have_more_to_it_than_the_page_shows():
     data.SPECIES["Gilla"] = was[:6] + ((22, "Burrowl"),)        # (as from release 1.5 on: what it grows into)
     try:
         x = json.loads(make_server.page_data())["sp"]["Gilla"]
-        assert (x["t"], x["x"], x["w"]) == (list(was[0]), DEX["Gilla"], 1) and x["l"] == [list(m) for m in was[4]]
+        assert (x["t"], x["x"], x["w"]) == (list(was[0]), DEX["Gilla"], 1) and x["l"] == [list(m) for m in data.learnset("Gilla")]
     finally:
         data.SPECIES["Gilla"], art.PIXELS = was, keep
 
