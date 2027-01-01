@@ -276,9 +276,9 @@ def test_three_houses_ready_to_go_talk_the_warden_down():
     assert "Will it?" in meet(a, "Lookout", "ash", "[Ready]", "Give me a day")
     assert w.map == "Lookout Trail" and "beat:ash" not in w.flags and not w.blocked(w.px, w.py)
     ready(a)
-    assert {"ready_abel", "ready_hattie", "ready_bas"} <= w.flags and w.has_note("embers") and w.has_note("goearly")
+    assert {"ready_abel", "ready_hattie", "ready_bas"} <= set(w.flags) and w.has_note("embers") and w.has_note("goearly")
     meet(a, "Lookout", "ash", "[Ready]")
-    assert {"beat:ash", "passed:ash"} <= w.flags and w.tier("ash") == 1
+    assert {"beat:ash", "passed:ash"} <= set(w.flags) and w.tier("ash") == 1
     meet(a, "Schoolhouse", "amity", "They're ready", "I'll be back")
     assert "done:early" in w.flags
     kits = w.bag["Field Kit"]
@@ -289,7 +289,7 @@ def test_the_warden_can_be_fought_and_gets_one_of_three_answers():
     for pick, flag, k in (("Ring early", "ash_watch", 1), ("burn a line right", "ash_teach", 1), ("Go away", "ash_away", -1)):
         a, w = game(*WEST)
         said = meet(a, "Lookout", "ash", "Put the torch down", pick)
-        assert {"beat:ash", "ash_talked", flag} <= w.flags and "passed:ash" not in w.flags, pick
+        assert {"beat:ash", "ash_talked", flag} <= set(w.flags) and "passed:ash" not in w.flags, pick
         assert w.karma == k and "I know fire" in said and "ash_after" not in listed(a, "inbox")
     a, w = game(*WEST + ("beat:ash", "passed:ash"))
     assert "ash_after" in listed(a, "inbox")
@@ -302,7 +302,7 @@ def test_the_wrong_advice_is_mended_and_nobody_repeats_a_gift():
     meet(a, "Lastgreen", "abel", "second bucket", "against the wall")
     meet(a, "Lastgreen", "hattie", "only a goat")
     meet(a, "Lastgreen", "bas", "You're right", "One's plenty")
-    assert {"ready_abel", "ready_hattie", "ready_bas"} <= w.flags and w.karma == 2
+    assert {"ready_abel", "ready_hattie", "ready_bas"} <= set(w.flags) and w.karma == 2
     for who in ("abel", "hattie", "bas"):
         meet(a, "Lastgreen", who)
     assert w.karma == 2
@@ -312,7 +312,7 @@ def test_one_room_is_kept_clean_of_smoke():
     a, w = game(*WEST + ("job:early",))
     hp = w.party[0].hp
     meet(a, "Schoolhouse", "amity", "so smoky", "let it blow", "Burn some sage", "One room", "I'll be back")
-    assert w.party[0].hp < hp and {"job:smoke", "done:smoke"} <= w.flags and w.has_note("smoke")
+    assert w.party[0].hp < hp and {"job:smoke", "done:smoke"} <= set(w.flags) and w.has_note("smoke")
     assert "so smoky" not in meet(a, "Schoolhouse", "amity", "I'll be back")
 
 
@@ -346,11 +346,11 @@ def test_rook_closes_the_line_of_a_friend_or_a_payer():
     a, w = game(*YARD)
     w.party[0] = Mon("Clawmaw", 95, w.rnd)
     assert "They said, who?" in meet(a, "The Crusher", "rook", "[Raiders]", "[2000", "Close the book", "But it all stays")
-    assert "passed:rook" not in w.flags and {"beat:rook", "rook_trade"} <= w.flags and "end" not in w.flags
+    assert "passed:rook" not in w.flags and {"beat:rook", "rook_trade"} <= set(w.flags) and "end" not in w.flags
     a, w = game(*YARD)
     w.rep["raiders"] = 3
     meet(a, "The Crusher", "rook", "[Raiders]")
-    assert {"beat:rook", "passed:rook"} <= w.flags and "end" not in w.flags and "rook_after" in listed(a, "inbox")
+    assert {"beat:rook", "passed:rook"} <= set(w.flags) and "end" not in w.flags and "rook_after" in listed(a, "inbox")
     a, w = game(*YARD)
     w.caps = 2100
     meet(a, "The Crusher", "rook", "[2000")
@@ -386,12 +386,12 @@ def test_sals_debt_is_paid_fought_or_sold():
     assert "not six hundred" in meet(a, "Middletown", "sal2", "[600", "Sit tight")
     w.caps = 700
     meet(a, "Middletown", "sal2", "[600")
-    assert w.caps == 100 and {"done:salsdebt", "sal_key", "echo:paid_debt"} <= w.flags and back(w)
+    assert w.caps == 100 and {"done:salsdebt", "sal_key", "echo:paid_debt"} <= set(w.flags) and back(w)
     a, w = sal()
     assert "three hundred" in meet(a, "Middletown", "grice", "Never heard")
     assert "done:salsdebt" not in w.flags and "beat:grice" not in w.flags
     meet(a, "Middletown", "grice", "done owing")
-    assert {"done:salsdebt", "sal_key", "echo:fought_sal", "beat:grice"} <= w.flags and back(w)
+    assert {"done:salsdebt", "sal_key", "echo:fought_sal", "beat:grice"} <= set(w.flags) and back(w)
     a, w = sal()
     caps = w.caps
     meet(a, "Middletown", "sal2", "over here")
@@ -455,7 +455,7 @@ def test_four_tags_in_any_order_are_read_or_sold():
         meet(a, where["tag_a"], "tag_a")
         assert w.stats["tags"] == 4
         meet(a, "Middletown", "ilse", "[Four]", pick)
-        assert {"done:tags", flag} <= w.flags
+        assert {"done:tags", flag} <= set(w.flags)
         k = w.karma
         meet(a, "Middletown", "ilse")
         assert w.karma == k

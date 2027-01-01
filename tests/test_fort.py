@@ -193,7 +193,7 @@ def test_two_lieutenants_can_be_talked_home_by_what_you_did_before():
     assert "Says who?" in meet(a, "Fort Yard", "harrow", "[Rook]", "come back")
     w.flags.add("rook_trade")
     meet(a, "Fort Yard", "harrow", "[Rook]")
-    assert {"beat:harrow", "passed:harrow"} <= w.flags
+    assert {"beat:harrow", "passed:harrow"} <= set(w.flags)
     assert "I'd have heard" in meet(a, "Fort Yard", "sabine", "[Lastgreen]", "come back")
     w.flags.add("done:early")
     meet(a, "Fort Yard", "sabine", "[Lastgreen]")
@@ -208,7 +208,7 @@ def test_the_captains_step_aside_for_a_yard_that_walked_home():
     assert w.map == "Fort Yard" and not w.blocked(w.px, w.py) and "beat:vane" not in w.flags
     a, w = game(*NORTH + four + ("passed:harrow", "passed:sabine"))
     meet(a, "Gatehouse", "vane", "[Yard]")
-    assert {"beat:vane", "passed:vane"} <= w.flags and "vane_after" in listed(a, "inbox")
+    assert {"beat:vane", "passed:vane"} <= set(w.flags) and "vane_after" in listed(a, "inbox")
 
 
 def test_the_captains_can_be_fought_and_get_one_of_three_answers():
@@ -217,7 +217,7 @@ def test_the_captains_can_be_fought_and_get_one_of_three_answers():
         w.party[0] = Mon("Clawmaw", 95, w.rnd)
         w.karma = -3
         meet(a, "Gatehouse", "vane", "Out of the way", pick)
-        assert "passed:vane" not in w.flags and {"beat:vane", flag, "vane_talked"} <= w.flags and w.karma == k - 3
+        assert "passed:vane" not in w.flags and {"beat:vane", flag, "vane_talked"} <= set(w.flags) and w.karma == k - 3
         assert "vane_after" not in listed(a, "inbox")
         assert meet(a, "Gatehouse", "vane") and meet(a, "Gatehouse", "holt") and w.karma == k - 3
 
@@ -230,12 +230,12 @@ def test_the_marshal_hears_his_own_people_or_reads_three_papers():
     assert w.map == "Union Terminal" and not w.blocked(w.px, w.py)
     w.rep["raiders"] = 5
     meet(a, "War Room", "cinder", "[Raiders]")
-    assert {"beat:cinder", "passed:cinder"} <= w.flags and "end" not in w.flags and "cinder_after" in listed(a, "inbox")
+    assert {"beat:cinder", "passed:cinder"} <= set(w.flags) and "end" not in w.flags and "cinder_after" in listed(a, "inbox")
     for more, line in ((("job:proof",), "reads the count first"), (("job:proof", "done:proof", "echo:hung_papers"), "Hung on a nail"),
                        ((), "reads the count first")):
         a, w = game(*INSIDE + ("p_count", "p_wall", "p_cellar") + more)
         assert line in meet(a, "War Room", "cinder", "[Papers]")
-        assert {"passed:cinder", "done:proof"} <= w.flags
+        assert {"passed:cinder", "done:proof"} <= set(w.flags)
 
 
 def test_the_marshal_can_be_fought_and_there_are_three_ways_to_end_it():
@@ -246,7 +246,7 @@ def test_the_marshal_can_be_fought_and_there_are_three_ways_to_end_it():
         w.party[0] = Mon("Clawmaw", 95, w.rnd)
         w.karma, w.rep["raiders"] = -3, 2
         t = meet(a, "War Room", "cinder", "About you", "open it myself", pick)
-        assert "passed:cinder" not in w.flags and {"beat:cinder", flag, "end"} <= w.flags and w.karma == k - 3, pick
+        assert "passed:cinder" not in w.flags and {"beat:cinder", flag, "end"} <= set(w.flags) and w.karma == k - 3, pick
         assert slide in t and sum(s in t for s in ("a blanket each", "forty kinds of soup", "took the chair")) == 1, pick
         assert "cinder_after" not in listed(a, "inbox") and meet(a, "War Room", "cinder")
 
@@ -268,7 +268,7 @@ def test_a_courier_who_fought_every_raider_can_still_earn_the_shared_table():
     assert "The cook" in read(a, "inbox", "cinder_after", "[Raiders]", "Peebles first")
     meet(a, "Mess Hall", "barnaby", "Leave it shut", "Out. Don't")
     read(a, "inbox", "cinder_after", "[Raiders]")
-    assert {"cinder_peace", "end"} <= w.flags
+    assert {"cinder_peace", "end"} <= set(w.flags)
     a, w = game(*DONE + ("done:cold", "echo:bad_soup"))
     w.rep["raiders"] = -20
     assert "a nail on a board" in read(a, "inbox", "cinder_after", "[Raiders]", "Peebles first")
@@ -289,7 +289,7 @@ def test_the_critters_slide_always_says_something():
     a, w = game()
     lines = [ln for ln in converse.ENDING.block(a.vm.storage, "ending2") if "dex" in ln.split("]")[0]]
     for n in (1, 7, 8, 37, 38, 39, 44):
-        w.flags = {"own:" + sp for sp in data.DEX[:n]}
+        w.flags = type(w.flags)("own:" + sp for sp in data.DEX[:n])
         assert sum(holds(w, ln[1:].split("]")[0]) for ln in lines) == 1, n
 
 
@@ -305,7 +305,7 @@ def test_three_papers_go_on_a_nail_or_to_his_face():
     a, w = game(*INSIDE)
     assert "proof_board" not in listed(a, "term_gate")
     meet(a, "Queensgate", "reed", "drawing", "the rest be", "See you")
-    assert {"job:proof", "p_wall"} <= w.flags
+    assert {"job:proof", "p_wall"} <= set(w.flags)
     assert "don't have all three" in read(a, "term_gate", "proof_board", "[Three papers]")
     assert "takes a copy" in read(a, "term_barter", "rook_log")
     assert "takes a copy" not in read(a, "term_barter", "rook_log")
@@ -313,7 +313,7 @@ def test_three_papers_go_on_a_nail_or_to_his_face():
     assert w.stats["papers"] == 3
     r = w.rep.get("raiders", 0)
     read(a, "term_gate", "proof_board", "[Three papers]")
-    assert {"done:proof", "echo:hung_papers"} <= w.flags and w.rep["raiders"] == r + 2
+    assert {"done:proof", "echo:hung_papers"} <= set(w.flags) and w.rep["raiders"] == r + 2
     assert "on a nail" in read(a, "term_gate", "proof_board") and w.rep["raiders"] == r + 2
 
 
@@ -340,11 +340,11 @@ def test_a_shut_cold_box_and_no_round_tins():
 def test_clear_water_is_not_clean_water():
     a, w = game(*NORTH)
     meet(a, "Stockade", "adair", "It'll settle", "clean cloth", "lemon", "Plain bleach", "Drink up")
-    assert w.party[0].status == "poison" and {"done:drops", "echo:eight_drops"} <= w.flags and w.has_note("bleach")
+    assert w.party[0].status == "poison" and {"done:drops", "echo:eight_drops"} <= set(w.flags) and w.has_note("bleach")
     a, w = game(*NORTH)
     w.caps = 200
     meet(a, "Stockade", "adair", "clean cloth", "firewood")
-    assert {"done:drops", "echo:boiled_barrel"} <= w.flags and w.caps == 50
+    assert {"done:drops", "echo:boiled_barrel"} <= set(w.flags) and w.caps == 50
     n = dict(w.bag)
     meet(a, "Stockade", "adair")
     assert w.bag == n
@@ -371,7 +371,7 @@ def test_thirty_kinds_and_something_that_marches():
     w.load_map("Slag Hills", 1, 1, "down")
     assert not any(n["id"] == "crown" for n in w.npcs)
     read(a, "term_clinic", "census_desk")
-    assert {"done:census4", "hunt_crown"} <= w.flags and "census_30" not in listed(a, "inbox")
+    assert {"done:census4", "hunt_crown"} <= set(w.flags) and "census_30" not in listed(a, "inbox")
     r = w.rep["town"]
     read(a, "term_clinic", "census_desk")
     assert w.rep["town"] == r
@@ -403,7 +403,7 @@ def test_friends_raise_a_house_again():
     assert "It's out" in meet(a, "Queensgate", "reed", "the rest be", "See you")
     assert "SEE IT RING" in meet(a, "Felicity", "wen")
     meet(a, "Peebles", "ruin", "whoever needs it")
-    assert {"done:raise", "raise_open"} <= w.flags
+    assert {"done:raise", "raise_open"} <= set(w.flags)
     w.load_map("Peebles", 1, 1, "down")
     ids = {n["id"] for n in w.npcs}
     assert "ruin" not in ids and "newroof" in ids
@@ -417,7 +417,7 @@ def test_strangers_can_be_paid_to_help():
     meet(a, "Schoolhouse", "amity", "[Nine", "for the cart")
     assert w.caps == 0
     meet(a, "Peebles", "ruin", "same house")
-    assert {"done:raise", "raise_same"} <= w.flags and w.caps == 300
+    assert {"done:raise", "raise_same"} <= set(w.flags) and w.caps == 300
 
 
 def test_the_same_people_can_still_be_asked_about_their_own_troubles():

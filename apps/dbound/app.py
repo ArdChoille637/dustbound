@@ -381,7 +381,7 @@ class App(Menus, Fight, Box, Converse):
         slot = self.slot if slot is None else slot
         w.count("saves")
         try:
-            d = w.to_dict()
+            d = w.to_dict(w.flags)
             i = savefile.info(d)
             ok = savefile.write(self.vm.storage, d, slot)
         except Exception as e:

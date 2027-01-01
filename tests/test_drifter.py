@@ -136,7 +136,7 @@ def met(caps=4000, easy=True):
     w = app.w
     v = road()
     w.party, w.caps, w.easy = v.party, caps, easy
-    w.flags |= v.flags
+    w.flags.update(v.flags)
     w.stats["drift:next"] = 0
     w.load_map("Route 73", 6, 12, "up")
     w.npcs = []
@@ -187,7 +187,7 @@ def test_a_won_fight_pays_the_purse_once_and_leaves_no_trace_in_the_flags():
         press(app, "a")
         calm(app)
     assert w.stats.get("drift:won") == 1 and w.caps > 4000 + 79 * 10 and w.tail is None
-    assert not [f for f in w.flags - flags if "drifter" in f]
+    assert not [f for f in set(w.flags) - flags if "drifter" in f]
     assert "dbound.drifter" not in sys.modules
 
 

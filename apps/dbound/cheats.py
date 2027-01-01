@@ -199,8 +199,8 @@ class Cheats:
         """Set the story to the start of the last of these chapters: the bosses before it beaten,
         everything else open. Your critters, dex, notes and what you carry stay."""
         w = self.a.w
-        w.flags = {f for f in w.flags if f.split(":")[0] in ("own", "seen", "note", "past")
-                   or f[:13] == "echo:starter:"}
+        w.flags = type(w.flags)(f for f in w.flags if f.split(":")[0] in ("own", "seen", "note", "past")
+                                or f[:13] == "echo:starter:")
         for s in [s for s in w.stats if s.split(":")[0] in ("tier", "lost")]:
             del w.stats[s]
         for row in rows:

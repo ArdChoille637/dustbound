@@ -42,6 +42,14 @@
 [beat:pearl|beat:cyrus|beat:delia] Paper Row | Roof Town
 [beat:rhoda|beat:tobias|beat:ursel] Canal Head | Roof Town
 [beat:jasper] East Road | Roof Town
+[beat:elmer|beat:dixie] Wire Road | Liberty
+[beat:hettie|beat:irving] Pole Yard | Liberty
+[beat:velma|beat:woodrow] Long Grass | Liberty
+[beat:lorna|beat:norris|beat:mabel] Cul-de-Sacs | Liberty
+[beat:orville|beat:phoebe] Cooling Pond | Liberty
+[beat:clarice|beat:delbert] South Masts | Liberty
+[beat:imogen|beat:julius] Guy Wire Wood | Liberty
+[beat:lester|beat:myrtle] Curtain Row | Dairy Barn
 
 @wanted
 WHO, wanted for taking a pump handle from a well that forty people drink from. | It was my father's pump. They took it from us first. Ask them, or don't.

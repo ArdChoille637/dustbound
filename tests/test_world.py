@@ -183,7 +183,7 @@ def test_beating_a_trainer_sets_its_own_flag():
     w.beat_trainer(sal, 0)
     assert "boss" not in w.flags and w.wild_table is not None
     w.beat_trainer(vex, 0)
-    assert {"beat:vex", "boss"} <= w.flags      # "boss" still means Vex is beaten (old saves)
+    assert {"beat:vex", "boss"} <= set(w.flags)      # "boss" still means Vex is beaten (old saves)
     w.load_map("Brush Creek", 5, 6, "up")
     assert w.wild_table() == MAPS["Brush Creek"]["wild_post"]
 
@@ -542,7 +542,7 @@ def test_a_save_made_where_pim_stood_loads_while_the_creek_is_up():
     w = World()
     w.give_starter("Gilla")
     w.load_map("Bottom Road", 11, 10, "up")
-    w.flags |= {"beat:pim", "storms"}
+    w.flags.update({"beat:pim", "storms"})
     while w.sky() != 2:
         w.steps += 1
     v = World.from_dict(json.loads(json.dumps(w.to_dict())))
@@ -683,7 +683,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
         assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
         assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
         assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
-        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 147
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 170
     finally:
         world.mount(CARD)
 

@@ -174,6 +174,44 @@ class Rng:
         return (self.s >> 8) % n
 
 
+class Flags:
+    """World.flags: what was done, met and found, by name, like a set. Somebody who has done nearly all of
+    it has a thousand names, and as strings of their own they took 40 KB and left the PicoCalc no free
+    memory in one piece: a late save would not load. Here they lie in 32 strings, "\nname\nname\n"."""
+    def __init__(self, names=()):
+        self.b = [""] * 32
+        self.update(names)
+
+    def __contains__(self, f):
+        return "\n" + f + "\n" in self.b[hash(f) & 31]
+
+    def add(self, f):
+        if f not in self:
+            i = hash(f) & 31
+            self.b[i] = (self.b[i] or "\n") + f + "\n"
+
+    def discard(self, f):
+        i = hash(f) & 31
+        self.b[i] = self.b[i].replace("\n" + f + "\n", "\n")
+
+    def update(self, names):
+        for f in names:
+            self.add(f)
+
+    def __iter__(self):
+        for b in self.b:
+            for f in b.split("\n"):
+                if f:
+                    yield f
+
+    def __len__(self):
+        return self.tally("") - 32 + self.b.count("")
+
+    def tally(self, pre):
+        """How many names start with pre."""
+        return sum(b.count("\n" + pre) for b in self.b)
+
+
 def migrate(d):
     """Bring a save dict from any older format up to SAVE_V, one version at a time. A version that
     renames a map, species, move, item or npc id rewrites the old names here ("map", the names
@@ -182,7 +220,8 @@ def migrate(d):
         d.setdefault("t", 0)
         d.setdefault("n", {})
     if d.get("v", 1) < 3 and "beat:volta" in d.get("flags", ()) and "end" not in d["flags"]:
-        d["flags"] = list(d["flags"]) + ["end"]     # v2 (v1.1.2): beating Volta was the ending
+        d["flags"] = Flags(d["flags"])
+        d["flags"].add("end")       # v2 (v1.1.2): beating Volta was the ending
     n = d.get("n")
     if d.get("v", 1) < 3 and type(n) is dict and "trainer" in n:
         # v2 counted the fights with trainers, not the tries a boss took. A fight that wasn't won was
@@ -204,7 +243,7 @@ class World:
         self.storage = []
         self.bag = {}
         self.caps = data.START_CAPS
-        self.flags = set()
+        self.flags = Flags()
         self.steps = 0
         self.play_ms = 0
         self.stats = {}             # counters: battles, wins, catches, items used, ... (save "n")
@@ -834,7 +873,7 @@ class World:
             return [("rest",)]
         if self.tile(x, y) == "I":                      # a lever: its flags turn over, the gates follow
             for f in self.m["levers"][(x, y)].split():
-                self.flags ^= {f}
+                (self.flags.discard if f in self.flags else self.flags.add)(f)
             self.lay(self.wet)
             return [("sfx", "door")]
         lock = self.try_lock(x, y)
@@ -1021,11 +1060,12 @@ class World:
         return any(not m.fainted for m in self.party)
 
     # ------------------------------------------------------------ save / load
-    def to_dict(self):
+    def to_dict(self, flags=None):
+        """flags: what to put there instead of the sorted names (a save writes them in pieces)."""
         return {"v": SAVE_V, "gv": data.VERSION, "map": self.map, "x": self.px, "y": self.py,
                 "f": self.face, "party": [m.to_dict() for m in self.party],
                 "box": [m.to_dict() for m in self.storage], "bag": self.bag, "caps": self.caps,
-                "flags": sorted(self.flags), "steps": self.steps, "seed": self.rnd.s, "heal": list(self.heal),
+                "flags": flags or sorted(self.flags), "steps": self.steps, "seed": self.rnd.s, "heal": list(self.heal),
                 "t": self.play_ms // 1000, "n": self.stats,
                 "k": self.karma, "rep": self.rep, "ng": self.ng, "pa": self.past,
                 "crew": [[s, lv] + mv for s, lv, mv in self.crew], "com": self.com}
@@ -1045,7 +1085,7 @@ class World:
         w.storage = [Mon.from_dict(x) for x in d.get("box", [])]
         w.bag = {k: n for k, n in d["bag"].items() if k in data.ITEMS}
         w.caps = d["caps"]
-        w.flags = set(d["flags"])
+        w.flags = d["flags"] if type(d["flags"]) is Flags else Flags(d["flags"])
         w.steps = d.get("steps", 0)
         w.karma = int(d.get("k", 0))
         w.rep = {k: int(v) for k, v in d.get("rep", {}).items()}
@@ -1102,7 +1142,8 @@ def alias(d):
     d["party"] = [mon(m) for m in d["party"]]
     d["box"] = [mon(m) for m in d.get("box", [])]
     d["bag"] = {_rn(k): v for k, v in d["bag"].items()}
-    d["flags"] = sorted(_rn(f) for f in d["flags"])
+    if type(d["flags"]) is not Flags:       # (savefile.load has done it)
+        d["flags"] = sorted(_rn(f) for f in d["flags"])
     d["crew"] = [[_rn(x) if type(x) is str else x for x in c] for c in d.get("crew", ())]
     d["map"] = _rn(d["map"])
     if d.get("heal"):

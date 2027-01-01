@@ -90,9 +90,18 @@ def lists():
     return {"inbox", "jobs"} | {m["terminal"] for m in MAPS.values() if "terminal" in m}
 
 
+_jobs = {}              # (file, its time, its size) -> what jobs() read there
+
+
 def jobs():
-    """Job id -> (line number, who gave it, its name), from the @jobs list."""
-    out = {}
+    """Job id -> (line number, who gave it, its name), from the @jobs list. (Every job:, done: and job. word
+    asks for it, so it is kept until the file changes.)"""
+    st = os.stat(path_of("talk.txt"))
+    key = (path_of("talk.txt"), st.st_mtime_ns, st.st_size)
+    if key in _jobs:
+        return _jobs[key]
+    _jobs.clear()
+    out = _jobs[key] = {}
     for tid, _, lines in blocks("talk.txt"):
         if tid == "jobs":
             for n, ln in lines:

@@ -1075,7 +1075,7 @@ class Finisher(Learner):
             self.touch = None
         now = (w, w.map, len(w.flags))
         if now != self.old:
-            new = w.flags if self.old is None or self.old[0] is not w else w.flags - self.hadf
+            new = w.flags if self.old is None or self.old[0] is not w else set(w.flags) - self.hadf
             self.old, self.hadf = now, set(w.flags)
             self.add("places", w.map)
             for f in new:
@@ -1308,7 +1308,8 @@ class Finisher(Learner):
 
     def entry(self, w, e):
         """A message or a terminal's page (reading it is no more than polite; what it leads to counts)."""
-        return self.gain(w, e[0]) + 2 * ("r:" + e[0] not in w.flags) - 20 * self.tried["entry:" + e[0]]
+        tried = self.tried["entry:" + e[0]] - (w.stats.get("mark:done", 0) if e[0] == "contract" else 0)
+        return self.gain(w, e[0]) + 2 * ("r:" + e[0] not in w.flags) - 20 * max(0, tried)
 
     def listed(self, w, bid):
         from dbound import talk
@@ -1605,11 +1606,11 @@ class Diary:
                 self.log.append((i, "map", w.map))
         if len(w.flags) != self.flags:
             self.flags = len(w.flags)
-            for f in sorted(w.flags - self.had):
+            for f in sorted(set(w.flags) - self.had):
                 if f[:5] in ("beat:", "note:") or f == "end":
                     self.stats[f[:4]] += 1
                     self.log.append((i, f[:4], f[5:]))
-            self.had |= w.flags
+            self.had |= set(w.flags)
         if i % 50 == 0:
             self.line.append((i, max([m.level for m in w.party] or [0]), len(self.maps)))
 
@@ -1712,10 +1713,10 @@ def play(setup, seen, mark, found, show, pause=lambda: None, limit=0, brain=None
                 last = w.map
                 mark("been:" + last)
             if w is not None:
-                for f in w.flags - had:
+                for f in set(w.flags) - had:
                     if f[:5] in ("beat:", "note:") or f == "end":
                         mark(f)
-                had |= w.flags
+                had |= set(w.flags)
                 if w.ng > ng >= 0 and setup["way"] in ("full", "complete"):       # (CHEATS can start one at once)
                     mark("round:%d" % w.ng)
                     had = set(w.flags)

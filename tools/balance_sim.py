@@ -707,6 +707,14 @@ ACTS = (
       ((50, 48, POOL11), ("roscoe", "ottilie", "fletcher", "agnes", "dorsey", "pearl", "cyrus", "delia")),
       ((52, 50, POOL11), ("ephraim", "greta", "ivy", "lucius", "maud", "ned", "opha", "lennox")),
       ((54, 52, POOL11), ("rhoda", "tobias", "ursel", "wallace", "zelda", "gideon", "cleon", "jasper")))),
+    ("Act 2, Three Short, One Long",
+     {"hush": (58, 56, POOL11), "bartram": (60, 58, POOL11), "ione": (63, 61, POOL11)},
+     (((56, 54, POOL11), ("elmer", "dixie", "floyd", "hettie", "irving", "jewel", "velma", "woodrow", "yetta", "zachary")),
+      ((58, 56, POOL11), ("lorna", "norris", "mabel", "kermit", "gladys", "harvey", "orville", "phoebe", "quimby",
+                          "clarice", "delbert", "fergus", "imogen", "julius", "kay")),
+      ((60, 58, POOL11), ("rosalind", "sherman", "ulric", "lester", "myrtle", "nate")),
+      ((62, 60, POOL11), ("oona", "preston", "thelma", "vaughn", "wilbur", "sylvester", "agatha", "norman",
+                          "augusta", "bernard", "celeste", "dominic")))),
 )
 
 

@@ -173,7 +173,7 @@ def check_save(d):
                                 "this one)" % (who.get(k[5:], k[5:]), w.stats[k], "+" if w.stats[k] == 3 else "")))
 
     again = w.to_dict()                    # v and gv change on purpose: they name the new writer
-    drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != d.get(k)]
+    drift = [k for k in sorted(d) if k not in ("v", "gv") and again.get(k) != (sorted(d[k]) if k == "flags" else d.get(k))]
     if "slot" in drift:
         drift.remove("slot")                # (the game adds it when it writes the file)
     if street and "heal" in drift:

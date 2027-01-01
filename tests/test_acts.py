@@ -16,7 +16,8 @@ from dbound.world import World  # noqa: E402
 
 CARD = os.path.join(HERE, "..", "apps", "dbound")
 # act -> its first map and cell, the clinic the courier comes from, the level of their best critter
-START = {1: ("Ferry Stage", 12, 10, ("Aid Tent", 4, 5, "up"), 50)}
+START = {1: ("Ferry Stage", 12, 10, ("Aid Tent", 4, 5, "up"), 50),
+         2: ("East Road", 16, 5, ("Roof Clinic", 4, 5, "up"), 57)}
 CREW = ("Cragback", "Yowler", "Balebox", "Siltfang", "Flarehawk")
 
 
@@ -71,13 +72,13 @@ def courier(act, seed):
     for j in have["jobs"]:
         w.flags.update(("job:" + j, "done:" + j))
     w.flags.update(("vex_exiled", "volta_kept", "lamp", "met_marrow", "saw_north", "end"))
-    w.flags.update("act%d_end" % k for k in range(1, act))
+    w.flags.update("act%d_%s" % (k, e) for k in range(1, act) for e in ("open", "end"))
     w.load_map(name, x, y, "up")
     w.heal = heal
     return w, have
 
 
-def bot(act, seed, limit=16000):
+def bot(act, seed, limit=30000):
     """-> (the world at the end, what the bot still misses, bugs, fights and keys on the act's own maps)"""
     w, have = courier(act, seed)
     st = harness.FakeVM().storage
@@ -110,6 +111,28 @@ def test_every_act_is_played_to_its_last_scene():
         assert not bugs, (act, bugs[0])
         bosses = [x["id"] for m in ACTS[act] for x in MAPS[m]["npcs"] if x.get("boss")]
         assert all("beat:" + b in w.flags for b in bosses), (act, bosses)
+
+
+def test_beaten_trainers_back_in_their_places_leave_the_way_open():
+    import map_check as mc
+    for m in [m for ids in ACTS.values() for m in ids if "levers" not in MAPS[m]]:
+        d = MAPS[m]
+        home = {(n["x"], n["y"]) for n in d["npcs"] if "if" not in n}
+        doors = {k for k in d["warps"]}
+        land = {tuple(w[1:3]) for v in MAPS.values() for w in v["warps"].values() if w[0] == m}
+        rows = [list(r) for r in d["rows"]]
+        for x, y in d.get("locks", {}):
+            rows[y][x] = "="
+        rows = ["".join("." if c == ":" else c for c in r) for r in rows]
+        for p in land:
+            seen, todo = {p}, [p]
+            while todo:
+                x, y = todo.pop()
+                for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if q not in seen and q not in home and mc.on_map(d, *q) and mc.walkable(dict(d, rows=rows), *q):
+                        seen.add(q)
+                        todo.append(q)
+            assert doors <= seen, (m, p, doors - seen)
 
 
 def test_each_act_has_its_card_its_bosses_and_its_hints():

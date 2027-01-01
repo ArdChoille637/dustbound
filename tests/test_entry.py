@@ -326,6 +326,28 @@ def test_failed_construction_has_nothing_to_stop():
     assert ours() == []
 
 
+def test_garbage_is_collected_often_while_the_game_runs_and_as_before_afterwards():
+    import gc
+    was, seen = gc.threshold if hasattr(gc, "threshold") else None, [4321]
+    gc.threshold = lambda *n: seen.append(n[0]) if n else seen[-1]      # as MicroPython has it
+    try:
+        fresh()
+        entry, vm = load_entry(), VM()
+        assert start(entry, vm)[0] is True and seen == [4321, 32768]
+        entry.stop(vm)
+        assert seen == [4321, 32768, 4321]                  # Picoware's own setting is back
+        entry.stop(vm)
+        assert seen == [4321, 32768, 4321]
+        FAIL["redraw"] = MemoryError("no room")
+        assert start(entry, vm)[0] is False and seen[3:] == [32768, 4321]
+    finally:
+        FAIL.clear()
+        if was:
+            gc.threshold = was
+        else:
+            del gc.threshold
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):

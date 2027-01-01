@@ -331,8 +331,8 @@ def test_new_game_plus_keeps_the_legacy_and_nothing_else():
     v = w.new_game_plus(seed=3)
     assert v.ng == 1 and not v.party and not v.storage and v.caps == data.START_CAPS and v.karma == 0
     assert v.rep == {} and v.map == data.START[0]
-    assert {"past:robbed_vex", "past:starter:Gilla", "past:released:Yipper", "note:heat", "seen:Rattler"} <= v.flags
-    assert not {"boss", "beat:vex", "vex_robbed", "end", "echo:robbed_vex", "own:Gilla"} & v.flags
+    assert {"past:robbed_vex", "past:starter:Gilla", "past:released:Yipper", "note:heat", "seen:Rattler"} <= set(v.flags)
+    assert not {"boss", "beat:vex", "vex_robbed", "end", "echo:robbed_vex", "own:Gilla"} & set(v.flags)
     assert v.past == {"win": 9, "lose": 3, "caught": 2, "trainer": 0, "wild": 0, "karma": -4, "dex": 2,
                       "notes": 1, "t": 3600}
     assert any(n["id"] == "stranger" for n in v.npcs)

@@ -472,6 +472,7 @@ After Marshal Cinder the story goes on in acts. Each has a marked section in `ma
 | Act | Begins | People | What it decides |
 |---|---|---|---|
 | 1, The Ferry | `@hazel`, Ferry Stage, north of Queen's Hollow | Hazel, Nora, Jute, Calder, Enoch, Irma, Clyde, Beulah | `jute_rail`; `calder_end`; `town_water`, `mill_water` or `both_water`; `ferry_paid`, `ferry_sick` or `ferry_any`; `north_knew`; `answered` |
+| 2, Three Short, One Long | `@eastgate`, East Road, after Act 1 | Maribel, Hush, Bartram, Ione, Lemuel, Tizzy, June (on line nine), Hank, Clement | `hush_sings`; `current_all` or `current_her`; `heard_south`, `heard_north`, `heard_ione`; `june_kind`, `june_true` or `june_song`; `ione_relieved`; `tape_all` or `tape_kept` |
 
 ## 7. The other written pieces
 

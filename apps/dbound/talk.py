@@ -117,9 +117,9 @@ def value(w, name):
     if name == "party":
         return len(w.party)
     if name == "dex":
-        return sum(1 for f in w.flags if f[:4] == "own:")
+        return w.flags.tally("own:")
     if name == "notes":
-        return sum(1 for f in w.flags if f[:5] == "note:")
+        return w.flags.tally("note:")
     if name == "hour":
         return w.hour()
     if name == "sky":

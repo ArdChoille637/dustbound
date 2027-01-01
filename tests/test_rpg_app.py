@@ -76,7 +76,7 @@ class Storage:
         return self.repo.read(p, mode, index, count)
 
     def write(self, p, s, mode="w"):
-        self.files[p] = s
+        self.files[p] = self.files.get(p, "") + s if mode == "a" else s
         return True
 
     def size(self, p):
@@ -299,7 +299,7 @@ def test_boss_ending_save_and_new_game_plus():
     for s in ("Only glow and rock", "what does a mayor do", "Open taps", "The tower called every", "Vex swept", "Pip's Yipper",
               "Hillsboro's water flows", "kept her chair", "carried double", "The crews dug slowly", "gone in nine minutes", "read the book out loud", "a blanket each", "The end of the road"):
         assert s in t, s
-    assert {"end", "beat:volta", "volta_kept", "echo:kept_volta"} <= w.flags
+    assert {"end", "beat:volta", "volta_kept", "echo:kept_volta"} <= set(w.flags)
     assert w.karma == 11 and w.rep["tinroof"] == 4 and w.rep["mesa"] == 3 and w.rep["glass"] == 3
     st = a.vm.storage
     saved = json.loads(st.files["picoware/dustbound/save.json"])        # YES to "save your legacy"
@@ -313,7 +313,7 @@ def test_boss_ending_save_and_new_game_plus():
     v = b.w
     assert v.ng == 1 and v.map == "Drowned Works" and "again" not in v.flags   # its own beginning (test_again.py)
     assert [(m.species, m.level) for m in v.party] == [("Clawmaw", 10)]     # one of the kind that led the last
-    assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= v.flags
+    assert {"past:redeemed_vex", "past:helped_pip", "past:kept_volta", "past:starter:Burrowl"} <= set(v.flags)
     assert "echo:redeemed_vex" not in v.flags and "boss" not in v.flags and "end" not in v.flags
     assert v.past["karma"] == 11 and v.ng_levels() == 2
     v.load_map("Peebles", 7, 9, "up")

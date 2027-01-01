@@ -4,6 +4,7 @@
 # Errors are written to picoware/dustbound/log.txt (dbound/blackbox.py) before Picoware
 # shows them, so a crash on the PicoCalc leaves a trace on the card.
 _app = None
+_gc = None
 
 
 def _log(where, e):
@@ -52,6 +53,25 @@ def _package():
         pass
 
 
+def _often(n=None):
+    # Collect garbage after every n bytes while the game runs, and as Picoware had it (no n) afterwards. Picoware
+    # waits for about 130 KB: until then new things are put behind the garbage, and what stays lies all over the
+    # free memory. Measured on a heap like the PicoCalc's: 18 KB in one piece instead of 4.
+    global _gc
+    try:
+        from gc import collect, threshold
+        if n:
+            collect()
+            if _gc is None:
+                _gc = threshold()
+            threshold(n)
+        elif _gc is not None:
+            threshold(_gc)
+            _gc = None
+    except Exception:                   # (a desktop Python)
+        pass
+
+
 def start(view_manager) -> bool:
     global _app
     _unload()
@@ -78,6 +98,7 @@ def _start(view_manager) -> bool:
         pass
     try:
         from dbound.app import App
+        _often(32768)
         _app = App(view_manager)
         _app.redraw()
         return True
@@ -91,6 +112,7 @@ def _start(view_manager) -> bool:
         _app = None
         _log("start", e)
         _unload()
+        _often()
         return False
 
 
@@ -118,6 +140,7 @@ def stop(view_manager) -> None:
             pass
     _app = None
     _unload()
+    _often()
     collect()
     try:                            # the heap once the game is gone: the next launch's
         bb.mark("unloaded")         # "== start" line should find as much (ROADMAP G7)

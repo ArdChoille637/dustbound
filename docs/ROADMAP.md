@@ -480,3 +480,11 @@ guide, and the decision of whether to share it publicly (D4).
   terminal. They live in `drifter.py`, which is loaded for the board and on the map a contract leads to, and is out of
   memory again in the fight. `contract.txt` holds 42 places and 28 cards. No new save key: a flag `mark:<map>` and the
   counters `mark:seed`, `mark:pay`, `mark:done`, `mark:free` and `mark:won`.
+- **v3.3.0-alpha.1** (2027-01-01), Act 2, Three Short, One Long: through the east gate along the wire to Liberty and its
+  telephone exchange, the Quiet, the masts at Bethany and whoever sends the light. 23 maps, 46 fighters, three bosses
+  (Hush, Bartram, Ione), nine jobs, a yard of levers, an eighth commune. Opens with the end of Act 1.
+  **Late saves load again.** On the heap model a save with 250 to 400 flags or more no longer loaded (since 2.3.0 at the
+  latest): the names were strings of their own, and the file was read and written in one piece. `world.Flags` keeps the
+  names in 32 strings, and `savefile` reads and writes about 1 KB at a time. The file's format is the same.
+  **Memory in one piece.** Garbage is collected after every 32 KB (`_often()` in `apps/Dustbound.py`; Picoware's own
+  setting comes back when the game closes). On the heap model the largest free block in play is 17.5 KB instead of 3.5.

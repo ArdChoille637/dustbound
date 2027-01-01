@@ -102,7 +102,7 @@ def test_the_queen_can_be_left_alone_after_a_picture_from_far_off():
     assert "crater_call" in listed(a, "inbox")
     read(a, "inbox", "crater_call")
     meet(a, "Fernald Camp", "fay", "How close", "be back")
-    assert {"job:photo", "met_fay"} <= w.flags and w.has_note("distance") and "crater_call" not in listed(a, "inbox")
+    assert {"job:photo", "met_fay"} <= set(w.flags) and w.has_note("distance") and "crater_call" not in listed(a, "inbox")
     hp = w.party[0].hp
     meet(a, "Queen's Hollow", "lens_near", "anyway")
     assert w.party[0].hp < hp and "pic_far" not in w.flags
@@ -112,12 +112,12 @@ def test_the_queen_can_be_left_alone_after_a_picture_from_far_off():
     assert "pic_far" in w.flags
     k = w.karma
     meet(a, "Queen's Hollow", "queen", "[Picture]")
-    assert {"beat:queen", "passed:queen"} <= w.flags and w.karma == k + 1 and "queen_beat" not in w.flags
+    assert {"beat:queen", "passed:queen"} <= set(w.flags) and w.karma == k + 1 and "queen_beat" not in w.flags
     w.load_map("Queen's Hollow", 5, 8, "up")
     assert not any(n["id"] == "queen" for n in w.npcs)
     c = w.caps
     meet(a, "Fernald Camp", "fay", "[Picture]", "Peebles")
-    assert {"done:photo", "echo:kept_picture"} <= w.flags and w.caps == c + 300
+    assert {"done:photo", "echo:kept_picture"} <= set(w.flags) and w.caps == c + 300
     assert "Eleven" in meet(a, "Fernald Camp", "fay") and w.caps == c + 300
 
 
@@ -125,7 +125,7 @@ def test_the_queen_can_be_beaten_and_comes_back_when_the_board_says_so():
     a, w = game(*DONE)
     w.party[0] = Mon("Clawmaw", 98, w.rnd)
     meet(a, "Queen's Hollow", "queen", "Wake")
-    assert {"beat:queen", "queen_beat"} <= w.flags and "passed:queen" not in w.flags
+    assert {"beat:queen", "queen_beat"} <= set(w.flags) and "passed:queen" not in w.flags
     w.load_map("Queen's Hollow", 5, 8, "up")
     assert not any(n["id"] == "queen" for n in w.npcs)
     read(a, "term_crater", "crater_board", "Is the Queen", "Step away")
@@ -229,7 +229,7 @@ def test_the_last_courier_steps_aside_for_someone_who_walked_the_same_way():
         w.karma = now
         if same:
             meet(a, "Peebles", "shade", "same way")
-            assert {"beat:shade", "passed:shade", "echo:same_road"} <= w.flags, (past, now)
+            assert {"beat:shade", "passed:shade", "echo:same_road"} <= set(w.flags), (past, now)
             assert "carrying my mail" in meet(a, "Peebles", "shade")
             assert "sit here" in meet(a, "Peebles", "shade")
         else:
@@ -249,7 +249,7 @@ def test_four_letters_are_posted_sealed_or_read():
             assert "done:mail" not in w.flags
             t += read(a, term, k, *(("Read it",) if peek and i == 0 else ("Post it",)))
             assert k not in listed(a, term)
-        assert {"done:mail", echo} <= w.flags and w.caps == c + (400 if peek else 0)
+        assert {"done:mail", echo} <= set(w.flags) and w.caps == c + (400 if peek else 0)
         assert ("Is the pup well" in t) == peek and "I walked past you" not in t
 
 

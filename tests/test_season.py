@@ -121,7 +121,7 @@ def test_old_brine_can_be_fought_or_let_out():
     b, w = game("beat:volta", "drained")
     before = w.karma
     meet(b, "Deep Tank", "brine", "Open the back gate")
-    assert {"beat:brine", "passed:brine", "storms"} <= w.flags and w.karma == before + 1
+    assert {"beat:brine", "passed:brine", "storms"} <= set(w.flags) and w.karma == before + 1
     assert w.tier("brine") == 1 and w.stats.get("trainer", 0) == 0
     w.load_map("Deep Tank", 6, 10, "up")
     assert not [n for n in w.npcs if n["id"] == "brine"]
@@ -152,7 +152,7 @@ def test_quill_can_be_beaten_and_each_answer_about_the_tower_is_kept():
         a, w = game("beat:volta", "beat:brine", "storms")
         w.karma = -3
         meet(a, "Relay Room", "quill", "Open the door", pick)
-        assert {"beat:quill", flag} <= w.flags and "end" not in w.flags and w.has_note("lightning"), pick
+        assert {"beat:quill", flag} <= set(w.flags) and "end" not in w.flags and w.has_note("lightning"), pick
         assert w.karma == -3 + karma and "relay_ask" in listed(a, "inbox")
 
 
@@ -164,7 +164,7 @@ def test_a_packed_bag_talks_quill_round_and_a_thin_one_does_not():
     for it in ("Canteen", "Lamp", "Whistle", "Radio"):
         w.bag[it] = 1
     meet(a, "Relay Room", "quill", "[Go-bag]")
-    assert {"beat:quill", "passed:quill"} <= w.flags
+    assert {"beat:quill", "passed:quill"} <= set(w.flags)
     assert "quill_after" in listed(a, "inbox")           # who the warnings belong to can be settled
     meet(a, "Relay Room", "quill", "Let Pell")           # to his face or over the dex
     assert "quill_left" in w.flags and "quill_after" not in listed(a, "inbox")
@@ -232,7 +232,7 @@ def test_the_well_ledger_can_be_nailed_up_sold_or_burnt():
         meet(a, "Route 73", "ines", "May I see that ledger", "Sleep well")
         assert "ledger_book" in w.flags
         meet(a, "Town Hall", "nettie", "price of water", pick)
-        assert {"done:ledger", flag} <= w.flags
+        assert {"done:ledger", flag} <= set(w.flags)
 
 
 def test_the_loose_clawmaw_is_beaten_or_led_home():
@@ -240,7 +240,7 @@ def test_the_loose_clawmaw_is_beaten_or_led_home():
     read(a, "inbox", "chain_ask")
     w.bag["Trail Mix"] = 1
     meet(a, "Brush Creek", "maw", "raisins")
-    assert {"done:chain", "passed:maw"} <= w.flags and not w.bag.get("Trail Mix")
+    assert {"done:chain", "passed:maw"} <= set(w.flags) and not w.bag.get("Trail Mix")
     a, w = game("beat:vex", "vex_exiled", "job:chain")
     meet(a, "Brush Creek", "maw", "Get ready")
     assert "done:chain" in w.flags and "passed:maw" not in w.flags
@@ -386,7 +386,7 @@ def test_tam_answers_once():
         for picks in ((pick,), (), ()):
             tick(a, "a")
             assert drive(a, picks) == []
-        assert w.karma == karma and flag in w.flags and len({"tam_alone", "tam_found"} & w.flags) == 1
+        assert w.karma == karma and flag in w.flags and len({"tam_alone", "tam_found"} & set(w.flags)) == 1
 
 
 def test_sixteen_kinds_is_a_new_message_even_to_someone_who_read_the_first():
@@ -406,7 +406,7 @@ def test_every_job_has_a_line_for_each_state():
     ids = [e[0] for e in talk.index(talk_block("jobs", a), w)]
     for j in ids:
         for flags in ({"job:" + j}, {"job:" + j, "done:" + j, "echo:moe_wet", "passed:maw", "ledger_out"}):
-            w.flags = set(flags)
+            w.flags = type(w.flags)(flags)
             assert read_job(a, j).strip(), (j, flags)
 
 

@@ -6,18 +6,105 @@
 # save in slot 2 or 3 says so ("slot": 1 or 2), and settle() gives a damaged slot its backup back
 # before another slot needs the file. The folder is only safe for seven files (docs/HARDWARE.md):
 # these four, options.json and log.txt make six. Overwriting a file reuses its own place there.
-from json import dumps
+from gc import collect
+from json import dumps, loads
 from dbound.data import ALIASES
-from dbound.world import World
+from dbound.world import World, Flags, _rn
 
 DIR = "picoware/dustbound"
 SAVE = DIR + "/save.json"
 SAVES = (SAVE, DIR + "/save2.json", DIR + "/save3.json")
 BAK = DIR + "/save.bak"
+STEP = 1024                         # a save is read and written in pieces of about this size: a late
+                                    # one is 15 KB and more, and the PicoCalc may not have that in one piece
 
 
-def whole(s):
-    return s[:1] == "{" and s[-1:] == "}"
+def whole(st, path):
+    n = st.size(path) if st.exists(path) else 0
+    return n > 1 and st.read(path, "r", 0, 1) == "{" and st.read(path, "r", n - 1, 1) == "}"
+
+
+def _texts(st, path):
+    for i in range(0, st.size(path), STEP):
+        yield st.read(path, "r", i, STEP)
+
+
+def _pieces(d):
+    """The text of dumps(d), a little at a time. (No "}" but the last one ends a write, see _put.)"""
+    sep = "{"
+    for k, v in d.items():
+        yield sep + dumps(k) + ": "
+        sep = ", "
+        if type(v) is Flags:
+            t = "["
+            for b in v.b:
+                if len(b) > 1:
+                    yield t + '"' + b[1:-1].replace("\n", '", "') + '"'
+                    t = ", "
+            yield "]" if t == ", " else "[]"
+        elif type(v) is list and v:
+            t = "["
+            for x in v:
+                yield t
+                yield dumps(x)
+                t = ", "
+            yield "]"
+        else:
+            yield dumps(v)
+    yield "}"
+
+
+def _put(st, path, texts):
+    """Write the texts one after the other -> True when the card holds all of them. A piece that is not
+    the last never ends in "}": a save cut short there by the power would look whole."""
+    buf, n, mode, size = [], 0, "w", 0
+    for s in texts:
+        if n + len(s) > STEP and buf and buf[-1][-1:] != "}":
+            if not st.write(path, "".join(buf), mode):
+                return False
+            buf, n, mode = [], 0, "a"
+        buf.append(s)
+        n += len(s)
+        size += len(s.encode())             # (size() is in bytes)
+    return bool(st.write(path, "".join(buf), mode)) and st.size(path) == size
+
+
+def load(st, path):
+    """The save dict in a file, read a piece at a time: its "flags" are Flags, with the names of today.
+    Raises ValueError when the file holds no save."""
+    t, head, fl, past = "", "", None, False
+    for s in _texts(st, path):
+        collect()                           # (or the scraps of every piece come to lie behind the last one's)
+        t += s
+        if fl is None:
+            i = t.find('"flags": [')
+            if i < 0:
+                continue
+            fl, head, t = Flags(), t[:i + 10], t[i + 10:]
+        if past:                            # (behind the names)
+            continue
+        end, i = t.find("]"), 0
+        past = end >= 0
+        while True:
+            a = t.find('"', i, end if past else len(t))
+            b = t.find('"', a + 1) if a >= 0 else -1
+            if b < 0:
+                break
+            fl.add(_rn(t[a + 1:b]))
+            i = b + 1
+        t = t[end if past else i:]
+    try:
+        d = loads(head + t)
+    except ValueError:
+        d = None
+    if type(d) is not dict or not d:
+        raise ValueError("not a save file")
+    if fl is not None:
+        t = head = None
+        collect()
+        fl.b = ["".join((b,)) for b in fl.b]    # (once more, into the gaps at the start of the free memory)
+        d["flags"] = fl
+    return d
 
 
 def write(st, d, slot=0):
@@ -27,21 +114,16 @@ def write(st, d, slot=0):
         d["slot"] = slot
     if not st.exists(DIR):
         st.mkdir(DIR)
-    s = dumps(d)
-    if st.exists(path):
-        n = st.size(path)
-        old = st.read(path)
-        if whole(old) and not (st.write(BAK, old) and st.size(BAK) == n):
-            return False                # the backup didn't land: the slot still holds the good one
-        old = None
-    return bool(st.write(path, s)) and st.size(path) == len(s.encode())     # size() is in bytes
+    if whole(st, path) and not (_put(st, BAK, _texts(st, path)) and st.size(BAK) == st.size(path)):
+        return False                    # the backup didn't land: the slot still holds the good one
+    return _put(st, path, _pieces(d))
 
 
 def owner(st):
     """The slot save.bak belongs to, or None without a backup."""
     if not st.exists(BAK):
         return None
-    t = st.read(BAK)
+    t = st.read(BAK, "r", max(0, st.size(BAK) - 12), 12)    # (the slot is the last thing in a save)
     return 1 if '"slot": 1' in t else 2 if '"slot": 2' in t else 0
 
 
@@ -61,7 +143,7 @@ def peek(st, slot=0):
         try:
             if st.exists(path) and (path != BAK or owner(st) == slot):
                 out = ()
-                return info(st.deserialize(path))
+                return info(load(st, path))
         except Exception:
             pass
     return out
@@ -71,21 +153,21 @@ def settle(st, slot):
     """Before play in `slot` starts to use save.bak: if the backup is all that is left of another
     slot (its own file is damaged), put it back there."""
     n = owner(st)
-    if n is not None and n != slot and not whole(st.read(SAVES[n]) if st.exists(SAVES[n]) else ""):
-        t = st.read(BAK)
-        if whole(t):
-            st.write(SAVES[n], t)
+    if n is not None and n != slot and not whole(st, SAVES[n]) and whole(st, BAK):
+        _put(st, SAVES[n], _texts(st, BAK))
 
 
 def copy(st, slot, to):
     """Copy a slot into an empty one -> True when it is all there."""
-    d = st.deserialize(SAVES[slot]) if st.exists(SAVES[slot]) else None
-    if not d and owner(st) == slot:
-        d = st.deserialize(BAK)
-    if not d:
-        return False
-    d.pop("slot", None)
-    return write(st, d, to)
+    for path in (SAVES[slot], BAK):
+        try:
+            if st.exists(path) and (path != BAK or owner(st) == slot):
+                d = load(st, path)
+                d.pop("slot", None)
+                return write(st, d, to)
+        except Exception:
+            pass
+    return False
 
 
 def erase(st, slot):
@@ -104,10 +186,7 @@ def read(st, log=None, slot=0):
         try:
             if not st.exists(path) or (path == BAK and owner(st) != slot):
                 continue
-            d = st.deserialize(path)         # {} when the file isn't valid JSON
-            if not d:
-                raise ValueError("not a save file")
-            w = World.from_dict(d)
+            w = World.from_dict(load(st, path))
             if w.moved and log:
                 log("load " + path, ValueError("position %s not on the map: moved to the clinic" % w.moved))
             return w, path == BAK

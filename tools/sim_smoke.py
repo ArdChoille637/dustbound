@@ -167,8 +167,7 @@ SCENARIOS = {
               "FLINT wins!", "[mode] yesno", "[mode] world"], ["link battle |"]),
 }
 # Output lines with "Error" in them that a scenario causes on purpose
-NOISE = {"oom": ("simulated MemoryError",),
-         "continue": ("Error deserializing file picoware/dustbound/save.json",)}
+NOISE = {"oom": ("simulated MemoryError",)}
 # Scenarios that open the real entry instead of DbScene. They run with an empty dbound folder in
 # picoware/apps, which is what an install from before the game moved to games/ leaves behind once
 # its files are deleted: Picoware finds that folder first, and the entry must still load the game

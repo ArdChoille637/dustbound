@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[act1_end !act2_open] wire_call | Liberty | Hold the line | operator
 [beat:cinder !hazel_met] ferry_bell | Fernald Camp | A bell at the Hollow | elder
 [beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
 [beat:volta !volta_kept !volta_stepped !volta_shaken] volta_after | Mayor Volta | What does a mayor do? | mayor
@@ -649,6 +650,15 @@ letters | Irma | Thirty Winters | elder
 marks | Clyde | How High? | kid
 safes | Widow Beulah | Walt's Safes | caravan
 fare | Hazel | Six Seats | operator
+line1 | Maribel | The Trunk Line | operator
+line2 | Maribel | Quiet Please | operator
+line3 | Maribel | Forty Kilowatts | operator
+line4 | Maribel | Who's Sending? | operator
+reels | Lemuel | Five Flat Tins | operator
+glass | Tizzy | Blue | kid
+wrongno | June | Line Nine | elder
+cows | Hank | All Called Duchess | elder
+goodname | Clement | A Good Name | mayor
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -6395,8 +6405,7 @@ Lamplighter Ruby: V for what? Very sorry? Visitors welcome? Oh, I won't sleep no
 
 @eastgate
 =start
-[act1_end] The gate stands open. The road goes east, into tall grass, toward a great many masts.
-[act1_end] -> end
+[act1_end] -> open
 [!done:span4] A gate across the road, and a lamp on it. It's locked, and the lock's been polished.
 [!done:span4] -> end
 The lamp on the gate is lit. It's trimmed every night, and nobody's ever gone through.
@@ -6421,6 +6430,17 @@ Behind you four bridges are up, with lanterns on them, and people are walking ov
 [jute_rail] The rail on the east span is low enough for a child, and somebody has tied a ribbon to it.
 You could have gone down to them. You were going to. But there's a light out there, and it's addressed to somebody.
 ! caps+2500 give.Field_Kit give.Pick-Me-Up jingle.victory
+=open
+The gate stands open. The road goes east, into tall grass, toward a great many masts.
+> Walk on, east. -> walk
+> Not yet. -> end
+=walk
+! +act2_open
+! title.ACT_2:_THREE_SHORT
+There's no town for nine miles. There's only the wire, going over your head from pole to pole, humming like somebody who's forgotten the words.
+Every mile or so a pole has a number on it, and a date. Every one of the dates is from before.
+It gets dark. And there it is over the grass, closer than it's ever been: three short. And then, as if it cost something: one long.
+! wake.Wire_Road:1:5:right go.Wire_Road:1:5:right
 =end
 
 @st_north
@@ -6510,3 +6530,814 @@ Clerk of Works, day book. Four spans: East, North, West, High Street.
 [!done:fare] Hazel has one boat and six seats. Hear Lowell in the store and Vernon in the clinic, then tell her who crosses.
 
 # ---------------- end of act 1, The Ferry (v3.0)
+
+# ---------------- act 2, Three Short, One Long (v3.3): Liberty and its telephones, the masts at Bethany, and who sends the light
+
+@wire_call
+This came over the wall of static at four in the morning, in a voice like a clean plate.
+"Liberty Exchange calling whoever covered that lamp on the east gate. Hold the line, please. Do not hang up. We have been holding for thirty winters."
+"Through the gate at the end of East Road, and follow the wire. If it hums, don't touch it. If it stops humming, run."
+
+@splice_a
+=start
+[splice_a] The wire is off the ground. It hums, very quietly, like somebody doing the dishes.
+[splice_a] -> end
+A wire as thick as your thumb, down across the road. The grass beside it has grown in a straight line.
+[!job:line1] -> end
+! +splice_a sfx.item
+You twist the two ends together, wrap them in your spare sock, and prop the lot up on a stick. Somewhere, something goes click.
+=end
+
+@splice_b
+=start
+[splice_b] The junction box is shut, and the wasps are looking for a new one.
+[splice_b] -> end
+A junction box. Six wires go in. Five come out.
+[!job:line1] -> end
+! +splice_b sfx.item
+The sixth is in there, chewed through, with a wasps' nest on it. You do it fast. You say some words. The box says one back: "Hello?"
+=end
+
+@splice_c
+=start
+[splice_c] Something has tried the new splice, and not liked it.
+[splice_c] -> end
+A cable, chewed flat. By the marks, whatever did it has one tooth and a lot of time.
+[!job:line1] -> end
+! +splice_c sfx.item
+You cut out the bad yard and join the good ones. It's still wet. You work looking over your shoulder.
+=end
+
+@maribel
+=start
+[done:line2] -> give3
+[job:line2 hush_end] -> up2
+[job:line2] -> wait2
+[done:line1] -> give2
+[job:line1 splice_a splice_b splice_c] -> up1
+[job:line1] -> wait1
+Exchange Chief Maribel: Forty cords, forty telephones, two hundred and twelve people. And outside that, nothing. I say "number, please" to nothing, every night at nine. Policy.
+Exchange Chief Maribel: And then last week somebody covered a lamp. And every light on my board came on at once.
+-> ask
+=ask
+> Who sends the light? -> who
+> Why don't you go and look? -> look
+> What do you need? -> take1
+=who
+Exchange Chief Maribel: Bethany. The masts. There's a voice station up there, or there was. Three short, one long. We used to think it was a machine.
+Exchange Chief Maribel: Then one night it coughed.
+-> ask
+=look
+Exchange Chief Maribel: There's a gate with no current, a yard nobody gets across, and the Quiet. They think noise brings the water. They cut my wires. In SOCKS.
+-> ask
+=take1
+! job.line1
+Exchange Chief Maribel: My trunk line's down in three places. Wire Road, the Pole Yard, the Long Grass. Three splices. I'd do it, but if I leave this chair somebody will ring.
+=wait1
+Exchange Chief Maribel: Three breaks in the line.
+[!splice_a] Wire Road. It's just lying there, I'm told.
+[!splice_b] The Pole Yard. The junction box. Mind the wasps.
+[!splice_c] The Long Grass, off the path. Something's been at it.
+=up1
+! done.line1 karma+1 caps+2000 give.Field_Kit sfx.item
+Exchange Chief Maribel: Number, pl... I've got a DIAL TONE. Listen to that. Isn't that the loveliest ugly noise you ever heard?
+-> give2
+=give2
+! job.line2
+Exchange Chief Maribel: And by tonight they'll have cut it again. The Quiet, over in the Cul-de-Sacs. I've had them take the barricade down for you. Their man's called Hush, he lives in the Model Home. Talk to him. Talk SOFTLY.
+=wait2
+Exchange Chief Maribel: Hush is in the Model Home, top of the Cul-de-Sacs. He was a piano tuner. Ask him. No, don't.
+=up2
+! done.line2 karma+1 caps+2000 give.Super_Stim sfx.item
+[hush_sings] Exchange Chief Maribel: Was that SINGING? From over THERE? I had eleven calls asking what it was.
+[!hush_sings] Exchange Chief Maribel: No cuts last night. First night since I was a girl. I didn't sleep a wink. I kept picking it up to check.
+-> give3
+=give3
+! job.line3
+Exchange Chief Maribel: Now the gate. It's electric. Take the south road to the Cooling Pond and ask Bartram for the current. He runs the generator. Ask him what for. I'd love to know.
+
+@maribel2
+=start
+[act2_end] -> later
+[job:line4] -> wait4
+[done:line3] -> give4
+[job:line3 current] -> up3
+[job:line3] -> wait3
+-> give3
+=give3
+! job.line3
+Exchange Chief Maribel: Now the gate. It's electric. Take the south road to the Cooling Pond and ask Bartram for the current. He runs the generator. Ask him what for. I'd love to know.
+=wait3
+Exchange Chief Maribel: South road, Cooling Pond, Generator House. Bartram. He hasn't come out since before the pond was warm.
+=up3
+! done.line3 karma+1 caps+2500 give.Field_Kit sfx.item
+[current_all] Exchange Chief Maribel: There are street lamps on. Street. Lamps. I've had to ask people to stop ringing me to tell me they can SEE me.
+[current_her] Exchange Chief Maribel: The gate's live. And so's my board, a little. He's letting us have what falls off the edge.
+-> give4
+=give4
+! job.line4
+Exchange Chief Maribel: Through the Long Grass to the South Masts, and the big gate's on the north side. After that it's the Switchyard, and I can't help you with the Switchyard.
+Exchange Chief Maribel: Find out who it is. Tell them... no. Ask them. Ask them if they've been getting any of this.
+=wait4
+Exchange Chief Maribel: South Masts, north gate, Switchyard, Transmitter Hall, Valve Row, and then up. It's always up, isn't it?
+=later
+[tape_all] Exchange Chief Maribel: I had Peebles on line six this morning and Hamilton on line seven, and they were shouting. At each OTHER. I just sat there and let them. I cried all over the cords.
+[tape_kept] Exchange Chief Maribel: I've got Peebles on six and Hamilton on seven. They talk about the weather. It's the best conversation I ever heard.
+Exchange Chief Maribel: Number, please. I say it at nine, same as always. Now somebody says one.
+
+@esther
+=start
+[heard_ione] Listener Esther: So it was Ione Marsh. She sat behind me in school. She never COULD stop a thing once she'd been told to do it.
+[heard_ione] -> end
+Listener Esther: There's nine of us on this line. I don't talk. I just like to hear them go by. Hettie's sister, and the one with the goat.
+> Isn't that rude? -> rude
+> What's the best thing you've heard? -> best
+> I'll leave you to it. -> end
+=rude
+Listener Esther: They know I'm here. They say "good night, Esther" at the end.
+=best
+Listener Esther: A man asked a woman if she'd kept his coat. She said no. And then she said, "It's on the hook." And then nobody said anything for such a long time.
+=end
+
+@stanley
+=start
+[act2_end] Night Man Stanley: She's stopped. The light. I lay there all night waiting for the next one. I never knew I was counting.
+[act2_end] -> end
+Night Man Stanley: You'll want the tape man, Lemuel, if it's voices you're after. Out past the South Masts, west side, in the Guy Wire Wood.
+Night Man Stanley: And if that brass pipe knocks, leave it. It's been knocking since before my time. It's only air.
+=end
+
+@tube
+=start
+[tube_heard] The pipe says nothing. It's holding its breath.
+[tube_heard] -> end
+A brass pipe with a little door, to send paper from room to room on a puff of air. Every minute or so, a long way down, something knocks.
+> Put your ear to it. -> ear
+> It's only air. -> end
+=ear
+! +tube_heard sfx.item
+Knock. It's not air. It's a brass can, going up a foot, and falling back, and going up a foot. It's been trying to be delivered.
+The pipe goes down through the floor, behind the brass plate. The paint on the screws comes off with a thumbnail.
+=end
+
+@relief
+=start
+[relief] An empty can. It rolls about, as if it didn't know what to do now.
+[relief] -> end
+A bend in the pipe, and a can stuck in the bend. You hit it with your heel. Thirty winters of air come out after it.
+"TO: NIGHT SENDER, MAST SEVEN. FROM: STATION. RELIEVED AS OF MIDNIGHT. GO HOME, IONE. WELL DONE."
+! +relief karma+1 sfx.item
+It's dated. You read the date again. It was sent on the second night.
+=end
+
+@roxie
+=start
+[relief] Cable Rat Roxie: You got it out? It's so QUIET. I'll never sleep.
+[relief] -> end
+Cable Rat Roxie: I live here. It's dry, it's warm, nobody asks my number. There's only the knocking. Top end, past the racks. I told it to stop. It's got no manners.
+=end
+
+@nine
+=start
+[done:wrongno] Line nine is dark. Somebody has put a flower in the socket.
+[done:wrongno] -> end
+[job:wrongno ed_found] -> tell
+[job:wrongno] -> wait
+The lamp on line nine is lit. It looks as if it's been lit for a long time. The brass is worn round it.
+> Pick it up. -> pick
+> Let it be. -> end
+=pick
+"Ed?" says the line. It's a woman, and she's a long way off. "Ed, it's me. I can hear you breathing. Is it still raining there?"
+> This isn't Ed. -> not
+> ...Yes. It's raining. -> rain
+=not
+"Oh," says the line. "Is he about? He was only going out to look at the gutter."
+-> take
+=rain
+"I knew it," says the line. "You go and look at that gutter. I'll hold."
+-> take
+=take
+! job.wrongno
+Number nine, says the card. ED AND JUNE. CUL-DE-SACS. The house with the lamp.
+=wait
+"Hello?" says line nine. "I'm still here. I said I'd hold."
+=tell
+"Ed?" says June.
+> He fixed the gutter, June. -> kind
+> June, Ed died. A long time ago. -> true
+> Hold the telephone to the record. -> song
+=kind
+! done.wrongno karma+1 caps+1000 +june_kind echo.june_kind
+"He DID?" says June. "Well, tell him not to stand about in the wet. Tell him I'm just going to shut my eyes a minute." You say you'll tell him. The lamp goes out by itself.
+=true
+! done.wrongno karma+1 give.Field_Kit +june_true echo.june_true
+"...Yes," says June, after a while. "I think I knew, dear. It's only that nobody had SAID. Did he get to the gutter?" You say he did. "Well, then," says June.
+=song
+! done.wrongno karma+2 give.Pick-Me-Up +june_song echo.june_song
+You wind it up, and you hold the mouthpiece to the horn. It's a slow one. It's scratched. On the other end somebody is counting under her breath: one two three, one two three.
+=end
+
+@edhouse
+=start
+[ed_found] The gutter's straight. It's the only straight gutter in the street.
+[ed_found] -> end
+A little house with a lamp in the window. The ladder is still against the wall.
+[!job:wrongno] -> end
+He's at the bottom of it, in the long grass. He's been there as long as the grass has. There's a hammer, and a tin of nails with the lid on.
+He'd finished. The gutter is straight. In the hall the telephone's off its hook, and there's a record on the player.
+! +ed_found karma+1 sfx.item
+You put stones over him. You take the record. Somebody ought to tell her.
+=end
+
+@tizzy
+=start
+[done:glass] Bottle Girl Tizzy: At four o'clock it goes all down the wall and over Burt. He says he feels like a fish.
+[done:glass] -> end
+[job:glass n.glass>=4] -> all
+[job:glass] -> wait
+Bottle Girl Tizzy: I'm making a window. I've got brown and I've got green and I've got a HUNDRED clear. I've got no blue. There isn't any blue. There's only up on the poles.
+> The glass cups? I'll look. -> take
+> Blue's overrated. -> end
+=take
+! job.glass
+Bottle Girl Tizzy: Four. One on Wire Road, one in the Pole Yard, one at the South Masts, and one SO high up that I've only seen it wink.
+=wait
+Bottle Girl Tizzy: Wire Road, the Pole Yard, the South Masts, and the really high one. Did you drop any? You can tell me.
+[!glass_a] Wire Road has one under a pole.
+[!glass_b] The Pole Yard has a whole crate, and one in it that isn't broken.
+[!glass_c] There's one at the South Masts.
+[!glass_d] The high one's on Mast Seven, near the top.
+=all
+Bottle Girl Tizzy: Hold them UP. Hold them up to the SUN. Oh. Oh, that's what it's like.
+> Keep them safe. -> keep
+> One for a girl I know of? -> give
+=keep
+! done.glass karma+1 caps+1800 give.Super_Stim echo.blue_glass
+Bottle Girl Tizzy: I'm putting them where the sky would be.
+=give
+! done.glass karma+2 caps+600 give.Field_Kit echo.blue_shared
+Bottle Girl Tizzy: Is she a blue person too? ...OK. But only ONE. And she has to send me something red.
+=end
+
+@glass_a
+=start
+[glass_a] Only brown glass now.
+[glass_a] -> end
+Something blue, in the nettles under a pole. A glass cup, upside down, to keep a wire off the wood.
+[!job:glass] -> end
+! +glass_a count.glass sfx.item
+It's got rain in it, and in the rain there's a very small sky.
+=end
+
+@glass_b
+=start
+[glass_b] A crate of blue crumbs.
+[glass_b] -> end
+A crate marked GLASS. Somebody has dropped it, and then somebody has sat on it.
+[!job:glass] -> end
+! +glass_b count.glass sfx.item
+Right at the bottom, in straw, one is whole. You breathe out.
+=end
+
+@glass_c
+=start
+[glass_c] A mark on the mast, where a cup hung.
+[glass_c] -> end
+A blue cup, hanging by its wire from the lowest arm of the mast. It rings when the wind blows.
+[!job:glass] -> end
+! +glass_c count.glass sfx.item
+You unhook it. The mast goes on humming without it.
+=end
+
+@glass_d
+=start
+[glass_d] Nothing here but the view.
+[glass_d] -> end
+Out on the end of an arm, four hundred feet up, something winks blue.
+[!job:glass] -> end
+! +glass_d count.glass sfx.item
+You don't look down. You look at the blue. Then you've got it, and you look down. That was a mistake.
+=end
+
+@clement
+=start
+[done:goodname] Bondsman Clement: I've had that framed. Your name, I mean. I've a wall for it.
+[done:goodname] -> end
+[job:goodname n.mark:done>=5] -> paid
+[job:goodname] -> wait
+Bondsman Clement: Before the water, a person had credit. People knew your name, and what it was worth. I keep the last ledger there is. It's short. It's me.
+Bondsman Clement: The Courier Office sends its contracts to every terminal there is. Close five of those, and I'll write you in under me.
+> Five. All right. -> take
+> My name's my own. -> end
+=take
+! job.goodname
+Bondsman Clement: Any terminal, the line that says Contracts. Five of them. I don't mind which. Nor did the people in them, I expect.
+=wait
+[n.mark:done<1] Bondsman Clement: Not one closed yet. I've sharpened the pencil.
+[n.mark:done>=1 n.mark:done<4] Bondsman Clement: It's coming along. I've ruled the line.
+[n.mark:done=4] Bondsman Clement: Four. I've written the capital letter.
+=paid
+! done.goodname caps+4000 give.Field_Kit give.Pick-Me-Up rep.town+1 echo.good_name sfx.item
+[n.mark:free>=1] Bondsman Clement: Five closed. And some you let walk, I hear. I've written that down too. In a better pen.
+[!n.mark:free] Bondsman Clement: Five closed, and nobody let off. That's a name that'll open doors. And shut a few.
+=end
+
+@hush
+=start
+[n.lost:hush>=1] Quiet Man Hush: (He's been expecting you. He has put down a rug.)
+[!n.lost:hush] Quiet Man Hush: (whispering) Close the door. Not like that. Hold the handle DOWN, and then let it up.
+[unpadded] Quiet Man Hush: (whispering) You've taken my walls down. I can hear the STREET.
+-> ask
+=ask
+> (whisper) Why so quiet? -> why
+> (whisper) You were a piano tuner? -> piano
+> OUT LOUD: STOP CUTTING THE WIRES. -> go
+=why
+Quiet Man Hush: (whispering) The night it came up I was playing. Everybody was singing. Nobody heard it. It was in the hall before anybody heard it.
+! +hush_why
+-> ask
+=piano
+Quiet Man Hush: (whispering) It's behind me. Eighty-eight keys. I keep every one of them in tune. I press them down slowly, so they don't say anything.
+> {karma>=8} (whisper) Play. I'll watch the door. -> play | no
+> (whisper) Ask something else. -> ask
+=no
+Quiet Man Hush: (whispering) You? You came in with your BOOTS on.
+-> ask
+=play
+! pass.hush +hush_end +hush_sings karma+2 rep.raiders+1 echo.hush_sings sfx.item
+He looks at you for a long time. Then he sits. You go to the window and you hold up your hand: nothing. No water. He plays one note, and waits. He plays two.
+By the end of the street somebody's remembered the words.
+=go
+Quiet Man Hush: (He takes off his shoes. He puts them side by side. He rolls up his sleeves without a sound.)
+! fight
+
+@hush_after
+=start
+[hush_sings] Quiet Man Hush: We do it at six. In the street. We post a lookout at the creek, and then we make a terrible noise.
+[hush_sings] -> end
+[hush_end] Quiet Man Hush: (whispering) We won't cut it. It's only... tell her to put a cloth on the bell.
+[hush_end] -> end
+Quiet Man Hush: ...Well. That was loud. That was the loudest thing that's happened here in thirty years.
+He listens. You both listen. No water comes.
+> Nothing came, Hush. -> none
+> Leave the wires alone. -> wires
+> [hush_why] You could post a lookout. -> sing
+=none
+! +hush_end karma+1 echo.hush_heard
+Quiet Man Hush: No. ...No, it didn't. He says it in his ordinary voice. He's got rather a nice one.
+=wires
+! +hush_end caps+1500 rep.raiders-1
+Quiet Man Hush: (whispering) Take it. Take the cutters. Just go out the way I showed you. With the handle DOWN.
+=sing
+! +hush_end +hush_sings karma+1 echo.hush_sings
+Quiet Man Hush: One stands at the creek. And if it's dry, the rest of us... He's lifting the lid. He's lifting the lid of the piano.
+=end
+
+@padding
+=start
+[unpadded] Bare wall, with a pattern of very small ducks.
+[unpadded] -> end
+[beat:hush] Mattresses, floor to ceiling.
+[beat:hush] -> end
+Mattresses, floor to ceiling, two deep. Nothing gets out of here, and nothing gets in. A blow would just sink in, and the longer it went on, the softer it'd land.
+> Pull them down. -> pull
+> Leave them. -> end
+=pull
+! +unpadded sfx.item
+They go over like slow dominoes. The room sounds twice as big. In the next room, somebody breathes in.
+=end
+
+@coolant
+=start
+[cooled] The wheel is open, and the pipes are sweating.
+[cooled] -> end
+[beat:bartram] Somebody's oiled it, and put a label on: NOT A TOY.
+[beat:bartram] -> end
+POND IN. The wheel's painted over and the floor plates are too hot to stand still on. Two things that may be connected.
+> Open it. -> open
+> Leave it. -> end
+=open
+! +cooled sfx.item
+There's a bang, and a shiver runs along every pipe in the house. The floor ticks. Then it stops ticking.
+=end
+
+@bartram
+=start
+[n.lost:bartram>=1] Stoker Bartram: Mind your feet. Hold this. No? Then get out of the light.
+[!n.lost:bartram] Stoker Bartram: Is it nine? It can't be nine. I had it at six just now.
+[cooled] Stoker Bartram: Who let the POND in? I can't feel my feet! I'd forgotten I had feet!
+-> ask
+=ask
+> What's it all for? -> what
+> We need current for the gate. -> gate
+> Sit down a minute, Bartram. -> go
+=what
+Stoker Bartram: Her. Forty kilowatts, every night, nine till dawn. She never said stop, so I never stopped. I've never seen her. I see the needle move.
+! +bartram_her
+-> ask
+=gate
+Stoker Bartram: If I give you some, she gets less. She'd fade. I'd see the needle go down. I've never once let that needle go down.
+-> ask
+=go
+Stoker Bartram: If I sit down I'll stop. If I stop I'll think. Get AWAY from that lever!
+! fight
+
+@bartram_after
+=start
+[current] -> later
+Stoker Bartram: He sits down. He doesn't seem to know how he got there. The needle dips, and trembles, and holds.
+Stoker Bartram: ...It stayed up. I've only ever needed half the coal. Thirty winters. Well. So there's some over. Who gets it?
+> The town. Light the streets. -> all
+> Keep it for her. Just the gate. -> her
+=all
+! +current +current_all karma+1 rep.town+2 echo.street_lamps sfx.item
+Stoker Bartram: Street lamps. I did the street lamps, when I was a lad. You go round with a pole. You're always the last one home, and it's always light.
+=her
+! +current +current_her karma+1 caps+2500 echo.for_her sfx.item
+Stoker Bartram: Thank you. I know it's daft. Only it's the one thing I do that anybody'd notice. You'll see her? Say it was me. Say... no. Say it's the generator.
+=later
+[act2_end] Stoker Bartram: She came down. She stood in that door and said, "You'll be the needle." I'd have combed my hair.
+[act2_end] -> end
+[current_all] Stoker Bartram: I go out at dusk now and watch them come on. One, two, three, four. Then I come in and eat something. At a TABLE.
+[current_her] Stoker Bartram: Needle's steady. I had a sleep. Sitting up. It's a start.
+=end
+
+@lemuel
+=start
+[done:reels] -> later
+[job:reels n.reels>=5] -> all
+[job:reels] -> wait
+Tapekeeper Lemuel: Everything that came in on the air, she put on tape, and every morning a boy brought it here. I've eleven rooms of it. I'm on room two.
+Tapekeeper Lemuel: And the last winter of all, somebody walked off with five reels. Five! In flat tins. They thought there'd be biscuits in them.
+> I'll look for the tins. -> take
+> What's on them? -> what
+> Not now. -> end
+=what
+Tapekeeper Lemuel: If I knew that, I shouldn't want them so much.
+> I'll look for the tins. -> take
+> Not now. -> end
+=take
+! job.reels
+Tapekeeper Lemuel: The Pole Yard. The Cul-de-Sacs. Somewhere in this wood. Along the Curtain. And one never got further than Valve Row. Put it to your ear. No, it doesn't help. Everybody does it.
+=wait
+Tapekeeper Lemuel: Five flat tins.
+[!reel_a] One's in the Pole Yard, among the scrub.
+[!reel_b] One's in the Cul-de-Sacs, in a corner.
+[!reel_c] One's here in the Guy Wire Wood.
+[!reel_d] One's at the Curtain, north side.
+[!reel_e] One's in Valve Row.
+=all
+! done.reels karma+1 caps+3000 give.Field_Kit give.Trail_Mix echo.five_reels sfx.item
+Tapekeeper Lemuel: Five. No biscuits. Then you'd better have the key. The library's through there. North on the one side, south on the other. I've never liked to play the two of them together.
+=later
+[heard_south heard_north] Tapekeeper Lemuel: You've heard them both, then. Now you know why I'm only on room two.
+[heard_south heard_north] -> end
+Tapekeeper Lemuel: Through the steel door. Shelf N, shelf S. And there's one in there that's only marked ME.
+=end
+
+@player
+=start
+A tape machine with the lid up. A strip of paper says: LAST PLAYED.
+> Press the button. -> play
+> Leave it. -> end
+=play
+"...and the river at Maysville is forty-one feet and rising," says a man, quite calmly. "And that's the end of the river. I mean the news. And that's the end of the news." Then there's a piano.
+=end
+
+@reel_a
+=start
+[reel_a] A square of yellow grass.
+[reel_a] -> end
+A flat tin, rusted shut. It doesn't rattle. Biscuits would rattle.
+[!job:reels] -> end
+! +reel_a count.reels sfx.item
+On the lid, in pencil: NOV 9. MAN, LAUGHING. 40 MIN.
+=end
+
+@reel_b
+=start
+[reel_b] Somebody's put a plant pot where the tin was.
+[reel_b] -> end
+A flat tin, wrapped in a tea towel, wrapped in another tea towel. So it wouldn't clink.
+[!job:reels] -> end
+! +reel_b count.reels sfx.item
+On the lid, in pencil: NOV 12. CHOIR, FELICITY? GOOD.
+=end
+
+@reel_c
+=start
+[reel_c] Wire, and the mark of a tin.
+[reel_c] -> end
+A flat tin, hung up in the guy wires on a bit of string. The birds have had a go at it.
+[!job:reels] -> end
+! +reel_c count.reels sfx.item
+On the lid, in pencil: NOV 30. CHILD COUNTING. GOT TO 611.
+=end
+
+@reel_d
+=start
+[reel_d] The scrub is growing back.
+[reel_d] -> end
+A flat tin. There's a hen's egg on it, a long one.
+[!job:reels] -> end
+! +reel_d count.reels sfx.item
+On the lid, in pencil: DEC 2. BOTH SIDES AT ONCE. SAME WORD.
+=end
+
+@reel_e
+=start
+[reel_e] A clean ring in the dust.
+[reel_e] -> end
+A flat tin under a pipe, as if somebody'd put it down to open a door.
+[!job:reels] -> end
+! +reel_e count.reels sfx.item
+On the lid, in pencil: DEC 3. I DID NOT ANSWER.
+=end
+
+@shelf_s
+=start
+Shelf S. One tin has been played so often that the paint's gone.
+> Play it. -> play
+> Not that one. -> end
+=play
+! +heard_south
+"This is the south shore," says a woman. You know that voice. You've read her handwriting. "This is the Fort, and Peebles, and Hillsboro. We have food for nine days. We've children here. If anybody has a boat. Help. Help. If anybody has a boat."
+It goes on for six hours. She never once raises her voice. Near the end she says, "It's all right. I expect you've got trouble of your own."
+=end
+
+@shelf_n
+=start
+Shelf N. One tin has been played so often that the paint's gone.
+> Play it. -> play
+> Not that one. -> end
+=play
+! +heard_north
+"This is the north shore," says a man. "Hamilton, what's left. We've four hundred on the roofs. We can hear you, south. We took a vote. We've got two boats, and we..." He stops. "If anybody has a boat," he says. "Help."
+They were both calling. At the same time, on the same night. Each of them thought the other one wouldn't come.
+=end
+
+@shelf_i
+=start
+A tin marked ME. It's the only one with dust on it.
+> Play it. -> play
+> Put it back. -> end
+=play
+! +heard_ione
+"Night sender, mast seven," says a young voice. "Second of December. I can hear them both. They can't hear each other, the hills are in the way. They can both hear ME. I've asked the station if I may answer. They say: send the test. Only the test. Until relieved."
+A chair creaks. "So that's what I'll do," she says. "I'm sure it won't be long."
+=end
+
+@cow_a
+=start
+[cow_a] A large, flat, sad patch of grass.
+[cow_a] -> end
+A cow, up to her knees in the warm end of the pond. She has never been so happy.
+[!job:cows] -> end
+! +cow_a count.cows sfx.item
+You explain about Hank. She thinks about it. Then she goes home by herself, dripping, at her own pace, as if it had been her idea.
+=end
+
+@cow_b
+=start
+[cow_b] Something's eaten a room in the grass, with a door and a window.
+[cow_b] -> end
+A cow, in the exact middle of the Long Grass. Woodrow would be so upset.
+[!job:cows] -> end
+! +cow_b count.cows sfx.item
+You say the word Hank told you. She sighs through her nose, and she goes.
+=end
+
+@cow_c
+=start
+[cow_c] Hoof marks, and a bit of wire.
+[cow_c] -> end
+A cow, leaning on the Curtain. Her ears are going round and round. By the look of her it's a good programme.
+[!job:cows] -> end
+! +cow_c count.cows sfx.item
+You wait for the music to end. It seems only polite. Then she goes.
+=end
+
+@hank
+=start
+[done:cows] Dairyman Hank: Four. Count them. I do. I count them last thing, and then I go back and count them again, just because I can.
+[done:cows] -> end
+[job:cows n.cows>=3] -> all
+[job:cows] -> wait
+Dairyman Hank: I had four. Then the wires went quiet round here, and the other three walked off to find where the music went.
+> I'll bring them home. -> take
+> One's plenty. -> end
+=take
+! job.cows
+Dairyman Hank: There's one likes warm water. There's one likes to be left alone. And there's one that just likes a tune. Say "Hup, Duchess." They're all called Duchess. It saves time.
+=wait
+Dairyman Hank: Three to find.
+[!cow_a] The one that likes warm water.
+[!cow_b] The one that likes to be left alone, in the longest grass there is.
+[!cow_c] The one that likes a tune. She'll be at the Curtain.
+=all
+! done.cows karma+1 caps+2200 give.Trail_Mix give.Field_Kit echo.four_cows sfx.item
+Dairyman Hank: Duchess! And Duchess! And... you're WET, Duchess. Get in, you daft article. He counts them out loud. At four he has to stop and do something to his nose.
+=end
+
+@st_mast
+=start
+[com:mast] -> home
+Steward Pansy: There's people sleeping under the masts because it's warm. It's not a house, warm. This barn's got a roof and a stove and a cow. I only want somebody to say, go on.
+> [caps>=150] Go on. Here's 150 caps. -> found
+> Not yet. -> bye
+=found
+! caps-150 karma+1 rep.town+1 sfx.item
+Steward Pansy: Right. Boots off at the door, milk at six, and nobody's to sing to the cow after ten. Come and see the ledger.
+! commune.mast
+=home
+Steward Pansy: They've made a radio out of a bucket. I don't ask. It gets the Peebles weather.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.mast
+=bye
+Steward Pansy: Shut the gate after you. The REAL gate. Not that one. That one's a bed.
+
+@bridie
+=start
+[done:line1] Linewoman Bridie: Was it you did those splices? They're awful. They're holding. I've left them. I've put a little roof on the sock.
+[done:line1] -> end
+Linewoman Bridie: I'd have the trunk line up in a morning, if I could be in three places and not be shot at with slippers in one of them.
+=end
+
+@fans
+=start
+[aired] Far overhead, something enormous goes round.
+[aired] -> end
+FANS. The two low doorways shimmer. It's the heat off the valves, and there's no air left in them.
+> Throw the switch. -> on
+> Leave it. -> end
+=on
+! +aired sfx.item
+A groan, a cough of pigeons, and then a wind. Every valve in the row glows a shade redder, as if it had been told something nice.
+=end
+
+@earth
+=start
+[earthed] The switch is down. Mast Seven has stopped spitting.
+[earthed] -> end
+[beat:ione] EARTH, says the switch. Down, and staying down.
+[beat:ione] -> end
+EARTH, says the switch. Beyond the door, up the whole height of Mast Seven, there's a blue crackle, like somebody tearing silk.
+> Pull it down. -> pull
+> Leave it. -> end
+=pull
+! +earthed sfx.item
+All the blue runs down the mast at once and into the ground, and your hair, which had been standing up, sits down.
+=end
+
+@ione
+=start
+[n.lost:ione>=1] The Sender, Ione: You're back. Three short. I'll be with you in a moment. One long.
+[!n.lost:ione] She doesn't turn round. Her foot's on a pedal and her hand's on a key. Three short. One long. She's seventy, or so. There's a cup of cold tea at her elbow.
+[!n.lost:ione] The Sender, Ione: If you're Norman's relief, he's downstairs. If you're mine, you're late.
+-> ask
+=ask
+> What does it mean? -> mean
+> [heard_south|heard_north] You heard them calling. -> heard
+> [relief] You were relieved. Here. -> order
+> You can stop now. -> go
+=mean
+The Sender, Ione: It's the letter V. It doesn't MEAN anything. It's what you send to find out if it's working. "Is anybody getting this?" That's all. Every night.
+-> ask
+=heard
+The Sender, Ione: ...Both of them. In both ears. I could have said one word. "Wait." I could have said, "They're coming." It was against the rules.
+! +ione_heard
+The Sender, Ione: I thought, if I do exactly as I'm told, then it isn't me.
+-> ask
+=order
+She reads it. She turns it over, and reads the back, where there isn't anything. She reads the date.
+The Sender, Ione: The second night.
+Her foot comes up off the pedal. Outside, for the first time in thirty winters, it's dark. You can hear the pigeons wondering about it.
+! pass.ione +ione_end +ione_relieved karma+2 echo.ione_relieved sfx.item
+The Sender, Ione: "Well done," it says. ...Would you mind very much if I sat here a minute, and didn't do anything?
+=go
+The Sender, Ione: I can't do that, dear. Not until relieved. You do see. You'll have to stand back from the key.
+! fight
+
+@ione_after
+=start
+[act2_end] The Sender, Ione: I can hear the sea. Well. I can hear the kettle. It's all new to me.
+[act2_end] -> end
+[ione_end] The Sender, Ione: It's your key, for now. Sit up straight. It can tell.
+[ione_end] -> end
+The key's stopped. She looks at her hand as if somebody had put it there.
+[relief] You give her the paper. She reads the date, and she sits down. "The second night," she says. "Oh, for heaven's sake."
+[!relief] "Well," she says. "I suppose that's what being relieved is like. I thought there'd be a form."
+! +ione_end echo.ione_stopped
+The Sender, Ione: There's a drawer under the desk, courier. Every call I ever heard is in there, or at Lemuel's. Both sides. You sit down. You say what goes out.
+=end
+
+@key
+=start
+[act2_end] The key. It's warm. Somebody's always sitting here now. They've drawn up a list.
+[act2_end] -> end
+[!ione_end] The key. She'd rather you didn't.
+[!ione_end] -> end
+A brass key, worn to the shape of one finger. In the drawer there's a reel from the south and a reel from the north, the same night on both. HELP, says the one. HELP, says the other.
+Every set from Peebles to Hamilton is listening. What goes out?
+> Both reels. They should know. -> all
+> Only: WE ARE HERE. ARE YOU? -> kept
+=all
+! +tape_all karma+1 rep.town-1 echo.both_reels
+You play them together. It takes six hours. Nobody switches off.
+For a long while afterwards there's nothing at all. Then a man in Hamilton, quite old, says, "We had two boats." And a woman in Peebles says, "We'd have sent you back for your four hundred."
+-> close
+=kept
+! +tape_kept karma+1 rep.town+2 echo.reels_kept
+You put the reels back in the drawer, and you turn the small key. It was thirty winters ago. They've only just got a ferry.
+WE ARE HERE, you send. ARE YOU? And the whole dark country, one after another, like lamps, says: yes. Yes. Who's that? YES.
+-> close
+=close
+! title.END_OF_ACT_2
+[ione_relieved] Ione listens with her coat on. She's had it on for an hour. She doesn't seem to want to miss any.
+[!ione_relieved] Ione listens in the doorway with her cold tea. "So that's what it's for," she says.
+[hush_sings] Very faint, under the rest, somebody's playing the piano in a street.
+Then something else. East. Close, and slow, a bad hand on a bad key.
+"STOP LIGHT. STOP. HE SETS HIS CLOCK BY IT. KINGS MILLS. HE HAS THE POWDER. HE SAYS WHEN THE LIGHT STOPS HE WILL"
+You wait. Ione puts her hand on the key beside yours. She's very pale.
+It doesn't say anything else. But the light's been off for an hour.
+! done.line4 +act2_end caps+4000 give.Field_Kit give.Pick-Me-Up jingle.victory
+=end
+
+@term_liberty
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+liberty_log | Exchange Chief | Faults and calls
+
+@term_dairy
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+
+@liberty_log
+Liberty Exchange, fault book.
+[!done:line1] Trunk line: dead, 30 years. Cause: being chewed.
+[done:line1] Trunk line: UP. Cause: a sock.
+[done:line2] Cuts last night: none. Singing: some.
+[done:line3] Gate at South Masts: live. So is the fence. So was Burt, briefly.
+[done:wrongno] Line nine: clear.
+[act2_end] Calls today: 1,106. Operators crying: 3. Operators still working: 3.
+
+@line1
+[done:line1] Liberty's trunk line is up.
+[!done:line1] The trunk line to Liberty is down in three places. Splice it, and tell Maribel at the Exchange.
+[!done:line1 splice_a] Wire Road: done.
+[!done:line1 splice_b] The Pole Yard: done.
+[!done:line1 splice_c] The Long Grass: done.
+
+@line2
+[done:line2] Nobody cuts the wires now.
+[!done:line2 !hush_end] The Quiet cut the wires every night. Their man Hush is in the Model Home, at the top of the Cul-de-Sacs, east of Liberty.
+[!done:line2 hush_end] Hush will leave the wires alone. Tell Maribel at the Exchange.
+
+@line3
+[done:line3] The gate at the South Masts has current.
+[!done:line3 !current] Bartram has the current, in the Generator House at the Cooling Pond, south of Liberty.
+[!done:line3 current] There's current to spare. Tell Maribel at the Exchange.
+
+@line4
+[done:line4] It was Ione Marsh, on Mast Seven, and it was the letter V. Is anybody getting this?
+[!done:line4] Somebody sends three short and one long every night. North gate of the South Masts, the Switchyard, the Transmitter Hall, Valve Row, and up Mast Seven.
+
+@reels
+[done:reels] Lemuel has his five reels, and you have the key to the Tape Library.
+[!done:reels] Five flat tins for Lemuel at the Listening Post, in the Guy Wire Wood.
+[!done:reels reel_a] The Pole Yard: found.
+[!done:reels reel_b] The Cul-de-Sacs: found.
+[!done:reels reel_c] The Guy Wire Wood: found.
+[!done:reels reel_d] The Curtain: found.
+[!done:reels reel_e] Valve Row: found.
+
+@glass
+[done:glass] Tizzy's window has a sky in it.
+[!done:glass] Four blue glass cups for Tizzy in Liberty.
+[!done:glass glass_a] Wire Road: found.
+[!done:glass glass_b] The Pole Yard: found.
+[!done:glass glass_c] The South Masts: found.
+[!done:glass glass_d] Mast Seven: found.
+
+@wrongno
+[done:wrongno] Line nine is dark, and nobody is holding any more.
+[!done:wrongno !ed_found] June has been holding on line nine for Ed. Their house is in the Cul-de-Sacs, the one with the lamp.
+[!done:wrongno ed_found] You found Ed. June is still holding, on line nine at the Exchange.
+
+@cows
+[done:cows] All four of Hank's cows are home. They're all called Duchess.
+[!done:cows] Three cows for Hank at the Dairy Barn. One likes warm water, one the longest grass, one a tune.
+[!done:cows cow_a] The warm one is home.
+[!done:cows cow_b] The lonely one is home.
+[!done:cows cow_c] The musical one is home.
+
+@goodname
+[done:goodname] Your name is in Clement's ledger, under his own.
+[!done:goodname n.mark:done<5] Close five contracts of the Courier Office, from any terminal, for Bondsman Clement in Liberty.
+[!done:goodname n.mark:done>=5] Five contracts are closed. Clement in Liberty has the pen out.
+
+# ---------------- end of act 2, Three Short, One Long (v3.3)

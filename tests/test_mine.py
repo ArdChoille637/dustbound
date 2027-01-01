@@ -78,7 +78,7 @@ def test_quills_letter_and_a_runner_brought_home_talk_sura_round():
     assert "passed:sura" not in w.flags                         # no Dace, no talk: it came to a fight
     a, w = game(*PANS + ("job:letter", "done:pan", "dace_safe"))
     meet(a, "Sura's Tent", "sura", "[Letter]")
-    assert {"beat:sura", "passed:sura", "done:letter"} <= w.flags and w.tier("sura") == 1
+    assert {"beat:sura", "passed:sura", "done:letter"} <= set(w.flags) and w.tier("sura") == 1
     assert "sura_after" in listed(a, "inbox")
     read(a, "inbox", "sura_after", "Trust your own")
     assert "sura_eyes" in w.flags and "sura_after" not in listed(a, "inbox")
@@ -87,13 +87,13 @@ def test_quills_letter_and_a_runner_brought_home_talk_sura_round():
 def test_a_letter_that_comes_after_the_fight_is_still_read():
     a, w = game(*PANS + ("job:letter",))
     meet(a, "Sura's Tent", "sura", "Then let's settle", "Listen")
-    assert {"done:letter", "sura_both"} <= w.flags and "echo:sura_letter" not in w.flags
+    assert {"done:letter", "sura_both"} <= set(w.flags) and "echo:sura_letter" not in w.flags
 
 
 def test_a_courier_who_passed_dace_gets_no_hearing():
     a, w = game(*PANS + ("job:letter",))
     meet(a, "Bone Lick", "dace", "Keep walking", "He'll be fine")
-    assert {"fail:pan", "dace_safe"} <= w.flags and w.karma == -2
+    assert {"fail:pan", "dace_safe"} <= set(w.flags) and w.karma == -2
     assert "tracks" in meet(a, "Sura's Tent", "sura", "[Letter]", "Listen")
     assert "passed:sura" not in w.flags and "beat:sura" in w.flags
 
@@ -138,7 +138,7 @@ def test_four_cracked_props_shut_the_shift_down_without_a_fight():
         said = meet(a, "Mine Level 1", "prop_" + p)
     assert "all four" in said and w.stats["props"] == 4
     meet(a, "Mine Level 1", "dell", "[Props]")
-    assert {"beat:dell", "passed:dell"} <= w.flags
+    assert {"beat:dell", "passed:dell"} <= set(w.flags)
     assert "dell_after" in listed(a, "inbox") and "below_call" in listed(a, "inbox")
     meet(a, "Command Post", "marrow", "I'm on my way")
     assert "done:cracks" in w.flags and w.rep["glass"] == 2
@@ -154,13 +154,13 @@ def test_three_doors_and_three_ways_to_knock():
     assert "door_wen" not in w.flags
     meet(a, "Felicity", "wen", "Face Wen")
     meet(a, "Felicity", "ode", "wrist", "offer an arm")
-    assert {"door_marit", "door_wen", "door_ode"} <= w.flags
+    assert {"door_marit", "door_wen", "door_ode"} <= set(w.flags)
     meet(a, "Command Post", "marrow", "I'm on my way")
     assert "done:doors" in w.flags
     a, w = game(*GLASS + ("met_marrow", "job:doors"))
     assert "pottery" in meet(a, "Felicity", "marit", "crack")         # (not a word about more shaking yet)
     meet(a, "Felicity", "marit", "carry some out")
-    assert {"door_marit", "marit_pots"} <= w.flags
+    assert {"door_marit", "marit_pots"} <= set(w.flags)
 
 
 def test_a_gas_leak_is_left_and_never_lit():
@@ -188,7 +188,7 @@ def test_the_bat_comes_home_or_goes_free():
         w.load_map("Mine Level 1", 1, 7, "right")
         assert not [n for n in w.npcs if n["id"] == "peep"], pick
         meet(a, "Felicity", "linnet")
-        assert {"done:canary", flag} <= w.flags and "bird" not in w.flags, pick
+        assert {"done:canary", flag} <= set(w.flags) and "bird" not in w.flags, pick
 
 
 # ---------------------------------------------------------------- chapter 7: the mine
@@ -252,7 +252,7 @@ def test_brack_can_be_talked_down_by_three_names_and_each_answer_settles_the_min
     a, w = game(*MINE)
     rescue(a)
     meet(a, "Deep Vein", "brack", "[Three]")
-    assert {"beat:brack", "passed:brack"} <= w.flags and "end" not in w.flags
+    assert {"beat:brack", "passed:brack"} <= set(w.flags) and "end" not in w.flags
     assert "brack_after" in listed(a, "inbox")
     a.seen.clear()
     read(a, "inbox", "brack_after", "Give it")
@@ -318,7 +318,7 @@ def test_nobody_pays_twice_for_one_rescue():
         a.seen.clear()
         tick(a, "a")
         assert drive(a) == [] and a.mode == "world" and a.seen, who
-        assert was == (w.karma, w.bag, w.rep, w.flags), who
+        assert was == (w.karma, w.bag, w.rep, set(w.flags)), who
 
 
 def test_the_air_comes_before_the_rescuer():

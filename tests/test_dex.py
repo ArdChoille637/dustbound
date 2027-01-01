@@ -93,7 +93,7 @@ def test_b_at_a_choice_leaves_the_conversation_for_later():
     flags, karma = set(app.w.flags), app.w.karma
     press(app, "b")
     assert app.mode == "world" and app.tk is None and app.page is None
-    assert app.w.flags == flags and app.w.karma == karma
+    assert set(app.w.flags) == flags and app.w.karma == karma
     press(app, "a")                                             # she is still there, with the same ask
     assert "Sorry, kid. Not my problem." in to_choice(app)
 
@@ -121,7 +121,7 @@ def test_a_boss_has_his_say_on_the_dex_after_the_fight():
     assert "beat:vex" in app.w.flags and "Walk away, Vex. Don't come back." in [c[2] for c in app.tk.shown]
     assert "Boss Vex" in vm.draw.shown and "talk" not in maps
     press(app, "b")                                             # not now: the road is open anyway
-    assert app.mode == "world" and not app.w.flags & {"vex_exiled", "vex_robbed", "vex_redeemed", "vex_tried"}
+    assert app.mode == "world" and not set(app.w.flags) & {"vex_exiled", "vex_robbed", "vex_redeemed", "vex_tried"}
 
 
 def test_the_ending_keeps_its_title_cards():
@@ -223,7 +223,7 @@ def test_messages_lists_who_wants_a_word_and_a_plays_it_on_the_dex():
     assert app.mail == 1                                        # the new one is unread
     press(app, "down", "a")
     assert read_on(app) == ["Peebles: The whole town / says thanks."]
-    assert app.mode == "msgs" and app.mail == 0 and {"r:hello", "r:thanks"} <= app.w.flags
+    assert app.mode == "msgs" and app.mail == 0 and {"r:hello", "r:thanks"} <= set(app.w.flags)
 
 
 def test_a_message_left_with_b_stays_on_the_list():

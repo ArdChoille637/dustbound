@@ -89,7 +89,7 @@ def test_talking_past_a_boss_counts_the_tries_and_leaves_a_mark():
         w = on(lines, 1, 1)
         w.stats["lost:big"] = lost
         talk.apply(w, ["pass.big"])
-        assert {"beat:big", "passed:big", "done_big"} <= w.flags and w.tier("big") == tier
+        assert {"beat:big", "passed:big", "done_big"} <= set(w.flags) and w.tier("big") == tier
         assert w.beaten(w.npcs[0]) and w.interact()[0][0] == "text"
         w.stats["lost:big"] = 0
         talk.apply(w, ["pass.big"])

@@ -5825,7 +5825,7 @@ border T
 |T.o.....z.,,,,,,...T
 |T.....o...,,,,,,..FT
 |T.................FT
-|===================T
+|===================L
 |T.................FT
 |T..,,,,,..........FT
 |T..,,,,,.....o.....T
@@ -5846,9 +5846,15 @@ npc jasper 9 6 up drifter Lineman Jasper
   reward 28
   before Jasper: See the poles? I|climb them. Every night|something talks on that|wire.
   after Jasper: Three short, one|long. I've never had the|nerve to answer.
-npc eastgate 18 5 left prop A gate with a lamp
-  mark done:span4 !act1_end
+npc eastgate 17 4 left prop A gate with a lamp
+  if !act2_open
+  mark done:span4 !act2_open
   talk @eastgate
+warp 19 5 Wire_Road 1 5 right
+lock 19 5
+  needs act2_open
+  says A barred gate, with a|lamp on its post.
+  open =
 item 16 9 Super_Stim
 item 4 1 Wire_Snare
 
@@ -5876,3 +5882,1095 @@ item 14 8 Field_Kit
 item 1 1 Trail_Mix
 
 # ---------------- end of act 1, The Ferry (v3.0)
+
+# ---------------- act 2, Three Short, One Long (v3.3): Liberty and its telephones, the masts at Bethany, and who sends the light
+
+@Wire Road
+music route
+border T
+|TTTTTTTTTTT=TTTTTTTTTT
+|T..........=.........T
+|T.o........=..,,,,,..T
+|T...H...H..=..,,,,,..T
+|T..........=.........T
+|======================
+|T.........S....H...H.T
+|T..,,,,,,............T
+|Tz.,,,,,,...o.,,,,.o.T
+|T....................T
+|TTTTTTTTTTTTTTTTTTTTTT
+rate 24
+wild 30 Voltick 52
+wild 25 Flarehawk 52
+wild 25 Charbuck 52
+wild 20 Wickmoth 53
+warp 0 5 East_Road 17 5 left
+warp 21 5 Liberty 1 8 right
+warp 11 0 Pole_Yard 9 11 up
+sign 10 6 WIRE ROAD|North: the Pole Yard.|East: Liberty. Do not|touch anything that|hums.
+npc elmer 6 4 down drifter Birdwatcher Elmer
+  sight 1
+  team Flarehawk 52
+  team Murkbat 52
+  team Flarehawk 52
+  reward 28
+  before Elmer: Birds won't sit|on that wire. Ask|yourself why. I have.|For years.
+  after Elmer: It's warm. That's|all. I worked it out. It|took the fun out of it.
+npc dixie 16 4 down caravan Scrap Driver Dixie
+  sight 1
+  team Balebox 53
+  team Tirecoil 54
+  team Ramshack 53
+  reward 28
+  before Dixie: Copper's nine|caps a yard. I'm not|stealing it. It's LYING|there.
+  after Dixie: Fine. I'll roll|it back up. That's|harder, you know.
+npc floyd 9 7 up kid Runaway Floyd
+  sight 1
+  team Yowler 55
+  team Dustjack 54
+  reward 28
+  before Floyd: I'm going to see|the light. Mum says it's|nothing. Nothing doesn't|BLINK.
+  after Floyd: You go, then.|Tell me what it says. I|have to be home by six.
+npc splice_a 13 6 up prop A wire on the ground
+  mark job:line1 !splice_a
+  talk @splice_a
+npc glass_a 4 2 down prop Something blue
+  mark job:glass !glass_a
+  talk @glass_a
+item 20 2 Super_Stim
+item 1 9 Trail_Mix
+
+@Pole Yard
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTT
+|T..................T
+|T...........HHHHHz.T
+|T..=======.........T
+|T........=..HHHHH..T
+|T.HHHHH..=.........T
+|T.,,,,,..=.........T
+|T.,,,,,..========..T
+|T.HHHHH..=.........T
+|T........=..,,,,,..T
+|T...k...S=.k,,,,,..T
+|T........=..,,,,,..T
+|TTTTTTTTT=TTTTTTTTTT
+rate 26
+wild 30 Tincrab 52
+wild 25 Borebot 53
+wild 25 Voltick 53
+wild 20 Balebox 53
+warp 9 12 Wire_Road 11 1 down
+sign 8 10 POLE YARD|Cedar, forty foot, two|thousand. Sign for them.
+npc hettie 5 4 up foreman Peeler Hettie
+  sight 1
+  team Cragback 54
+  team Ramshack 55
+  team Plodshell 55
+  reward 28
+  before Hettie: I peel poles.|Nobody's fetched one|since I was hired. I've|nearly done.
+  after Hettie: One more. Then|I'll sit on them and|wait.
+npc irving 14 6 down miner Creosote Irving
+  sight 1
+  team Slagworm 51
+  team Sootmutt 51
+  team Scaldtail 51
+  reward 28
+  before Irving: Don't light|anything near me. It's|not a rule, it's advice.
+  after Irving: I haven't been|able to smell my dinner|for nineteen years.
+npc jewel 10 10 left kid Climber Jewel
+  sight 1
+  team Wickmoth 52
+  team Flarehawk 52
+  reward 28
+  before Jewel: I've been up|every pole in this yard.|They're lying DOWN. It|still counts.
+  after Jewel: Some day|somebody'll stand one|up, and then you'll see.
+npc splice_b 16 6 down prop A junction box
+  mark job:line1 !splice_b
+  talk @splice_b
+npc glass_b 2 3 right prop A crate of glass
+  mark job:glass !glass_b
+  talk @glass_b
+npc reel_a 17 10 left prop A flat tin
+  mark job:reels !reel_a
+  talk @reel_a
+item 1 11 Field_Kit
+item 18 1 Wire_Snare
+
+@Liberty
+music town
+border T
+terminal term_liberty
+|TTTTTTTTTT=TTTTTTTTTTT
+|T.........=..........T
+|T......H..=..RRRRRR..T
+|T.RRRR....=..RRRRRR..T
+|T.WDWW....=..WWDWWWP.T
+|T..=......=....=.....T
+|T..=......=....=.....T
+|T..=......=....=.....T
+|=====================L
+|T........S=..........T
+|T.........=...RRRR...T
+|T......H..=...WDWW.H.T
+|T.........======.....T
+|T.........=..........T
+|TTTTTTTTTTLTTTTTTTTTTT
+warp 0 8 Wire_Road 20 5 left
+warp 10 0 Long_Grass 10 12 up
+warp 21 8 Cul-de-Sacs 1 7 right
+warp 10 14 Cooling_Pond 9 1 down
+warp 3 4 Liberty_Clinic 4 5 up
+warp 15 4 The_Exchange 7 9 up
+warp 15 11 Party_Line 4 5 up
+lock 21 8
+  needs done:line1
+  says A barricade of doors.|Behind it somebody|whispers: not till the|phone works.
+  open =
+lock 10 14
+  needs done:line2
+  says A chain across the south|road. The Quiet hung it.|It's wrapped in cloth,|so it won't clink.
+  open =
+sign 9 9 LIBERTY|Population 212.|Telephones 40. Please|ring before you shout.
+npc tizzy 6 9 right kid Bottle Girl Tizzy
+  bark Tizzy: Got any blue?
+  mark !job:glass|n.glass>=4 !done:glass
+  talk @tizzy
+npc bridie 12 7 down clerk Linewoman Bridie
+  bark Bridie: Mind the ladder.|Mind me, I'm on it.
+  talk @bridie
+npc clement 17 7 down mayor Bondsman Clement
+  bark Clement: A word about|your name, courier.
+  mark !job:goodname|n.mark:done>=5 !done:goodname
+  talk @clement
+npc burt 5 12 right elder Porch Man Burt
+  talk Burt: It rang, last|week. Mine. Thirty|winters, and it rang. I|was in the BATH.
+  roam 2
+
+@Liberty Clinic
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Liberty 3 5 down
+warp 5 7 Liberty 3 5 down
+npc ogden 2 1 down doc Ogden
+  role doc
+npc alma 7 4 left elder Patient Alma
+  talk Alma: It's my ears. They|ring. He says it isn't|my ears, it's the|telephone, and would I|please pick it up.
+
+@Party Line
+music town
+indoor
+|##########
+|#B______B#
+|#CCCC__CC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Liberty 15 12 down
+warp 5 7 Liberty 15 12 down
+npc tillie 2 1 down clerk Tillie
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Pick-Me-Up Trail_Mix Cool_Wrap Antidote Wake-Up
+npc esther 7 4 left elder Listener Esther
+  bark Esther: Shh. They're on|about the roof.
+  talk @esther
+
+@The Exchange
+music town
+indoor
+|################
+|#_BBBBB__BBBB__#
+|#______________#
+|#_CCCCC__CCCCC_#
+|#______________#
+|#______________#
+|#______________#
+|#B_____________#
+|#B_____________#
+|#______________#
+|#######mm#######
+warp 7 10 Liberty 15 5 down
+warp 8 10 Liberty 15 5 down
+warp 14 0 Switch_Cellar 2 9 up
+lock 14 0
+  needs tube_heard
+  says A brass plate: PNEUMATIC|ROOM. The screws are|painted over.
+npc maribel 7 2 down mayor Exchange Chief Maribel
+  if !done:line2
+  bark Maribel: Number, please.|...Oh. Hello.
+  mark !job:line1|splice_a !job:line1|splice_b !done:line1|splice_c !done:line1|hush_end
+  talk @maribel
+npc maribel2 7 2 down mayor Exchange Chief Maribel
+  if done:line2
+  bark Maribel: Hold the line,|caller. It's them.
+  mark !done:line3
+  talk @maribel2
+npc nine 12 6 left prop Line nine, lit
+  mark !job:wrongno|ed_found !done:wrongno
+  talk @nine
+npc trudy 4 2 down operator Operator Trudy
+  talk Trudy: One moment,|please. ...I love saying|that. One MOMENT.|Please.
+npc tube 14 2 left prop A brass pipe
+  mark !tube_heard
+  talk @tube
+npc stanley 3 7 right operator Night Man Stanley
+  bark Stanley: I do nights.|I'm asleep.
+  talk @stanley
+item 14 9 Trail_Mix
+
+@Switch Cellar
+music town
+indoor
+|#################
+|#################
+|############BBB##
+|########:::_____#
+|########:::_____#
+|########:::######
+|########:::######
+|#B___###:::######
+|#____::::::######
+|#____###:::######
+|##D##############
+warp 2 10 The_Exchange 14 1 down
+npc relief 15 3 left prop A stuck message
+  mark !relief
+  talk @relief
+npc roxie 9 5 down stranger Cable Rat Roxie
+  bark Roxie: Lights OUT,|please.
+  talk @roxie
+item 10 9 Field_Kit
+item 11 4 Pick-Me-Up
+
+@Cul-de-Sacs
+music route
+border F
+|FFFFFFFFFFFFFFFFFFFFFFFF
+|F................RRRR..F
+|F.RR...RR..k..RR.WWWD..F
+|F.WW.=.WW.....WW....=..F
+|F....=...,,,........=..F
+|F....=...,,,..,,,,..=..F
+|F..S.=..............=..F
+|=====================..F
+|F...........=..........F
+|F....,,,,...=.........kF
+|F.RR.,,,,...=...RR.....F
+|F.WW........=...WW,,,,.F
+|F........RR.......,,,,.F
+|Fz.......WW............F
+|FFFFFFFFFFFFFFFFFFFFFFFF
+rate 24
+wild 30 Murkbat 54
+wild 25 Yowler 54
+wild 25 Dustjack 54
+wild 20 Magpicker 55
+warp 0 7 Liberty 20 8 left
+warp 20 2 Model_Home 8 11 up
+sign 3 6 QUIET PLEASE|Shoes off. Dogs off.|Bells off. Thank you.|Shh.
+npc lorna 8 6 down boss Hushed Lorna
+  sight 1
+  team Murkbat 56
+  team Yowler 56
+  team Blightfly 56
+  reward 28
+  won rep.raiders-1
+  before Lorna: (She holds up a|card.) NOISE BRINGS THE|WATER.
+  after Lorna: (The other side|of the card.) I MISS|SINGING.
+npc norris 13 9 left boss Hushed Norris
+  sight 1
+  team Plodshell 56
+  team Cragback 57
+  team Brineback 56
+  reward 28
+  won rep.raiders-1
+  before Norris: (He points at|your boots. He points at|the grass. He looks|hurt.)
+  after Norris: Ow. ...I said|ow! Out loud! It's been|four years!
+npc mabel 15 6 down boss Hushed Mabel
+  sight 1
+  team Wickmoth 53
+  team Dustjack 52
+  team Magpicker 53
+  reward 28
+  won rep.raiders-1
+  before Mabel: (She's knitting.|She knits at you, hard.)
+  after Mabel: (She's dropped a|stitch. You can see her|wanting to say it.)
+npc kermit 21 5 left boss Doorman Kermit
+  sight 1
+  team Drumtusk 57
+  team Yowler 57
+  team Cragback 57
+  reward 28
+  won rep.raiders-1
+  before Kermit: Wipe your feet.|Then take them off.
+  after Kermit: He's in. He's|always in. Knock with|something soft.
+npc edhouse 3 12 up prop A door with a lamp
+  mark job:wrongno !ed_found
+  talk @edhouse
+npc reel_b 22 13 left prop A flat tin
+  mark job:reels !reel_b
+  talk @reel_b
+item 1 1 Super_Stim
+item 14 13 Field_Kit
+item 9 1 Cool_Wrap
+
+@Model Home
+music route
+indoor
+|#################
+|#_BB__________B_#
+|#_______________#
+|#_______________#
+|#____#_____#____#
+|#_k__#_____#__k_#
+|#_______________#
+|#____#_____#____#
+|#######___#######
+|#B_____________B#
+|#_______________#
+|#__k____________#
+|########m########
+warp 8 12 Cul-de-Sacs 20 3 down
+npc gladys 7 10 right boss Hushed Gladys
+  sight 2
+  team Balebox 56
+  team Tincrab 56
+  team Plodshell 56
+  reward 28
+  won rep.raiders-1
+  before Gladys: (She has wrapped|the piano. She has|wrapped the cat. She|looks at you.)
+  after Gladys: The cat likes|it! ...Oh, listen to me.|Oh, LISTEN to me.
+npc harvey 3 6 right boss Hushed Harvey
+  sight 2
+  team Rattlash 57
+  team Blightfly 58
+  team Yowler 57
+  reward 28
+  won rep.raiders-1
+  before Harvey: (He puts a|finger to his lips. It's|somebody else's finger.|It's a glove.)
+  after Harvey: (He claps, once,|politely, with the|glove.)
+npc padding 14 6 left prop A wall of mattresses
+  mark !unpadded !beat:hush
+  talk @padding
+npc hush 8 2 down rook Quiet Man Hush
+  sight 2
+  team Murkbat 51
+  team Dustjack 51
+  team Brineback 52
+  reward 50
+  heals Field_Kit 1
+  boss
+  level 57
+  rule shell !unpadded
+  mark beat:hush !hush_end
+  before @hush
+  after @hush_after
+item 1 10 Pick-Me-Up
+item 15 11 Super_Stim
+
+@Cooling Pond
+music route
+border T
+flood sky=2
+|TTTTTTTTT=TTTTTTTTTT
+|T.......S=.,,,,,,..T
+|T..=======.,,,,,,..T
+|T..=...............T
+|T..=w~~~~~~~~~~....T
+|T..=w~~~~~~~~~~....T
+|T..=w~~~~~~~~~~RRRRT
+|T..=w~~~~~~~~~~WDWWT
+|T..=w~~~~~~~~~~.=..T
+|T..=w~~~~~~~~~~.=..T
+|T..=............=..T
+|T..==============..T
+|T....,,,,,,........T
+|TTTTTTTTTTTTTTTTTTTT
+rate 26
+wild 30 Siltfang 55
+wild 25 Mudhopper 55
+wild 25 Brineback 55
+wild 20 Glazard 56
+warp 9 0 Liberty 10 13 up
+warp 16 7 Generator_House 8 11 up
+sign 8 1 NO SWIMMING|The pond is for the|generator. The generator|doesn't share.
+npc orville 2 7 right prospector Pond Man Orville
+  sight 1
+  team Siltfang 57
+  team Brineback 57
+  team Mudhopper 58
+  reward 28
+  before Orville: There's a fish|in there as old as me.|We've an understanding.
+  after Orville: He saw that.|He'll be laughing. Look|at the bubbles.
+npc phoebe 12 12 up caravan Ice Cutter Phoebe
+  sight 1
+  team Glazard 58
+  team Siltfang 57
+  team Tincrab 57
+  reward 28
+  before Phoebe: It doesn't|freeze any more. I come|anyway. I bring the saw.
+  after Phoebe: Warm water. In|January. What's he doing|in there?
+npc quimby 15 12 up warden Pump Warden Quimby
+  sight 1
+  team Tirecoil 57
+  team Drumtusk 57
+  team Slagworm 57
+  reward 28
+  before Quimby: Nobody goes in|to Bartram. He's|working. He's ALWAYS|working.
+  after Quimby: See if he'll eat|something. Tell him I|asked.
+npc cow_a 16 2 left critter A cow
+  mark job:cows !cow_a
+  talk @cow_a
+item 18 1 Field_Kit
+item 1 12 Trail_Mix
+
+@Generator House
+music route
+indoor
+|#################
+|#_______________#
+|#_______________#
+|#__HHH_____HHH__#
+|#__HHH_____HHH__#
+|#_______________#
+|#_______________#
+|########_########
+|#_______________#
+|#_kkkk_____kkkk_#
+|#_kkkk_____kkkk_#
+|#_______________#
+|########m########
+warp 8 12 Cooling_Pond 16 8 down
+npc rosalind 7 9 right foreman Greaser Rosalind
+  sight 1
+  team Wickmoth 54
+  team Sootmutt 54
+  team Kilnbeak 54
+  reward 28
+  before Rosalind: I do the left|side. Sherman does the|right. We meet at the|middle and argue.
+  after Rosalind: He'll say he'd|have won. Don't tell him|different. Tell him|LOUDLY.
+npc sherman 9 10 left foreman Greaser Sherman
+  sight 1
+  team Slagworm 53
+  team Tincrab 53
+  team Borebot 54
+  reward 28
+  before Sherman: Did she say|left? She's got the good|side. Everybody knows|it.
+  after Sherman: I'd have had|you on the left side.
+npc ulric 2 2 right foreman Gauge Man Ulric
+  sight 5
+  team Voltick 59
+  team Tirecoil 59
+  team Balebox 58
+  reward 28
+  before Ulric: It's in the red.|It's been in the red|since Tuesday. Which|Tuesday? Don't ask.
+  after Ulric: There's a wheel|for the cooling water.|On the wall there.|Nobody tells him.
+npc coolant 15 2 left valve The cooling wheel
+  mark !cooled !beat:bartram
+  talk @coolant
+npc bartram 8 2 down foreman Stoker Bartram
+  sight 2
+  team Sootmutt 58
+  team Slagworm 58
+  team Drumtusk 59
+  reward 55
+  heals Field_Kit 1
+  boss
+  level 59
+  rule fire !cooled
+  mark beat:bartram !current
+  before @bartram
+  after @bartram_after
+item 1 11 Cool_Wrap
+item 15 11 Field_Kit
+item 1 1 Super_Stim
+
+@Long Grass
+music route
+border T
+|TTTTTTTTTT=TTTTTTTTTT
+|T,,,,,,,,,=,,,,,,,,,T
+|T,,,,,,,,,=,,,....,,T
+|T,,,,,,,,,=,,,,,,,o,T
+|T,,,=======,,,,,,,,,T
+|T,,,=,,,,,,,,,,,,,,,T
+|T,,,=,,o,,,,,o,,,,,,T
+|T,,,=,,,,,,,,,,,,,,,T
+|T,,,=,,,,,,,,,,,,z,,T
+|T,,,==============,,T
+|T,,,,,,,,,=S,,,,,,,,T
+|T,,,,,,,,,=,....,,,,T
+|T,o,,,,,,,=,,,,,,,,,T
+|TTTTTTTTTT=TTTTTTTTTT
+rate 20
+wild 30 Charbuck 53
+wild 25 Yowler 53
+wild 25 Flarehawk 53
+wild 20 Dustjack 54
+warp 10 13 Liberty 10 1 down
+warp 10 0 South_Masts 11 13 up
+sign 11 10 KEEP TO THE PATH|If you can read this|from the grass, you|didn't.
+npc velma 7 8 down drifter Grass Widow Velma
+  sight 1
+  team Charbuck 55
+  team Flarehawk 55
+  team Yowler 56
+  reward 28
+  before Velma: He went in there|to find a ball. Nine|years ago. It was a good|ball.
+  after Velma: If you see him,|say supper's cold. Say|it's VERY cold.
+npc woodrow 5 6 left prospector Mower Woodrow
+  sight 1
+  team Borebot 55
+  team Tincrab 54
+  team Ramshack 55
+  reward 28
+  before Woodrow: By the time|I've done one end, the|other's up again. I've|never seen the middle.
+  after Woodrow: What's in the|middle? No! Don't tell|me. I'm getting there.
+npc yetta 12 3 left elder Herb Woman Yetta
+  sight 1
+  team Blightfly 53
+  team Wickmoth 53
+  team Rattlash 53
+  reward 28
+  before Yetta: This one's for|sleep. This one's for|teeth. This one's for|people who tread on|them.
+  after Yetta: Chew that. No,|don't swallow. ...Well.|You'll be up all night,|then.
+npc zachary 15 10 up kid Kite Boy Zachary
+  sight 1
+  team Flarehawk 54
+  team Voltick 54
+  reward 28
+  before Zachary: I had it up as|high as the masts! It|came down all BURNT. It|was GREAT.
+  after Zachary: I'm making|another one. Out of a|tablecloth.
+npc splice_c 17 10 up prop A chewed cable
+  mark job:line1 !splice_c
+  talk @splice_c
+npc cow_b 2 2 right critter A cow
+  mark job:cows !cow_b
+  talk @cow_b
+item 19 12 Super_Stim
+item 1 6 Field_Kit
+
+@South Masts
+music route
+border T
+|TTTTTTTTTTTLTTTTTTTTTTT
+|T..........=..........T
+|T.....HH...=....HH....T
+|====..HH...=.,,.HH....T
+|T..=.......=.,,.......T
+|T..=.......=.,,.......T
+|T..=.......=..........T
+|T..====================
+|T..........=..........T
+|T,,,,...,,.=S.....,,,.T
+|T,,,,...,,.=......,,,.T
+|T.....HH,,.=....HH,,,.T
+|T...z.HH,,.=....HH,,,.T
+|T..........=..........T
+|TTTTTTTTTTT=TTTTTTTTTTT
+rate 24
+wild 30 Voltick 54
+wild 25 Flarehawk 55
+wild 25 Tirecoil 55
+wild 20 Wickmoth 55
+warp 11 14 Long_Grass 10 1 down
+warp 22 7 Curtain_Row 1 6 right
+warp 0 3 Guy_Wire_Wood 18 6 left
+warp 11 0 Switchyard 10 15 up
+lock 11 0
+  needs done:line3
+  says An electric gate, with|no electric. It weighs|as much as a house.
+  open =
+sign 12 9 BETHANY STATION|24 masts. 6 voices. 53|languages. Visitors by|appointment.
+npc clarice 5 6 down operator Rigger Clarice
+  sight 1
+  team Tirecoil 54
+  team Voltick 54
+  team Flarehawk 54
+  reward 28
+  before Clarice: Put your hand|on the mast. Go on. Feel|that? That's somebody|TALKING.
+  after Clarice: I come and lean|on it when I can't|sleep.
+npc delbert 15 6 down miner Painter Delbert
+  sight 1
+  team Cragback 57
+  team Balebox 57
+  team Siltfang 57
+  reward 28
+  before Delbert: Red, white,|red, white, four hundred|foot. I get to the top|and the bottom's gone.
+  after Delbert: I ran out of|white. In the year of|the... I ran out of|white.
+npc fergus 12 3 left warden Gate Man Fergus
+  sight 1
+  team Drumtusk 58
+  team Ramshack 58
+  team Plodshell 57
+  reward 28
+  before Fergus: Have you an|appointment?
+  after Fergus: I've never had|anybody WITH one. What's|it look like?
+npc glass_c 8 3 down prop Something blue
+  mark job:glass !glass_c
+  talk @glass_c
+item 1 13 Field_Kit
+item 21 1 Trail_Mix
+item 21 13 Cool_Wrap
+
+@Guy Wire Wood
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTT
+|T.........,,,,,,,..T
+|TRRRRR....,,,,,,,..T
+|TWWDWW.............T
+|T..======.FFF......T
+|T.......=.FHF......T
+|T,,.....=.FFF.======
+|T,,.FFF.=.FFF.=S...T
+|T,,.FFF.=.....=....T
+|T,,.FHF.=.....=.FF.T
+|T,,.FFF.=======.FF.T
+|T...FFF..,,,,,..FF.T
+|T........,,,,,..FF.T
+|TTTTTTTTTTTTTTTTTTTT
+rate 26
+wild 30 Murkbat 55
+wild 25 Magpicker 55
+wild 25 Rattlash 55
+wild 20 Kilnbeak 56
+warp 19 6 South_Masts 1 3 right
+warp 3 3 Listening_Post 7 8 up
+sign 15 7 GUY WIRES|Walk under. Not through.|We've had to put this|sign up twice.
+npc imogen 13 8 right drifter Wire Harper Imogen
+  sight 1
+  team Kilnbeak 54
+  team Murkbat 55
+  team Wickmoth 54
+  reward 28
+  before Imogen: I play them.|With a broom. That long|one's an A. It's nearly|an A.
+  after Imogen: I had a tune|once that went all the|way to Kentucky.
+npc julius 9 8 left prospector Snarer Julius
+  sight 1
+  team Magpicker 55
+  team Rattlash 55
+  team Yowler 55
+  reward 28
+  before Julius: They fly into|the wires. I only pick|them up. It's not|hunting, it's tidying.
+  after Julius: I let most of|them go. The ones that|shout.
+npc kay 6 5 up kid Lookout Kay
+  sight 1
+  team Yowler 58
+  team Flarehawk 58
+  reward 28
+  before Kay: Lemuel says nobody|disturbs him when he's|on a reel! And he's|ALWAYS on a reel!
+  after Kay: Knock three times.|Then wait. Then knock|once. It's a joke. He|likes it.
+npc reel_c 15 12 up prop A flat tin
+  mark job:reels !reel_c
+  talk @reel_c
+item 18 1 Super_Stim
+item 1 5 Pick-Me-Up
+
+@Listening Post
+music town
+indoor
+|###############
+|#_BBBBBBBBBBB_#
+|#_____________#
+|#__CCCCCCCCC__#
+|#_____________#
+|#_____________#
+|#B___________B#
+|#B____________#
+|#_____________#
+|#######m#######
+warp 7 9 Guy_Wire_Wood 3 4 down
+warp 13 0 Tape_Library 1 8 up
+lock 13 0
+  needs done:reels
+  says A steel door: TAPES. NO|MAGNETS. Lemuel has the|key on a string.
+npc lemuel 7 2 down operator Tapekeeper Lemuel
+  bark Lemuel: Three, and one.|Ha. Come in, come in.
+  mark !job:reels|n.reels>=5 !done:reels
+  talk @lemuel
+npc player 11 2 down prop A tape machine
+  talk @player
+item 12 8 Trail_Mix
+item 1 8 Field_Kit
+
+@Tape Library
+music town
+indoor
+|#################
+|#__B_____B______#
+|#__B_____B____CC#
+|#__B__B__B__B___#
+|#__B__B__B__B___#
+|#__B__B__B__B___#
+|#__B__B__B__B___#
+|#_____B_____B___#
+|#_____B_____B___#
+|#D###############
+warp 1 9 Listening_Post 13 1 down
+npc shelf_s 4 1 left prop Shelf S, south
+  mark !heard_south
+  talk @shelf_s
+npc shelf_n 10 1 left prop Shelf N, north
+  mark !heard_north
+  talk @shelf_n
+npc shelf_i 14 1 down prop A reel marked ME
+  mark !heard_ione
+  talk @shelf_i
+item 15 8 Pick-Me-Up
+item 7 8 Super_Stim
+
+@Curtain Row
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+|T..,,,,,,,,,,..........T
+|T..,,,,,,,,,,........z.T
+|T..HHHH..HHHH....=.....T
+|T...............S=.....T
+|T................=.....T
+|========================
+|T......................T
+|T.............,,,,,,o..T
+|T..HHHH..HHHH.,,,,,,...T
+|To............,,,,,,...T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+rate 26
+wild 30 Flarehawk 55
+wild 25 Voltick 56
+wild 25 Balebox 56
+wild 20 Glazard 56
+warp 0 6 South_Masts 21 7 left
+warp 23 6 Dairy_Barn 1 6 right
+sign 16 4 THE CURTAIN|A net of wire as big as|a town. It threw one|voice over the sea.
+npc lester 8 5 down operator Hum Man Lester
+  sight 1
+  team Voltick 58
+  team Balebox 58
+  team Tincrab 58
+  reward 28
+  before Lester: Mmmmm. That's|sixty cycles. Mmmmm.|Join in.
+  after Lester: You were flat.
+npc myrtle 14 5 down caravan Egg Lady Myrtle
+  sight 1
+  team Yowler 58
+  team Charbuck 59
+  team Kilnbeak 58
+  reward 28
+  before Myrtle: My hens lay by|the signal. Three short|ones, one long one. I'm|NOT joking.
+  after Myrtle: Have an egg.|Have a long one.
+npc nate 19 7 up drifter Kite Man Nate
+  sight 1
+  team Flarehawk 56
+  team Murkbat 56
+  team Flarehawk 56
+  reward 28
+  before Nate: My boy Zachary|flies kites. I fly|kites. My father was hit|by lightning. It's a|family thing.
+  after Nate: Don't tell him|about my father. It'll|only encourage him.
+npc reel_d 13 1 left prop A flat tin
+  mark job:reels !reel_d
+  talk @reel_d
+npc cow_c 21 10 left critter A cow
+  mark job:cows !cow_c
+  talk @cow_c
+item 1 1 Field_Kit
+item 22 1 Super_Stim
+item 7 10 Wire_Snare
+
+@Dairy Barn
+music town
+border F
+terminal term_dairy
+|FFFFFFFFFFFFFFFFFF
+|F.....RRRRRRR....F
+|F.....RRRRRRR...HF
+|F...z.WWWWWWW....F
+|F............P...F
+|F....S...........F
+|================.F
+|F................F
+|F................F
+|F.,,,,,....,,,,,.F
+|F.,,,,,....,,,,,.F
+|F................F
+|FFFFFFFFFFFFFFFFFF
+warp 0 6 Curtain_Row 22 6 left
+sign 5 5 DAIRY BARN|Milk that has listened|to the radio. It can't|be helped.
+npc hank 9 5 down elder Dairyman Hank
+  bark Hank: One. ...That's all|of them.
+  mark !job:cows|n.cows>=3 !done:cows
+  talk @hank
+npc st_mast 12 6 left warden Steward Pansy
+  bark Pansy: Sixty people fit|in a barn.
+  mark !com:mast
+  talk @st_mast
+npc set_mast 3 8 right drifter Settler Hubert
+  if com:mast
+  talk Hubert: The bunks hum.|You get to like it.|You'd miss it.
+item 15 11 Trail_Mix
+
+@Switchyard
+music route
+|##########=###########
+|########......########
+|########......########
+|########......########
+|#####I####G#########I#
+|#......#......#......#
+|#...H..G......G....H.#
+|#......#......#......#
+|###G####I########G####
+|#......#......#......#
+|#......G..H...G......#
+|#......#......#......#
+|#I#G######G######G##I#
+|#....................#
+|#....H......S...H....#
+|#....................#
+|##########=###########
+warp 10 16 South_Masts 11 1 down
+warp 10 0 Transmitter_Hall 9 12 up
+gate 3 12 sw:yd_a
+gate 10 12 sw:yd_b
+gate 17 12 !sw:yd_a
+gate 7 10 !sw:yd_b
+gate 14 10 sw:yd_b !sw:yd_c
+gate 3 8 sw:yd_a !sw:yd_b
+gate 17 8 !sw:yd_a
+gate 7 6 sw:yd_d
+gate 14 6 sw:yd_c
+gate 10 4 sw:yd_d sw:yd_c
+lever 1 12 sw:yd_a
+lever 20 12 sw:yd_b
+lever 8 8 sw:yd_a sw:yd_b
+lever 5 4 sw:yd_d
+lever 20 4 sw:yd_c sw:yd_b
+sign 12 14 SWITCHYARD|Each lever opens|something. Each lever|shuts something. Think|first. 220,000 volts.
+npc oona 7 14 right operator Switch Hand Oona
+  sight 3
+  team Voltick 57
+  team Borebot 57
+  team Balebox 57
+  reward 28
+  before Oona: Don't pull that.|Or that. You can pull|that one. NO.
+  after Oona: I know them all by|heart. I've never once|got to the other side.
+npc preston 12 2 left operator Switch Hand Preston
+  sight 3
+  team Tirecoil 60
+  team Tincrab 60
+  team Drumtusk 60
+  reward 28
+  before Preston: How did you get|HERE? I got here by|mistake. In the spring.
+  after Preston: So it was the|left one. All this time.|The LEFT one.
+item 1 9 Field_Kit
+item 20 9 Super_Stim
+item 13 11 Pick-Me-Up
+
+@Transmitter Hall
+music route
+indoor
+|########SD#########
+|#_________________#
+|#_HHH__HH_HH__HHH_#
+|#_HHH__HH_HH__HHH_#
+|#_HHH__HH_HH__HHH_#
+|#_HHH__HH_HH__HHH_#
+|#_________________#
+|#_________________#
+|#CCCCCCC___CCCCCCC#
+|#_________________#
+|#_________________#
+|#_________________#
+|#B_______________B#
+|#########m#########
+warp 9 13 Switchyard 10 1 down
+warp 9 0 Valve_Row 2 10 up
+sign 8 0 VALVE ROW|Authorised ears only.
+npc thelma 4 10 right operator Announcer Thelma
+  sight 5
+  team Kilnbeak 60
+  team Murkbat 61
+  team Blightfly 60
+  reward 28
+  before Thelma: Good evening.|This is the news. A|courier has come in|without wiping their|feet.
+  after Thelma: And now, a|little music.
+npc vaughn 14 10 left operator Announcer Vaughn
+  sight 4
+  team Yowler 60
+  team Flarehawk 59
+  team Kilnbeak 60
+  reward 28
+  before Vaughn: I read the same|news in six languages.|Nobody in any of them|wrote back.
+  after Vaughn: Somebody|LISTENED? Which|language? No, don't say.|I'll guess.
+npc wilbur 9 7 down elder Tube Man Wilbur
+  sight 1
+  team Voltick 56
+  team Wickmoth 56
+  team Slagworm 56
+  reward 28
+  before Wilbur: Every valve in|there is as tall as a|child, and I've named|them. Mind Gertrude.
+  after Wilbur: She's had that|seat thirty winters. I|take her tea up. She|never drinks it. I take|it up.
+item 1 1 Trail_Mix
+item 17 10 Field_Kit
+
+@Valve Row
+music route
+indoor
+gas !aired
+|##################D#
+|#_________#________#
+|#____#____#_HH_#___#
+|#HH__#____#_HH_#___#
+|#HH__#____#_HH_#___#
+|#HH__#____#____#___#
+|#____#____#____#___#
+|#____#____#____#___#
+|#____#_HH_#____#___#
+|#____#_HH______#___#
+|#____g_________g___#
+|##D#################
+warp 2 11 Transmitter_Hall 9 1 down
+warp 18 0 Mast_Stair 2 14 up
+npc fans 4 9 left valve The fan switch
+  mark !aired
+  talk @fans
+npc sylvester 3 7 down operator Shift Man Sylvester
+  sight 2
+  team Tincrab 58
+  team Borebot 58
+  team Balebox 58
+  reward 28
+  before Sylvester: Warm in here,|isn't it? It's the|valves. Put the fans on|and you can go straight|through. Else it's the|long way.
+  after Sylvester: My relief's|late. He's called|Norman. If you see a|Norman.
+npc agatha 8 10 right operator Shift Girl Agatha
+  sight 2
+  team Wickmoth 57
+  team Voltick 58
+  team Glazard 57
+  reward 28
+  before Agatha: I toast my|sandwich on Gertrude.|Don't tell Wilbur.
+  after Agatha: You can have the|crust.
+npc norman 17 6 up operator Shift Man Norman
+  sight 3
+  team Slagworm 59
+  team Cragback 58
+  team Tirecoil 59
+  reward 28
+  before Norman: I'm not late!|I'm thinking about|whether to go IN.
+  after Norman: Does he know?|That I've been round the|corner the whole time?
+npc earth 18 9 left valve A switch marked EARTH
+  mark !earthed !beat:ione
+  talk @earth
+npc reel_e 11 10 up prop A flat tin
+  mark job:reels !reel_e
+  talk @reel_e
+item 6 1 Cool_Wrap
+item 14 1 Super_Stim
+item 16 10 Field_Kit
+
+@Mast Stair
+music route
+|HHHHHHHHHHH=H
+|H___________H
+|H___________H
+|H__HHHHHHHHHH
+|H____o______H
+|H___________H
+|HHHHHHHHHH__H
+|H___________H
+|H___________H
+|H__HHHHHHHHHH
+|H___________H
+|H___________H
+|HHHHHHHHHH__H
+|H___________H
+|H__________zH
+|HH=HSHHHHHHHH
+warp 2 15 Valve_Row 18 1 down
+warp 11 0 Sending_Room 6 9 up
+sign 4 15 MAST SEVEN|402 feet. Each landing|has a view. Do not look|at it.
+npc augusta 6 13 left drifter Pigeon Keeper Augusta
+  sight 3
+  team Flarehawk 58
+  team Flarehawk 58
+  team Murkbat 59
+  reward 28
+  before Augusta: First landing's|pigeons. They were here|first. They'll tell you.
+  after Augusta: They liked|that. That was a nice|coo, that one.
+npc bernard 5 10 right elder Stuck Man Bernard
+  sight 3
+  team Plodshell 62
+  team Cragback 62
+  team Brineback 62
+  reward 28
+  before Bernard: Second|landing's me. I came up|for the view and then I|LOOKED.
+  after Bernard: I'm not stuck.|I'm deciding.
+npc celeste 7 8 left operator Lamp Girl Celeste
+  sight 3
+  team Voltick 56
+  team Wickmoth 56
+  team Kilnbeak 57
+  reward 28
+  before Celeste: I change the|big bulb. She sends with|it, you know. With her|FOOT.
+  after Celeste: She asked me my|name today. She's asked|me every day. I don't|mind.
+npc dominic 8 5 left operator Runner Dominic
+  sight 2
+  team Dustjack 62
+  team Charbuck 63
+  team Yowler 63
+  reward 28
+  before Dominic: I take the log|down every morning.|Nobody ever comes to|read it. So I read it.|To the pigeons.
+  after Dominic: Go on, then. Be|nice. She's never had|anybody up.
+npc glass_d 1 2 right prop Something blue
+  mark job:glass !glass_d
+  talk @glass_d
+item 1 11 Pick-Me-Up
+item 11 7 Field_Kit
+
+@Sending Room
+music route
+indoor
+|#############
+|#BBBBC_CBBBB#
+|#___________#
+|#___________#
+|#HH_______HH#
+|#HH_______HH#
+|#HH_______HH#
+|#___________#
+|#___________#
+|#___________#
+|######m######
+warp 6 10 Mast_Stair 11 1 down
+npc ione 6 3 down elder The Sender, Ione
+  sight 2
+  team Kilnbeak 55
+  team Murkbat 55
+  team Brineback 56
+  team Voltick 57
+  reward 70
+  heals Field_Kit 1
+  boss
+  level 62
+  rule storm !earthed
+  mark beat:ione !ione_end
+  before @ione
+  after @ione_after
+npc key 6 1 down prop The key
+  mark ione_end !act2_end
+  talk @key
+item 11 9 Field_Kit
+item 1 9 Pick-Me-Up
+
+# ---------------- end of act 2, Three Short, One Long (v3.3)

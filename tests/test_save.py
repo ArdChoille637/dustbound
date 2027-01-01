@@ -2,6 +2,8 @@ import copy, json, os, sys
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "..", "apps"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+sys.path.insert(0, os.path.join(HERE, "stubs"))
+import harness
 from dbound import data, savefile, world
 from dbound.book import FileCard
 from dbound.mon import Mon
@@ -66,7 +68,8 @@ class FakeCard:
         return True
 
     def read(self, p, mode="r", index=0, count=0):
-        return self.files.get(p, "")
+        s = self.files.get(p, "")
+        return s[index:index + count] if count else s[index:]
 
     def write(self, p, s, mode="w"):
         if self.fail_writes:
@@ -147,7 +150,7 @@ def test_playtest_save_facts():
     w = World.from_dict(load())
     assert [m.species for m in w.party] == ["Yipper", "Flyblow", "Glowrat", "Scorpling", "Tinker", "Hornback"]
     assert (w.map, w.px, w.py, w.steps, w.caps) == ("Brush Creek", 5, 3, 2352, 10)
-    assert {"beat:sal", "beat:moe", "beat:vex", "boss", "starter"} <= w.flags
+    assert {"beat:sal", "beat:moe", "beat:vex", "boss", "starter"} <= set(w.flags)
     assert w.dex_state("Rattler") == 1 and w.dex_state("Gilla") == 0
 
 
@@ -596,6 +599,10 @@ def test_save_size_is_checked_in_bytes():
     class ByteCard(FakeCard):
         def size(self, p):
             return len(self.files.get(p, "").encode())
+
+        def read(self, p, mode="r", index=0, count=0):
+            s = self.files.get(p, "").encode()
+            return (s[index:index + count] if count else s[index:]).decode()
     real = savefile.dumps
     savefile.dumps = lambda d: json.dumps(d, ensure_ascii=False)
     try:
@@ -831,7 +838,7 @@ def test_a_damaged_slot_gets_its_backup_back_before_another_slot_needs_the_file(
     assert savefile.write(card, d)
     card.files[savefile.SAVE] = card.files[savefile.SAVE][:40]      # the power died mid-write
     savefile.settle(card, 0)                                        # (playing that slot itself: nothing to do)
-    assert not savefile.whole(card.files[savefile.SAVE])
+    assert not savefile.whole(card, savefile.SAVE)
     savefile.settle(card, 1)
     d["steps"] = 22
     assert savefile.write(card, d, 1)
@@ -847,6 +854,61 @@ def test_copy_and_erase():
     assert savefile.BAK not in card.files               # (or the slot would come back from it)
     assert [steps_in(card, n) for n in range(3)] == [1, None, 3]
     assert not savefile.copy(card, 1, 0) and steps_in(card, 0) == 1
+
+
+def test_a_late_save_is_read_and_written_in_pieces():
+    """A thousand names of things done: the same file as ever, but never in one piece (15 KB and more don't
+    fit in the PicoCalc's memory at once)."""
+    from dbound.world import Flags
+    d = v2_save()
+    d["flags"] = sorted({"item:Some Long Road:%d:%d" % (i % 23, i) for i in range(700)} | {"beat:t%d" % i for i in range(300)})
+    d["com"] = {}
+    st, parts = harness.FakeVM().storage, []
+    real = st.write
+    st.write = lambda p, s, mode="w": parts.append(len(s)) or real(p, s, mode)
+    assert savefile.write(st, d) and st.files[savefile.SAVE] == json.dumps(d) and max(parts) <= 2 * savefile.STEP < 4096
+    for step in (97, 333, 1024):
+        savefile.STEP = step
+        e = savefile.load(st, savefile.SAVE)
+        assert type(e["flags"]) is Flags and sorted(e["flags"]) == d["flags"] and dict(e, flags=0) == dict(d, flags=0), step
+    assert savefile.write(st, e) and whole_again(st, savefile.SAVE, d) and whole_again(st, savefile.BAK, d)
+    for cut in range(0, len(st.files[savefile.SAVE]), 501):     # the power dies at any moment of it
+        bad = harness.FakeVM().storage
+        bad.files["x"] = st.files[savefile.SAVE][:cut]
+        try:
+            savefile.load(bad, "x")
+        except ValueError:
+            continue
+        assert 0, cut
+
+
+def whole_again(st, path, d):
+    e = json.loads(st.files[path])
+    return savefile.whole(st, path) and sorted(e.pop("flags")) == d["flags"] and e == {k: v for k, v in d.items() if k != "flags"}
+
+
+def test_a_save_cut_short_between_two_pieces_never_looks_whole():
+    d = v2_save()
+    d["box"] = [dict(d["party"][0]) for _ in range(30)]
+    st, real = harness.FakeVM().storage, None
+    real, st.cuts = st.write, []
+    st.write = lambda p, s, mode="w": real(p, s, mode) and (st.cuts.append(st.files[p]) or True)
+    assert savefile.write(st, d) and len(st.cuts) > 3
+    assert not [c for c in st.cuts[:-1] if c[-1] == "}"] and st.cuts[-1][-1] == "}"
+
+
+def test_flags_are_a_set_of_names():
+    from dbound.world import Flags
+    f, s = Flags(("own:Yipper", "own:Yip", "end")), {"own:Yipper", "own:Yip", "end"}
+    rnd = __import__("random").Random(4)
+    names = ["own:%d" % i for i in range(60)] + ["n%d" % i for i in range(60)] + ["end", "own:Yip"]
+    for i in range(3000):
+        x = rnd.choice(names)
+        getattr(f, "add" if i % 5 < 3 else "discard")(x)
+        getattr(s, "add" if i % 5 < 3 else "discard")(x)
+        assert (x in f) == (x in s) and len(f) == len(s)
+    assert set(f) == s and len(list(f)) == len(s) and f.tally("own:") == len([x for x in s if x[:4] == "own:"])
+    assert "own:Y" not in f and "" not in f and len(Flags()) == 0 and list(Flags()) == []
 
 
 if __name__ == "__main__":

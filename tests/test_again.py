@@ -103,7 +103,7 @@ def test_the_doors_from_outside_open_in_their_round_and_not_before():
             w = World(4)
             w.give_starter("Gilla")
             w.ng = now
-            w.flags |= {"beat:vex", "boss"}
+            w.flags.update({"beat:vex", "boss"})
             w.load_map(name, bx, by, face)
             w.walk()
             w.walk()

@@ -106,7 +106,7 @@ def test_no_choice_in_the_game_breaks_its_hint():
                     assert got and all(t and s in (-1, 0, 1) for t, s in got), (tid, k, c)
                     assert 6 * len(got[0][0]) + 26 <= 314, got[0]
                     n += 1
-    assert n > 400 and w.flags == before
+    assert n > 400 and set(w.flags) == before
 
 
 def test_hints_stand_under_their_choice():

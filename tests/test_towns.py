@@ -222,7 +222,7 @@ def test_each_town_has_people_in_its_street_and_in_every_room():
             assert len(door) == 1 and MAPS[maps[0]]["rows"][door[0][1]][door[0][0]] == "D", m
             hidden = MAPS[m].get("locks", ())              # (and maybe a hidden door, v2.5)
             assert {wp[:3] for p, wp in MAPS[m]["warps"].items() if p not in hidden} == {(maps[0], door[0][0], door[0][1] + 1)}, m
-    assert len(MAPS) == 147
+    assert len(MAPS) == 170
 
 
 def test_pips_father_points_to_her_and_thanks_a_courier_who_helped_once():
@@ -235,7 +235,7 @@ def test_pips_father_points_to_her_and_thanks_a_courier_who_helped_once():
     app, vm = game("Pip's House", x, y, face, flags=("pip_helped",))
     press(app, "a")
     play(app)
-    assert app.w.bag["Stim"] == stims + 1 and {"cole_thanked", "echo:cole_thanks"} <= app.w.flags
+    assert app.w.bag["Stim"] == stims + 1 and {"cole_thanked", "echo:cole_thanks"} <= set(app.w.flags)
     press(app, "a")
     play(app)
     assert app.w.bag["Stim"] == stims + 1 and app.mode == "world"       # thanked once
@@ -279,7 +279,7 @@ def test_the_pumphand_gives_both_sides_and_knows_how_it_ended():
     app, vm = game("Hillsboro", x, y, face, flags=town)
     press(app, "a")
     play(app, ["fair", "Keep pumping"])
-    assert {"met_rusk", "pump_talk"} <= app.w.flags and app.mode == "world"
+    assert {"met_rusk", "pump_talk"} <= set(app.w.flags) and app.mode == "world"
     ends = []
     for fate in ("volta_kept", "volta_stepped", "volta_shaken"):
         app, vm = game("Hillsboro", x, y, face, flags=town + ("beat:volta", fate))
@@ -315,7 +315,7 @@ def test_scout_wren_sizes_you_up_fights_and_teaches_the_aimed_shot():
     assert choices(app) or app.page                                     # her tree is on the dex
     said = play(app, ["Hillsboro like"])
     w = app.w
-    assert {"beat:wren", "aim"} <= w.flags and w.rep.get("tinroof") == 1 and w.stats["trainer"] == 1
+    assert {"beat:wren", "aim"} <= set(w.flags) and w.rep.get("tinroof") == 1 and w.stats["trainer"] == 1
     assert "LEFT" in said and "2 AP" in said and "HEAD" in said and "LEGS" in said and "ARMS" in said
     assert any("rest" in lab for lab in choices(app)), choices(app)     # the lesson, then her advice
     said = play(app, ["rest", "Thanks"])
@@ -376,7 +376,7 @@ def test_ines_talks_for_a_share_of_trail_mix():
     press(app, "a")
     play(app, ["Why live", "Trail Mix", "Sleep well"])
     w = app.w
-    assert not w.bag["Trail Mix"] and w.karma == 1 and {"pump_talk", "ines_fed", "echo:fed_ines"} <= w.flags
+    assert not w.bag["Trail Mix"] and w.karma == 1 and {"pump_talk", "ines_fed", "echo:fed_ines"} <= set(w.flags)
     w.bag["Trail Mix"] = 1                                               # (the store sells more)
     press(app, "a")
     play(app)
@@ -397,7 +397,7 @@ def test_volta_has_her_say_and_always_fights():
 def test_volta_hears_what_the_town_told_you_about_the_pumps():
     app, vm = meet("Hillsboro", "volta", flags=("pump_talk",))
     said = play(app, ["paid for"])
-    assert {"volta_pressed", "echo:pressed_volta", "beat:volta"} <= app.w.flags
+    assert {"volta_pressed", "echo:pressed_volta", "beat:volta"} <= set(app.w.flags)
     assert "books" in said.split("what does a mayor do now?")[1]        # she comes back to it, beaten
 
 

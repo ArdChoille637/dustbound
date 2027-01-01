@@ -55,13 +55,13 @@ def test_a_learner_scores_only_what_it_did_itself():
     p.app.mode = "world"
     n = len(p.bot.points)
     score = p.bot.score
-    p.app.w.flags |= {"own:Yipper", "own:Glowrat", "done:census"}
+    p.app.w.flags.update({"own:Yipper", "own:Glowrat", "done:census"})
     p.bot.count()
     assert len(p.bot.points) == n, "early on only the story counts"
-    p.app.w.flags |= {"beat:" + x for x in playbot.BOSSES[:p.bot.LATE]}
+    p.app.w.flags.update({"beat:" + x for x in playbot.BOSSES[:p.bot.LATE]})
     p.bot.count()
     n, score = len(p.bot.points), p.bot.score
-    p.app.w.flags |= {"own:Clawmaw", "own:Rattler", "done:census2"}
+    p.app.w.flags.update({"own:Clawmaw", "own:Rattler", "done:census2"})
     p.bot.count()
     assert p.bot.score == score and p.bot.points[n][1] >= 20, "new kinds and jobs feel good, and are no points"
     a = learner(brain)
@@ -170,7 +170,7 @@ def test_every_map_has_its_place_on_the_big_one():
                 assert own.setdefault((x + i, y + j), k) == k, (k, own[(x + i, y + j)])
     x, y = pos["Peebles"]                   # its road north goes on where Route 41 begins
     assert pos["Route 41"] == (x + 7 - 6, y - len(maps["Route 41"]["rows"])), pos["Route 41"]
-    assert len(lines) < 140
+    assert len(lines) < 180
 
 
 def test_a_saved_run_opens_again():
@@ -349,7 +349,7 @@ def test_the_best_answer_gets_the_job_done():
     assert "80 caps" in best("pip", "ask")
     assert "Walk with me" in best("tam", "start")
     assert "Wake her" in best("queen", "ask"), "a critter sent away can't be snared"
-    assert w.flags == had, "looking ahead changes nothing"
+    assert set(w.flags) == had, "looking ahead changes nothing"
 
 
 def test_the_log_becomes_parts_and_loses_nothing():
