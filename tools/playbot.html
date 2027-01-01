@@ -104,12 +104,12 @@ body:not(.wall) header.fold~main #world{height:max(340px,76vh)}
 .pane h3{font-size:12px;color:var(--leaf);font-weight:600;margin:12px 0 4px}.side>h3:first-child{margin-top:0}
 #wtop{left:0;right:0;top:0;border-width:0 0 1px;padding:8px 16px;display:flex;flex-wrap:wrap;gap:2px 24px;align-items:baseline;justify-content:center}
 #wtop b{color:var(--leaf);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}#wtop .bad b{color:var(--red)}
-.side{top:calc(var(--top,42px) + 10px);width:clamp(200px,19vw,300px);padding:10px 12px;max-height:calc(100vh - var(--top,42px) - 56px);overflow:auto;scrollbar-width:none}
+.side{top:calc(var(--top,42px) + 10px);width:clamp(215px,19vw,300px);padding:10px 12px;max-height:calc(100vh - var(--top,42px) - 56px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--leaf) transparent}
+@media(max-height:760px){.side{max-height:calc(100vh - var(--top,42px) - 104px)}}
 #wleft{left:10px}#wright{right:10px}
-.side table{table-layout:fixed}.side td{overflow:hidden;text-overflow:ellipsis}.side th{white-space:nowrap}
-#wbots th:first-child{width:2.2em}#wbots th:nth-child(2),#wbots td:nth-child(2){text-align:left;padding-left:0}#wbots th:nth-child(3){width:3.6em}#wbots th:nth-child(4){width:4.6em}
+.side td{vertical-align:top}.side td:first-child,#wbots td:nth-child(2){white-space:normal}.side th{white-space:nowrap}
+#wbots th:first-child{width:2.2em}#wbots th:nth-child(2),#wbots td:nth-child(2){text-align:left;padding-left:0}
 #wbots tr.on td{background:var(--leaf);color:var(--ink)}
-#wbusy th:nth-child(2){width:8em}#wfoes th:nth-child(2){width:6.6em}
 .wall #mapbar,.wall #key{position:fixed;z-index:3;left:50%;transform:translateX(-50%);margin:0;background:#000d00f0;border:1px solid var(--pine);padding:6px 10px;width:max-content;max-width:calc(100vw - 20px);justify-content:center;transition:opacity .4s}
 .wall #mapbar{bottom:42px}.wall #key{bottom:8px;padding:3px 10px}.wall #key span:last-child{margin-left:12px}.wall #mapbar button,.wall #mapbar select{font-size:12px;padding:4px 9px}.wall:not(.view) #leave{display:none!important}
 @media(max-width:1100px){.wall #key span:last-child{display:none}}
@@ -383,6 +383,7 @@ t.style.left=Math.min(x+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.min
 function hide(){$("#tip").style.display="none"}
 const facts=(ms,f,l)=>`${dur(ms)}, ${N(f)} ${f==1?"fight":"fights"}, ${N(l)} lost`
 function table(t,head,rows,on){if(!t.tHead){const h=t.createTHead().insertRow();head.forEach(x=>h.append(el("th",x)));t.createTBody()}
+head.forEach((x,j)=>{const c=t.tHead.rows[0].cells[j];if(c.textContent!=x)c.textContent=x})
 const b=t.tBodies[0];while(b.rows.length>rows.length)b.deleteRow(-1)
 rows.forEach((r,i)=>{const tr=b.rows[i]||b.insertRow();while(tr.cells.length<r.length)tr.insertCell()
 r.forEach((x,j)=>{x=String(x);if(tr.cells[j].textContent!=x)tr.cells[j].textContent=x})
@@ -486,7 +487,7 @@ function wnow(s){const box=$("#wtop"),src=[...$("#nums").children];box.replaceCh
 const b=el("span"),n=el("b",N(s.bugs.length));b.append(n,s.bugs.length==1?" bug":" bugs");b.className=s.bugs.length?"bad":"";box.append(b);document.body.style.setProperty("--top",box.offsetHeight+"px");wbots()
 $("#wbugh").textContent=s.bugs.length?"Latest bugs":"No bugs found";$("#wbugs").replaceChildren(...s.bugs.slice(-3).reverse().map(x=>el("p",`${x.kind}: ${x.what.slice(0,70)}`)))}
 function wmap(top,fo,ix,what){const f=layer?N:brief
-$("#wbz").textContent="Most "+what;table($("#wbusy"),["Place",["Time","Fights","Lost"][layer]],top.slice(0,8).map(([m,v])=>[m,f(v[ix])]),i=>goTo(top[i][0]))
+$("#wbz").textContent="Most "+what;const busy=top.filter(([m,v])=>v[ix]).slice(0,8);table($("#wbusy"),["Place",["Time","Fights","Lost"][layer]],busy.map(([m,v])=>[m,f(v[ix])]),i=>goTo(busy[i][0]))
 $("#wfoeb").hidden=!fo.length;table($("#wfoes"),["Opponent","Lost"],fo.slice(0,6).map(([k,v])=>[k.startsWith("Wild")?"Wild, "+k.split("|")[1]:k.split("|")[0],`${N(v[1])} (${Math.round(100*v[1]/(v[0]+v[1]))}%)`]),i=>goTo(fo[i][0].split("|")[1]))
 const c=D.brain&&D.brain.curve;$("#wlb").hidden=!(c&&c.length);if(c&&c.length){const e=nice(c[c.length-1][0]);line($("#l4"),{pts:c.map(p=>[p[0],Math.round(p[1])]),x0:0,x1:e,key:"brain",from:"first run",till:"run "+N(e),name:"Points a run",at:x=>`around learning run ${N(x)}`})}}
 // (?app=workbench: the app around this page has Save, Stop and the speeds itself)
