@@ -77,6 +77,9 @@ npc shade 10 12 up stranger Last Courier
   reward 60
   before @shade
   after @shade_after
+npc stone_gate 9 12 up prop A stone by the gate
+  if ng>=1
+  talk @stone_gate
 npc ruin 14 9 left prop What the riders left
   if beat:cinder !done:raise
   bark Burned beams. Wet|plaster. A kettle.

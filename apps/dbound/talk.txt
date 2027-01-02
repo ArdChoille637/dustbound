@@ -94,7 +94,7 @@ Pip: Go away.
 
 @stranger
 =start
-Stranger: Easy, courier. You don't know me. But I watched the last time you walked this road.
+Stranger: Easy, courier. You don't know me. But I watched the last time you walked this road. I went to the funeral. I helped carry the box. I never said a word about how light it was.
 [past:redeemed_vex] Stranger: You handed Vex a broom instead of a grave. He's still sweeping, somewhere.
 [past:robbed_vex] Stranger: You took Vex's stash. Spent it all, I bet. Did it feel good?
 [past:exiled_vex] Stranger: You ran Vex off. He's out there still, walking west.
@@ -4403,14 +4403,21 @@ Courier Office: The whole road, from the start, as it stands today. Some of it m
 =no
 Courier Office: It'll keep. It's written down.
 
+@stone_gate
+=start
+A stone, by the gate. COURIER, it says. Somebody keeps fresh water by it.
+[ng>=2] There's another one behind it, and it says the same. They've left room at the end of the row.
+You take your hat off. It seems only polite. They buried your coat here, and it was a good coat.
+Nobody in the street gives you a second look. Why would they? They know where the Courier is.
+
 @shade
 =start
 [n.lost:shade>=1] -> again
-Somebody's leaning on the south gate, in your coat. It's more worn than yours. So are the boots.
-Last Courier: Don't mind me. I was only ever going to do the one run. I finished this road once. I thought I'd see who they gave it to next.
+Somebody's leaning on the south gate, in your coat. It's the one they buried. There's still some earth on the collar.
+Last Courier: Don't mind me. I'm the one they think died. Somebody had to be, or you'd never have got away. I thought I'd see what you did with it.
 [past.karma>=4] Last Courier: They lit a lamp for me, in the end. I never knew what to do about the lamp.
 [past.karma<=-4] Last Courier: They locked their doors, by the end. I told myself it was the wind.
-[past.karma>-4 past.karma<4] Last Courier: Nobody quite remembers me. That was the plan. I thought it was a good plan.
+[past.karma>-4 past.karma<4] Last Courier: Nobody quite remembers me. That was the plan. You thought it was a good plan.
 -> ask
 =ask
 > Would you do it the same way? -> talk
@@ -4430,7 +4437,7 @@ Last Courier: I'd like to find out. I don't know how, except the one way.
 =same
 Last Courier: ...You would, wouldn't you? Step for step. I thought I'd got lucky, or unlucky. I thought it was just how it went.
 ! pass.shade echo.same_road give.Field_Kit give.Pick-Me-Up sfx.item
-Last Courier: So it was me. All of it. That's a lot to find out at a gate. Here. I won't need these. You'll walk it better.
+Last Courier: So it was us. All of it. That's a lot to find out at a gate. Here. I won't need these. I'm dead. You go on and walk it.
 =again
 Last Courier: Back again. I'd have come back, too.
 -> ask
@@ -5056,7 +5063,7 @@ The map itself is where trains were meant to run, below a cellar that has a shel
 @again1
 =start
 ! title.The_Cistern
-Same gate, same cedars. Nobody in Peebles knows your face. You've stopped minding. You say that every time.
+Same gate, same cedars, and a stone by it that says COURIER. Nobody in Peebles knows your face. They all came to the funeral. You've stopped minding. You say that every time.
 You go down to the cistern to fill the canteen before you see Doc. Just the one jug.
 The floor has other plans.
 ! title.Under_Peebles
@@ -5070,7 +5077,7 @@ Something paddles up and pushes its nose under your arm. You've never met. It do
 You know about the toll on Route 41. You know who's collecting. So you take the long way round, through the cedars, like somebody clever.
 They're waiting in the cedars.
 ! title.The_Pen
-They take your boots and read your hands and write down COURIER. Then somebody laughs, and they give the boots back. Where would you go?
+They take your boots and read your hands and write down COURIER. Then somebody laughs. "The Courier's dead," he says. "I had the day off for it." They give the boots back. Where would you go?
 By the fence there are three crates, stacked like they're empty. They aren't. You have one good nail and about a minute.
 > The one that's growling. -> yip
 > The one that's very quiet. -> rat
@@ -5124,7 +5131,7 @@ You whistle. You don't know why. You always whistle, here. And from under the bo
 @again6
 =start
 ! title.Which_Road
-You've been here before. You've been here so often that you can choose which time it is.
+You've been here before. There's a row of stones at Peebles now, and they all say COURIER. You've died so often that you can choose which time it is.
 -> ask
 =ask
 > Through the cistern floor. -> one
@@ -10973,6 +10980,7 @@ Canoe Girl Della: They found your bag at the bottom of the stairs. And no you. S
 > Does Doc know? -> doc
 > Where's my bag? -> bag
 =long
+[ng>=1] It isn't your first time. You've been dead on and off for years. But you've never been fished out of it before.
 Canoe Girl Della: Eleven days. You've been very popular. Nobody's had a word to say against you, and that's how I knew that it was serious.
 -> tell
 =doc
@@ -11322,7 +11330,7 @@ Boarder Tibor: I know those boots, he says. They're sad boots. He gets up, and h
 [let7_d] The milestone's empty. He's gone on ahead. There's only the one set of tracks in the dust, and they're your size.
 [let7_d] -> end
 He's in gray, and his bag's empty, and he's looking at his feet as if he's surprised to see the end of them. You know him. He's always just a little way behind.
-The Gray Courier: Nine miles, that road. I did it in the snow.
+The Gray Courier: Nine miles, that road. I'm the one they find at the end of it. I'm who they bury. I've never got used to the hymns.
 [!job:lastpost] -> end
 [!let7_a] -> notyet
 [!let7_b] -> notyet
@@ -11335,7 +11343,7 @@ The Gray Courier: You've others to do first. I can wait. It's all I ever do.
 ! +let7_d count.last done.lastpost karma+2 caps+3000 give.Super_Stim give.Field_Kit echo.other_one sfx.item
 He opens it. There isn't anything in it. He turns it up, and looks inside. And then he starts to laugh, without any noise.
 The Gray Courier: Nothing to deliver, he says. Oh, that's very good. Nobody ever brought me THAT before.
-The Gray Courier: Go in. Have your supper. I'll not be at the gate tonight. It isn't for years yet.
+The Gray Courier: Go in. Have your supper. I'll do the being dead. You do the rest of it. It's always worked up to now.
 =end
 
 @litter_a

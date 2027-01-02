@@ -382,11 +382,20 @@ of them, for the survey map on the Lost Platform).
 
 ## The courier
 
-The courier is a tragic hero, and the ending is always a fall (Michael, 2026-12-30). The flaw is that they can't
-stop: every delivery saves a town and costs them a place in it. The intro plants it ("only the one run"), Doc, Pip
-and the Old-timer ask them home (`@home_1` to `@home_3`, counters `later` and `stayed`), the house that burns has
-their name on its door, Marshal Cinder says it to their face, and `@ending3` pays it off. Choices change who is saved
-and who grieves, never the fate. Never let a line suggest the fall can be avoided.
+The courier never dies. The world only ever believes it (Michael, 2027-01-02: "the world always believes they died. So
+tragic hero is subverted and there's reason for new game+, lore wise"). The flaw stays: they can't stop. Every delivery
+saves a town and costs them a place in it. The intro plants it ("only the one run"), Doc, Pip and the Old-timer ask
+them home (`@home_1` to `@home_3`, counters `later` and `stayed`), the house that burns has their name on its door, and
+Marshal Cinder says it to their face. `@ending3` turns it round: Peebles finds a coat, a hat and an empty bag in the
+snow, and buries the coat. The courier is four miles off, asleep in a barn, and free, until somebody has a letter.
+
+That is why NEW GAME+ exists. Years have gone by, roads don't stay mended, and names are handed down: there's always a
+Vex, a Doc, a child with a sick pup. Nobody knows the courier's face, because they have all been to the funeral. From
+the second run on a stone stands at Peebles' south gate (`@stone_gate`). The Last Courier (`@shade`) and the Gray
+Courier are the one the world buried, a story with boots on, and never a ghost of somebody who died.
+
+Choices change who is saved and who comes to the funeral. Never let a line say, as a fact, that the courier died or
+will die: people may believe it and say it, and the telling may not.
 
 ## 5. Consequences and the ending
 

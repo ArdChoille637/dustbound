@@ -2,7 +2,7 @@
 # Same format as talk.txt (docs/WRITING.md, "The ending"). Each slide sets a title with
 # ! title.Some_Text and then picks its lines with [conditions]. It must end with "legacy", which
 # marks the run finished so NEW GAME+ can start from the save. It is three trees, @ending, @ending2
-# and @ending3 (the courier's fall), because each is read from the card in one piece.
+# and @ending3 (the funeral), because each is read from the card in one piece.
 # Check: python3 tools/talk_check.py    Preview for a given run: python3 tools/talk_check.py --ending
 
 @ending
@@ -180,7 +180,8 @@ A supply line ran from door to door, and never missed a week. What one place lac
 [echo:same_road] There were two couriers in those hills, for a while. Step for step, they walked the same road, and one of them sat down at last.
 [ng>=1] And somehow, the road felt like it had been walked before.
 
-# The fall. Every run ends here: choices change who grieves, never the fate.
+# The funeral. Every run ends here: the world believes that the courier died, and the courier never does. They walk
+# on, with nobody looking for them, and that's how the next run (NEW GAME+) begins (docs/WRITING.md, "The courier").
 @ending3
 =start
 [act1_end] -> far
@@ -223,14 +224,34 @@ All those doors, and the courier had only ever stood on the outside of them.
 =gate
 ! title.The_South_Gate
 It was late, and there was a light on in the house by the road. The courier didn't like to wake anybody.
-They found the courier there in the morning. The snow had come down all night, and the boots were still pointed up the road.
-[n.grey:met>=1] There was a second set of tracks. They came quite close, and stood a long time, and went away again.
+There was a pup on the step, with no blanket. So it got the coat. The bag went on the gatepost, and the hat went on the bag.
+In the morning the snow had come down all night, and there was a coat, and a hat, and a bag. And there was nobody.
+Nobody could have lived through that, with no coat on. Everyone said so. They said it very kindly.
+The bag was empty. Everything in it had been delivered.
+-> funeral
+=funeral
+! title.The_Funeral
+[ng>=1] It wasn't the first time that Peebles had buried a courier. It wasn't even the first time they'd buried this one.
 [karma>=4] Every town on the road stopped work for a day. It was the first day off the courier ever had.
 [karma>-4 karma<4] Nobody was sure of the name. They cut COURIER into the stone, and somebody keeps fresh water by it.
 [karma<=-4] Not many came. The ones who did felt for their purses first, and then were ashamed of it.
-The bag was empty. Everything in it had been delivered.
+They buried the coat. Four people carried the box. Each of them thought how light it was, and not one liked to say.
+[n.grey:met>=1] There had been tracks, as well, going away up the road. Somebody saw them. By then there was a hymn on.
+-> barn
+=barn
+! title.Four_Miles_Off
+The courier was asleep in a barn, under a cow. It was the best night's sleep they'd had in eleven winters.
+They heard about it on the relay. They got as far as the door, to go back and say. And then they thought it over.
+Nobody writes to the dead. Nobody waits up for them. For the first time in their life there was nobody to be late for.
+It lasted until Tuesday. On Tuesday there was somebody at the crossroads with a letter, and nobody was going that way.
+-> road
+=road
+! title.Only_the_One_Run
+Roads don't stay mended. Give it a few years, and there's a raider on Brush Creek again who calls himself Vex. There's always a Vex.
+There's always a Doc, too, and a child with a sick pup. The names get handed down, like a good coat.
+And there's always a courier, at the north end of Peebles, with an empty bag. Nobody knows the face. They wouldn't. They've been to the funeral.
 -> fin
 =fin
 ! title.THE_END legacy
 The end of the road. It's open. It has been open ever since.
-Your choices stay in your save. NEW GAME+ on the title screen walks the road again, and the hills remember.
+Your choices stay in your save. NEW GAME+ on the title screen walks the road again. The world thinks you're dead. The hills know better.

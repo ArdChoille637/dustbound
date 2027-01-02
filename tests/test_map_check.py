@@ -107,7 +107,7 @@ def test_gates_and_conditions():
     assert said(found, "error", "unknown number 'sunshine'", at), found
     found, at = broken("  needs beat:vex", "  needs gate_open")
     assert said(found, "warn", "flag 'gate_open' is read but nothing ever sets it", at), found
-    found, at = broken("  if ng>=1\n", "  if rep.nobody>=1\n")
+    found, at = broken("  if ng>=1\n  bark", "  if rep.nobody>=1\n  bark")
     assert said(found, "error", "no faction 'nobody'", at), found
     found, at = broken("wildif boss", "wildif has.Gold_Bar")
     assert said(found, "error", "no item 'Gold_Bar'", at), found

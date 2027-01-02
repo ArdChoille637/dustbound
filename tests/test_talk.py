@@ -267,6 +267,7 @@ def test_vex_choices_shape_the_ending():
         w.karma = k.get("karma", 0)
         w.rep.update(k.get("rep", {}))
         w.stats.update(k.get("n", {}))
+        w.ng = k.get("ng", 0)
         said = []
         for tree in ("ending", "ending2", "ending3"):    # (one tree after the other, as the game plays it)
             tk = talk.load(Book("ending.txt"), CARD, tree, w)
@@ -282,8 +283,12 @@ def test_vex_choices_shape_the_ending():
     assert "Pip became a courier" in good and "good hand" in good and "end" in w.flags
     bad, _ = ending(flags=("vex_robbed", "pip_refused"), karma=-6, rep={"raiders": 4}, n={"lost:vex": 1})
     assert "ran with worse crews" in bad and "shrank" in bad and "quite got used to it" in bad
-    for said in (good, bad):            # always a fall; what changes is who grieves
-        assert "in the morning. The snow" in said and "Everything in it had been delivered" in said
+    again, _ = ending(ng=1)
+    for said in (good, bad, again):     # the world always buries a coat, and the courier always walks on
+        assert "Everything in it had been delivered" in said and "They buried the coat" in said
+        assert "asleep in a barn" in said and "They've been to the funeral" in said
+        assert "found the courier" not in said
+    assert "buried this one" in again and "buried this one" not in good + bad
     assert "first day off" in good and "first day off" not in bad and "Not many came" in bad
     assert "remember a flood" in bad and "Vex won the first fight" in bad and "Vex swept" not in bad
 

@@ -528,3 +528,7 @@ guide, and the decision of whether to share it publicly (D4).
   acts now; the fall stays as it was, and the letter in it is the one Doc puts in the bag here. What the plate at
   Serpent Mound says is true ([Serpent Mound](https://en.wikipedia.org/wiki/Serpent_Mound),
   [Ohio History Connection](https://www.ohiohistory.org/visit/browse-historical-sites/serpent-mound/)).
+- **v3.8.1-alpha.1** (2027-01-02): the courier never dies, the world only believes it. The last part of the ending is new:
+  a coat in the snow, a funeral with a light box, and the courier asleep in a barn four miles off. It says why there is
+  a NEW GAME+ and why nobody in it knows the courier; from the second run on a stone stands at Peebles' south gate
+  ([WRITING.md](WRITING.md), "The courier").
