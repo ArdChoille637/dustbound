@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dustbound map painter</title>
+<style>
+  :root { --s0:#dbffaa; --s1:#92db55; --s2:#246d55; --s3:#002400; --ink:#1d2a14; --paper:#f4f7ec; --line:#b8c6a4; --soft:#556b45; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  header { padding: 14px 20px; border-bottom: 1px solid #cfd8c0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: var(--soft); max-width: 70em; }
+  main { display: grid; grid-template-columns: minmax(0, auto) minmax(340px, 460px); gap: 20px; padding: 20px; align-items: start; }
+  @media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: #fff; border: 1px solid #d6dfc8; border-radius: 8px; padding: 14px; margin-bottom: 16px; min-width: 0; }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  label { font-weight: 600; }
+  label.plain { font-weight: 400; }
+  select, input[type=text], input[type=number], button { font: inherit; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+  input[type=number] { width: 4.6em; }
+  button { cursor: pointer; }
+  button:hover { background: #eef4e3; }
+  button.on { background: var(--s2); color: #fff; border-color: var(--s2); }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #e0a000; outline-offset: 1px; }
+  #palette { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .sw { width: 62px; padding: 4px 2px 2px; border: 2px solid transparent; border-radius: 6px; background: none; text-align: center; font-size: 11px; line-height: 1.2; color: var(--soft); }
+  .sw canvas { display: block; margin: 0 auto 2px; width: 32px; height: 32px; image-rendering: pixelated; border: 1px solid var(--line); }
+  .sw b { font: 700 12px ui-monospace, Menlo, Consolas, monospace; color: var(--ink); }
+  .sw.on { border-color: #e0a000; background: #fff6da; color: var(--soft); }
+  #wrap { overflow: auto; max-width: 100%; }
+  #map { display: block; image-rendering: pixelated; cursor: crosshair; border: 1px solid var(--line); touch-action: none; }
+  #status { min-height: 1.5em; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; margin: 8px 0 0; overflow-wrap: anywhere; }
+  #kinds { font-size: 13px; color: var(--soft); margin: 2px 0 0; }
+  #kinds.err, .msg.err { color: #a02000; font-weight: 600; }
+  .key { display: inline-block; min-width: 15px; padding: 0 3px; border-radius: 3px; color: #fff; font: 700 11px/15px system-ui, sans-serif; text-align: center; }
+  textarea { width: 100%; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; color: var(--ink); background: #fff; white-space: pre; overflow: auto; }
+  #head { height: 78px; }
+  #things { height: 240px; }
+  #block { height: 200px; background: #f7faf1; }
+  #paste { height: 90px; }
+  .hint { color: var(--soft); font-size: 12px; margin: 6px 0 0; }
+  .msg { min-height: 1.4em; font-size: 13px; color: var(--s2); margin-top: 8px; }
+  code { font: 12px ui-monospace, Menlo, Consolas, monospace; background: #eef4e3; padding: 0 3px; border-radius: 3px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dustbound map painter</h1>
+  <p>Paint a map with the game's own tiles and get its block for <code>apps/dbound/maps.txt</code>.
+     Nothing leaves this page: it works offline and keeps the map you are on in this browser.</p>
+</header>
+<main>
+  <section>
+    <div class="panel">
+      <div class="row">
+        <label for="name">Map</label>
+        <input id="name" type="text" value="New Map" size="18" spellcheck="false">
+        <label for="w">wide</label><input id="w" type="number" min="1" max="99" value="12">
+        <label for="h">high</label><input id="h" type="number" min="1" max="99" value="10">
+        <button id="resize" type="button" title="Keep what is painted; new cells take the chosen tile">Resize</button>
+        <button id="new" type="button" title="A new map of this size, all of the chosen tile">New map</button>
+      </div>
+      <div id="palette" role="group" aria-label="Tiles"></div>
+      <div class="row">
+        <button id="tPen" class="on" type="button" title="Paint cells (P)">Pencil</button>
+        <button id="tFill" type="button" title="Fill an area of one tile (F)">Fill</button>
+        <button id="tBox" type="button" title="Drag a filled box (B)">Box</button>
+        <button id="tPick" type="button" title="Take the tile under the pointer (K, or a right-click)">Pick tile</button>
+        <button id="undo" type="button" title="Ctrl+Z">Undo</button>
+        <button id="redo" type="button" title="Ctrl+Y">Redo</button>
+        <label for="zoom">Zoom</label>
+        <select id="zoom"><option value="1">1x</option><option value="2" selected>2x, as on the PicoCalc</option><option value="3">3x</option></select>
+        <label class="plain"><input id="grid" type="checkbox" checked> grid</label>
+      </div>
+      <div class="row">
+        <button id="tAdd" type="button" title="Click a cell to write a line for it under the rows">Add at a cell:</button>
+        <select id="addKind" aria-label="What to add">
+          <option value="npc">a person</option>
+          <option value="critter">a wild critter</option>
+          <option value="warp">a way out</option>
+          <option value="item">an item</option>
+          <option value="sign">a sign's text</option>
+          <option value="lock">a lock</option>
+        </select>
+        <button id="tFind" type="button" title="Click a marked cell to select its line">Find a cell's line</button>
+      </div>
+      <div id="wrap"><canvas id="map" aria-label="The map"></canvas></div>
+      <p id="status"></p>
+      <p id="kinds"></p>
+      <p class="hint">
+        <span class="key" style="background:#2060d0">P</span> person
+        <span class="key" style="background:#c02030">C</span> wild critter
+        <span class="key" style="background:#e07000">W</span> way out
+        <span class="key" style="background:#8040c0">I</span> item
+        <span class="key" style="background:#7a5a20">S</span> sign
+        <span class="key" style="background:#404040">L</span> lock line.
+        The marks come from the lines under the rows; the game counts cells from (0, 0) at the top left.
+      </p>
+    </div>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>The map's lines</h2>
+      <label for="head">Above the rows</label>
+      <textarea id="head" spellcheck="false" placeholder="music town&#10;border T&#10;terminal term_clinic&#10;flood storm"></textarea>
+      <label for="things">Under the rows</label>
+      <textarea id="things" spellcheck="false" placeholder="warp 6 0 Route_73 6 22 up&#10;  needs beat:vex&#10;npc pip 3 4 down kid Pip&#10;  talk Hello.&#10;item 3 4 Stim"></textarea>
+      <p class="hint">Written as in <code>docs/AUTHORING.md</code> ("Maps"). The painter marks what stands on a cell and
+         leaves the rest to you and to <code>tools/map_check.py</code>.</p>
+    </div>
+    <div class="panel">
+      <h2>Its block</h2>
+      <textarea id="block" readonly spellcheck="false" aria-label="The block of this map"></textarea>
+      <div class="row" style="margin:10px 0 0">
+        <button id="copy" type="button">Copy the block</button>
+        <button id="save" type="button">Save it as a file</button>
+        <button id="saveAll" type="button" hidden>Save all the maps (maps.txt)</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+      <p class="hint">Paste the block into <code>apps/dbound/maps.txt</code> with a blank line before it and run
+         <code>python3 tools/map_check.py</code>. Or open <code>maps.txt</code> below, change and add maps, save them all
+         and check the saved file before it replaces the old one: <code>python3 tools/map_check.py path/to/maps.txt</code>.
+         The check finds what a painter can't see: ways out that lead nowhere, people in walls, places nobody can reach.</p>
+    </div>
+    <div class="panel">
+      <h2>Open a map</h2>
+      <div class="row">
+        <label for="file" class="plain"><span style="text-decoration:underline;cursor:pointer">Open maps.txt or a saved block</span></label>
+        <input id="file" type="file" accept=".txt,text/plain" style="position:absolute;left:-9999px">
+        <label for="which" id="whichLabel" hidden>Map</label>
+        <select id="which" hidden></select>
+      </div>
+      <textarea id="paste" spellcheck="false" aria-label="A block to open" placeholder="...or paste a block here (a line with @ and the map's name, then its lines), or the whole file."></textarea>
+      <div class="row" style="margin:10px 0 0">
+        <button id="load" type="button">Open what is pasted</button>
+        <button id="back" type="button" hidden>Bring back the map from before</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script id="game" type="application/json">
+{"shades":["#dbffaa","#92db55","#246d55","#002400"],"kinds":10,"block":4096,"name":23,"tiles":{".":["sand",1,"0000000000000000000000000000000000000000000100000010000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000001100000000000000000000000000000000000000000000000000000100000100000000000000000000000000000000000000000000"],",":["scrub",1,"0000000000000000002000000020000002120000021200002121200021212000000000000000000000000200000002000000212000002120000212120002121200000000000000000020000000200000021200000212000021212000212120000000000000000000000002000000020000002120000021200002121200021212"],"=":["path",1,"1111111111111111111111112111111111101111111111111111111111111111111111111111111111111111110111111111111111111111111111111111111110111111111121111111111111111111111111111111111111111101111111111121111111111111111111111111101111111111111111111111111111111111"],"T":["cedar",0,"0000000330000000000000322300000000000032130000000000032221300000000003221230000000003222212300000000322122230000000322222122300000032212221230000032222212222300003221222212230003222221222212300333322222233330000033333333000000000013310000000000111111110000"],"o":["rock",0,"0000000000000000000003333330000000033222222330000032211112222300032111112222223003211122222222303221122222222223322222222222222332222222222222233222222222222233032222222222233003322222222233000003333333330000000011111111100000000000000000000000000000000000"],"~":["water",0,"2222222222222222221122222211222221221122212211222222222222222222222222222222222222222211222222111122212211222122222222222222222222222222222222222211222222112222212211222122112222222222222222222222222222222222222222112222221111222122112221222222222222222222"],"W":["wall",0,"1111111111111111111111111111111122222222222222221112111111121111111211111112111122222222222222221111111211111112111111121111111222222222222222221112111111121111111211111112111122222222222222221111111211111112111111121111111222222222222222223333333333333333"],"R":["roof",0,"3333333333333333223322332233223323322332233223323322332233223322322332233223322322332233223322332332233223322332332233223322332232233223322332232233223322332233233223322332233233223322332233223223322332233223223322332233223311111111111111113333333333333333"],"D":["door",1,"1111111111111111113333333333331111322222222223111132222222222311113222222222231111322222222223111132222222222311113222222220231111322222222023111132222222222311113222222222231111322222222223111132222222222311113222222222231111322222222223113333333333333333"],"F":["fence",0,"0000000000000000000000000000000003300000000003300320000000000230333333333333333322222222222222220320000000000230032000000000023033333333333333332222222222222222032000000000023003200000000002300320000000000230011100000000011100000000000000000000000000000000"],"S":["sign",0,"0000000000000000033333333333333003000000000000300302222222222030030000000000003003022222222200300300000000000030030222222222203003000000000000300333333333333330000000033000000000000003200000000000000320000000000000032000000000000111111000000000000000000000"],"_":["floor",1,"0000111100001111000011110000111100001111000011110000111100001111111100001111000011110000111100001111000011110000111100001111000000001111000011110000111100001111000011110000111100001111000011111111000011110000111100001111000011110000111100001111000011110000"],"C":["counter",0,"3333333333333333111111111111111110000000000000011111111111111111333333333333333322222222222222222333233323332333222222222222222222222222222222222333233323332333222222222222222222222222222222222333233323332333222222222222222233333333333333331111111111111111"],"#":["inwall",0,"2222222222222222222222222222222221212121212121212222222222222222222222222222222222222222222222222121212121212121222222222222222222222222222222222222222222222222212121212121212122222222222222221111111111111111333333333333333333333333333333331111111111111111"],"B":["shelf",0,"3333333333333333322222222222222332011020110201033201102011020103333333333333333332222222222222233211020102011023321102010201102333333333333333333222222222222223320201102011020332020110201102033333333333333333322222222222222333333333333333331111111111111111"],"m":["mat",1,"0000000000000000000000000000000003333333333333300322222222222230032111111111123003212222222212300321211111121230032121222212123003212122221212300321211111121230032122222222123003211111111112300322222222222230033333333333333000000000000000000000000000000000"],"P":["terminal",0,"3333333333333333322222222222222332333333333333233230000000000323323033033300032332300000000003233230333303300323323000000000032332303300000003233233333333333323322222222222222332121212121212133221212121212123322222222222222333333333333333331111111111111111"],"^":["cliff",0,"2111111111121111111111121111111111121111111111211111111111211111111111211111111111211111111112112222222222222222333333333333333312111111111121111111111121111111111121111111111221111111111211111111111211111111111211111111112122222222222222223333333333333333"],"H":["tower",0,"0000003333000000000003333330000000003333333300000033333333333300003111111111130000311111111113000032222222222300003111111111130000311111111113000031111111111300003333333333330000003000000300000000300000030000000033333333000000003000000300000000300000030000"],"t":["burnt tree",0,"0000000300000000003000030000300000030003300300000000300322300000030003032300030000300033230030000003303223330000000003322330000000000003230000000000000323000000000000032300000000000003230000000000003223000000000003322230000000013333333310000000111111110000"],"k":["wreck",0,"0000000000000000000000033333300000000032222233000000032003200330000032000320003300333333333333330322222222222223321122222222112332222233332222233222232002322223333333200233333300333320023333000003223333322300000322233222300000003331133300000000000000000000"],"z":["rest spot",0,"0000000000000000000033333333000000032222222230000032222222222300032222222222223033333333333333330300000000000030030000000000003003000000000000300300333333330030030031111113003003003333333300300300000000000030000000000000000000000000000000000000000000000000"],"v":["ledge",0,"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111133333333333333332222222222222222222222222222222233333333333333330000000000000000"],"\u003c":["ledge",0,"0322311000000000032231100000000003223110000000000322311000000000032231100000000003223110000000000322311000000000032231100000000003223110000000000322311000000000032231100000000003223110000000000322311000000000032231100000000003223110000000000322311000000000"],">":["ledge",0,"0000000001132230000000000113223000000000011322300000000001132230000000000113223000000000011322300000000001132230000000000113223000000000011322300000000001132230000000000113223000000000011322300000000001132230000000000113223000000000011322300000000001132230"],"L":["lock",0,"0000000000000000333333333333333323222322223222322322232222322232232223222232223223222322223222322322232222322232232223333332223223222330033222322322233333322232232223333332223223222322223222322322232222322232232223222232223233333333333333330000000000000000"],":":["dark floor",1,"2222333322223333222233332222333322223333222233332222333322223333333322223333222233332222333322223333222233332222333322223333222222223333222233332222333322223333222233332222333322223333222233333333222233332222333322223333222233332222333322223333222233332222"],"g":["bad air",1,"0000111100001111000011110000111100001111000011110000111100001111111100001111000011110000111100001111000011110000111100001111000000001111000011110000111100001111000011110000111100001111000011111111000011110000111100001111000011110000111100001111000011110000"],"G":["gate",0,"1331133113311331133113311331133133333333333333333333333333333333133113311331133113311331133113311331133113311331133113311331133113311331133113311331133113311331133113311331133113311331133113313333333333333333333333333333333313311331133113311331133113311331"],"h":["open gate",1,"0000111100001111000011110000111100001111000011110000111100001111111100001111000011110000111100001111000011110000133103301331033003301331033013310000111100001111000011110000111100001111000011111111000011110000111100001111000011110000111100001111000011110000"],"I":["lever",0,"0000000000000000003333333333330000311111113313000031111113331300003111111333130000311111133113000031111133111300003111113311130000311113311113000031111331111300003111331111130000311133111113000031111111111300003111111111130000333333333333000000000000000000"],"i":["ice",1,"0000000000000000000000000000000000000000001000000010000000010000000100000000100000001000000001000000010000000010000000100000000000000000000000000000000001000000000000000010000000000000000100000000000000001000000000000000010000000000000000000000000000000000"],"w":["low ground",1,"2111111112111211111111121211111111111211111111211212111111112121121111111121111111111121211111111121112111111112111121111112121111211112111211112112111112111111111111121111211111111211211111211112211111112111221111111121121111111111221111111111122111111112"]}}
+</script>
+<script>
+(() => {
+  // The game's tiles, as tools/map_check.py --painter wrote them above: {ch: [name, walkable, 256 shades]}.
+  const GAME = JSON.parse(document.getElementById("game").textContent);
+  const TILES = GAME.tiles;
+  const $ = (id) => document.getElementById(id);
+  const KEY = "dustbound-map-painter";
+  const BIG = 99;                                 // the widest and highest map the size fields take
+  const SPOT = { warp: 1, lock: 1, sign: 1, item: 1, npc: 2 };      // which word of a line its "x y" starts at
+  const TOP = ["music", "border", "indoor", "terminal", "flood", "gas", "dry", "den", "rate", "wild", "wildif", "warp", "lock", "sign", "item", "npc"];
+  const MARK = { npc: ["P", "#2060d0"], critter: ["C", "#c02030"], warp: ["W", "#e07000"], item: ["I", "#8040c0"],
+                 sign: ["S", "#7a5a20"], lock: ["L", "#404040"] };
+
+  let rows = [];            // the map: one string of tile characters for each row
+  let cur = ".";            // the tile the pencil paints
+  let tool = "pen";
+  let zoom = 2;
+  let undo = [], redo = [];
+  let hover = null;         // the cell under the pointer: [x, y]
+  let drag = null;          // a pencil stroke or a box under way
+  let file = null;          // an opened file of several maps: {pre, maps: [{name, body, gap, now}], at}
+  let before = null;        // what was here before the last "New map" or "Open", for one step back
+
+  // ---- the tiles, drawn once at 16x16
+  const IMG = {};
+  for (const ch of Object.keys(TILES)) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    const g = c.getContext("2d"), d = g.createImageData(16, 16), px = TILES[ch][2];
+    for (let i = 0; i < 256; i++) {
+      const s = GAME.shades[+px[i]];
+      for (let k = 0; k < 3; k++) d.data[i * 4 + k] = parseInt(s.slice(1 + k * 2, 3 + k * 2), 16);
+      d.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    IMG[ch] = c;
+  }
+  for (const ch of Object.keys(TILES)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sw";
+    b.dataset.tile = ch;
+    b.title = TILES[ch][0] + " (" + ch + "): " + (TILES[ch][1] ? "can be walked on" : "in the way");
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    c.getContext("2d").drawImage(IMG[ch], 0, 0);
+    const k = document.createElement("b");
+    k.textContent = ch;
+    b.append(c, k, document.createElement("br"), TILES[ch][0]);
+    b.addEventListener("click", () => setCur(ch));
+    $("palette").appendChild(b);
+  }
+
+  // ---- the map as text
+  const W = () => rows[0].length, H = () => rows.length;
+  // The lines of a text box as the game reads them: no blank ones, nothing after the last character.
+  const linesOf = (text) => text.split("\n").map((l) => l.replace(/\s+$/, "")).filter((l) => l !== "");
+  const doc = () => ({ name: $("name").value, head: $("head").value, rows: rows.slice(), things: $("things").value });
+  function blockOf(d) {
+    return ["@" + d.name.trim()].concat(linesOf(d.head), d.rows.map((r) => "|" + r), linesOf(d.things)).join("\n") + "\n";
+  }
+  // One block of maps.txt -> {name, head, rows, things}, or a sentence that says what is wrong with it.
+  function readBlock(text) {
+    const ls = linesOf(text);
+    if (!ls.length) return "Nothing to open: paste a block of maps.txt first.";
+    if (ls[0].trim()[0] !== "@") return "A block opens with @ and the map's name, then its rows, each behind a |.";
+    const d = { name: ls[0].trim().slice(1).trim(), head: [], rows: [], things: [] };
+    for (const l of ls.slice(1)) {
+      const t = l.trim();
+      if (t[0] === "|") d.rows.push(t.slice(1));
+      else (d.rows.length ? d.things : d.head).push(l);
+    }
+    if (!d.rows.length || !d.rows[0].length) return "@" + d.name + " has no rows: a row is a | and one character for each tile.";
+    for (let i = 0; i < d.rows.length; i++) {
+      for (const ch of d.rows[i]) {
+        if (!TILES[ch]) return "Row " + (i + 1) + " of @" + d.name + " has a tile the game doesn't know: " + ch;
+      }
+      if (d.rows[i].length !== d.rows[0].length) {
+        return "Row " + (i + 1) + " of @" + d.name + " is " + d.rows[i].length + " tiles long and the first is " + d.rows[0].length + ".";
+      }
+    }
+    d.head = d.head.map((l) => l + "\n").join("");
+    d.things = d.things.map((l) => l + "\n").join("");
+    return d;
+  }
+  // A whole maps.txt: what stands above the first map, then every map as it is written (body) with
+  // the blank lines after it (gap). A map that was changed here carries its new block in "now".
+  function readFile(text) {
+    const starts = [];
+    let pos = 0;
+    for (const l of text.split("\n")) {
+      if (l.trim()[0] === "@") starts.push(pos);
+      pos += l.length + 1;
+    }
+    const maps = starts.map((a, i) => {
+      const chunk = text.slice(a, i + 1 < starts.length ? starts[i + 1] : text.length);
+      const body = chunk.replace(/\s+$/, "");
+      return known({ name: body.split("\n")[0].trim().slice(1).trim(), body, gap: chunk.slice(body.length), now: null });
+    });
+    return { pre: starts.length ? text.slice(0, starts[0]) : "", maps, at: 0 };
+  }
+  function known(m) {                             // was: its block as this page writes it (null: it can't be read)
+    const d = readBlock(m.body);
+    m.was = typeof d === "string" ? null : blockOf(d);
+    return m;
+  }
+  // Put the map on the screen back into its file: unchanged, it stays exactly as it was written.
+  function store() {
+    if (!file) return;
+    const m = file.maps[file.at], text = blockOf(doc());
+    m.now = m.was === text ? null : text;
+    m.name = $("name").value.trim();
+  }
+  function fileText() {
+    store();
+    return file.pre + file.maps.map((m) => (m.now === null ? m.body : m.now.replace(/\n$/, "")) + m.gap).join("");
+  }
+
+  // ---- what stands on a cell, from the lines under the rows
+  function things() {
+    const out = [];
+    let pos = 0, last = null;
+    for (const raw of $("things").value.split("\n")) {
+      const w = raw.trim().split(/\s+/), i = SPOT[w[0]];
+      if (TOP.includes(w[0])) last = null;
+      if (i && /^\d+$/.test(w[i] || "") && /^\d+$/.test(w[i + 1] || "")) {
+        last = { kind: w[0], x: +w[i], y: +w[i + 1], line: raw.trim(), at: pos + raw.indexOf(raw.trim()) };
+        if (last.x < W() && last.y < H()) out.push(last);
+      } else if (w[0] === "critter" && last && last.kind === "npc") last.kind = "critter";
+      pos += raw.length + 1;
+    }
+    return out;
+  }
+  // How many kinds of tile the game would have to hold for this map, by tools/map_check.py's rule:
+  // the tiles of the rows, the border, and what each lock opens to (a door unless its line says).
+  function kinds() {
+    const set = new Set(rows.join(""));
+    let lock = null;
+    const opened = [];
+    for (const raw of linesOf($("head").value).concat(linesOf($("things").value))) {
+      const t = raw.trim(), k = t.split(/\s+/)[0], v = t.slice(k.length).trim();
+      if (TOP.includes(k)) lock = null;
+      if (k === "border" && v) set.add(v);
+      else if (k === "lock") opened.push(lock = ["D"]);
+      else if (k === "open" && lock && v) lock[0] = v;
+    }
+    for (const o of opened) set.add(o[0]);
+    return set.size;
+  }
+  function bytes() {
+    let n = 0;
+    for (const l of linesOf($("head").value).concat(rows.map((r) => "|" + r), linesOf($("things").value))) {
+      if (l.trim() && l.trim()[0] !== "#") n += l.trim().length + 1;
+    }
+    return n;
+  }
+
+  // ---- drawing
+  function draw() {
+    const c = $("map"), px = 16 * zoom, g = c.getContext("2d");
+    if (c.width !== W() * px || c.height !== H() * px) { c.width = W() * px; c.height = H() * px; }
+    c.dataset.w = W();
+    c.dataset.h = H();
+    g.imageSmoothingEnabled = false;
+    for (let y = 0; y < H(); y++) for (let x = 0; x < W(); x++) g.drawImage(IMG[rows[y][x]], x * px, y * px, px, px);
+    if ($("grid").checked) {
+      g.fillStyle = "rgba(0, 0, 0, 0.14)";
+      for (let x = 1; x < W(); x++) g.fillRect(x * px, 0, 1, c.height);
+      for (let y = 1; y < H(); y++) g.fillRect(0, y * px, c.width, 1);
+    }
+    const th = things(), seen = {};
+    c.dataset.things = th.length;
+    const s = Math.min(13, px - 5);
+    g.font = "bold " + (s - 2) + "px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (const t of th) {
+      const n = seen[t.x + "," + t.y] = (seen[t.x + "," + t.y] || 0) + 1;      // a second mark on a cell goes beside the first
+      const bx = t.x * px + 2 + (n - 1) * (s + 1), by = t.y * px + 2;
+      g.fillStyle = "#fff";
+      g.fillRect(bx - 1, by - 1, s + 2, s + 2);
+      g.fillStyle = MARK[t.kind][1];
+      g.fillRect(bx, by, s, s);
+      g.fillStyle = "#fff";
+      g.fillText(MARK[t.kind][0], bx + s / 2, by + s / 2 + 1);
+    }
+    g.lineWidth = 2;
+    if (drag && drag.box) {
+      const [x0, y0, x1, y1] = boxOf(drag);
+      g.strokeStyle = "#e0a000";
+      g.strokeRect(x0 * px + 1, y0 * px + 1, (x1 - x0 + 1) * px - 2, (y1 - y0 + 1) * px - 2);
+    } else if (hover) {
+      g.strokeStyle = "rgba(224, 160, 0, 0.9)";
+      g.strokeRect(hover[0] * px + 1, hover[1] * px + 1, px - 2, px - 2);
+    }
+  }
+  function tell() {
+    const n = kinds(), b = bytes();
+    $("kinds").textContent = n + " of " + GAME.kinds + " kinds of tile, " + b + " of " + GAME.block + " bytes";
+    $("kinds").classList.toggle("err", n > GAME.kinds || b > GAME.block);
+    if (!hover) { $("status").textContent = "Point at the map to read a cell."; return; }
+    const [x, y] = hover, t = TILES[rows[y][x]];
+    const here = things().filter((o) => o.x === x && o.y === y).map((o) => o.line);
+    $("status").textContent = "(" + x + ", " + y + ") " + t[0] + ", " + (t[1] ? "can be walked on" : "in the way") +
+      (here.length ? ". Here: " + here.join(" | ") : "");
+  }
+  function say(text, bad) {
+    $("msg").textContent = text;
+    $("msg").classList.toggle("err", !!bad);
+  }
+  // After any change: the picture, the block, the counts, the file's list and the copy kept in the browser.
+  function changed() {
+    draw();
+    tell();
+    $("block").value = blockOf(doc());
+    if (drag) return;                             // (the rest waits until the stroke or the box is done)
+    store();
+    $("which").hidden = $("whichLabel").hidden = $("saveAll").hidden = !file;
+    if (file) {
+      const sel = $("which");
+      while (sel.options.length > file.maps.length) sel.remove(sel.options.length - 1);
+      file.maps.forEach((m, i) => {
+        if (!sel.options[i]) sel.add(new Option("", String(i)));
+        const label = m.name + (m.now === null ? "" : " *") + (m.now === null && m.was === null ? " (can't be opened)" : "");
+        if (sel.options[i].textContent !== label) sel.options[i].textContent = label;
+      });
+      sel.value = String(file.at);
+    }
+    $("back").hidden = !before;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ doc: doc(), file, cur, zoom }));
+    } catch (e) { /* no storage here: the map lives until the page is closed */ }
+  }
+  function sized() { $("w").value = W(); $("h").value = H(); }
+  function show(d) {
+    $("name").value = d.name;
+    $("head").value = d.head;
+    $("things").value = d.things;
+    rows = d.rows.slice();
+    undo = [];
+    redo = [];
+    hover = null;
+    sized();
+    changed();
+  }
+
+  // ---- tools
+  function setCur(ch) {
+    cur = ch;
+    for (const b of $("palette").children) b.classList.toggle("on", b.dataset.tile === ch);
+  }
+  function setTool(t) {
+    tool = t;
+    for (const [id, name] of [["tPen", "pen"], ["tFill", "fill"], ["tBox", "box"], ["tPick", "pick"], ["tAdd", "add"], ["tFind", "find"]]) {
+      $(id).classList.toggle("on", name === t);
+    }
+  }
+  function keep() {                               // remember the rows as they are, for Undo
+    undo.push(rows.slice());
+    if (undo.length > 200) undo.shift();
+    redo = [];
+  }
+  function settle() {                             // ...and forget a step that changed nothing
+    if (undo.length && undo[undo.length - 1].join("\n") === rows.join("\n")) undo.pop();
+  }
+  function put(x, y, ch) {
+    if (x < 0 || y < 0 || x >= W() || y >= H() || rows[y][x] === ch) return false;
+    rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1);
+    return true;
+  }
+  function fill(x, y) {
+    const from = rows[y][x], st = [[x, y]];
+    if (from === cur) return;
+    while (st.length) {
+      const [a, b] = st.pop();
+      if (a < 0 || b < 0 || a >= W() || b >= H() || rows[b][a] !== from) continue;
+      put(a, b, cur);
+      st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+  }
+  const boxOf = (d) => [Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.max(d.x0, d.x1), Math.max(d.y0, d.y1)];
+  function stroke(x, y) {                         // the pencil from where it was to (x, y), without gaps
+    let [a, b] = drag.last;
+    const n = Math.max(Math.abs(x - a), Math.abs(y - b), 1);
+    for (let i = 1; i <= n; i++) put(Math.round(a + (x - a) * i / n), Math.round(b + (y - b) * i / n), cur);
+    drag.last = [x, y];
+  }
+  function add(kind, x, y) {                      // a first line for something on this cell, to finish by hand
+    // (an id names one person in the whole game: the other maps of an open file count too)
+    const others = file ? file.maps.filter((m, i) => i !== file.at).map((m) => (m.now === null ? m.body : m.now)) : [];
+    const ids = [$("things").value].concat(others).join("\n").split("\n").map((l) => l.trim().split(/\s+/))
+      .filter((w) => w[0] === "npc").map((w) => w[1]);
+    const fresh = (base) => { let id = base, n = 1; while (ids.includes(id)) id = base + (++n); return id; };
+    const at = x + " " + y, line = {
+      npc: "npc " + fresh("someone") + " " + at + " down drifter Someone\n  talk Hello.\n",
+      critter: "npc " + fresh("beast") + " " + at + " down critter Loose Critter\n  critter Yipper 5\n",
+      warp: "warp " + at + " Map_Name 1 1 down\n",
+      item: "item " + at + " Stim\n",
+      sign: "sign " + at + " SIGN TEXT\n",
+      lock: "lock " + at + "\n",
+    }[kind];
+    const box = $("things");
+    box.value = box.value + (box.value && !box.value.endsWith("\n") ? "\n" : "") + line;
+    if (kind === "lock" || kind === "sign") {     // these two are a tile and a line: the tile comes with it
+      keep();
+      put(x, y, kind === "lock" ? "L" : "S");
+      settle();
+    }
+    say("Added a line for (" + x + ", " + y + ") under the rows. Finish it there.");
+  }
+  function find(x, y) {
+    const t = things().find((o) => o.x === x && o.y === y);
+    if (!t) { say("Nothing under the rows stands on (" + x + ", " + y + ")."); return; }
+    $("things").focus();
+    $("things").setSelectionRange(t.at, t.at + t.line.length);
+    say("Selected its line under the rows.");
+  }
+
+  // ---- the pointer on the map
+  const map = $("map");
+  function cellAt(e) {
+    const r = map.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * W()), y = Math.floor((e.clientY - r.top) / r.height * H());
+    return x >= 0 && y >= 0 && x < W() && y < H() ? [x, y] : null;
+  }
+  map.addEventListener("contextmenu", (e) => e.preventDefault());
+  map.addEventListener("pointerdown", (e) => {
+    const p = cellAt(e);
+    if (!p) return;
+    const [x, y] = p;
+    hover = p;
+    if (e.button === 2 || (e.button === 0 && tool === "pick")) {
+      setCur(rows[y][x]);
+      if (tool === "pick") setTool("pen");
+    } else if (e.button !== 0) {
+      return;                                     // (the middle button and the rest do nothing)
+    } else if (tool === "fill") {
+      keep();
+      fill(x, y);
+      settle();
+    } else if (tool === "pen" || tool === "box") {
+      keep();
+      drag = { box: tool === "box", x0: x, y0: y, x1: x, y1: y, last: [x, y] };
+      map.setPointerCapture(e.pointerId);
+      if (!drag.box) put(x, y, cur);
+    }
+    changed();
+  });
+  map.addEventListener("click", (e) => {          // (a click, so the text box keeps the selection it is given)
+    const p = cellAt(e);
+    if (!p || (tool !== "add" && tool !== "find")) return;
+    if (tool === "add") add($("addKind").value, p[0], p[1]); else find(p[0], p[1]);
+    changed();
+  });
+  map.addEventListener("pointermove", (e) => {
+    const p = cellAt(e);
+    if (String(p) === String(hover)) return;
+    hover = p;
+    if (drag && p) {
+      if (drag.box) { drag.x1 = p[0]; drag.y1 = p[1]; } else stroke(p[0], p[1]);
+    }
+    if (drag && !drag.box) changed(); else { draw(); tell(); }
+  });
+  function lift() {
+    if (!drag) return;
+    if (drag.box) {
+      const [x0, y0, x1, y1] = boxOf(drag);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, cur);
+    }
+    drag = null;
+    settle();
+    changed();
+  }
+  map.addEventListener("pointerup", lift);
+  map.addEventListener("pointercancel", lift);
+  map.addEventListener("pointerleave", () => { if (!drag) { hover = null; draw(); tell(); } });
+
+  // ---- buttons and keys
+  function step(from, to) {
+    if (!from.length) return;
+    to.push(rows.slice());
+    rows = from.pop();
+    hover = null;
+    sized();
+    changed();
+  }
+  $("undo").addEventListener("click", () => step(undo, redo));
+  $("redo").addEventListener("click", () => step(redo, undo));
+  for (const [id, name] of [["tPen", "pen"], ["tFill", "fill"], ["tBox", "box"], ["tPick", "pick"], ["tAdd", "add"], ["tFind", "find"]]) {
+    $(id).addEventListener("click", () => setTool(name));
+  }
+  $("addKind").addEventListener("change", () => setTool("add"));
+  document.addEventListener("keydown", (e) => {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (mod && k === "z" && !e.shiftKey) step(undo, redo);
+    else if (mod && (k === "y" || (k === "z" && e.shiftKey))) step(redo, undo);
+    else if (!mod && { p: "pen", f: "fill", b: "box", k: "pick" }[k]) setTool({ p: "pen", f: "fill", b: "box", k: "pick" }[k]);
+    else return;
+    e.preventDefault();
+  });
+  const size = (id) => Math.min(BIG, Math.max(1, Math.floor(+$(id).value) || 1));
+  $("resize").addEventListener("click", () => {
+    const w = size("w"), h = size("h");
+    keep();
+    rows = Array.from({ length: h }, (_, y) => (rows[y] || "").slice(0, w).padEnd(w, cur));
+    settle();
+    hover = null;
+    sized();
+    changed();
+  });
+  function state() {                              // everything "Bring back" needs: the map, and its file if it has one
+    store();
+    return { doc: doc(), file: file && JSON.parse(JSON.stringify(file)) };
+  }
+  $("new").addEventListener("click", () => {
+    const w = size("w"), h = size("h"), old = state();
+    const taken = file ? file.maps.map((m) => m.name) : [];
+    let name = "New Map";
+    for (let n = 2; taken.includes(name); n++) name = "New Map " + n;
+    const d = { name, head: "", things: "", rows: Array.from({ length: h }, () => cur.repeat(w)) };
+    if (file) {                                   // a file is open: the new map joins it, at the end
+      const last = file.maps[file.maps.length - 1];
+      if (!/\n\s*\n$/.test(last.gap)) last.gap = "\n\n";
+      file.maps.push({ name, body: "", gap: "\n", now: blockOf(d), was: null });
+      file.at = file.maps.length - 1;
+    }
+    show(d);
+    before = old;
+    changed();
+    say("A new map, " + w + " by " + h + ", all " + TILES[cur][0] + (file ? ", at the end of this file" : "") + ". Type its name.");
+    $("name").focus();
+    $("name").select();
+  });
+  function openText(text) {
+    const f = readFile(text);
+    const first = f.maps.findIndex((m) => typeof readBlock(m.body) !== "string");
+    if (first < 0) { say(readBlock(f.maps.length ? f.maps[0].body : text), true); return; }
+    const old = state();
+    file = f.maps.length > 1 ? f : null;
+    if (file) file.at = first;
+    show(readBlock(f.maps[first].body));
+    before = old;
+    changed();
+    say("Opened " + f.maps[first].name + (file ? ", the first of " + f.maps.length + " maps in this file." : "."));
+  }
+  $("load").addEventListener("click", () => openText($("paste").value));
+  $("file").addEventListener("change", () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { openText(String(r.result)); $("file").value = ""; };
+    r.readAsText(f);
+  });
+  $("which").addEventListener("change", () => {
+    store();
+    const d = readBlock(file.maps[+$("which").value].now || file.maps[+$("which").value].body);
+    if (typeof d === "string") { say(d, true); $("which").value = String(file.at); return; }
+    file.at = +$("which").value;
+    show(d);
+    say("Opened " + d.name + ".");
+  });
+  $("back").addEventListener("click", () => {
+    const old = before;
+    before = null;
+    file = old.file;
+    show(old.doc);
+    say("Brought back " + old.doc.name + ".");
+  });
+  for (const id of ["name", "head", "things"]) $(id).addEventListener("input", changed);
+  $("zoom").addEventListener("change", () => { zoom = +$("zoom").value; changed(); });
+  $("grid").addEventListener("change", draw);
+  $("copy").addEventListener("click", async () => {
+    const text = $("block").value;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {                                 // an older browser, or one that keeps pages off the clipboard
+      $("block").focus();
+      $("block").select();
+      document.execCommand("copy");
+    }
+    say("Copied the block of " + $("name").value.trim() + ".");
+  });
+  function download(name, text) {
+    const a = document.createElement("a");
+    a.href = "data:text/plain;charset=utf-8," + encodeURIComponent(text);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    say("Saved " + name + " where this browser keeps its downloads.");
+  }
+  $("save").addEventListener("click", () => download(($("name").value.trim().replace(/\s+/g, "_") || "map") + ".txt", $("block").value));
+  $("saveAll").addEventListener("click", () => download("maps.txt", fileText()));
+
+  // ---- start: the map this browser kept, or an empty one
+  $("name").maxLength = GAME.name;
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(KEY)); } catch (e) { kept = null; }
+  const whole = (d) => d && Array.isArray(d.rows) && d.rows.length > 0 && typeof d.rows[0] === "string" && d.rows[0].length > 0 &&
+    d.rows.every((r) => typeof r === "string" && r.length === d.rows[0].length && [...r].every((ch) => TILES[ch])) &&
+    [d.name, d.head, d.things].every((v) => typeof v === "string");
+  setCur(".");
+  if (kept && whole(kept.doc)) {
+    if (TILES[kept.cur]) setCur(kept.cur);
+    if ([1, 2, 3].includes(kept.zoom)) { zoom = kept.zoom; $("zoom").value = String(zoom); }
+    const f = kept.file;
+    file = f && Array.isArray(f.maps) && f.maps[f.at] && typeof f.pre === "string" &&
+      f.maps.every((m) => typeof m.body === "string" && typeof m.gap === "string" && typeof m.name === "string" &&
+        (m.now === null || typeof m.now === "string")) ? f : null;
+    if (file) file.maps.forEach(known);
+    show(kept.doc);
+  } else {
+    show({ name: "New Map", head: "", things: "", rows: Array.from({ length: 10 }, () => ".".repeat(12)) });
+  }
+})();
+</script>
+</body>
+</html>

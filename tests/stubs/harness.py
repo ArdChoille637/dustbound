@@ -1,3 +1,4 @@
+import os
 """Runs the real controller (dbound/app.py and its mixins) headless under CPython.
 
     from harness import boot, press, wait, FakeVM
@@ -17,6 +18,12 @@ if not hasattr(gc, "mem_free"):         # MicroPython's heap numbers, for blackb
     gc.mem_alloc = lambda: 250000
 import utime
 from picoware.system import buttons
+from dbound import world
+from dbound.book import FileCard
+
+# A World made before any App exists reads its maps straight from the repo; an App mounts its
+# own vm's card (FakeVM below carries the same maps.txt).
+world.mount(FileCard(os.path.normpath(os.path.join(HERE, "..", "..", "apps"))))
 
 KEY = {"up": buttons.BUTTON_UP, "down": buttons.BUTTON_DOWN, "left": buttons.BUTTON_LEFT,
        "right": buttons.BUTTON_RIGHT, "a": buttons.BUTTON_ENTER, "b": buttons.BUTTON_BACKSPACE,
@@ -29,11 +36,14 @@ class Draw:
         self.swaps = 0
         self.texts = []             # every string drawn since the last swap
         self.shown = []             # ... and the ones on the frame that was last shown
+        self.fills = []             # every filled rectangle (x, y, w, h) since the last swap
+        self.filled = []            # ... and the ones on the frame that was last shown
         self.brightness = []        # every value written to the backlight
         self.at = {}
 
     def _fill_rectangle(self, x, y, w, h, c):
         self.calls += 1
+        self.fills.append((x, y, w, h))
 
     def _text(self, x, y, s, c, f):
         assert 0 <= x < 320 and 0 <= y < 320, (x, y, s)
@@ -46,6 +56,7 @@ class Draw:
     def swap(self):
         self.swaps += 1
         self.shown, self.texts = self.texts, []
+        self.filled, self.fills = self.fills, []
 
     def set_brightness(self, v):
         self.brightness.append(v)
@@ -74,6 +85,9 @@ class Card:
             return False
         self.files[p] = s if mode == "w" else self.files.get(p, "") + s
         return True
+
+    def remove(self, p):
+        return self.files.pop(p, None) is not None
 
     def size(self, p):
         return len(self.files.get(p, "").encode())
@@ -132,6 +146,10 @@ class FakeVM:
         self.backs = 0
         if sound:
             self.storage.files["picoware/apps/games/dbound/wav/town.wav"] = "RIFF"
+        apps = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "dbound")
+        for name in ("talk.txt", "ending.txt", "portraits.txt", "maps.txt", "dex.txt", "cheats.txt", "commune.txt", "contract.txt", "learn.txt"):    # the text an install carries
+            with open(os.path.join(apps, name)) as f:
+                self.storage.files["picoware/apps/games/dbound/" + name] = f.read()
 
     def back(self):
         self.backs += 1
@@ -178,11 +196,31 @@ def press(app, *keys):
         settle(app)
 
 
+def leaves(app):
+    """The page on screen as two-line leaves "a / b", the way the tests quote the writing. The small
+    box is one leaf. A full page (App.tell) is taken apart into its paragraphs, each with its
+    speaker's name back in front of it: tests/test_page.py looks at the layout itself."""
+    if app.page is None:
+        return []
+    if app.sheet is None:
+        return [" / ".join(app.page)]
+    from dbound.ui import pages
+    what, who, about, look = app.sheet
+    out = []
+    for para in "\n".join(app.page).split("\n\n"):
+        para = para.replace("\n", " ")
+        head = para.split(": ")[0]
+        if (look or what not in ("", "FIELD NOTE")) and look != "note" and (head == para or len(head) > 18):
+            para = who + ": " + para
+        out += [" / ".join(p) for p in pages(para)]
+    return out
+
+
 def read_on(app, limit=200):
-    """Press A through every queued text page; -> the pages shown."""
+    """Press A through every queued text page; -> the leaves shown."""
     seen = []
     while app.page is not None and limit > 0:
-        seen.append(" / ".join(app.page))
+        seen += leaves(app)
         press(app, "a")
         limit -= 1
     return seen

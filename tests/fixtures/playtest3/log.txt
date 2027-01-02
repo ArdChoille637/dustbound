@@ -1,0 +1,225 @@
+(older lines removed)
+  640 battle wild Glowrat Lv3 | free 160112 used 197328 big 111740
+  666 battle end win | free 159104 used 198336 big 111813
+  669 map Dry Wells | free 160880 used 196560 big 111806
+  672 map Clinic | free 171328 used 186112 big 111712
+  678 map Dry Wells | free 171312 used 186128 big 111702
+  680 map Route 1 | free 161712 used 195728 big 111753
+  685 battle wild Yipper Lv3 | free 160112 used 197328 big 111740
+  720 battle end win | free 158816 used 198624 big 111822
+  722 map Dry Wells | free 160864 used 196576 big 111795
+  724 map Clinic | free 171312 used 186128 big 111702
+  736 map Dry Wells | free 171296 used 186144 big 111691
+  738 map Route 1 | free 163248 used 194192 big 111699
+  742 battle wild Glowrat Lv3 | free 160144 used 197296 big 111762
+  992 battle end win | free 159104 used 198336 big 111813
+ 1009 battle wild Glowrat Lv3 | free 160160 used 197280 big 111773
+ 1128 battle end win | free 159072 used 198368 big 111791
+ 1522 map Dry Wells | free 160816 used 196624 big 111761
+ 1524 map Clinic | free 171280 used 186160 big 111681
+ 1528 map Dry Wells | free 171280 used 186160 big 111681
+ 1532 saved
+ 1535 map Route 1 | free 164704 used 192736 big 111731
+ 1540 battle sal Yipper Lv5 | free 160928 used 196512 big 111682
+ 1631 battle end win | free 157936 used 199504 big 111762
+ 1633 map Dry Wells | free 161360 used 196080 big 111667
+ 1636 map Clinic | free 170848 used 186592 big 111732
+ 1642 map Dry Wells | free 170784 used 186656 big 111690
+ 1644 map Route 1 | free 162752 used 194688 big 111678
+ 1652 battle wild Glowrat Lv3 | free 159584 used 197856 big 111683
+ 1658 battle end run | free 158560 used 198880 big 111740
+ 1674 map Dry Wells | free 160208 used 197232 big 111807
+ 1676 map Trading Post | free 170656 used 186784 big 111773
+ 1692 map Dry Wells | free 170384 used 187056 big 111762
+ 1696 map Route 1 | free 162848 used 194592 big 111744
+ 1702 saved
+ 1708 battle moe Hornback Lv6 | free 158352 used 199088 big 111748
+ 1825 battle end win | free 156800 used 200640 big 111723
+ 1830 map Dry Wells | free 159072 used 198368 big 111791
+ 1833 map Clinic | free 170048 used 187392 big 111707
+ 1842 map Dry Wells | free 170032 used 187408 big 111696
+ 1866 saved
+ 1868 map Route 1 | free 160512 used 196928 big 111706
+ 1874 battle wild Scorpling Lv4 | free 159360 used 198080 big 111682
+ 1880 battle end run | free 158016 used 199424 big 111819
+ 1882 map Cactus Flats | free 164208 used 193232 big 111715
+ 1902 battle vex Rattler Lv8 | free 160736 used 196704 big 111706
+ 1975 battle end lose | free 159632 used 197808 big 111717
+ 1975 map Clinic | free 168432 used 189008 big 111796
+ 1981 map Dry Wells | free 169600 used 187840 big 111743
+ 1984 map Route 1 | free 160176 used 197264 big 111784
+ 1988 map Cactus Flats | free 163840 used 193600 big 111785
+ 1991 battle wild Glowrat Lv7 | free 162208 used 195232 big 111779
+ 2016 battle end win | free 160288 used 197152 big 111707
+ 2034 battle wild Flyblow Lv6 | free 161200 used 196240 big 111713
+ 2047 battle end win | free 159680 used 197760 big 111750
+ 2049 battle wild Rattler Lv7 | free 161136 used 196304 big 111669
+ 2067 battle end win | free 159728 used 197712 big 111784
+ 2069 battle wild Yipper Lv6 | free 161136 used 196304 big 111669
+ 2081 battle end win | free 159696 used 197744 big 111762
+ 2085 battle wild Rattler Lv7 | free 161136 used 196304 big 111669
+ 2097 battle end win | free 159760 used 197680 big 111807
+ 2100 battle wild Rattler Lv7 | free 161168 used 196272 big 111691
+ 2112 battle end win | free 159760 used 197680 big 111807
+ 2135 map Route 1 | free 163280 used 194160 big 111721
+ 2140 map Dry Wells | free 159664 used 197776 big 111739
+ 2142 map Clinic | free 169680 used 187760 big 111796
+ 2147 map Dry Wells | free 169648 used 187792 big 111775
+ 2149 map Route 1 | free 161712 used 195728 big 111753
+ 2155 map Cactus Flats | free 163824 used 193616 big 111774
+ 2159 battle wild Yipper Lv6 | free 162208 used 195232 big 111779
+ 2174 battle end win | free 160752 used 196688 big 111717
+ 2177 battle wild Yipper Lv6 | free 161168 used 196272 big 111691
+ 2187 battle end win | free 159696 used 197744 big 111762
+ 2189 battle wild Yipper Lv6 | free 161136 used 196304 big 111669
+ 2201 battle end win | free 159696 used 197744 big 111762
+ 2211 battle wild Yipper Lv6 | free 161168 used 196272 big 111691
+ 2227 battle end win | free 159728 used 197712 big 111784
+ 2233 battle wild Rattler Lv7 | free 161136 used 196304 big 111669
+ 2245 battle end win | free 159760 used 197680 big 111807
+ 2247 battle wild Glowrat Lv7 | free 161136 used 196304 big 111669
+ 2262 battle end win | free 159856 used 197584 big 111718
+ 2271 battle wild Flyblow Lv6 | free 161136 used 196304 big 111669
+ 2283 battle end win | free 159680 used 197760 big 111750
+ 2287 battle wild Rattler Lv7 | free 161136 used 196304 big 111669
+ 2295 battle end win | free 159728 used 197712 big 111784
+ 2297 battle wild Rattler Lv7 | free 161136 used 196304 big 111669
+ 2305 battle end win | free 159728 used 197712 big 111784
+ 2315 battle wild Yipper Lv6 | free 161136 used 196304 big 111669
+ 2326 battle end win | free 159728 used 197712 big 111784
+ 2330 battle wild Glowrat Lv7 | free 161136 used 196304 big 111669
+ 2344 battle end win | free 159856 used 197584 big 111718
+ 2347 map Route 1 | free 163232 used 194208 big 111688
+ 2352 map Dry Wells | free 159632 used 197808 big 111717
+ 2355 map Clinic | free 169648 used 187792 big 111775
+ 2359 map Dry Wells | free 169632 used 187808 big 111764
+ 2361 map Route 1 | free 161616 used 195824 big 111687
+ 2366 map Cactus Flats | free 163776 used 193664 big 111741
+ 2371 battle vex Rattler Lv8 | free 161728 used 195712 big 111764
+ 2481 battle end win | free 160112 used 197328 big 111740
+ 2490 map Route 1 | free 163552 used 193888 big 111748
+ 2495 map Dry Wells | free 159584 used 197856 big 111683
+ 2498 map Clinic | free 169536 used 187904 big 111701
+ 2507 map Dry Wells | free 169200 used 188240 big 111810
+ 2510 map Route 1 | free 159680 used 197760 big 111750
+ 2514 map Cactus Flats | free 163328 used 194112 big 111754
+ 2517 map Route 2 | free 163264 used 194176 big 111710
+ 2521 saved
+ 2530 exit
+== start, 10s after power-on
+    3 v1.1.2 title | free 178576 used 178864 big 119578
+== start, 430s after power-on
+    3 v1.1.2 title | free 169504 used 187424 big 101918
+    9 map Dry Wells | free 169440 used 187488 big 101880
+   26 exit
+== start, 447s after power-on
+    3 v1.1.2 title | free 144688 used 207504 big 77387
+    7 loaded save.json
+    7 map Route 2 | free 141216 used 210976 big 77320
+   11 battle wren Ramshack Lv10 | free 128464 used 223728 big 77231
+  147 battle end win | free 124560 used 227632 big 77313
+  155 map Cactus Flats | free 131696 used 220496 big 77375
+  157 map Route 1 | free 131456 used 220736 big 77361
+  170 map Dry Wells | free 126848 used 225344 big 77249
+  173 map Clinic | free 136560 used 215632 big 77303
+  180 map Dry Wells | free 135936 used 216256 big 77347
+  183 map Clinic | free 135840 used 216352 big 77292
+  202 map Dry Wells | free 135952 used 216240 big 77356
+  206 saved
+  209 map Route 1 | free 127280 used 224912 big 77263
+  213 map Cactus Flats | free 129392 used 222800 big 77284
+  215 map Route 2 | free 129296 used 222896 big 77226
+  220 battle bo Tinker Lv9 | free 124224 used 227968 big 77347
+  276 battle end win | free 121872 used 230320 big 77309
+  284 saved
+  288 map Cactus Flats | free 129040 used 223152 big 77325
+  290 map Route 1 | free 129024 used 223168 big 77315
+  294 map Dry Wells | free 125488 used 226704 big 77400
+  296 map Clinic | free 135440 used 216752 big 77329
+  303 map Dry Wells | free 135392 used 216800 big 77302
+  306 map Trading Post | free 135360 used 216832 big 77415
+  323 map Dry Wells | free 135056 used 217136 big 77373
+  325 map Route 1 | free 125008 used 227184 big 77348
+  329 map Cactus Flats | free 128640 used 223552 big 77336
+  331 map Route 2 | free 128576 used 223616 big 77298
+  339 saved
+  353 battle ines Glowrat Lv11 | free 123136 used 229056 big 77390
+  425 battle end win | free 120448 used 231744 big 77345
+  435 saved
+  440 map Cactus Flats | free 128224 used 223968 big 77336
+  441 map Route 1 | free 128240 used 223952 big 77346
+  446 map Dry Wells | free 124720 used 227472 big 77413
+  449 map Clinic | free 134656 used 217536 big 77406
+  453 map Dry Wells | free 134624 used 217568 big 77388
+  455 map Route 1 | free 126672 used 225520 big 77389
+  460 map Cactus Flats | free 128736 used 223456 big 77394
+  462 map Route 2 | free 128640 used 223552 big 77336
+  465 map Tinroof | free 129136 used 223056 big 77383
+  559 battle volta Ramshack Lv13 | free 120704 used 231488 big 77274
+  617 battle end lose | free 119744 used 232448 big 77360
+  617 map Tinroof | free 120432 used 231760 big 77335
+  623 map Route 2 | free 127728 used 224464 big 77286
+  629 battle wild Plodshell Lv11 | free 123984 used 228208 big 77198
+  677 battle end win | free 122640 used 229552 big 77317
+  679 battle wild Plodshell Lv11 | free 123984 used 228208 big 77198
+  711 battle end win | free 122608 used 229584 big 77297
+  712 map Tinroof | free 127680 used 224512 big 77257
+  732 saved
+  733 map Route 2 | free 127680 used 224512 big 77257
+  738 battle wild Ramshack Lv11 | free 123984 used 228208 big 77198
+  794 battle end win | free 121376 used 230816 big 77231
+  795 map Tinroof | free 127680 used 224512 big 77257
+  803 map Route 2 | free 127680 used 224512 big 77257
+  806 battle wild Glazard Lv12 | free 123968 used 228224 big 77188
+  853 battle end win | free 121936 used 230256 big 77350
+  863 saved
+  866 battle wild Glazard Lv12 | free 123952 used 228240 big 77420
+  881 battle end win | free 122688 used 229504 big 77347
+  883 battle wild Plodshell Lv11 | free 123984 used 228208 big 77198
+  908 battle end win | free 122624 used 229568 big 77307
+  911 map Tinroof | free 127664 used 224528 big 77247
+  920 map Route 2 | free 127680 used 224512 big 77257
+  924 battle wild Plodshell Lv11 | free 123968 used 228224 big 77188
+  964 battle end win | free 121936 used 230256 big 77350
+  967 map Tinroof | free 127680 used 224512 big 77257
+  978 battle volta Ramshack Lv13 | free 122176 used 230016 big 77263
+ 1078 battle end lose | free 119840 used 232352 big 77422
+ 1078 map Tinroof | free 122016 used 230176 big 77400
+ 1092 map Route 2 | free 127728 used 224464 big 77286
+ 1150 battle wild Ramshack Lv11 | free 123984 used 228208 big 77198
+ 1241 battle end win | free 121408 used 230784 big 77251
+ 1244 map Tinroof | free 127680 used 224512 big 77257
+ 1252 map Route 2 | free 127680 used 224512 big 77257
+ 1256 battle wild Hornback Lv12 | free 123968 used 228224 big 77188
+ 1346 battle end run | free 122736 used 229456 big 77378
+ 1348 map Tinroof | free 127744 used 224448 big 77296
+ 1367 map Route 2 | free 127760 used 224432 big 77306
+ 1377 saved
+ 1384 battle wild Tincrab Lv12 | free 123984 used 228208 big 77198
+ 1436 battle end win | free 122480 used 229712 big 77217
+ 1440 battle wild Ramshack Lv11 | free 123952 used 228240 big 77420
+ 1530 battle end win | free 122832 used 229360 big 77199
+ 1534 map Tinroof | free 127616 used 224576 big 77218
+ 1546 map Route 2 | free 127712 used 224480 big 77276
+ 1552 battle wild Hornback Lv12 | free 123936 used 228256 big 77410
+ 1620 battle end run | free 121920 used 230272 big 77339
+ 1621 map Tinroof | free 127712 used 224480 big 77276
+ 1631 map Route 2 | free 127680 used 224512 big 77257
+ 1634 battle wild Tincrab Lv12 | free 123936 used 228256 big 77410
+ 1667 battle end win | free 122480 used 229712 big 77217
+ 1671 map Tinroof | free 127680 used 224512 big 77257
+ 1682 map Route 2 | free 127584 used 224608 big 77199
+ 1686 battle wild Plodshell Lv11 | free 123936 used 228256 big 77410
+ 1753 battle end win | free 122624 used 229568 big 77307
+ 1763 map Tinroof | free 127712 used 224480 big 77276
+ 1767 battle volta Ramshack Lv13 | free 122208 used 229984 big 77284
+ 1932 battle end win | free 121040 used 231152 big 77253
+ 1970 map Route 2 | free 127648 used 224544 big 77237
+ 1973 battle wild Ramshack Lv11 | free 123872 used 228320 big 77370
+ 1999 battle end win | free 122768 used 229424 big 77398
+ 2002 battle wild Glazard Lv12 | free 123888 used 228304 big 77380
+ 2009 battle end win | free 122656 used 229536 big 77327
+ 2013 battle wild Rattler Lv13 | free 123920 used 228272 big 77400
+ 2019 battle end win | free 122512 used 229680 big 77237
+ 2022 saved
+ 2027 exit

@@ -8,7 +8,9 @@ steps each), the item on the ground, then the portraits, five to a row.
 """
 import os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps"))
-from dbound import art, data
+from dbound import art, data                        # noqa: E402
+import art_tool                                     # noqa: E402
+art.PIXELS = art_tool.rows_of
 
 W = 440
 SPR_ROW, MON = 104, 86                  # a row of sprites (3 steps of 34 px), a portrait cell

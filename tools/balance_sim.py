@@ -30,25 +30,33 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(ROOT, "apps"))
-from dbound import data                       # noqa: E402
+from dbound import data, world                # noqa: E402
 from dbound.battle import Battle, PLAYER      # noqa: E402
+from dbound.book import FileCard              # noqa: E402
 from dbound.mon import Mon, team as make_team  # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "save-playtest1.json")
 MAX_TURNS = 400
+world.mount(FileCard())         # the maps, trainers and wild tables come from apps/dbound/maps.txt
+MAPS = world.all_maps()
 
 
 def trainers():
     """[(map, npc)] for every trainer in the game, in the order you meet them."""
     out = []
-    for name in ("Route 1", "Cactus Flats", "Route 2", "Tinroof"):
-        for n in data.MAPS[name]["npcs"]:
-            if "team" in n:
+    first = ("Route 41", "Brush Creek", "Route 73", "Hillsboro")
+    for name in first + tuple(k for k in MAPS if k not in first):
+        for n in MAPS[name]["npcs"]:
+            if "team" in n and (not n.get("wild") or n.get("boss")):      # (a wild critter on a tile is no trainer)
                 out.append((name, n))
     return out
 
 
 def trainer(npc_id):
+    if npc_id == "volta2":                              # Volta, once more: her second team
+        n = dict(trainer("volta"))
+        n["team"] = n["team2"]
+        return n
     for _, n in trainers():
         if n["id"] == npc_id:
             return n
@@ -98,11 +106,11 @@ def replacement(bt):
     return max(alive, key=lambda i: (bt.p.party[i].level, bt.p.party[i].hp)) if alive else -1
 
 
-def play(party, npc, rnd, aim=None):
+def play(party, npc, rnd, aim=None, rule=None):
     """One full trainer battle. Returns (won, turns, critters_standing, hp_left_fraction).
     aim: None (never aims, the floor every target uses) or a policy from AIMS."""
     team = make_team(npc["team"], rnd)
-    bt = Battle(party, team, rnd, trainer=npc, bag={})
+    bt = Battle(party, team, rnd, trainer=npc, bag={}, rule=rule)
     bt.start()
     turns = 0
     while bt.result is None and turns < MAX_TURNS:
@@ -189,9 +197,9 @@ def avg_exp(table, species_exp=None):
 
 
 def route2_pacing():
-    """Drop A: (mean EXP of a Route 2 wild fight, the EXP Wren, Bo and Ines give, the wild fights
+    """Drop A: (mean EXP of a Route 73 wild fight, the EXP Wren, Bo and Ines give, the wild fights
     until a Lv11 lead is Lv15, the wild fights until three Lv9 on the bench are Lv13 on half shares)."""
-    e = avg_exp(data.MAPS["Route 2"]["wild"])
+    e = avg_exp(MAPS["Route 73"]["wild"])
     tx = sum(data.SPECIES[t[0]][3] * t[1] // 7 * data.TRAINER_BASE_EXP_BONUS // 10
              for nid in ("wren", "bo", "ines") for t in trainer(nid)["team"])
     return e, tx, max(0, 15 ** 3 - 11 ** 3 - tx) / e, max(0, 13 ** 3 - 9 ** 3 - tx / 2) / (e / 2)
@@ -208,21 +216,21 @@ def route2_plan():
 def report_pacing():
     gap = 10 ** 3 - 5 ** 3                       # Lv5 starter -> Lv10, medium-fast curve (level^3)
     print("Wild-fight pacing (EXP per fight when you fight alone; a Lv5 starter needs %d EXP to reach Lv10):" % gap)
-    for name in ("Route 1", "Cactus Flats"):
-        m = data.MAPS[name]
+    for name in ("Route 41", "Brush Creek"):
+        m = MAPS[name]
         e = avg_exp(m["wild"])
         per = 256.0 / m["rate"]
         scrub = sum(r.count(",") for r in m["rows"])
         print("  %-13s %2d scrub tiles, 1 fight per ~%.1f scrub steps, avg %.1f EXP: Lv10 takes ~%.0f fights (~%.0f scrub steps)" %
               (name, scrub, per, e, gap / e, gap / e * per))
     print("  Trainer prizes (reward x last critter's level): " + ", ".join(
-        "%s %d caps" % (n["name"], n["reward"] * n["team"][-1][1]) for _, n in trainers()) +
+        "%s %d caps" % (n["name"], n["reward"] * n["team"][-1][1]) for _, n in trainers() if "reward" in n) +
         "; start purse %d, shop: " % data.START_CAPS + ", ".join("%s %d" % (k, v[0]) for k, v in data.ITEMS.items()))
     e, tx, lead, bench = route2_pacing()          # Drop A: the bench share (half) for the ones that sit out
-    print("  Route 2: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
+    print("  Route 73: avg %.1f EXP a fight, and Wren, Bo and Ines give %d. A Lv11 lead reaches Lv15 in ~%.0f fights;"
           " three Lv9 on the bench reach Lv13 in ~%.0f (~%.0f if each had to fight alone)" % (
               e, tx, lead, bench, 3 * (13 ** 3 - 9 ** 3) / e))
-    print("  The plan's %d Route 2 fights (--economy) leave that lead at Lv%d and the bench at Lv%d;"
+    print("  The plan's %d Route 73 fights (--economy) leave that lead at Lv%d and the bench at Lv%d;"
           " Volta's targets play Lv%d + three Lv%d" % ((ROUTE2_FIGHTS,) + route2_plan() + VOLTA_PARTY))
 
 
@@ -350,26 +358,26 @@ def report_targets(n, seed):
     return bad
 
 
-# ---------------------------------------------------------------- Drop A: Route 2 and Mayor Volta
+# ---------------------------------------------------------------- Drop A: Route 73 and Mayor Volta
 # The expected party at Volta is a Lv15 starter leading three Lv13 critters. Every mix of three of
-# the 11 species you can catch before her (the six above and Route 2's five) is played and averaged.
+# the 11 species you can catch before her (the six above and Route 73's five) is played and averaged.
 # Volta is a soft type check on purpose: her Sparkjaw (FERAL/TECH) takes 4x from RAD and 2x from GRIT,
 # and her team says so in-game (her "before" lines, Ines's "after" lines). A crew with no RAD critter
 # wins far less at the planned level, so the guards below keep that a hint and never a wall: such a
 # crew must still win now and then (NORAD_MIN), win often after two more levels (GRIND), and every
-# Route 2 catch must help (CATCH_GAIN, SPECIES_MIN).
+# Route 73 catch must help (CATCH_GAIN, SPECIES_MIN).
 NEW_COMPANIONS = ("Plodshell", "Ramshack", "Tincrab", "Glazard", "Sootwing")
 POOL = COMPANIONS + NEW_COMPANIONS
 VOLTA_PARTY = (15, 13)          # starter, companions
 VOLTA_SOLO_MAX = 0.25           # a lone Lv15 starter wins at most this often
 CARRY = (17, 0.50)              # a lone starter two levels over the party wins at most this often
 VOLTA_SPREAD = 0.10             # max - min of the three starters' party rates
-CATCH_GAIN = 0.10               # mixes with a Route 2 catch win this much more often than old-only ones
+CATCH_GAIN = 0.10               # mixes with a Route 73 catch win this much more often than old-only ones
 OLD_MIN = 0.45                  # and an old-only crew still wins at least this often
 NORAD_MIN = 0.15                # crews with no RAD critter (the check) still win this often at Lv15 + 13s,
 GRIND = (17, 15, 0.40)          # and this often (starter Lv, companion Lv, rate) two levels higher
 THIN = (11, 0.30)               # the thin path: a Lv15 starter + three Lv11 (companion Lv, rate) over all mixes
-SPECIES_MIN = 0.0               # each Route 2 species: crews holding it minus old-only crews, over the starters
+SPECIES_MIN = 0.0               # each Route 73 species: crews holding it minus old-only crews, over the starters
 ROUTE2_GUARD = (("wren", 11, 9, COMPANIONS), ("bo", 12, 11, POOL), ("ines", 13, 12, POOL))
 # (who, starter level, companion level, pool): each starter's mean over the 3-mixes wins >= ROUTE_MIN
 
@@ -441,7 +449,7 @@ def misses2(t):
         if b[0] < OLD_MIN:
             bad.append("%s old-only crews win %.0f%%, target >= %.0f%%" % (sp, 100 * b[0], 100 * OLD_MIN))
         if b["new"] - b[0] < CATCH_GAIN:
-            bad.append("%s: a Route 2 catch adds %.0f points, target >= %.0f" % (sp, 100 * (b["new"] - b[0]), 100 * CATCH_GAIN))
+            bad.append("%s: a Route 73 catch adds %.0f points, target >= %.0f" % (sp, 100 * (b["new"] - b[0]), 100 * CATCH_GAIN))
         if t["norad"][sp] < NORAD_MIN:
             bad.append("%s crews with no RAD critter win %.0f%%, target >= %.0f%%" % (sp, 100 * t["norad"][sp], 100 * NORAD_MIN))
         if t["grind"][sp] < GRIND[2]:
@@ -480,20 +488,312 @@ def report_targets2(n, seed):
     for sp in data.STARTERS:
         print("    %-8s no RAD %3.0f%%   no RAD, Lv%d+%ds %3.0f%%   thin path %3.0f%%" % (
             sp, 100 * t["norad"][sp], GRIND[0], GRIND[1], 100 * t["grind"][sp], 100 * t["thin"][sp]))
-    print("  Catching pays (mean win rate by Route 2 critters in the mix; old-only >= %.0f%%, gain >= %.0f):" % (
+    print("  Catching pays (mean win rate by Route 73 critters in the mix; old-only >= %.0f%%, gain >= %.0f):" % (
         100 * OLD_MIN, 100 * CATCH_GAIN))
     for sp in data.STARTERS:
         b = t["bynew"][sp]
         print("    %-8s 0 new %3.0f%%   1 new %3.0f%%   2 new %3.0f%%   3 new %3.0f%%   any new %3.0f%%" % (
             sp, 100 * b[0], 100 * b[1], 100 * b[2], 100 * b[3], 100 * b["new"]))
-    print("  Each Route 2 species, crews holding it minus old-only crews (all starters), >= %+.0f points: " % (
+    print("  Each Route 73 species, crews holding it minus old-only crews (all starters), >= %+.0f points: " % (
         100 * SPECIES_MIN) + "   ".join("%s %+.1f" % (c, 100 * d) for c, d in t["species"].items()))
-    print("  Route 2 guardrail (Wren: Lv11 + three Lv9 old; Bo: Lv12 + three Lv11; Ines: Lv13 + three Lv12), >= %.0f%%:" % (
+    print("  Route 73 guardrail (Wren: Lv11 + three Lv9 old; Bo: Lv12 + three Lv11; Ines: Lv13 + three Lv12), >= %.0f%%:" % (
         100 * ROUTE_MIN))
     for sp in data.STARTERS:
         print("    %-8s " % sp + "   ".join("%s %5.1f%%" % (w, 100 * v) for w, v in t["guard"][sp].items()))
     bad = misses2(t)
     print("  " + ("ALL DROP A TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    return bad
+
+
+# ---------------------------------------------------------------- 1.4 "Storm season"
+# Two bosses with a rule of their own and the roads to them. Crews are a starter and three
+# catches; every battle draws its three from the pool, so a figure is a mean over the mixes.
+# No items and no aiming, as above. Brine is played both ways: with the tank drained (no rule)
+# and with the water up (its shell hardens every turn), which must cost a crew dearly.
+POOL3 = POOL + ("Mudhopper", "Voltick", "Murkbat")
+POOL4 = POOL3 + ("Siltfang",)
+STORM = {"brine": (17, 15, POOL3), "quill": (21, 18, POOL4)}
+STORM_BAND = (0.55, 0.85)       # the mean of the three starters' crews
+STORM_MIN = 0.35                # and no starter's crews win less often than this
+STORM_SOLO = {"brine": 0.75, "quill": 0.25}     # a lone starter one level up, against the boss's rule
+SHELL_COST = 0.20               # what leaving the tank full costs a crew
+STORM_ROAD_MIN = 0.50           # every trainer on the roads, for each starter's crews
+STORM_ROADS = (((16, 14, POOL), ("flo", "nash", "wick", "yara", "gus", "dree", "hob", "mott", "rix")),
+               ((18, 16, POOL3), ("tess", "rho", "io", "cade", "vance", "pim", "fern", "voss", "lux")))
+
+
+def crew_rate(starter, npc_id, lv_s, lv_c, pool, n, seed, rule=None):
+    """Win rate of the starter and three catches drawn from pool each battle (lv_c 0: alone)."""
+    r = random.Random(seed)
+    rnd = lambda k: r.randrange(k)           # noqa: E731
+    npc, wins = trainer(npc_id), 0
+    for _ in range(n):
+        party = [Mon(starter, lv_s, rnd)] + [Mon(c, lv_c, rnd) for c in (r.sample(pool, 3) if lv_c else ())]
+        wins += play(party, npc, rnd, rule=rule)[0]
+    return wins / n
+
+
+def targets3(n=2400, seed=1):
+    out = {"party": {}, "solo": {}, "full": {}, "road": {}}
+    for sp in data.STARTERS:
+        for who, (a, b, pool) in STORM.items():
+            rule = (trainer(who).get("rule") or [None])[0]
+            out["party"][who, sp] = crew_rate(sp, who, a, b, pool, n // 4, seed, None if who == "brine" else rule)
+            out["solo"][who, sp] = crew_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
+            if who == "brine":
+                out["full"][sp] = crew_rate(sp, who, a, b, pool, n // 4, seed, rule)
+        for (a, b, pool), ids in STORM_ROADS:
+            for who in ids:
+                out["road"][who, sp] = crew_rate(sp, who, a, b, pool, n // 12, seed)
+    return out
+
+
+def misses3(t):
+    bad = []
+    for who, (a, b, _) in STORM.items():
+        rates = [t["party"][who, sp] for sp in data.STARTERS]
+        mean = sum(rates) / len(rates)
+        if not STORM_BAND[0] <= mean <= STORM_BAND[1] or min(rates) < STORM_MIN:
+            bad.append("Lv%d+%ds crews vs %s win %s, target a mean of %.0f-%.0f%% and none under %.0f%%" % (
+                a, b, who, "/".join("%.0f%%" % (100 * r) for r in rates),
+                100 * STORM_BAND[0], 100 * STORM_BAND[1], 100 * STORM_MIN))
+        for sp in data.STARTERS:
+            if t["solo"][who, sp] > STORM_SOLO[who]:
+                bad.append("a lone Lv%d %s beats %s %.0f%% of the time" % (a + 1, sp, who, 100 * t["solo"][who, sp]))
+    cost = sum(t["party"]["brine", sp] - t["full"][sp] for sp in data.STARTERS) / 3
+    if cost < SHELL_COST:
+        bad.append("a full tank costs a crew only %.0f points against Brine" % (100 * cost))
+    for (who, sp), r in t["road"].items():
+        if r < STORM_ROAD_MIN:
+            bad.append("%s crews vs %s win %.0f%% < %.0f%%" % (sp, who, 100 * r, 100 * STORM_ROAD_MIN))
+    return bad
+
+
+def report_targets3(n, seed):
+    t = targets3(n, seed)
+    print("Storm season targets (crews of a starter and three catches, no items, no aiming)")
+    for who, (a, b, _) in STORM.items():
+        for sp in data.STARTERS:
+            print("  %-6s %-8s Lv%d+%ds %3.0f%%   alone Lv%d %3.0f%%%s" % (
+                who, sp, a, b, 100 * t["party"][who, sp], a + 1, 100 * t["solo"][who, sp],
+                "   with the tank full %3.0f%%" % (100 * t["full"][sp]) if who == "brine" else ""))
+    for (a, b, _), ids in STORM_ROADS:
+        print("  roads at Lv%d+%ds: " % (a, b) + "   ".join(
+            "%s %s" % (w, "/".join("%.0f" % (100 * t["road"][w, sp]) for sp in data.STARTERS)) for w in ids))
+    bad = misses3(t)
+    print("  " + ("ALL STORM SEASON TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    return bad
+
+
+# ---------------------------------------------------------------- 1.5 "The underground"
+# Three bosses whose rules bend who should fight, and the roads to them. Whoever is old enough has
+# changed form (mon.evolve), starters included. Brack is played both ways: with his three drillers
+# home (no rule) and with the roof coming down, which must cost a crew something.
+POOL5 = POOL4 + ("Dustjack", "Hornback")
+POOL6 = POOL5 + ("Pickmole", "Borebot")
+POOL7 = POOL6 + ("Slagworm", "Plodshell")
+UNDER = {"sura": (23, 20, POOL5), "dell": (25, 22, POOL6), "brack": (27, 24, POOL7)}
+UNDER_BAND = (0.50, 0.85)
+UNDER_MIN = 0.35
+UNDER_SOLO = 0.30               # a lone starter one level up
+UNDER_ROADS = (((22, 19, POOL5), ("roan", "isla", "orrin", "beck", "hesper", "reth")),
+               ((24, 21, POOL6), ("corin", "perrin", "junia", "hart", "pike", "gwen", "bram", "hollis")),
+               ((26, 23, POOL7), ("pruett", "nan", "quarles", "mabry", "suki", "isk", "thorn")))
+
+
+def grown(sp, lv):
+    """The form a critter of this level has taken."""
+    while len(data.SPECIES[sp]) > 6 and lv >= data.SPECIES[sp][6][0]:
+        sp = data.SPECIES[sp][6][1]
+    return sp
+
+
+def under_rate(starter, npc_id, lv_s, lv_c, pool, n, seed, rule=None):
+    """crew_rate, with every critter in the form its level gives it."""
+    return crew_rate(grown(starter, lv_s), npc_id, lv_s, lv_c, tuple(sorted({grown(c, lv_c) for c in pool})),
+                     n, seed, rule)
+
+
+def targets4(n=2400, seed=1):
+    out = {"party": {}, "solo": {}, "loose": {}, "road": {}}
+    for sp in data.STARTERS:
+        for who, (a, b, pool) in UNDER.items():
+            rule = (trainer(who).get("rule") or [None])[0]
+            out["party"][who, sp] = under_rate(sp, who, a, b, pool, n // 4, seed, None if who == "brack" else rule)
+            out["solo"][who, sp] = under_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
+            if who == "brack":
+                out["loose"][sp] = under_rate(sp, who, a, b, pool, n // 4, seed, rule)
+        for (a, b, pool), ids in UNDER_ROADS:
+            for who in ids:
+                out["road"][who, sp] = under_rate(sp, who, a, b, pool, n // 12, seed)
+    return out
+
+
+def misses4(t):
+    bad = []
+    for who, (a, b, _) in UNDER.items():
+        rates = [t["party"][who, sp] for sp in data.STARTERS]
+        mean = sum(rates) / len(rates)
+        if not UNDER_BAND[0] <= mean <= UNDER_BAND[1] or min(rates) < UNDER_MIN:
+            bad.append("Lv%d+%ds crews vs %s win %s, target a mean of %.0f-%.0f%% and none under %.0f%%" % (
+                a, b, who, "/".join("%.0f%%" % (100 * r) for r in rates),
+                100 * UNDER_BAND[0], 100 * UNDER_BAND[1], 100 * UNDER_MIN))
+        for sp in data.STARTERS:
+            if t["solo"][who, sp] > UNDER_SOLO:
+                bad.append("a lone Lv%d %s beats %s %.0f%% of the time" % (a + 1, sp, who, 100 * t["solo"][who, sp]))
+    if sum(t["loose"].values()) > sum(t["party"]["brack", sp] for sp in data.STARTERS):
+        bad.append("leaving the drillers in the mine makes Brack easier")
+    for (who, sp), v in t["road"].items():
+        if v < STORM_ROAD_MIN:
+            bad.append("%s vs %s wins %.0f%%, target >= %.0f%%" % (sp, who, 100 * v, 100 * STORM_ROAD_MIN))
+    return bad
+
+
+def report_targets4(n, seed):
+    t = targets4(n, seed)
+    print("Underground targets (crews of a starter and three catches in their grown forms, no items, no aiming)")
+    for who, (a, b, _) in UNDER.items():
+        for sp in data.STARTERS:
+            print("  %-6s %-8s Lv%d+%ds %3.0f%%   alone Lv%d %3.0f%%%s" % (
+                who, sp, a, b, 100 * t["party"][who, sp], a + 1, 100 * t["solo"][who, sp],
+                "   with the roof loose %3.0f%%" % (100 * t["loose"][sp]) if who == "brack" else ""))
+    for (a, b, _), ids in UNDER_ROADS:
+        print("  roads at Lv%d+%ds: " % (a, b) + "   ".join(
+            "%s %s" % (w, "/".join("%.0f" % (100 * t["road"][w, sp]) for sp in data.STARTERS)) for w in ids))
+    bad = misses4(t)
+    print("  " + ("ALL UNDERGROUND TARGETS MET" if not bad else "MISSED:\n    " + "\n    ".join(bad)))
+    return bad
+
+
+# ---------------------------------------------------------------- 1.6 "Raider country"
+# Embry (ash) fights in smoke (the less exact moves miss more), Rook takes a cut of every heal. The crews
+# here use no items, so his cut isn't measured: it only ever makes him harder. Same bands as 1.5.
+POOL8 = POOL7 + ("Sootmutt", "Wickmoth")
+POOL9 = POOL8 + ("Magpicker", "Balebox")
+RAIDER = {"ash": (29, 26, POOL8), "rook": (31, 28, POOL9)}
+RAIDER_ROADS = (((28, 25, POOL8), ("selby", "orsa", "dray", "petra", "kolt", "ivers", "lorne", "boyd", "gail")),
+                ((30, 27, POOL9), ("odo", "shay", "moll", "tolan", "bexley", "zeb", "lusk", "keene", "vik", "grice")))
+# ---------------------------------------------------------------- 1.7 "The fort"
+# The captains (vane) trade places every third turn, Cinder's floor burns whoever stands on it for three.
+POOL10 = POOL9 + ("Drumtusk", "Flarehawk")
+FORT = {"vane": (33, 30, POOL10), "cinder": (35, 32, POOL10)}
+FORT_ROADS = (((32, 29, POOL10), ("harl", "tove", "corvin", "basha", "fisk", "umber", "percy", "ansa")),
+              ((33, 30, POOL10), ("harrow", "sabine", "crowe", "maddox", "ebner", "lysa")),
+              ((34, 31, POOL10), ("quint", "rowe", "idris", "colm", "brona", "jory", "osric", "stell", "varro")))
+# ---------------------------------------------------------------- 1.8 "The crater"
+# In the Queen's Hollow the glow wears down everything that isn't RAD itself (the "glow" rule). The two
+# old hunts, Volta's second fight ("volta2": her team2) and the last courier's stand-in crew (used when
+# a save from before 1.8 goes into a new game) are here too.
+POOL11 = POOL10 + ("Glazard", "Halorat")
+CRATER = {"queen": (37, 34, POOL11), "shadow": (37, 34, POOL11), "magpie": (37, 34, POOL11),
+          "volta2": (36, 33, POOL10), "shade": (42, 39, POOL11)}
+# The maps New Game+ begins on, one line a round (v3.0). tests/test_again.py plays them with the bots.
+AGAIN = ("Drowned Works", "Pump Gallery", "Gault's Landing",
+         "The Pen", "Cut Camp", "Creek Head",
+         "Claim Nine", "Cross Drift", "The Grinder",
+         "Wagon Camp", "Burning Cut", "Ember Ridge",
+         "The Empty Town", "Empty Road", "Empty Creek")
+HUNTS = ("shadow", "magpie")        # one wild critter, off the road: the right starter may do it alone
+CRATER_ROADS = (((36, 33, POOL10), ("mercy", "tobin", "ravel", "quincy", "sefa", "dunstan", "oriel")),
+                ((37, 34, POOL11), ("lior", "vesna")))
+
+# ---------------------------------------------------------------- 3.x: the acts
+# One entry an act: its name, its bosses and its roads, as above. Crews of an act are of the level its bosses
+# tell a weak courier to have (maps.txt, "level") or a little over it, as the bots come to them.
+ACTS = (
+    ("Act 1, The Ferry",
+     {"jute": (50, 48, POOL11), "calder": (52, 50, POOL11), "enoch": (55, 53, POOL11)},
+     (((48, 46, POOL11), ("hester", "rufus", "selma", "thaddeus", "cora", "leland", "mavis")),
+      ((50, 48, POOL11), ("roscoe", "ottilie", "fletcher", "agnes", "dorsey", "pearl", "cyrus", "delia")),
+      ((52, 50, POOL11), ("ephraim", "greta", "ivy", "lucius", "maud", "ned", "opha", "lennox")),
+      ((54, 52, POOL11), ("rhoda", "tobias", "ursel", "wallace", "zelda", "gideon", "cleon", "jasper")))),
+    ("Act 2, Three Short, One Long",
+     {"hush": (58, 56, POOL11), "bartram": (60, 58, POOL11), "ione": (63, 61, POOL11)},
+     (((56, 54, POOL11), ("elmer", "dixie", "floyd", "hettie", "irving", "jewel", "velma", "woodrow", "yetta", "zachary")),
+      ((58, 56, POOL11), ("lorna", "norris", "mabel", "kermit", "gladys", "harvey", "orville", "phoebe", "quimby",
+                          "clarice", "delbert", "fergus", "imogen", "julius", "kay")),
+      ((60, 58, POOL11), ("rosalind", "sherman", "ulric", "lester", "myrtle", "nate")),
+      ((62, 60, POOL11), ("oona", "preston", "thelma", "vaughn", "wilbur", "sylvester", "agatha", "norman",
+                          "augusta", "bernard", "celeste", "dominic")))),
+    ("Act 3, Powder",
+     {"maxine": (66, 64, POOL11), "ambrose": (69, 67, POOL11), "crane": (72, 70, POOL11)},
+     (((64, 62, POOL11), ("abner", "bettina", "cuthbert", "della", "ezra", "flossie", "garland", "harlow", "imelda", "joachim", "kitty")),
+      ((66, 64, POOL11), ("leopold", "minerva", "nestor", "octavia", "porter", "rosetta", "saul")),
+      ((68, 66, POOL11), ("tabitha", "uriah", "vesta", "winslow", "zora", "alvin", "blanche", "chester", "jethro", "lilac", "monty")),
+      ((70, 68, POOL11), ("daphne", "elwood", "florian", "georgia", "odette", "percival", "queenie")))),
+    ("Act 4, The South Bank",
+     {"cornelius": (75, 73, POOL11), "dabney": (77, 75, POOL11), "prewitt": (80, 78, POOL11)},
+     (((71, 69, POOL11), ("rafaela", "sebastian", "theodora", "ulysses", "valentina", "wiley", "yolanda")),
+      ((73, 71, POOL11), ("abigail", "barnabas", "constance", "dexter", "eudora", "felix", "gwendolyn", "hiram", "ignatius")),
+      ((75, 73, POOL11), ("josephine", "kelvin", "loretta", "walt", "xavier", "yvette", "magnus", "nadine", "oswald",
+                          "philippa", "reuben", "sadie", "tucker", "unity", "vernice")),
+      ((78, 76, POOL11), ("zebediah", "adeline", "boniface", "cecily", "desmond", "elspeth", "fitzroy")))),
+    ("Act 5, The Hollers",
+     {"garrick": (84, 82, POOL11), "strake": (86, 84, POOL11), "lockwood": (89, 87, POOL11)},
+     (((80, 78, POOL11), ("arlene", "cletus", "dovie", "enos", "gaither", "hobart", "ismay")),
+      ((82, 80, POOL11), ("faron", "gilda", "homer", "jarvis", "lamar", "mattie", "noble", "orpha")),
+      ((84, 82, POOL11), ("rollo", "sibyl", "truman", "ula", "virgie", "wade", "yancy", "zeke", "alton", "birch", "yale")),
+      ((86, 84, POOL11), ("iva", "jubal", "knox", "lottie", "murdo", "nehemiah", "osgood", "purcell")),
+      ((88, 86, POOL11), ("rance", "sutton", "tate", "ulla", "vaughan", "whitley", "winton")))),
+    ("Act 6, Below",
+     {"ozias": (91, 89, POOL11), "clementine": (93, 91, POOL11), "tobit": (95, 93, POOL11)},
+     (((89, 87, POOL11), ("axel", "bonita", "cyril", "dagny", "emmett", "fidelia", "gunther")),
+      ((91, 89, POOL11), ("henrietta", "ivan", "jocasta", "kip", "lorenzo", "melba", "opal", "pascal")),
+      ((93, 91, POOL11), ("quilla", "rupert", "sybilla", "thurman", "ursula", "vito", "bianca")),
+      ((95, 93, POOL11), ("yusuf", "zola", "archie", "casper", "delphine", "errol", "faye", "gerda", "horace", "inga")))),
+    ("Act 7, The Last Circuit",
+     {"cinder7": (98, 96, POOL11), "vex7": (98, 97, POOL11), "pip7": (99, 98, POOL11)},
+     (((96, 94, POOL11), ("jute7", "calder7", "enoch7", "hush7", "bartram7", "ione7")),
+      ((96, 95, POOL11), ("maxine7", "ambrose7", "crane7", "cornelius7", "dabney7", "prewitt7")),
+      ((97, 95, POOL11), ("garrick7", "strake7", "lockwood7", "ozias7", "clementine7", "tobit7")),
+      ((98, 96, POOL11), ("sura7", "brack7", "rook7", "quill7", "ash7", "volta7")),
+      ((98, 97, POOL11), ("bruno", "drusilla", "egbert", "flavia", "gaspar")))),
+)
+
+
+def targets5(n=2400, seed=1, bosses=RAIDER, roads=RAIDER_ROADS):
+    out = {"party": {}, "solo": {}, "road": {}}
+    for sp in data.STARTERS:
+        for who, (a, b, pool) in bosses.items():
+            rule = (trainer(who).get("rule") or [None])[0]
+            out["party"][who, sp] = under_rate(sp, who, a, b, pool, n // 4, seed, rule)
+            out["solo"][who, sp] = under_rate(sp, who, a + 1, 0, pool, n // 4, seed, rule)
+        for (a, b, pool), ids in roads:
+            for who in ids:
+                out["road"][who, sp] = under_rate(sp, who, a, b, pool, n // 12, seed)
+    return out
+
+
+def misses5(t, bosses=RAIDER):
+    bad = []
+    for who, (a, b, _) in bosses.items():
+        rates = [t["party"][who, sp] for sp in data.STARTERS]
+        mean = sum(rates) / len(rates)
+        if not UNDER_BAND[0] <= mean <= UNDER_BAND[1] or min(rates) < UNDER_MIN:
+            bad.append("Lv%d+%ds crews vs %s win %s, target a mean of %.0f-%.0f%% and none under %.0f%%" % (
+                a, b, who, "/".join("%.0f%%" % (100 * r) for r in rates),
+                100 * UNDER_BAND[0], 100 * UNDER_BAND[1], 100 * UNDER_MIN))
+        for sp in data.STARTERS:
+            if t["solo"][who, sp] > UNDER_SOLO and who not in HUNTS:
+                bad.append("a lone Lv%d %s beats %s %.0f%% of the time" % (a + 1, sp, who, 100 * t["solo"][who, sp]))
+    for (who, sp), v in t["road"].items():
+        if v < STORM_ROAD_MIN:
+            bad.append("%s vs %s wins %.0f%%, target >= %.0f%%" % (sp, who, 100 * v, 100 * STORM_ROAD_MIN))
+    return bad
+
+
+def report_targets5(n, seed, bosses=RAIDER, roads=RAIDER_ROADS, name="Raider country"):
+    t = targets5(n, seed, bosses, roads)
+    print(name + " targets (crews of a starter and three catches in their grown forms, no items, no aiming)")
+    for who, (a, b, _) in bosses.items():
+        for sp in data.STARTERS:
+            print("  %-6s %-8s Lv%d+%ds %3.0f%%   alone Lv%d %3.0f%%" % (
+                who, sp, a, b, 100 * t["party"][who, sp], a + 1, 100 * t["solo"][who, sp]))
+    for (a, b, _), ids in roads:
+        print("  roads at Lv%d+%ds: " % (a, b) + "   ".join(
+            "%s %s" % (w, "/".join("%.0f" % (100 * t["road"][w, sp]) for sp in data.STARTERS)) for w in ids))
+    bad = misses5(t, bosses)
+    print("  " + ("ALL %s TARGETS MET" % name.upper() if not bad else "MISSED:\n    " + "\n    ".join(bad)))
     return bad
 
 
@@ -554,7 +854,7 @@ def report_aim(n, seed):
 
 # ---------------------------------------------------------------- 1.4: the economy of an intended run
 # Expected caps along the intended path (no grinding beyond these fights). The shopping trip is the
-# one a careful player makes after Route 1. Targets: the purse still buys a Stim before the boss,
+# one a careful player makes after Route 41. Targets: the purse still buys a Stim before the boss,
 # the run ends able to afford a Super Stim, a blackout on the Flats doesn't empty it, and the boss
 # prize is no longer most of the money.
 ROUTE_FIGHTS, FLATS_FIGHTS = 25, 10
@@ -565,7 +865,7 @@ ECON = {"before_boss_min": data.ITEMS["Stim"][0], "end_min": data.ITEMS["Super S
 
 def wild_caps(mapname):
     """Mean caps from one won wild fight on a map (before the boss)."""
-    return sum(w * data.WILD_CAPS * lv for w, _, lv in data.MAPS[mapname]["wild"]) / 100.0
+    return sum(w * data.WILD_CAPS * lv for w, _, lv in MAPS[mapname]["wild"]) / 100.0
 
 
 def prize(npc_id):
@@ -583,15 +883,15 @@ def economy(blackout=False):
         led.append((step, d, purse))
 
     add("start", 0)
-    add("Route 1: %d wild fights" % ROUTE_FIGHTS, ROUTE_FIGHTS * wild_caps("Route 1"))
+    add("Route 41: %d wild fights" % ROUTE_FIGHTS, ROUTE_FIGHTS * wild_caps("Route 41"))
     add("beat Drifter Sal", prize("sal"))
     add("beat Prospector Moe", prize("moe"))
     add("shop: " + ", ".join("%s x%d" % s for s in SHOPPING), -sum(data.ITEMS[it][0] * q for it, q in SHOPPING))
     half = FLATS_FIGHTS // 2
-    add("Cactus Flats: %d wild fights" % half, half * wild_caps("Cactus Flats"))
+    add("Brush Creek: %d wild fights" % half, half * wild_caps("Brush Creek"))
     if blackout:
         add("black out (lose half)", purse // 2 - purse)
-    add("Cactus Flats: %d wild fights" % (FLATS_FIGHTS - half), (FLATS_FIGHTS - half) * wild_caps("Cactus Flats"))
+    add("Brush Creek: %d wild fights" % (FLATS_FIGHTS - half), (FLATS_FIGHTS - half) * wild_caps("Brush Creek"))
     before = purse
     add("beat Boss Vex", prize("vex"))
     income = sum(d for _, d, _ in led if d > 0)
@@ -612,11 +912,11 @@ def econ_misses():
     return bad
 
 
-# Drop A: the road north, from the purse the run above ends with. Route 2's fights are the ones
+# Drop A: the road north, from the purse the run above ends with. Route 73's fights are the ones
 # that bring the bench to the expected Lv13 on half shares (route2_pacing: the count it gives must
 # be no more than ROUTE2_FIGHTS and no less than two thirds of it). A lead that fights all of them
 # is Lv16 by then (route2_plan), one level over the Lv15 that Volta's targets play: --pacing says
-# so. The purse at the Tinroof shop buys the basket below and at most three of it.
+# so. The purse at the Hillsboro shop buys the basket below and at most three of it.
 ROUTE2_FIGHTS = 15
 SHOPPING2 = (("Pick-Me-Up", 1), ("Trail Mix", 1), ("Super Stim", 1))
 ECON2 = {"shop_min": sum(data.ITEMS[it][0] * q for it, q in SHOPPING2),
@@ -635,14 +935,14 @@ def economy2(blackout=False):
 
     add("after Boss Vex", 0)
     half = ROUTE2_FIGHTS // 2
-    add("Route 2: %d wild fights" % half, half * wild_caps("Route 2"))
+    add("Route 73: %d wild fights" % half, half * wild_caps("Route 73"))
     if blackout:
         add("black out (lose half)", purse // 2 - purse)
-    add("Route 2: %d wild fights" % (ROUTE2_FIGHTS - half), (ROUTE2_FIGHTS - half) * wild_caps("Route 2"))
+    add("Route 73: %d wild fights" % (ROUTE2_FIGHTS - half), (ROUTE2_FIGHTS - half) * wild_caps("Route 73"))
     for nid in ("wren", "bo", "ines"):
         add("beat " + trainer(nid)["name"], prize(nid))
     shop = purse
-    add("Tinroof: " + ", ".join("%s x%d" % s for s in SHOPPING2), -ECON2["shop_min"])
+    add("Hillsboro: " + ", ".join("%s x%d" % s for s in SHOPPING2), -ECON2["shop_min"])
     add("beat Mayor Volta", prize("volta"))
     income = sum(d for _, d, _ in led if d > 0)
     return {"ledger": led, "shop": shop, "end": purse, "boss_share": prize("volta") / income}
@@ -652,16 +952,16 @@ def econ2_misses():
     a, b = economy2(), economy2(blackout=True)
     bad = []
     if a["shop"] < ECON2["shop_min"]:
-        bad.append("purse at the Tinroof shop %d < %d" % (a["shop"], ECON2["shop_min"]))
+        bad.append("purse at the Hillsboro shop %d < %d" % (a["shop"], ECON2["shop_min"]))
     if b["shop"] < ECON2["blackout_shop_min"]:
-        bad.append("purse at Tinroof after a Route 2 blackout %d < %d" % (b["shop"], ECON2["blackout_shop_min"]))
+        bad.append("purse at Hillsboro after a Route 73 blackout %d < %d" % (b["shop"], ECON2["blackout_shop_min"]))
     if a["boss_share"] > ECON2["boss_share_max"]:
         bad.append("Volta's prize is %.0f%% of the road's caps > %.0f%%" % (100 * a["boss_share"], 100 * ECON2["boss_share_max"]))
     if a["shop"] > ECON2["shop_max"]:
-        bad.append("purse at the Tinroof shop %d > %d" % (a["shop"], ECON2["shop_max"]))
+        bad.append("purse at the Hillsboro shop %d > %d" % (a["shop"], ECON2["shop_max"]))
     need = route2_pacing()[3]                   # the bench's count: on half shares always the larger
     if not ROUTE2_FIGHTS * 2 <= need * 3 <= ROUTE2_FIGHTS * 3:
-        bad.append("Route 2 takes %.1f wild fights to reach Lv15 + three Lv13; the plan counts %d" % (need, ROUTE2_FIGHTS))
+        bad.append("Route 73 takes %.1f wild fights to reach Lv15 + three Lv13; the plan counts %d" % (need, ROUTE2_FIGHTS))
     return bad
 
 
@@ -671,7 +971,7 @@ def report_economy():
         for step, d, purse in r["ledger"]:
             print("  %-40s %+7.0f   purse %6.0f" % (step, d, purse))
         print("  boss prize = %.0f%% of all caps earned" % (100 * r["boss_share"]))
-    for label, r in (("The road north", economy2()), ("Same road with one blackout on Route 2", economy2(True))):
+    for label, r in (("The road north", economy2()), ("Same road with one blackout on Route 73", economy2(True))):
         print("%s (caps; expected values):" % label)
         for step, d, purse in r["ledger"]:
             print("  %-40s %+7.0f   purse %6.0f" % (step, d, purse))
@@ -703,7 +1003,7 @@ def main(argv=None):
     ap.add_argument("--curve", nargs=2, type=int, metavar=("LO", "HI"), help="solo-starter win rate by level")
     ap.add_argument("--starters", action="store_true", help="swap the saved starter for each choice")
     ap.add_argument("--pacing", action="store_true", help="EXP per wild fight and grind length")
-    ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (Vex) and the Drop A targets (Volta)")
+    ap.add_argument("--targets", action="store_true", help="the 1.3 balance targets (Vex), the Drop A targets (Volta) and Storm season's")
     ap.add_argument("--economy", action="store_true", help="the 1.4 caps ledger of an intended run, and the road north")
     ap.add_argument("--aim", action="store_true", help="party win rates by aiming policy (3.2)")
     a = ap.parse_args(argv)
@@ -713,7 +1013,11 @@ def main(argv=None):
     elif a.aim:
         report_aim(a.n, a.seed)
     elif a.targets:
-        bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed)
+        bad = report_targets(a.n, a.seed) + report_targets2(a.n, a.seed) + report_targets3(a.n, a.seed) + \
+            report_targets4(a.n, a.seed) + report_targets5(a.n, a.seed) + \
+            report_targets5(a.n, a.seed, FORT, FORT_ROADS, "The fort") + \
+            report_targets5(a.n, a.seed, CRATER, CRATER_ROADS, "The crater") + \
+            [b for name, bosses, roads in ACTS for b in report_targets5(a.n, a.seed, bosses, roads, name)]
     elif a.pacing:
         report_pacing()
     elif a.starters:

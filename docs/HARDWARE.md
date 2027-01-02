@@ -11,11 +11,11 @@ sound pack), the game keeps running without it.
 | Backlight | Southbridge reg `SB_REG_BKL` 0x05 (`PicoCalc/picoware_keyboard/southbridge.h`) | `vm.draw.set_brightness(0-100)` | **Options → SCREEN** 100/80/60/40 % of the brightness the game found at start (saves battery), and that level is put back on exit. The level is read from the chip (`picoware_southbridge.read_lcd_backlight`, guarded) because the keyboard's brightness keys change it without telling Picoware. The chip only has steps of 16 and never goes under 16, so the four options land on its steps and each is at least one step under the one before: from 100 they are 100, 80, 64 and 48 |
 | Battery gauge | Southbridge reg `SB_REG_BAT` 0x0B, I²C1 @ 0x1F (SDA 6 / SCL 7) | `vm.battery.percentage` (a live I²C read on each call; the keyboard chip refreshes its value every 20 s; bit 7 is the charging flag, which Picoware masks off; 0 means no cells or a failed read) | HUD battery icon + %, red at ≤15 %, hidden when the reading is 0. The game reads it every 30 s in every screen. At ≤6 % and not charging (`picoware_southbridge.is_battery_charging`, guarded) it **autosaves once**, at the next quiet moment on the map |
 | Speakers / headphones | PWM audio on **GPIO 26 (L) / 27 (R)** (`audio/audio_config.h`) | `vm.audio.play_wav(path)`, `set_volume`, `stop` | Original chiptunes (3 looping tracks, 2 jingles) + 17 sound effects. The native mixer plays up to 4 WAV streams on core 1, so effects layer over music. Files are 8-bit mono 11025 Hz. Music loops by known length (`sndinfo.py`), the same pattern as Pico Bomber. The system volume is put back on exit. See [Sound](#sound) for the two limits the sound pack is built around |
-| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir` | In `picoware/dustbound/`: the save `save.json`, the save before it `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/games/dbound/wav/` |
+| microSD | `vm.storage` (FAT, paths without a leading `/`) | `read / write / size / deserialize / exists / mkdir / remove` | In `picoware/dustbound/`: the save slots `save.json`, `save2.json` and `save3.json`, the save before the last one `save.bak`, settings `options.json`, and the black-box log `log.txt`. Sound pack in `picoware/apps/games/dbound/wav/` |
 | Real-time clock | `machine.RTC` via `picoware/system/time.py` | `vm.time.is_set`, `vm.time.time` | HUD clock (H:MM) once the RTC has been set by a WiFi NTP sync; hidden otherwise |
 | Keyboard | Southbridge STM32 key FIFO (`SB_REG_FIF` 0x09) | `vm.button` (one press per frame) | Arrows **or** WASD = D-pad, Enter/Space/Z/J = A, Backspace/Esc/X/K = B, M/Tab = menu (Picoware's own CENTER, BACK and START buttons work too). A press made during an animation is held and used when it ends, not dropped |
 | F1 screenshot | `view_manager.py` (`BUTTON_F1` → `screenshot<date>.bmp`) | built in | Works anywhere in the game, for sharing screens |
-| WiFi | Pico 2 W CYW43 | Picoware `ftp-server` app | Wireless updates with `tools/push.py`. The first install comes from the Mac (see below) |
+| WiFi | Pico 2 W CYW43 | `vm.wifi.wlan`, plain sockets; Picoware's `ftp-server` app | Battles between two people: START, LINK ([LINK.md](LINK.md), and [WiFi](#wifi) below). Wireless updates with `tools/push.py`; the first install comes from the Mac (see below) |
 
 ## Display notes (learned the hard way)
 
@@ -69,12 +69,13 @@ What Dustbound does about it:
   orphaned clusters, which are harmless.
 - **The save folder `picoware/dustbound/` stays safe even when the device created it.**
   `install-to-sd.sh` now makes it on the Mac, and on older cards the game made it. Either way it
-  holds exactly four files: `save.json`, `save.bak`, `options.json` and `log.txt`. With `.` and `..`
-  that is 10 of the first sector's 16 slots. Rewriting a file doesn't use up slots: Picoware's
+  holds at most six files: the save slots `save.json`, `save2.json` and `save3.json` (v2.3),
+  `save.bak`, `options.json` and `log.txt`. With `.` and `..` that is 14 of the first sector's 16
+  entries; three slots with a backup each would need 18, which is why they share one. Rewriting a file doesn't use up slots: Picoware's
   `sd_mp.write()` overwrites by deleting the file and creating it again, and `new_entry()` in
   `fat32.c` takes the first run of free slots from the start of the folder, which is the run the
-  delete just freed. Appending to `log.txt` only grows the file's data, not the folder. Never add a
-  fifth file there.
+  delete just freed. Appending to `log.txt` only grows the file's data, not the folder. Never add
+  another file there.
 
 Upstream has fixed the first bug, but only on Picoware's `dev` branch: commit `7d80fff7`
 (2026-11-15) clears the new folder's whole cluster in `fat32_dir_create_unlocked()`. It is not in
@@ -83,7 +84,9 @@ bug still wants a range check on `seq & 0x3F` (1..20) before it is used.
 
 ## Memory
 
-The MicroPython heap is tight. Picoware allocates the 320×320 framebuffer (100 KB) from it, and
+The MicroPython heap is tight. In the builds of November 2026 Picoware allocated the 320×320
+framebuffer (100 KB) from it (playtest 3 had 178 KB in use at the title with everything loaded, which
+leaves no room for it: the build on the card in December keeps it elsewhere), and
 compiling the game's `.py` source on the device (about 120 KB in v1.0.1, 166 KB in v1.1.2, 171 KB at
 HEAD before Drop A, 183 KB with it) leaves the rest fragmented. v1.0 built each battle portrait as a
 14 KB RGB332 buffer, and that ran out of memory at the first battle on real hardware.
@@ -146,16 +149,16 @@ There were no errors.
   - On the map, where saving happens, the save text: 1.6 KB now, about 5 KB with a full box.
 - **Decision (roadmap 0.3): v1.x doesn't need precompiled `.mpy`.** When content grew, the first
   lever was a tile cache that holds only the current map's tiles, and a warp now does that. It caps
-  the cache at the busiest map's tile count however many maps there are: 10 KB, for Dry Wells.
+  the cache at the busiest map's tile count however many maps there are: 10 KB, for Peebles.
 
-### Drop A device check (to do)
+### Drop A device check (passed in playtest 3)
 
 Drop A is built and tested on the desktop only. To check it on the PicoCalc, install it from the
 Mac (`tools/install-to-sd.sh`; it puts the game in `picoware/apps/games/` and removes the copy in
 `picoware/apps/`) and open it from Library → Applications → Games. Play a new game or a
-save that has beaten Vex: walk Route 2, fight Scout Wren, heal at the medic in Tinroof and fight
+save that has beaten Vex: walk Route 73, fight Scout Wren, heal at the medic in Hillsboro and fight
 Mayor Volta, then read the `log.txt` heap table and compare it with the v1.1.0 table above. The
-build label is still v1.1.2, so tell this log from a playtest 3 log by its `map Route 2` and
+build label is still v1.1.2, so tell this log from a playtest 3 log by its `map Route 73` and
 `battle volta` lines. The game has never been started from the Games menu on the device: the
 `title` line is also the first measurement of what that menu leaves on the heap.
 
@@ -167,7 +170,62 @@ Pass line, in absolute numbers from the v1.1.0 table (playtest 3's log can tight
 - no error line anywhere in the log.
 
 If the title check fails, the levers in order are `.mpy` for `data.py` (roadmap 0.3; the `.py` must
-not stay beside it), shorter dex texts, one Route 2 trainer less. Write the numbers into this
+not stay beside it), shorter dex texts, one Route 73 trainer less. Write the numbers into this
+section.
+
+Result, from the log of playtest 3 (2026-12-28, `tests/fixtures/playtest3/log.txt`: Route 73, all
+three of its trainers, Hillsboro and Mayor Volta three times): it started every time, and there
+is no error line in what the log still holds (the game had trimmed its oldest part). Title:
+largest block 77,387 bytes at the lowest of three launches (119,578 at the highest), free
+144,688. Battle end: largest block 77,199 at the lowest of 50, free 119,744. Every line of the
+pass list holds with room to spare.
+
+### Launch memory check (v1.3, to do)
+
+Playtest 3's log has three launches with 178.6, 169.5 and 144.7 KB free at the title. That was
+first read as memory lost from launch to launch in one power-on. It is not: each launch followed
+its own power-on. The first logged no `exit` (the PicoCalc was switched off or reset at the
+title), and the third began 447 s after power-on, before the second (begun at 430 s and left 26 s
+later) had ended. What the numbers do show is that the heap the game finds depends on what the
+PicoCalc did since it was switched on: about 34 KB less after seven minutes than after ten
+seconds (free plus used also adds up to less: 357,440, 356,928 and 352,192 bytes). Whether a
+relaunch itself loses memory has not been measured yet.
+
+Since v1.3.0-alpha.5 the log can tell both: open the game three times without switching the
+PicoCalc off (leave it with QUIT or BACK each time, and play a few minutes in between), then run
+`tools/evaluate_save.py` on the card. Its report has a table of the launches:
+
+```
+  launches in one power-on (free bytes)   before loading   at the title   once unloaded   started
+    launch 1                                  230000         178000          229000       40s
+    launch 2                                  228000         169000          204000      200s
+    (one power-on as far as the clock tells: ...)
+    27.0 KB lost between launches before the game loads: over the 5 KB target (ROADMAP G7)
+    the game left 1.0 KB behind in launch 1, 24.0 KB in launch 2
+```
+
+How to read it:
+- **`started`** is when the launch began, in seconds after power-on. The table only compares
+  launches of one power-on, and the clock is all it has to tell them apart: a launch counts as the
+  same power-on when it began after the one before it had ended, and that one logged its `exit`
+  (one without was cut off by the power switch or a reset, and the report names it under the
+  `LOG:` line). The first launch after a power-on
+  always has the cleanest heap, so if the PicoCalc was switched off between two rows (and left
+  off for longer than the first launch lasted, which the clock can't show), ignore the comparison.
+  "Lost" is how far a later launch fell below an earlier one; a launch with more free memory than
+  the one before is not a loss.
+- **`before loading` of launch 1** is what Picoware hands the game in that power-on. Playtest 3
+  saw the title differ by 34 KB between power-ons, so note what ran on the PicoCalc before the
+  game (other apps, Wi-Fi) when this number is low.
+- **"the game left N KB behind"** is `before loading` minus `once unloaded` of the same launch.
+  More than a kilobyte or two means something of the game survives its unload: look for what
+  Picoware still holds (a view, a callback, a sound buffer).
+- **`once unloaded` of one launch against `before loading` of the next** is what Picoware itself
+  did in between (its Games menu, its app loader). The game can't fix that; report it upstream.
+- **`before loading` steady but `at the title` falling** means the game loads more each time (a
+  bigger save, a cache that isn't dropped), not a leak between launches.
+
+The target is three launches within 5 KB of each other before loading. Write the table into this
 section.
 
 ## Sound
@@ -185,6 +243,23 @@ Two things on the board shape `tools/make_audio.py`:
 
 Neither change has been heard on the device yet (playtest 3).
 
+## WiFi
+
+What `dbound/link.py` goes by. Read in the source of Picoware and MicroPython 1.28; not tried on the
+PicoCalc yet (2026-12-29):
+
+- **Join with `vm.wifi.wlan.connect()`, not with Picoware's `connect_async()`.** That one starts a
+  thread on core 1, where the audio mixer plays the music.
+- **Nothing waits.** Every socket is non-blocking and looked after once a frame. While a connection
+  is being made, `connect` raises EINPROGRESS and `send` EAGAIN; `recv` raises EAGAIN until there is
+  data, and gives `b""` once the other side has hung up.
+- **One request, one connection.** The board has room for five TCP connections, so none stays open.
+- **Picoware remembers one network** (`Settings.wifi_settings`). Its access-point mode (`WiFi.connect`
+  with `sta_mode=False`) sets up the station interface, so LINK doesn't host on the PicoCalc.
+- **MicroPython keeps the value of a deleted attribute.** `del obj.x` frees the name but not what it
+  held (`py/objtype.c`), so LINK sets its hooks on the app to None before it deletes them. Without
+  that its 13 KB stayed in memory after it was closed.
+
 ## Power
 
 What the keyboard chip's firmware does as the battery runs down, for reference next to the 6 %
@@ -197,7 +272,10 @@ so 6 % leaves real time to write a save. The HOME key leaves the game without sa
 Picoware writes its own `picoware/log.txt` only in debug mode, so in normal use a crash left no
 trace. Since v1.1.0 the game keeps `picoware/dustbound/log.txt` (`dbound/blackbox.py`):
 - a `== start` line per session, with the seconds since power-on (a long time means other apps
-  ran first and may have left the heap fragmented);
+  ran first and may have left the heap fragmented) and, since v1.3.0-alpha.5, the heap at that
+  moment: only the log module is loaded then, so this is what Picoware hands the game;
+- `unloaded` as the last line of a session that was left cleanly, with the heap once every game
+  module is gone again. The next `== start` in the same power-on should find as much;
 - heap numbers at the title, every map entry, and the start and end of every battle: `free` and
   `used` bytes after a collection, and `big`, the largest block the heap can still hand out. An
   allocation bigger than `big` fails even when `free` is large. The battle-end numbers are taken
@@ -220,5 +298,5 @@ the log beside the save it checks.
 - **Power off** (`write_power_off_delay`, at least 6 s): would allow a "save and power off" menu
   entry; roadmap 4.2.
 - **LCD hardware scroll**: it conflicts with Picoware's full-frame `swap()`, so the map scrolls by redraw.
-- **WiFi link battles / trades**: possible later over Picoware's socket APIs. Nothing in the save
+- **WiFi trades**: the pocket server that LINK battles use could carry them. Nothing in the save
   format blocks it.

@@ -9,10 +9,10 @@ every phase ends in a build you can play and every step can be checked with numb
 
 | | Now | Target (proposed, see D1) |
 |---|---|---|
-| Maps | 7 (5 outdoor) | about 12 |
-| Critters | 16 (every type has at least two critters) | about 30, with evolutions |
-| Moves | 27 (Gamma Burst has four learners; moves are learned up to Lv21) | about 45 |
-| Trainers / bosses | 5 + 2 bosses | about 12 / 3 |
+| Maps | 31 (18 of them towns, rooms or underground) | about 60 |
+| Critters | 21 (every type has at least two critters) | about 30, with evolutions |
+| Moves | 32 | about 45 |
+| Trainers / bosses | 23 + 4 bosses | about 60 / 12 |
 | Items | 6 | about 10 |
 | Length | one short campaign (2,352 steps before Drop A, not re-counted) | 3-4 hours |
 
@@ -36,13 +36,14 @@ What playtest 1 found, and where each stands:
 - **The device is the only judge of memory.** The simulator has far more RAM, so v1.0 passed every
   simulator test and then crashed at the first battle. Each phase ends with a real play session
   and `python3 tools/evaluate_save.py`.
-- **Never break the playtest-1 save.** `tests/fixtures/save-playtest1.json` must load in every future version.
+- **Never break a playtest save.** `tests/fixtures/save-playtest1.json`, `playtest2/save.json` and
+  `playtest3/save.json` must load in every future version.
 - **Balance changes come with numbers** from `python3 tools/balance_sim.py`, before and after.
 - **Run `tools/check.sh` before every commit.** Commit and push at each milestone.
 - **Everything stays original.** No names, art, music or lines from the inspirations.
-- **SD folders:** first installs come from the Mac. `picoware/dustbound/` holds exactly 4 files
-  (`save.json`, `save.bak`, `options.json`, `log.txt`) and never gets a fifth: new data goes inside
-  `save.json` or under `picoware/apps/games/dbound/`. The device may have made that folder, and
+- **SD folders:** first installs come from the Mac. `picoware/dustbound/` holds at most 6 files
+  (`save.json`, `save2.json`, `save3.json`, `save.bak`, `options.json`, `log.txt`) and never gets
+  another: new data goes inside the save or under `picoware/apps/games/dbound/`. The device may have made that folder, and
   Picoware's folder bug bites at 7 files ([HARDWARE.md](HARDWARE.md), upstream issue
   jblanked/Picoware#430; fixed on Picoware's `dev` branch only, commit `7d80fff7`, not in v2.6.0).
 
@@ -84,7 +85,7 @@ a real play session with a saved game that passes `evaluate_save.py`.
   **Built (not yet played on the device):** Vex's win opens the gate north; Route 2 (Wren, Bo, Ines;
   Wren teaches aimed shots) leads to Tinroof (medic, trader, box terminal) and Mayor Volta, whose
   ending now says THE END. 2 maps, 6 critters with their portraits, 4 trainers, Pick-Me-Up and
-  Trail Mix. The Prepare story and the track S items are not built.
+  Trail Mix. The Prepare story and the track S items came with v1.4 (Progress, below).
 - **Drop B, the underground.** A mine or ruin dungeon, about 3 maps, 6 critters, the first evolution lines
   and a second boss. Its story is **Respond**: an earthquake traps miners, with a gas leak, a radiation
   plume and bleeding control, and you run messages between the command post and the teams.
@@ -118,11 +119,28 @@ are in [SURVIVAL.md](SURVIVAL.md).
 | 3.3 | **Trainer AI tiers**, from random to type-aware to boss-smart | M |
 | 3.4 | **Time of day** from the real-time clock when it is set, with night-only critters. Falls back to day when the clock was never set | S-M |
 
+## Track R: role-playing systems and authoring (alongside Phases 2 and 3)
+
+Choices with consequences in the open-world RPG tradition, and the tools that let people replace
+every placeholder name, line and picture. Design and formats: [WRITING.md](WRITING.md) and
+[AUTHORING.md](AUTHORING.md).
+
+| # | Work | Size | State |
+|---|---|---|---|
+| R.1 | **Dialogue trees** read from the card (`talk.txt`), with choices, visible checks, conditions and effects | M | **Done in v1.2.0** |
+| R.2 | **Karma and faction standing**, moved by choices and by trainer wins and losses; the COURIER screen | S-M | **Done in v1.2.0** |
+| R.3 | **Consequence endings**: epilogue slides chosen by the run (`ending.txt`) | M | **Done in v1.2.0**, 6 slides |
+| R.4 | **New Game+**: echoes recorded during the run, kept as `past:` flags and numbers, NG+-only people, tougher critters | M | **Done in v1.2.0** |
+| R.5 | **Authoring tools**: sprite editor, art import/export, rename everywhere with save aliases, dialogue checker and player | M | **Done in v1.2.0** |
+| R.6 | Real writing and art replace the placeholders (WRITING.md section 8) | L | Next, by people |
+| R.7 | More arcs per drop: each of Drops A to C brings 2-3 choices that reach the ending, and NG+ echoes for them | M each | With A to C |
+| R.8 | Doc, the shop and the intro move from code into `talk.txt`, so writers never edit Python | S | Open |
+
 ## Phase 4: more hardware
 
 | # | Work | Size |
 |---|---|---|
-| 4.1 | **WiFi trades and battles** between two PicoCalcs. It closes the dex gap for good. The simulator can run two copies against each other on one machine, so most of it is testable without a second device | L |
+| 4.1 | **WiFi trades and battles.** Battles are built in v1.3.1, between a PicoCalc and another or a phone's browser ([LINK.md](LINK.md)). Trades, which would close the dex gap for good, are open | L |
 | 4.2 | Keyboard backlight (an option, or a pulse on an encounter) and a "save and power off" menu entry. Picoware has the calls (`picoware_southbridge`: `write_keyboard_backlight`, levels 0 and 32 to 224 in steps of 32; `write_power_off_delay`). Guard each one: older Picoware builds and the simulator lack the module | S |
 
 ## Phase 5: release
@@ -179,6 +197,338 @@ guide, and the decision of whether to share it publicly (D4).
   Picoware's games folder (`picoware/apps/games/`) and is opened from the Games menu; the install
   removes the copy older versions left in `picoware/apps/`. 235 test functions, 22 simulator
   scenarios.
-- **Next:** playtest 3 on the PicoCalc ([PLAYTEST-3-CHECKLIST.md](PLAYTEST-3-CHECKLIST.md)), then
-  0.5 and Drop B; Drop A waits for the device check in
-  [HARDWARE.md](HARDWARE.md#drop-a-device-check-to-do).
+- **v1.2.0** (2026-12-18, built on v1.1.1 beside Drop A): track R.1 to R.5. Save format v3 (karma, standing, NG+ legacy); v1
+  and v2 saves still load. Host tests now drive the real screens (`tests/test_app.py`) through
+  conversations, the boss, the ending and NEW GAME+. The new simulator scenarios (talk, ngplus, and
+  the changed trainer, bossend and notes keys) were written without a simulator to run them on, so
+  the next `tools/check.sh` with the simulator built is their first run. Needs a device session for
+  memory: compiled with mpy-cross, the new code is about 10 KB of bytecode (talk, converse and
+  book 6.7 KB, the rest in app, menus and world) against the 62.8 KB lowest free heap of playtest 2,
+  while the text and pixel art stay on the card.
+- **Playtest 3** (2026-12-28, v1.1.2 with Drop A on the PicoCalc; the card's folder is kept as
+  `tests/fixtures/playtest3/`): 1 h 22 min, 60 battles, Vex beaten on the second try and Volta on
+  the third, no errors. Lowest free heap in play about 120 KB. The log's three launches had 178.6,
+  169.5 and 144.7 KB free at the title. That was first read as memory lost between launches of one
+  power-on; they were three power-ons (see the test save's entry below), so what differs is the
+  heap Picoware leaves the game. Burrowl Lv16 carried the run.
+- **v1.3.0-alpha.1** (2026-12-29): Drop A and v1.2.0 joined into one build. Mayor Volta is the last
+  boss: her tree (`volta_after`) ends in the ending, Vex's no longer does, and Tinroof is a third
+  faction. The child in Dry Wells is now Pip (Scout Wren keeps her name).
+- **v1.3.0-alpha.2** (2026-12-29, the foundation for the expansion): the maps, their people and the
+  trainer teams left `data.py` for `apps/dbound/maps.txt`, read from the card one map at a time
+  (0.5's "maps as small files loaded on entry"; format in [AUTHORING.md](AUTHORING.md#maps)).
+  `data.py` is half as long, a map costs card space instead of heap, and a gate on a road can ask
+  for any condition the dialogue knows. A card without `maps.txt` says so on the title screen and
+  leaves the save alone. Not yet measured on the PicoCalc: the title logs how long the first read
+  of the maps took. `tools/map_check.py` checks every map in the gate. Burrowl's Rend moved from
+  Lv7 to Lv12 (decision 4 of the expansion plan); from Lv7 it has Lunge and Rake, a lighter move
+  with the same sure crit (65 power, never misses). With Lunge alone a Burrowl party beat Vex 33%
+  of the time against the 60-75% target; with Rake it stays at 66%, and a lone Lv11 Burrowl beats
+  Vex 12% of the time instead of 20% (Gilla 26%, Tinker 27%).
+- **v1.3.0-alpha.3** (2026-12-29): dialogue left the map. A tree plays on its own page of the dex,
+  after a one-line bark on the road, and B at a choice leaves it for later (a trainer who stopped
+  you and the ending want an answer). The dex has four pages, CRITTERS, MESSAGES, JOBS and NOTES
+  (NOTES moved there from the Start menu). MESSAGES holds the people who want a word, a boss after
+  the fight among them; a new one chimes on the map and the top bar counts the unread. A terminal
+  lists what its town keeps on it under the critter storage. Both are lists in `talk.txt`
+  ([WRITING.md](WRITING.md), "Lists"). A boss remembers how many tries the first win took
+  (`tier.vex`), and a road can open by it ([AUTHORING.md](AUTHORING.md#maps), "Roads by tier"); a
+  win from before this has only its count of losses to go by, so a v1.1.2 save reads as a first
+  try. People with something to say carry a speech bubble. The simulator's scenarios are replayed key for key in the host tests
+  (`tests/test_sim_scripts.py`), with two new ones: msgs and term. JOBS is an empty page until the
+  job files land. The dialogue code is still loaded with the game rather than only while the dex
+  is open: the PicoCalc's memory log decides whether that needs to change.
+- **v1.3.0-alpha.4** (2026-12-29): jobs. A job is one line of the `@jobs` list in `talk.txt` and
+  three effects, `job.<id>`, `done.<id>` and `fail.<id>`; everything else about it is ordinary
+  dialogue ([WRITING.md](WRITING.md), "Jobs"). The dex says "New job:", "Job done:" or "Job
+  failed:" once, and its JOBS page lists the jobs taken, what is open first; A reads a job's own
+  tree. `talk_check.py` checks the ids and warns about a job nobody gives out or that can't be
+  finished, and `evaluate_save.py` lists a save's jobs. Two small jobs prove it on the device
+  before the real ones arrive with their maps: Doc's Census (taken and reported at the Clinic's
+  terminal; Doc writes when the count reaches eight kinds) and Pup's Sting (Pip; refusing her
+  fails it). New simulator scenario: jobs.
+- **v1.3.0-alpha.5** (2026-12-29): the log can now say where memory goes between launches
+  (playtest 3's open finding). A session's `== start` line carries the heap before the game is
+  imported, and a clean exit ends with `unloaded` and the heap once the game is gone.
+  `tools/evaluate_save.py` puts the launches of one power-on side by side and says whether they
+  stay within 5 KB ([HARDWARE.md](HARDWARE.md#launch-memory-check-v13-to-do)). Nothing was changed
+  to fix the drop yet: the numbers from the PicoCalc decide what to fix. (The drop itself turned
+  out to be three power-ons: the playtest 3 entry above.)
+- **v1.3.0-alpha.6** (2026-12-29): new ground, seven tiles with rules of their own
+  ([AUTHORING.md](AUTHORING.md#maps), "Ground with rules of its own"). A rest spot (`z`) heals
+  the critters with you; one-way ledges (`v`, `<`, `>`) are hopped the way they point; a lock
+  (`L`) stays shut until what its `lock` line needs holds and is open for good after (the flag
+  `open:<map>:<x>:<y>`); a dark floor (`:`) needs the flag `lamp`; low ground (`w`) is water
+  while the map's `flood` condition holds, worked out when you walk in so nobody loads into
+  water. All seven are drawn by code, not stored as pictures. `map_check.py` knows them: it
+  refuses a ledge that drops you where nothing leads back out and a place that a flood cuts
+  off. `evaluate_save.py` counts rests and checks opened locks. Route 2 has the first rest spot,
+  beside the road between Scout Wren and Mechanic Bo (playtest 3: 36 visits to Doc in 60
+  battles). The other kinds wait for their maps; the simulator plays all five on a small map of
+  its own (new scenarios: rest, ledge, lock, dark, flood), and its transcript now says where a
+  walk led. Wild critters are still met in scrub only: caves will need their own rule.
+- **v1.3.0-alpha.7** (2026-12-29): fixed encounters and rematches
+  ([AUTHORING.md](AUTHORING.md#maps), "A wild critter on a tile, and who comes back"). A
+  `critter` line under an `npc` puts a wild critter on that tile: it waits to be faced, is fought
+  by wild rules (snare it, run from it), and once beaten or snared it is gone, with `beat:<id>`
+  set and its `won` or `caught` line run. A `back` line brings a beaten critter or trainer back
+  for one more fight when you walk into the map while its condition holds, a trainer with the
+  team written after it; one fight a visit, so nobody who is back can trap the courier. A boss's
+  tier stays the tries its first win took. A `won`, `lost` or `caught` line can finish a job, and
+  the screen says so. `map_check.py`, `talk_check.py` and `evaluate_save.py` know all of it; a
+  critter in the way no longer counts as shutting the road behind it. One hand-drawn look,
+  `critter`, stands for any species on the map. Nothing in the game's own maps uses these yet:
+  the wild bosses, bounties and rematches come with their maps. New simulator scenarios: beast,
+  back.
+- **Map painter** (2026-12-29, a tool: the game is unchanged): `tools/map_painter.html`, a page
+  for the browser beside the sprite editor ([AUTHORING.md](AUTHORING.md#maps), "Painting a map").
+  It paints with the game's own tiles, opens `maps.txt` and lists its maps, marks where people,
+  critters, ways out, items, signs and locks stand, writes a first line for a clicked cell,
+  counts tile kinds and block size by the check's rules, and saves one block or the whole file,
+  an untouched map exactly as it was written. `map_check.py --painter` keeps its copy of the
+  tiles in step with the game. Its tests drive the page in a real browser where one can be had.
+- **v1.3.0-alpha.8** (2026-12-29): towns and conversations, the last part of the foundation
+  (playtest 3: Dry Wells had one person outdoors, and Tinroof's medic and trader stood in the
+  street). Three buildings have insides: Tinroof's clinic (with a terminal of its own) and store,
+  where the medic and the trader now work behind counters, and Pip's house in Dry Wells
+  ([AUTHORING.md](AUTHORING.md#maps), "A room behind a door"). Seven people and a pup moved in: Digger Cole
+  and the hurt pup in Pip's house, Hauler Hale in Doc's clinic, Trapper Nell in the Trading Post,
+  Pumphand Rusk and Dot in Tinroof, Gran Tully in its clinic and Carter Brandt in its store. Some
+  change with the story: the pup runs with Pip once it is helped, Hale is back on the street after
+  Vex, and Dot's line follows what became of Volta. Scout Wren, Mechanic Bo, Hermit Ines and Mayor
+  Volta have conversations before their fights, on the dex like every other, and the three
+  trainers have one after. Wren and Bo raise Tinroof's standing; Bo can be talked out of his
+  fight with four Field Notes; Ines minds manners and likes Trail Mix. Bo, Ines and Rusk each
+  know a piece of how Volta prices water, which opens one more thing to say to her; the proof
+  waits for a job in the next release ([WRITING.md](WRITING.md), "A thread left open on
+  purpose"). Old saves: one that last healed at the medic in the street wakes inside the clinic
+  after a blackout, and one made on a cell where somebody stands now loads with that person left
+  out for a visit (`evaluate_save.py` reports both). Ten maps now; no new area, tile or picture.
+  New simulator scenarios: door, cole, wren.
+- **v1.3.0-alpha.9** (2026-12-29): fixes from a review of the whole foundation (alpha.1 to
+  alpha.8), each with a test that failed first. The review found no crash, lost save or dead end
+  in what 1.3 ships. Fixed: the title offered NEW GAME+ from a save where Mayor Volta was beaten
+  and her question left for later with B, so the run could be replaced without its ending (only
+  a save from v1.1.2, where beating her was the ending, is taken that way now). A courier on a
+  dark floor without the lamp could not step off it: someone in the dark can now always walk on,
+  and `map_check.py` refuses a way in that lands on dark floor. A boss beaten before v1.3 read
+  as a first try whatever happened, against the plan's own example: such a win now counts as one
+  try more than the fights that save lost to trainers (the most it can have been), so the 12-28
+  save is offered every road out of Tinroof, and the save report says the tries are treated, not
+  counted. In `evaluate_save.py`: the launch table no longer takes two power-ons for one (the
+  first launch after a power-on has the cleanest heap, so that comparison could call the launch
+  memory fine with nothing relaunched), shows when each launch started, calls only a fall a
+  loss, and reads past lines a power loss cut short; and a trainer talked past (Sal's toll,
+  Bo's wiring) is no longer listed as beaten or counted as a prize earned.
+- **Playtest 3's card as a test save** (2026-12-29; tools, tests and docs only, the game is
+  unchanged at alpha.9): `tests/fixtures/playtest3/` holds the save, backup, options and log of
+  the 12-28 run byte for byte, and `tools/check.sh` evaluates it with the other two. Tests pin
+  that it loads through the game's own loader with every value kept, wakes in Tinroof's clinic,
+  counts as finished and has both bosses at three tries. Its log corrected a finding: the three
+  launches were three power-ons (the first logged no exit, the third began before the second
+  had ended on the power-on clock), so nothing in it shows memory lost between launches. For
+  that, `evaluate_save.py` now counts a clean exit per session (the exit left over from a session
+  the game trimmed away is not one), names the sessions that logged none, and compares no launch
+  with one that logged no exit.
+- **v1.3.1-alpha.1** (2026-12-29): battles between two people over WiFi ([LINK.md](LINK.md)). A
+  pocket server runs the match with the game's own rules. It is one Python file for a phone or a
+  computer, or a folder for a small board that opens its own WiFi (`tools/make_server.py` packs
+  both). START has a new entry, LINK: a name from a list, up to three critters, everyone at level
+  20 with the same talents (the bosses' own critters stay out), a match against the next person or
+  against the server's trainer. The same server hands a page to any phone's browser, so the second
+  player needs no PicoCalc. A lost connection picks up where it stopped; 90 seconds of silence lose
+  the match. Nothing of a match reaches the save, and there is no text to type. `link.py` is loaded
+  only while LINK is open: 14 KB on the 32-bit heap model, given back on closing. New simulator
+  scenario: link. No real PicoCalc, phone or board has tried it yet.
+- **Next:** playtest 4 on the PicoCalc, the foundation release
+  ([PLAYTEST-4-CHECKLIST.md](PLAYTEST-4-CHECKLIST.md)): what only the device can answer about
+  v1.3, the memory numbers first. Then the first new areas. (Playtest 3 was the 12-28 run of
+  v1.1.2: both bosses beaten in 1 h 22 min, no errors.)
+- **v1.4.0-alpha.1** (2026-12-29, "Storm season", chapters 3 and 4 of the expansion plan). 21 new
+  maps, five critters, two bosses and ten jobs, all placeholders in text and art. East of Tinroof
+  the road forks by how many tries Volta took (`tier.volta`): the long Old Flume for a first try,
+  the Pipe Road too for a second, the sheltered Culvert as well after that. The Waterworks holds
+  Old Brine, a wild boss whose shell hardens every turn while the tank is full; the valve puzzle
+  drains it, and a drained tank can also be settled without a fight. After it storm season begins:
+  the sky turns with the steps, low ground floods, the radio warns. The same three-way fork leads
+  to Mesa Camp and Radio Mesa, where Operator Quill has stopped the storm warnings. The fight is
+  under open sky (lightning stuns the quicker critter), and a packed go-bag talks Quill round.
+  Quill's question about the tower is now what ends the story, not Volta's. The go-bag is five
+  kept items (canteen, lamp, whistle, radio, med tin) that jobs hand out: three halve what a
+  hazard costs, five finish the job. Seven new Field Notes (S.3, S.4 and S.7 for this part:
+  [SURVIVAL.md](SURVIVAL.md)). `balance_sim.py --targets` holds the two bosses and all 18 road
+  fights to numbers, `tests/test_season.py` plays both chapters and every job on the real maps,
+  and four simulator scenes are new: valve, brine, wash, post. On the 32-bit heap model the title
+  has 114 KB free and play about 91 KB (largest block 22 KB) with the least heap playtest 3 saw;
+  the PicoCalc itself has not run it yet ([PLAYTEST-5-CHECKLIST.md](PLAYTEST-5-CHECKLIST.md)).
+  A fresh review of the whole release found no crash, lost save or broken job. Fixed from it, each
+  with a test that failed first: Rigger Lux could stop in the only gap to the Relay Room, a storm
+  warning was lost when the sky turned on a map edge, Doc's second census message counted as read,
+  Tam could be sent home again and again, and two lines gave poor advice in a storm and about
+  fouled water.
+- **v1.5.0-alpha.1** (2026-12-29, "The underground", chapters 5 to 7 of the expansion plan). 25 new maps (56 in
+  all), thirteen critters (34 in all), three bosses, eight jobs and seven Field Notes, all placeholders in text
+  and art. East of Mesa Camp lies open desert where the courier's water runs down, then the Caravan Ring and
+  its master Sura, who sat two days in the sun on Quill's word; then Glasswater, a town after an
+  earthquake, and the mine under it, where Shift Boss Dell swears the props are sound and Foreman Brack is
+  pulling them out. Each road forks by the tries the last boss took, as before. Every boss has a rule of the
+  ground (blowing sand, aftershocks, a loose roof) and a way round the fight that costs work: a letter and
+  a runner brought home, four cracked props counted, three drillers rescued. Brack's question now ends the
+  story, and the back of the mine opens onto Moe's Claim and Route 1. Nine critters change form at Lv19 to
+  22. The courier post goes on to the Ring and Glasswater. `balance_sim.py --targets` holds the three
+  bosses and all 21 road fights to numbers, `tests/test_under.py` pins the rules, `tests/test_mine.py` plays
+  the chapters and every job on the real maps, and four simulator scenes are new: pan, gas, dell, grow.
+  Portraits after the first sixteen moved to `portraits.txt` on the card, so 18 critters cost no memory. On the
+  32-bit heap model the title has 108 KB free and play about 85 KB (largest block 22 KB) with the least heap
+  playtest 3 saw; the PicoCalc itself has not run it yet ([PLAYTEST-6-CHECKLIST.md](PLAYTEST-6-CHECKLIST.md)).
+- **v1.6.0-alpha.1** (2026-12-30, "Raider country", chapters 8 and 9 of the expansion plan). 21 new maps (77 in
+  all), seven critters (41 in all), two bosses, five jobs and six Field Notes, all placeholders in text and art.
+  West of Cactus Flats lies the burned country around Lastgreen, where Warden Embry burns whole hamlets to
+  starve the next fire, and past the lookout the Scrapyard, whose Quartermaster Rook sends two thirds of
+  everything north. Each road forks by the tries the last boss took, as before. New rules: burns, raiders who walk a
+  patrol and see only the way they face, smoke that spoils any move that needs aim, and a fight where the enemy
+  heals whenever you do. Embry steps down when three houses in Lastgreen are ready to leave; Rook opens the gate to a
+  courier her own people speak for, or for 2000 caps. Drifter Sal from Route 1 is in debt there. Rook's question
+  now ends the story. `balance_sim.py --targets` holds both bosses and all 19 road fights to numbers,
+  `tests/test_raiders.py` plays the chapters, the jobs and every step of the patrols on the real maps, and three
+  simulator scenes are new: patrol, ash, tag. On the 32-bit heap model the title has 101 KB free and play 77 to
+  87 KB (largest block 19 KB) with the least heap playtest 3 saw; the PicoCalc itself has not run it yet
+  ([PLAYTEST-7-CHECKLIST.md](PLAYTEST-7-CHECKLIST.md)).
+- **v1.7.0-alpha.1** (2026-12-30, "The fort", chapters 10 and 11 of the expansion plan). 20 new maps (97 in
+  all), two critters (43 in all), two bosses, five jobs (30 in all) and four Field Notes, all placeholders in text and art.
+  North of the Crusher lies the Rust Road to Marshal Cinder's fort, whose walls were never built and whose stores
+  nobody may open. Four lieutenants hold the yard, and two of them go home if the courier's earlier choices give them
+  a reason. New rules: two captains who trade places every third turn, and a floor that burns whoever stands on it for
+  three. Both bosses can be talked past. Cinder's question has three answers and is now the end of the story, and it
+  waits while Dry Wells, burned by the Marshal's last order, is raised again with people from four towns. The
+  critters' log entries moved from memory to the card (`dex.txt`). `balance_sim.py --targets` holds both
+  bosses and all 23 road fights to numbers, `tests/test_fort.py` plays the chapters and the jobs on the real maps, and
+  two simulator scenes are new: pair, ruin. On the 32-bit heap
+  model the title has 102 KB free and play 78 to 87 KB (largest block 18 KB) with the least heap playtest 3 saw; the
+  PicoCalc itself has not run it yet ([PLAYTEST-8-CHECKLIST.md](PLAYTEST-8-CHECKLIST.md)).
+- **v1.8.0-alpha.1** (2026-12-30, "The crater", the last release of the expansion plan). 7 new maps (104 in all), one
+  critter (44 in all), one optional boss, two jobs (32 in all) and the last two Field Notes (34 in all), all
+  placeholders in text and art. Beating Marshal Cinder opens the south gate of Dry Wells and a road to a crater of
+  glass, where the Glass Queen can be fought, snared, or left alone once a picture has been taken from far enough off.
+  New rule: the glow, which wears down whatever doesn't glow itself. Two old bounties and a second fight with Mayor
+  Volta are there for a strong party. On NEW GAME+ the last courier waits by the gate with the party the last run ended
+  with (save key `crew`, optional), and the Stranger hands over four letters. After the ending a terminal says that
+  the Field Notes are real, and plays the ending again as the save stands. `balance_sim.py --targets` holds the five
+  big fights and all nine road fights to numbers, `tests/test_crater.py` plays it all on the real maps, and two
+  simulator scenes are new: queen, shade. On the 32-bit heap model the title has 101 KB free and play 76 to 91 KB
+  (largest block 16 KB) with the least heap playtest 3 saw; the PicoCalc itself has not run it yet
+  ([PLAYTEST-9-CHECKLIST.md](PLAYTEST-9-CHECKLIST.md)).
+- **v1.8.1-alpha.1** (2026-12-29): a CHEATS page for testers, turned on in OPTIONS: chapters, places, critters, levels,
+  caps, items, notes, karma, standing, no fights on roads, easy wins and New Game+. A cheated game asks before it
+  replaces a save of your own, and the save report says so (counter `cheats`). The page is a file of its own, loaded
+  only while it is open (a second exception to the rule against new game files).
+- **v1.9.0-alpha.1** (2026-12-30), from the owner's play report. Speech, notes and story have full pages of their own,
+  never the small box; every choice says what it could lead to (`talk.hints`); the game saves itself after a clinic, a
+  rest, a boss and every five minutes of road (OPTIONS, AUTOSAVE), but never over another run's save, and NEW GAME+ and
+  QUIT offer to save. The Grey Coat keeps away on the road and now and then steps into a fight that goes badly: a
+  Super Stim for every critter still standing, and nobody asleep or poisoned (never in link battles or the balance
+  runs). The game's modules are compiled without line numbers, which gives about 5 KB back. On the 32-bit heap model
+  the title has 97 KB free and play 73 to 88 KB (largest block 11 KB) with the least heap playtest 3 saw.
+- **v2.0.0-alpha.1** (2026-12-30): the game moves from the Mojave to the Ohio, Kentucky and Indiana tri-state, from
+  Peebles in Adams County to Union Terminal in Cincinnati. Same quests, bosses and map layouts; thirty places have new
+  names, and old saves load through `data.ALIASES` (the place you wake up at is mapped too). The courier is a tragic
+  hero: three calls home, and an ending that is always a fall ([WRITING.md](WRITING.md), "The courier"). Two Field
+  Notes changed with the country: tornadoes for dust storms, trail water for desert water.
+- **v2.1.0-alpha.1** (2026-12-30): people with their own hours. A day is 400 steps (morning, noon, evening, night, shown
+  at the top right outdoors); townsfolk stand elsewhere at another hour, stroll near their spot, turn to a courier they
+  like and away from one they don't, and Hauler Hale and Brandt work a road and a town by turns. Dialogue and maps read
+  the hour as `hour` ([AUTHORING.md](AUTHORING.md), "People with their own hours"). No new save key: the hour comes from
+  the steps already saved.
+- **v2.2.0-alpha.1** (2026-12-30): communes ([README](../README.md#communes)): six places to found, build, staff and link
+  with supply lines. The page (`commune.py`) is loaded only while it is open, and the days are worked out from the steps
+  when it opens, so nothing runs in play. New optional save key `com`; the ending knows the flags `com:linked` and
+  `com:strong`.
+- **v2.2.1-alpha.1** (2026-12-30): Picoware turns the WiFi off after 30 seconds without a key; LINK now keeps it on
+  while it is open (`App.doze`), so waiting for a rival or thinking about a turn no longer costs the match.
+- **v2.3.0-alpha.1** (2026-12-31): three save slots. SAVES on the title plays, copies and erases them, SAVE asks where to
+  (Enter keeps this run's slot), and a NEW GAME or NEW GAME+ goes to an empty slot, so the finished run stays. With every
+  slot taken the game asks which one to replace. The save from before is slot 1. The slots share `save.bak`.
+- **v2.3.1-alpha.1** (2026-12-31): `tools/playbot.py`, bots that play many games at once and show them in the browser, and
+  the first three bugs they found: a fight that starts without a critter (CHEATS can bring you there) crashed the game,
+  names of 19 letters or more ran off the speech page, and a save made where a
+  beaten trainer first stood loaded with both on one tile while the creek was up. A click on a game opens that bot's stats, with one heat map
+  of all places stitched together (time, fights, losses). File, Save and Close keep a run's numbers for later.
+- **v2.4.0-alpha.1** (2026-12-31): drifters ([README](../README.md#drifters)) and gambling ([README](../README.md#gambling)).
+  `drifter.py` and `gamble.py` are loaded only while they are needed. No new save key: the drifter on your trail and the
+  bets are counters in `n`. On the heap model the two cost normal play 1 KB; a drifter takes 7 KB while one is about.
+- **v2.5.0-alpha.1** (2027-01-01), from what the bots' runs showed: a box at the Courier Office that a blackout can't touch
+  (counter `bank`, page in `gamble.py`), word of what level a boss takes (`level` under a boss in `maps.txt`), weak wild
+  ones that keep away from a strong lead, and seven puzzle maps (111 maps in all) behind the least visited places, with
+  seven jobs (39 in all). New tiles: gate, lever, ice; any wall can hide a door ([AUTHORING.md](AUTHORING.md), "Puzzles
+  and hidden doors"). `map_check.py` solves each puzzle, `tests/test_puzzles.py` plays the solutions in the game. The
+  levels come from simulated fights: a mixed party of four without items wins about six in ten.
+- **v2.5.1-alpha.1** (2027-01-01), found by the bots on the first morning: a save made while standing in an open gate woke
+  up at the clinic. It loads in the gate now (`standable` in `world.py`).
+- **v2.5.2-alpha.1** (2027-01-01), from the log of 7,791 bot runs: the first critter of a NEW GAME+ starts as many levels
+  up as the road does. At level 5 it won 57% of its fights in the first game, 36% in the second and 3 to 4% from the
+  fourth on, and four playthroughs never got past Route 41.
+- **v3.0.0-alpha.1** (2027-01-01), the first part of 40 more hours: each of the first five NEW GAME+ runs begins
+  somewhere else, with an act of its own before Peebles (17 maps, 34 conversations, five bosses), and from the sixth on the
+  player picks one. What critters learn moved from memory to the card (`learn.txt`), which freed the room for it. The
+  rest comes in seven acts of about five hours each: The Ferry; Three Short, One Long; Powder; The South Bank; The
+  Hollers; Below; The Last Circuit.
+- **v3.1.0-alpha.1** (2027-01-01), Act 1, The Ferry: a path out of the top of Queen's Hollow, a boat, and Hamilton on
+  its rooftops. 19 maps, 34 fighters, three bosses (Jute, Calder, Enoch), four bridges raised one by one, eight jobs, a
+  seventh commune. Opens after Marshal Cinder. The books on the card (maps, talk, portraits) take three bytes a block in
+  memory instead of five, and are looked through at the start.
+- **v3.2.0-alpha.1** (2027-01-01), contracts ([README](../README.md#contracts)): one more line at every Courier Office
+  terminal. They live in `drifter.py`, which is loaded for the board and on the map a contract leads to, and is out of
+  memory again in the fight. `contract.txt` holds 42 places and 28 cards. No new save key: a flag `mark:<map>` and the
+  counters `mark:seed`, `mark:pay`, `mark:done`, `mark:free` and `mark:won`.
+- **v3.3.0-alpha.1** (2027-01-01), Act 2, Three Short, One Long: through the east gate along the wire to Liberty and its
+  telephone exchange, the Quiet, the masts at Bethany and whoever sends the light. 23 maps, 46 fighters, three bosses
+  (Hush, Bartram, Ione), nine jobs, a yard of levers, an eighth commune. Opens with the end of Act 1.
+  **Late saves load again.** On the heap model a save with 250 to 400 flags or more no longer loaded (since 2.3.0 at the
+  latest): the names were strings of their own, and the file was read and written in one piece. `world.Flags` keeps the
+  names in 32 strings, and `savefile` reads and writes about 1 KB at a time. The file's format is the same.
+  **Memory in one piece.** Garbage is collected after every 32 KB (`_often()` in `apps/Dustbound.py`; Picoware's own
+  setting comes back when the game closes). On the heap model the largest free block in play is 17.5 KB instead of 3.5.
+- **v3.4.0-alpha.1** (2027-01-01), Act 3, Powder: past the back gate of the Dairy Barn to Foster on the Little Miami, the
+  train that never stops, the powder works at Kings Mills, the shot tower, and what was in the parcels. 28 maps, 44
+  fighters, three bosses (Maxine, Ambrose, Crane), nine jobs, a floor of black lead to slide over, a room of levers, a
+  hidden magazine, a hilltop where nobody fights, a ninth commune, and a way home that opens from the far side at Shard
+  Ridge. It ends in a fall: the courier takes the Sender's chair. In the bots, a drifter in a narrow place is waited
+  out instead of ending the round.
+- **v3.5.0-alpha.1** (2027-01-01), Act 4, The South Bank: the bluff road out of Peebles, the light on the hill at
+  Ripley, over the river in Della's canoe to Maysville, the unfinished bridge, the auction of debts, the barns and Old
+  Washington. 27 maps, 38 fighters, three bosses (Cornelius, the Dabney Sisters, Prewitt), nine jobs, an ice house
+  behind a cedar, a house of eight gates, a tenth commune, and a bridge that opens a way back to Ohio. It ends in a
+  fall: the courier signs for everybody's debt. What signs and plates say about Ripley, Maysville and Washington is
+  true (NPS, Ohio History Connection).
+- **v3.6.0-alpha.1** (2027-01-02), Act 5, The Hollers: past the Ridge Gate to Laurel Fork and its three deeds, the
+  company town of Black Gap, three shifts in Number Four, the tent colony, the ridge and the Big House. 31 maps, 43
+  fighters, three bosses (Garrick, Strake, Lockwood), nine jobs, a tipple of levers, a wash plant behind a slate heap,
+  an eleventh commune. The history is real and stands on plates, a lease, a calendar sheet and four torn-out school
+  book pages: the broad form deed, scrip, Matewan, Harlan, Blair Mountain, Knott County. The people and the towns are
+  made up. It ends in a fall: the strike is won, and twenty-three go back in for their tools.
+  Sources: [broad form deed](https://en.wikipedia.org/wiki/Broad_form_deed),
+  [John C. C. Mayo](https://nkytribune.com/?p=395918), [strip mining in Knott County](https://facingsouth.org/paradise-lost),
+  [scrip at Stearns](https://nps.gov/biso/learn/historyculture/scrip.htm),
+  [Harlan County](https://en.wikipedia.org/wiki/Harlan_County_War),
+  [Matewan](https://www.nps.gov/articles/000/matewan-massacre.htm),
+  [Blair Mountain](https://origins.osu.edu/index.php/read/battle-blair-mountain),
+  [mine guards and leases](https://omekas.lib.wvu.edu/home/s/life-in-company-towns/page/legal-control),
+  [Black miners in the camps](https://www.nps.gov/neri/planyourvisit/african-american-life-in-a-coal-camp-nuttallburg.htm),
+  [who owns the land](https://facingsouth.org/1982/01/who-owns-appalachia).
+- **v3.7.0-alpha.1** (2027-01-02), Act 6, Below: through Number Nine after the twenty-three, under the river, to
+  Liberty Street, where people have waited since the war for the eight o'clock. 23 maps, 34 fighters, three bosses
+  (Ozias, Clementine, Tobit), nine jobs, slick galleries, a signal room of levers, a twelfth commune, and a way out
+  to the Rust Road. It tells who Courier No. 7 was. It ends in a fall: the courier holds the river door for three
+  hundred and six people. The tunnel is Cincinnati's real unfinished subway; what the plate on its wall says is true
+  ([Cincinnati Subway](https://en.wikipedia.org/wiki/Cincinnati_Subway)). The people in it are made up.
+- **v3.8.0-alpha.1** (2027-01-02), Act 7, The Last Circuit: the courier is thought dead, and every champion of the game
+  and of the acts fights once more, for a cup in the courier's name. The courier goes through it as Nobody. 20 maps, 32
+  fighters (three bosses: Cinder, Vex and whoever wears the courier's coat), eight jobs, a hall of mirrors, an ice
+  rink, Serpent Mound, and nine miles to supper with Doc. It leads into the game's ending, which has a slide for the
+  acts now; the fall stays as it was, and the letter in it is the one Doc puts in the bag here. What the plate at
+  Serpent Mound says is true ([Serpent Mound](https://en.wikipedia.org/wiki/Serpent_Mound),
+  [Ohio History Connection](https://www.ohiohistory.org/visit/browse-historical-sites/serpent-mound/)).
+- **v3.8.1-alpha.1** (2027-01-02): the courier never dies, the world only believes it. The last part of the ending is new:
+  a coat in the snow, a funeral with a light box, and the courier asleep in a barn four miles off. It says why there is
+  a NEW GAME+ and why nobody in it knows the courier; from the second run on a stone stands at Peebles' south gate
+  ([WRITING.md](WRITING.md), "The courier").

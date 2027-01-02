@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<!-- Dustbound's link battles in a phone's browser. The pocket server hands this page out and speaks
+     JSON with it (server/dustlink.py: Hub). tools/make_server.py puts the critters in at G. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#246d55">
+<title>Dustbound link battle</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--sand:#dbffaa;--leaf:#92db55;--pine:#246d55;--ink:#002400}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--pine);color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+main{max-width:440px;min-height:100vh;min-height:100dvh;margin:auto;display:flex;flex-direction:column}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+svg{display:block;fill:currentColor;shape-rendering:crispEdges}
+.t{display:flex;flex-wrap:wrap;margin:0 -9px -5px 0}
+.t>svg{margin:0 9px 5px 0}
+
+/* the battle: the PicoCalc's own picture of it */
+#scene{position:relative;height:57vw;min-height:206px;max-height:250px;background:var(--sand);overflow:hidden;cursor:pointer}
+.pic{display:block;background:var(--sand);image-rendering:pixelated}
+#scene .pic{position:absolute;width:29%;background:none}
+#pic1{right:4%;top:3%}
+#pic0{left:3%;bottom:0;transform:scaleX(-1)}
+.plate{position:absolute;width:52%;padding:0 0 9px 8px}
+#plate1{left:3%;top:6%;border-left:2px solid;border-bottom:2px solid}
+#plate0{right:3%;bottom:7%;padding:0 8px 9px 0;border-right:2px solid;border-bottom:2px solid}
+.lv{display:flex;justify-content:flex-end;margin:5px 0 6px}
+.hp{height:10px;border:2px solid;padding:1px}
+.hp i{display:block;height:100%;background:var(--pine);transition:width .4s steps(12)}
+.hp.low i{background:var(--ink)}
+.num{display:flex;justify-content:flex-end;margin-top:7px}
+.down{transition:translate .4s steps(8);translate:0 110%}
+.hit{animation:hit .24s steps(1) 2}
+.out{animation:out .4s steps(6)}
+@keyframes hit{50%{opacity:0}}
+@keyframes out{from{translate:60% 0;opacity:.4}}
+
+/* the text box, with the game's double frame */
+#box{min-height:92px;padding:13px 16px;background:var(--sand);border:4px solid;box-shadow:inset 0 0 0 2px var(--sand),inset 0 0 0 4px var(--ink);position:sticky;top:0;z-index:1}
+
+#deck{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:11px;color:var(--sand)}
+.row{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:11px}
+#deck>.last{margin-top:auto}
+.pick #box{min-height:113px}
+.pick #deck{gap:16px;padding-bottom:0}
+.pick .last{position:sticky;bottom:0;padding:12px 0;background:var(--pine)}
+
+/* keys: a cut-corner outline, a lip that goes in when pressed */
+button{appearance:none;border:0;border-radius:0;font:inherit;text-align:left;color:var(--ink);background:var(--leaf);margin:3px;padding:9px 11px 13px;min-height:44px;cursor:pointer;
+ box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),inset 0 -5px #0024004d}
+button:active:not(:disabled),button[aria-pressed=true]{background:var(--sand);box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--sand);outline-offset:5px}
+button:disabled{background:none;color:var(--leaf);cursor:default;box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink)}
+button svg{max-width:100%}
+button small{display:flex;justify-content:space-between;margin-top:7px}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.go{background:var(--sand)}
+.flat,.flat:active:not(:disabled),.flat:disabled{background:none;color:var(--sand);box-shadow:none;margin:0;align-self:center}
+.flat:active:not(:disabled),.flat:disabled{color:var(--leaf)}
+.mon{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px 11px;background:var(--sand)}
+.mon .pic{width:80px;height:80px}
+.mon b{position:absolute;left:0;top:0;padding:5px 6px;background:var(--ink);color:var(--sand)}
+.mon[aria-pressed=true]{background:var(--leaf)}
+.mon:disabled .pic{opacity:.45;background:none}
+.bench{display:flex;align-items:center;gap:10px;padding:4px 10px 8px 5px}
+.bench .pic{width:40px;height:40px}
+
+/* a phone held sideways: the picture and the words on the left, the keys on the right */
+@media (min-width:560px) and (max-height:480px){
+main{max-width:880px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr}
+#scene,#box{grid-column:1}
+#scene{max-height:calc(100vh - 92px)}
+#deck{grid-column:2;grid-row:1/3}
+}
+@media (max-width:359px),(min-width:560px) and (max-height:480px){
+#deck,.pick #deck{padding:9px 9px 0;gap:7px}
+.row{gap:7px}
+.mid{padding-left:4px;padding-right:4px}
+.pick .last{display:flex}
+.pick .last button{flex:auto}
+}
+@media (prefers-reduced-motion:reduce){.hit,.out{animation:none}.down,.hp i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="scene" hidden>
+<div class="plate" id="plate1"><div class="nm"></div><div class="lv"></div><div class="hp"><i></i></div></div>
+<canvas class="pic" id="pic1" width="40" height="40"></canvas>
+<canvas class="pic" id="pic0" width="40" height="40"></canvas>
+<div class="plate" id="plate0"><div class="nm"></div><div class="lv"></div><div class="hp"><i></i></div><div class="num"></div></div>
+</section>
+<div id="box" role="status"></div>
+<div id="deck"></div>
+</main>
+<script>
+"use strict";
+// {"sp": {species: {t: types, l: [[level, move]...], x: dex line, p: picture, w: 1 if it can be snared}},
+//  "mv": {move: [type, power, AP, 1 if it has no head shot]}, "st": {status: its short word}}
+const G = /*DATA*/{sp: {}, mv: {}, st: {}}/*END*/;
+const $ = (id) => document.getElementById(id);
+const store = (k, v) => { try { return v === undefined ? JSON.parse(localStorage.getItem(k)) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+
+// ---- letters: one base-32 digit is a row of five pixels, eight rows a character, from " " to "z"
+const FONT = "0000000088888080kk000000avaava0000000000pp248jj0cik8lid08800000048ggg840842224800level00044v440000000cc8000e000000000oo011248gg0ehjlphe04c4444e0eh1248v0eh161he026aiv220vgu11he0egguhhe0v1244440ehhehhe0ehhf11e000oo0oo000cc0cc8248g842000v0v00084212480eh12404000000000ehhvhhh0uhhuhhu0ehggghe0uhhhhhu0vgguggv0vgguggg0ehgnhhf0hhhvhhh0e44444e072222ic0hikokih0ggggggv0hrllhhh0hpljhhh0ehhhhhe0uhhuggg0ehhhlid0uhhukih0fgge11u0v4444440hhhhhhe0hhhhaa40hhhllrh0hha4ahh0hha44440v1248gv000000000000000000000000000000000000000000000000000e1fhf0gguhhhu000ehghe011fhhhf000ehvge068u8888000fhhf1egguhhhh040c444e0206222icggikoki0c44444e000qllll000uhhhh000ehhhe000uhhugg00fhhf1100moggg000fge1u088u8896000hhhhf000hhha4000hllla000ha4ah000hhhf1e00v248v0";
+function letters(s, k) {
+  let d = "", x = 0;
+  for (const c of s) {
+    let i = c.charCodeAt(0) - 32;
+    if (!(i >= 0 && i * 8 < FONT.length)) i = 31;                   // "?"
+    const g = [...FONT.slice(i * 8, i * 8 + 8)].map((r) => parseInt(r, 32));
+    const all = g.reduce((a, b) => a | b, 0);
+    let l = 0, w = 5;                                               // digits keep their width: numbers don't jump
+    if (all && !(c >= "0" && c <= "9")) { while (!(all >> (4 - l) & 1)) l++; while (!(all >> (5 - w) & 1)) w--; }
+    g.forEach((r, y) => {
+      for (let b = l; b < w; b++) if (r >> (4 - b) & 1) d += `M${x + b - l} ${y}h1v1h-1z`;
+    });
+    x += (all ? w - l : 3) + 1;
+  }
+  x = Math.max(1, x - 1);
+  return `<svg viewBox="0 0 ${x} 8" width="${x * k}" height="${8 * k}" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+// Words that wrap. A screen reader gets the plain text (or `spoken`; "" when a button says it).
+const words = (s, k = 2, spoken = s) => (spoken ? `<span class="sr">${esc(spoken)}</span>` : "") +
+  `<span class="t">${String(s).split(" ").map((w) => letters(w, k)).join("")}</span>`;
+const label = (s, k = 2) => letters(String(s), k);
+
+function picture(c, sp) {
+  const b = atob((G.sp[sp] || {}).p || ""), g = c.getContext("2d"), im = g.createImageData(40, 40);
+  const shade = [[219, 255, 170], [146, 219, 85], [36, 109, 85], [0, 36, 0]];
+  for (let i = 0; i < 1600 && b; i++) {
+    const v = b.charCodeAt(i >> 2) >> (6 - 2 * (i & 3)) & 3;
+    im.data.set([...shade[v], v ? 255 : 0], i * 4);                 // (sand is see-through)
+  }
+  g.putImageData(im, 0, 0);
+}
+
+// ---- the text box and the keys under it
+let skip = null;
+const wait = (ms) => new Promise((r) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); skip = null; r(); } skip = done; });
+let said = "";
+const tell = (s) => { if (s !== said) $("box").innerHTML = words(said = s); };
+$("scene").onclick = $("box").onclick = () => skip && skip();       // a tap goes on to the next line
+
+function key(html, spoken, fn, cls = "", off = false) {
+  const b = document.createElement("button");
+  b.className = cls;
+  b.innerHTML = `<span class="sr">${esc(spoken)}</span>${html}`;
+  b.disabled = off;
+  b.onclick = fn;
+  return b;
+}
+function row(n, keys, cls = "") {
+  const d = document.createElement("div");
+  d.className = "row " + cls;
+  d.style.setProperty("--n", n);
+  d.append(...keys);
+  return d;
+}
+function note(s) { const d = document.createElement("div"); d.innerHTML = words(s); return d; }
+let shown = "";                                                    // what the keys were made from: see show()
+const deck = (...parts) => { shown = ""; $("deck").innerHTML = ""; $("deck").append(...parts); };
+const plain = (s, fn, cls = "go") => key(label(s), s, fn, "mid " + cls);
+
+// ---- talking to the server
+async function ask(q) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 5000);
+  try { return await (await fetch("/", {method: "POST", body: JSON.stringify(q), signal: c.signal})).json(); }
+  finally { clearTimeout(t); }
+}
+
+// ---- picking critters
+let hi = null, picks = (store("picks") || []).filter((s) => G.sp[s]).slice(0, 3);
+const level = () => hi.lv || 20;
+const knows = (sp) => [...new Set(G.sp[sp].l.filter((m) => m[0] <= level()).map((m) => m[1]))].slice(-4);
+
+function pickScreen() {
+  match = null;
+  store("match", null);
+  $("scene").hidden = true;
+  document.body.className = "pick";
+  let name = store("name");
+  if (!hi.names.includes(name)) store("name", name = hi.names[Math.floor(Math.random() * hi.names.length)]);
+  const cards = Object.keys(G.sp).filter((s) => G.sp[s].w).map((sp, i) => {
+    const at = picks.indexOf(sp), t = G.sp[sp].t.join(" ");
+    const b = key(`${at < 0 ? "" : `<b>${label(at + 1)}</b>`}<canvas class="pic" width="40" height="40"></canvas>${label(sp, 1.5)}${label(t, 1)}`,
+      `${sp}, ${t}${at < 0 ? "" : ", picked as number " + (at + 1)}`, () => {
+        if (at < 0) picks.push(sp); else picks.splice(at, 1);
+        store("picks", picks);
+        pickScreen();
+        tell(`${sp}: ${knows(sp).join(", ")}. ${G.sp[sp].x}`);
+        document.querySelectorAll(".mon")[i].focus({preventScroll: true});
+      }, "mon", at < 0 && picks.length > 2);
+    b.setAttribute("aria-pressed", at >= 0);
+    picture(b.querySelector("canvas"), sp);
+    return b;
+  });
+  const next = () => { store("name", hi.names[(hi.names.indexOf(name) + 1) % hi.names.length]); pickScreen(); };
+  const go = [plain("Fight someone", () => join(0)), plain("Practice", () => join(1), "")];
+  go.forEach((b) => { b.disabled = !picks.length; });
+  tell("Pick up to three critters. The first one goes out first.");
+  const who = `You are ${name}. Tap for another name.`;
+  deck(row(1, [key(words(who, 2, ""), who, next, "flat")]), row(3, cards), row(2, go, "last"));
+}
+
+// ---- a match
+// match: {id, team: [[species, level, max HP, moves]...], solo}   seat[0] is mine, seat[1] the foe's
+let match = null, seat = [null, null], choice = null, aim = 0, n = 0, wake = null;
+
+async function join(solo) {
+  document.body.className = "";
+  tell("Looking for the server...");
+  deck();
+  const mark = 1 + Math.floor(Math.random() * 1e9);                 // the same seat, should an answer get lost
+  for (let r; ;) {
+    try { r = await ask({op: "join", mark, name: store("name"), solo, team: picks.map((s) => ({s, l: level(), m: knows(s)}))}); } catch (e) { r = null; }
+    if (solo === null) return r && r.id && bye(r);                   // Back was tapped meanwhile
+    if (r && r.id) {
+      match = {id: r.id, team: r.team, solo};
+      store("match", match);
+      n = 0;
+      choice = null;
+      seat = [null, null];
+      return run(match, r);
+    }
+    tell(r && r.err === "full" ? "Every seat on this server is taken. Trying again." : LOST);
+    deck(row(1, [plain("Back", () => { solo = null; pickScreen(); }, "")]));
+    await wait(3000);
+    if (solo === null) return;
+  }
+}
+const LOST = "The server doesn't answer. Is this phone still on its WiFi? Trying again.";
+const bye = (m) => ask({op: "leave", id: m.id}).catch(() => {});    // (whose goodbye gets lost is forgotten soon)
+
+// One request at a time until the match is over: say what was chosen, or ask what happened.
+async function run(m, r) {
+  let misses = 0;
+  for (; match === m;) {
+    if (r && r.err) {                                               // forgotten while waiting, or after a long time away
+      if (seat[0]) return over("This match is gone: you were away too long.");
+      return join(m.solo);
+    }
+    if (r) {
+      misses = 0;
+      n = r.n;
+      if (r.ask === "join") waiting();
+      else { await play(r.ev); if (match !== m) return; show(r); }
+      if (r.ask === "over") {
+        bye(m);
+        return over(r.win === 1 ? "You win!" : r.win ? "Nobody is left standing." : `${r.foe} wins.`);
+      }
+    }
+    if (!choice) await new Promise((ok) => { wake = ok; setTimeout(ok, 1000); });
+    if (match !== m) return;
+    const c = choice;                                               // (one that is made meanwhile is next)
+    try {
+      r = await ask(c ? {op: "act", id: m.id, n, t: c.t, a: c.a} : {op: "poll", id: m.id, n});
+      if (choice === c) choice = null;
+    } catch (e) {
+      r = null;
+      if (++misses > 1) tell(LOST);
+      await wait(1000);
+    }
+  }
+}
+function leave() { const m = match; pickScreen(); if (m) bye(m); }
+
+function waiting() {
+  $("scene").hidden = true;
+  tell("Waiting for another player.");
+  deck(note("They open this page as well, or choose LINK in the START menu on a PicoCalc."),
+    row(2, [plain("Back", leave, ""), plain("Practice", async () => { const m = match; match = null; if (m) { await bye(m); join(1); } }, "")], "last"));
+}
+
+// ---- what happened, line by line
+function plate(s) {
+  const m = seat[s], p = $("plate" + s);
+  p.hidden = $("pic" + s).hidden = !m;
+  if (!m) return;
+  p.querySelector(".nm").innerHTML = words(m.sp);
+  p.querySelector(".lv").innerHTML = words(G.st[m.st] || "L" + m.lv, 2, G.st[m.st] ? m.st : "level " + m.lv);
+  p.querySelector(".hp").className = "hp" + (m.hp * 4 <= m.max ? " low" : "");
+  p.querySelector("i").style.width = (m.hp > 0 ? Math.max(2, 100 * m.hp / m.max) : 0) + "%";
+  if (!s) p.querySelector(".num").innerHTML = words(`${m.hp}/${m.max}`, 2, `${m.hp} of ${m.max} HP`);
+}
+function put(s, sp, lv, hp, max, st) {                              // a critter comes out, or is still there
+  const c = $("pic" + s), fresh = !seat[s] || seat[s].sp !== sp || seat[s].hp <= 0;
+  seat[s] = {sp, lv, hp, max, st};
+  if (fresh) picture(c, sp);
+  c.classList.remove("down");
+  plate(s);
+  return fresh;
+}
+const flash = (s, cls) => { const c = $("pic" + s); c.classList.remove(cls); void c.offsetWidth; c.classList.add(cls); };
+
+async function play(ev) {
+  if (ev.length) { $("scene").hidden = false; plate(0); plate(1); lock(); }
+  for (let i = 0; i < ev.length; i++) {
+    const [k, s, hp, max, sp, lv] = ev[i], brief = ev.length - i > 25;     // back after a while: only the newest in full
+    if (k === "text") { tell(s); if (!brief) await wait(650 + 24 * s.length); }
+    else if (k === "send") { put(s, sp, lv, hp, max, null); flash(s, "out"); }
+    else if (k === "hp" && seat[s]) {
+      const less = hp < seat[s].hp;
+      seat[s].hp = hp;
+      if (less && !brief) flash(s, "hit");
+      plate(s);
+      if (!brief) await wait(450);
+    } else if (k === "faint") { $("pic" + s).classList.add("down"); if (!brief) await wait(400); }
+  }
+}
+function lock() { shown = ""; document.querySelectorAll("#deck button").forEach((b) => { b.disabled = true; }); }
+
+// ---- my turn
+const AIMS = ["Body", "Head", "Legs", "Arms"];
+const WHY = ["", "Head: hits hard more often.", "Legs: a hit slows it down.", "Arms: a hit weakens it."];
+function send(t, a) { choice = {t, a}; aim = 0; lock(); if (wake) wake(); }
+
+function show(r) {
+  const [at, hps, pp] = r.me, [sp, lv, max, moves] = match.team[at];
+  $("scene").hidden = false;
+  put(0, sp, lv, hps[at], max, r.st[0]);
+  put(1, r.vs[0], r.vs[1], r.vs[2], r.vs[3], r.st[1]);
+  if (r.ask === "over" || choice) return;
+  const mine = r.ask === "act" || r.ask === "swap", dry = pp.every((p) => p <= 0);
+  tell(r.gone ? `No word from ${r.foe} for ${r.gone} seconds. After 90 the match is yours.` :
+    r.ask === "act" ? (aim ? `${WHY[aim]} An aimed shot takes 2 AP and can miss.` : `Orders for ${sp}?`) :
+    r.ask === "swap" ? "Who goes out next?" : `Waiting for ${r.foe}.`);
+  // New keys only when something changed: a finger may be on one of them.
+  const now = JSON.stringify([r.ask, r.t, r.me, aim]);
+  if (now === shown) return;
+  const aims = AIMS.map((a, i) => {
+    const b = key(label(a), "Aim: " + a, () => { aim = i; show(r); }, "mid", r.ask !== "act");
+    b.setAttribute("aria-pressed", aim === i);
+    return b;
+  });
+  const fight = (dry ? ["Struggle"] : moves).map((mv, i) => {
+    const [type, power, ap, noHead] = G.mv[mv] || ["FERAL", 50, 0, 1];
+    const a = aim && power && !(aim === 1 && noHead) && !dry ? aim : 0;      // the rest can't be aimed: they go for the body
+    const left = dry ? "" : `${pp[i]}/${ap}`;
+    return key(`${label(mv)}<small>${label(type, 1.5)}${label(left, 1.5)}</small>`, `${mv}, ${type}, ${left} AP`,
+      () => send(r.t, ["m", i, a]), "", r.ask !== "act" || (!dry && pp[i] < (a ? 2 : 1)));
+  });
+  const bench = match.team.map(([s, , top], i) => {
+    if (i === at) return null;
+    const b = key(`<canvas class="pic" width="40" height="40"></canvas><span>${label(s, 1.5)}<small>${label(hps[i] ? `${hps[i]}/${top}` : "down", 1.5)}</small></span>`,
+      `Send out ${s}, ${hps[i]} of ${top} HP`, () => send(r.t, ["s", i]), "bench", !mine || !hps[i]);
+    picture(b.querySelector("canvas"), s);
+    return b;
+  }).filter(Boolean);
+  const quit = plain("Give up", () => {
+    deck(note(`Give up against ${r.foe}?`), row(2, [plain("Fight on", () => { shown = ""; show(r); }), plain("Give up", leave, "")]));
+    shown = now;                                                    // (the question stays until it is answered)
+  }, "flat last");
+  deck(row(4, aims), row(2, fight), ...(bench.length ? [row(2, bench)] : []), quit);
+  shown = now;
+}
+function over(s) {
+  store("match", null);
+  tell(s);
+  const again = match && match.solo;
+  match = null;
+  deck(row(2, [plain("Fight again", () => join(again)), plain("Pick others", pickScreen, "")]));
+}
+
+// ---- start: greet the server, and go back to a match this phone was in
+(async () => {
+  tell("Looking for the server...");
+  while (!hi) {
+    try { hi = await ask({op: "hi"}); } catch (e) { tell(LOST); await wait(2000); }
+  }
+  const m = store("match");
+  for (let r; m && m.team && !r;) {
+    try { r = await ask({op: "poll", id: m.id, n: 1e6}); } catch (e) { tell(LOST); await wait(2000); }
+    if (r && !r.err) { match = m; tell(""); return run(m, r); }
+  }
+  pickScreen();
+})();
+</script>
+</body>
+</html>

@@ -34,10 +34,10 @@ without changing what the drop contains.
 
 | Part of the game | Phase | What the player learns |
 |---|---|---|
-| Today's maps (Dry Wells to Cactus Flats) | Everyday survival | Heat, water, desert critters, getting lost, first aid |
-| Drop A: beyond Cactus Flats, a second town | **Prepare** | The second town gets ready for storm season: a go-bag, a family plan, a weather radio, then the monsoon itself (flash floods, dust storms, lightning) |
+| Today's maps (Peebles to Brush Creek) | Everyday survival | Heat, water, desert critters, getting lost, first aid |
+| Drop A: beyond Brush Creek, a second town | **Prepare** | The second town gets ready for storm season: a go-bag, a family plan, a weather radio, then the monsoon itself (flash floods, dust storms, lightning) |
 | Drop B: the mine or ruin | **Respond** | An earthquake traps miners: drop, cover and hold on, search and rescue, a gas leak, a radiation plume from the ruin, bleeding control. You're a courier, so you also run messages between the command post and the teams |
-| Drop C: the raider fort and after | **Recover**, then **mitigate** | Rebuilding Dry Wells: safe water, food after the outage, generators, cleaning up after rodents, checking on people. Then you get ready for next season (clear brush, strap down heavy things), and the cycle starts again |
+| Drop C: the raider fort and after | **Recover**, then **mitigate** | Rebuilding Peebles: safe water, food after the outage, generators, cleaning up after rodents, checking on people. Then you get ready for next season (clear brush, strap down heavy things), and the cycle starts again |
 
 ## One lesson end to end: flash floods
 
@@ -96,13 +96,13 @@ text is a first draft. Every line fits the 24-character box.
 
 | Lesson | Screen text (draft) | Where | Source |
 |---|---|---|---|
-| Heatstroke is an emergency | "Hot skin and confused? / That's heatstroke." "Cool them, get help, / and give no drinks." | Old-timer, Dry Wells | CDC |
+| Heatstroke is an emergency | "Hot skin and confused? / That's heatstroke." "Cool them, get help, / and give no drinks." | Old-timer, Peebles | CDC |
 | Heat exhaustion | "Dizzy, sweaty, clammy? / Get to shade. Sip water." | Doc | CDC |
-| Desert water | "Out here, a gallon a day / is the least. Hiking, / carry two." | Sign, Route 1 | NPS Mojave |
+| Trail water | "Hiking? Drink 3 to 4 / quarts a day." "Stream water? Treat it first: / boil it a full minute." | Sign, Route 41 | NPS Great Smoky Mountains |
 | Snakebite | "Snakebite? Keep still, / stay calm, get help." "Never cut it, suck it, / ice it or tie it off." | Doc, after a Rattler fight | CDC NIOSH |
-| Lost | "Lost? Stop. Think." "Stay put and signal: / three blasts, then wait." | Hidden note, Route 1 | USFS, NPS |
+| Lost | "Lost? Stop. Think." "Stay put and signal: / three blasts, then wait." | Hidden note, Route 41 | USFS, NPS |
 | Rodent droppings | "Rat droppings? Never / sweep them up dry." "Soak them in bleach / water first. Gloves on." | Prospector Moe, after the fight | CDC |
-| Safe water | "Boil water a full minute / to kill the germs." | Note, Cactus Flats | CDC |
+| Safe water | "Boil water a full minute / to kill the germs." | Note, Brush Creek | CDC |
 | Bleeding | "Bleeding bad? Press / hard, and keep pressing / until help comes." | Doc | Ready.gov, Stop the Bleed |
 
 ### Prepare (Drop A)
@@ -114,7 +114,7 @@ text is a first draft. Every line fits the 24-character box.
 | Family plan | "Pick two meeting spots: / one near home, one out / of the neighborhood." | A family in town | Ready.gov |
 | Texting | "Texts get through when / calls don't." | Same family | Ready.gov |
 | Flash floods | See the example above | The wash | NWS |
-| Dust storms | "Dust wall coming? Pull / off the road, lights / off, foot off the brake." "Wait. It passes." | A caravan driver | ADOT, NWS |
+| Tornadoes (note id `dust`) | "Tornado warning? Get to / a basement, or an inside / room, away from windows." "Sheds, tents, trailers / and cars aren't safe." | Driver Moss | NWS |
 | Lightning | "Thunder? Get indoors. / A lean-to won't do." "Wait half an hour past / the last thunder." | Storm event | NWS |
 | Wildfire | "Smoke on the ridge? Go / early. Don't wait to be / told." | Event, Drop A or C | US Fire Administration, Ready.gov |
 
@@ -141,7 +141,7 @@ text is a first draft. Every line fits the 24-character box.
 A few more lessons are wanted but **not yet checked**, so they stay out until they are: why washes
 flood under blue skies, scorpion safety (shaking out boots, glowing under UV light), Gila monsters,
 coyotes, desert nights and hypothermia, defensible-space distances (the sources gave different
-numbers), mold cleanup, downed power lines, potassium iodide, and the basics of CERT triage.
+numbers; v1.6 uses only CAL FIRE's five feet), mold cleanup, potassium iodide, and the basics of CERT triage.
 
 ## Things the game must not teach by accident
 
@@ -159,17 +159,55 @@ These are fixed as the curriculum goes in:
 - **Drinking found water.** If found water ever becomes drinkable, it must be boiled first. The
   park service says desert springs are unreliable and any water you find needs treating.
 
+**Built in v1.4 (Prepare).** Seven notes: `kit` (Clerk Nettie, Hillsboro's town hall), `store` (a page
+in the Cistern under Peebles), `plan` (Baker Bea, once her boy is home), `texts` (Assistant Pell's
+radio), `washes` (the signs on Bottom Road and the Spillway), `dust` (Driver Moss) and `lightning`
+(Operator Quill). The nws.gov and azdot.gov pages behind `washes`, `dust` and `lightning` were read
+again on 2026-12-29 and match. The Ready.gov pages behind the other four could not be opened that
+day, so those rest on the check of 2026-11-28; read them again before the release is final.
+The same lessons are played, too: a boy who stopped where he was last seen (Stay Put), a shack to
+clean wet (Rat Mess), a cart that goes round the wash or through it (Water Run), and a storm that
+is won indoors. Not built: a dust storm as an event, and wildfire.
+
+**Built in v1.5 (Respond).** Seven notes: `sips` (Drover Gorse), `quake` (Chief Marrow), `after` (Shift Boss
+Dell), `gasleak` (Lampmaker Orla), `neighbors` (Chief Marrow), `trapped` (Driller Ansel) and `badair` (Linnet).
+Each was read at its source on 2026-12-29: CDC NIOSH, Ready.gov, Earthquake Country Alliance, PHMSA and BLM.
+All of them are played as well: a runner with heatstroke wants shade and cooling and never a long drink, the
+floor shakes in the middle of a conversation, a house full of gas is left before anyone calls for help, a wall
+of rubble is answered with knocks, a wound is pressed and not looked at, and nobody goes into still air after
+a sleepy driller until the fan runs and the critter walks in by itself. Not built: the radiation plume, and triage, whose rules have not been checked.
+
+**Built in v1.6 (Wildfire, and the lights out).** Six notes: `goearly` (Teacher Amity), `embers` (Orchardist Abel),
+`smoke` (Teacher Amity), `burns` (Medic Rowan), `wires` (Lineman Kit) and `generator` (Watchman Dov). Each was read
+at its source on 2026-12-30: the US Fire Administration, CAL FIRE, EPA, MedlinePlus, ESFI and the CDC. They are played
+as well: three houses are made ready to leave before anyone tells them to, dry leaves are raked away from a
+wall, one room of a school is kept clean of smoke, a fallen wire is left alone at 35 feet, a burn gets cool water and
+not butter or ice, and a generator goes twenty feet from the door.
+
+**Built in v1.7 (Afterward).** Four notes: `food` (Cook Barnaby), `bleach` (Medic Adair), `cleanup` (the ruin in Dry
+Wells) and `stress` (Listener Noor and Posy). Read at their sources on 2026-12-30: USDA FSIS, EPA and the CDC. Played as
+well: a cold box stays shut and is cooked within four hours, swollen cans go out unopened, cloudy water is
+strained and then boiled or treated with plain bleach (the game says "by the label" and never gives a number of
+drops), a ruin is cleared with gear on and two to a beam, and a girl who can't sleep is listened to, not fixed.
+The fort itself is the lesson behind the lessons: a store that nobody may open feeds nobody.
+
+**Built in v1.8 (The crater).** Two notes: `fallout` (Keeper Bess) and `distance` (Picturist Fay). Read at their sources
+on 2026-12-30: the CDC and the National Park Service. Played as well: Bess runs the drill (which building, which room,
+how long), and the picture job can only be done from far off; walking up to the Queen hurts and gives nothing. After the
+ending the clinic's terminal says it straight: the desert is made up, the notes aren't, and three questions to ask at home.
+
+
 ## New systems (track S)
 
 | # | Work | Size | Lands in | Done when |
 |---|---|---|---|---|
-| S.1 | **Field Notes.** A collection screen like the dex ("NOTES 3/40"). Notes come from signs, hidden spots, people and events. Reading one shows its pages. The first 8 notes go on today's maps | S-M | v1.1 | Each note has a checked source, and a test fails any note without one or with a line over 24 characters. A save keeps found notes. **Built in v1.1.1**: Start → NOTES. The text is `apps/dbound/notes.txt`, the table is `data.NOTES`, the source links are `tools/note_sources.py`, and `tests/test_notes.py` holds the rules. Where each note is: the old-timer (heat), Doc on your first visit (heat exhaustion), on a later visit (bleeding), and first of all once you've met a Rattler (snakebite, with the Antidote line), the Route 1 sign (water), a paper on a Route 1 cactus (lost), Prospector Moe once beaten (rat droppings), a page in Cactus Flats (safe water) |
-| S.2 | **Desert conditions.** A canteen of sips that drains in the open desert. At zero the party loses HP while walking, the way poison works in Gen 1. Shade and wells restore it | M | Drop A | In the simulator, playing it safe (sip, rest in shade, refill) costs less than pushing on |
-| S.3 | **The go-bag.** Kit items that each have a real use and a game use. The flashlight opens dark mines (the way Gen 1 needed Flash), the whistle signals for rescue, and the radio warns of events. The bag lists what's still missing | M | Drop A | A complete bag is the key to Drop B |
-| S.4 | **Hazard events.** Flash flood, dust storm and lightning (A). Earthquake, gas leak and radiation plume (B). The outage and its aftermath (C). Each is warned about first, and each is won by the safe move | L | A to C | Every event has a winning safe move and a soft, explained failure |
+| S.1 | **Field Notes.** A collection screen like the dex ("NOTES 3/40"). Notes come from signs, hidden spots, people and events. Reading one shows its pages. The first 8 notes go on today's maps | S-M | v1.1 | Each note has a checked source, and a test fails any note without one or with a line over 24 characters. A save keeps found notes. **Built in v1.1.1**: Start → NOTES. The text is `apps/dbound/notes.txt`, the table is `data.NOTES`, the source links are `tools/note_sources.py`, and `tests/test_notes.py` holds the rules. Where each note is: the old-timer (heat), Doc on your first visit (heat exhaustion), on a later visit (bleeding), and first of all once you've met a Rattler (snakebite, with the Antidote line), the Route 41 sign (water), a paper on a Route 41 cactus (lost), Prospector Moe once beaten (rat droppings), a page in Brush Creek (safe water) |
+| S.2 | **Desert conditions.** A canteen of sips that drains in the open desert. At zero the party loses HP while walking, the way poison works in Gen 1. Shade and wells restore it | M | Drop A | In the simulator, playing it safe (sip, rest in shade, refill) costs less than pushing on. **Built in v1.5.0** as the `dry` line of a map |
+| S.3 | **The go-bag.** Kit items that each have a real use and a game use. The flashlight opens dark mines (the way Gen 1 needed Flash), the whistle signals for rescue, and the radio warns of events. The bag lists what's still missing | M | Drop A | A complete bag is the key to Drop B. **Built in v1.4.0:** `World.kit`, the job The Go-Bag; the lamp opens dark floors, the radio warns of storms, three items halve what a hazard costs and four win Quill over |
+| S.4 | **Hazard events.** Flash flood, dust storm and lightning (A). Earthquake, gas leak and radiation plume (B). The outage and its aftermath (C). Each is warned about first, and each is won by the safe move | L | A to C | Every event has a winning safe move and a soft, explained failure. **Flash flood and lightning built in v1.4.0** (the washes flood with the weather; storm rule in Quill's fight) |
 | S.5 | **Helping others.** Bleeding control at the clinic, a heatstroke rescue, a generator in a garage, a family's meeting plan | M | B, C | Each one is won by doing what the source says |
 | S.6 | **The reveal.** After the ending, each note gets a real-world page with the official advice and who gives it. A last page lists 911, Poison Help (1-800-222-1222) and the Disaster Distress Helpline (call or text 1-800-985-5990) | S | C | Every page names its source |
-| S.7 | **Learning counters.** The save counts safe and unsafe choices per hazard (`flood:back`, `flood:swept`, ...). `evaluate_save.py` reports them, so each playtest shows what was learned | S | With S.4 | The report shows the counters |
+| S.7 | **Learning counters.** The save counts safe and unsafe choices per hazard (`flood:back`, `flood:swept`, ...). `evaluate_save.py` reports them, so each playtest shows what was learned | S | With S.4 | The report shows the counters. **`flood:back` and `flood:swept` are counted since v1.4.0**, `thirst` and `gas:in` since v1.5.0 |
 
 ## Accuracy rules
 
@@ -212,7 +250,7 @@ These are fixed as the curriculum goes in:
 
 - Heat illness: [CDC, symptoms of heat-related illness](https://www.cdc.gov/extreme-heat/signs-symptoms/)
 - Snakebite: [CDC NIOSH, venomous snakes](https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html)
-- Desert water: [NPS, Mojave National Preserve safety](https://www.nps.gov/moja/planyourvisit/safety.htm), [NPS, Death Valley safety](https://www.nps.gov/deva/planyourvisit/safety.htm)
+- Trail water: [NPS, Great Smoky Mountains hiking safety](https://www.nps.gov/grsm/planyourvisit/hikingsafety.htm)
 - Lost: [Forest Service, if you get lost](https://www.fs.usda.gov/visit/know-before-you-go/if-you-get-lost), [Mt. Hood NF, STOP](https://www.fs.usda.gov/r06/mthood/safety-ethics), [NPS trip planning guide](https://home.nps.gov/subjects/healthandsafety/upload/Trip-Planning-Guide-Package-508c.pdf)
 - Rodent cleanup: [CDC, how to clean up after rodents](https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html)
 - Boiling water: [CDC, water treatment when hiking or camping](https://www.cdc.gov/drinking-water/prevention/water-treatment-hiking-camping-traveling.html), [CDC, household water treatment](https://www.cdc.gov/global-water-sanitation-hygiene/about/about-household-water-treatment.html) (boiling doesn't remove chemicals or radioactive material)
@@ -221,13 +259,27 @@ These are fixed as the curriculum goes in:
 - Kit and water: [Ready.gov, build a kit](https://www.ready.gov/kit)
 - Family plan: [Ready.gov, family emergency communication plan](https://www.ready.gov/sites/default/files/2020-03/family-emergency-communication-planning-document.pdf)
 - Floods: [NWS, Turn Around Don't Drown](https://www.weather.gov/safety/flood-turn-around-dont-drown)
-- Dust storms: [ADOT, Pull Aside, Stay Alive](https://azdot.gov/news/when-dust-storms-hit-pull-aside-stay-alive), [NWS Tucson, monsoon safety](https://www.weather.gov/twc/MonsoonSafety)
+- Tornadoes: [NWS, what to do during a tornado](https://www.weather.gov/safety/tornado-during)
 - Lightning: [NWS, lightning safety](https://www.weather.gov/safety/lightning-safety-overview)
+- Drinking in heat: [CDC NIOSH, heat stress recommendations](https://www.cdc.gov/niosh/heat-stress/recommendations/index.html)
+- Old mines: [BLM, dangers at abandoned mine lands](https://www.blm.gov/programs/aml-environmental-cleanup/aml/dangers)
+- Going in after someone: [NIOSH 86-110, confined spaces](https://archive.cdc.gov/www_cdc_gov/niosh/docs/86-110/default.html) ("More than 60% of confined space fatalities occur among would-be rescuers")
+- Neighbors: [Ready.gov, extreme heat](https://www.ready.gov/heat)
 - Wildfire: [US Fire Administration, wildfire evacuation](https://www.usfa.fema.gov/wui/outreach/wildfire-evacuation.html), [Ready for Wildfire, Ready Set Go](https://www.readyforwildfire.org/prepare-for-wildfire/ready-set-go/)
+- Embers: [CAL FIRE, home hardening](https://www.fire.ca.gov/home-hardening)
+- Smoke: [EPA, how to create a cleaner air room at home](https://www.epa.gov/wildfires/how-create-cleaner-air-room-home)
+- Burns: [MedlinePlus, minor burns](https://medlineplus.gov/ency/patientinstructions/000662.htm)
+- Fallen wires: [ESFI, downed power lines](https://www.esfi.org/downed-power-lines/)
 - Earthquakes: [Earthquake Country Alliance, Drop, Cover, and Hold On](https://www.earthquakecountry.org/step5/), [Ready.gov, earthquakes](https://www.ready.gov/earthquakes)
-- Gas leaks: [Ready.gov, recovering from disaster](https://www.ready.gov/recovering-disaster)
+- Gas leaks: [PHMSA, responding to pipeline emergencies](https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse), [Ready.gov, recovering from disaster](https://www.ready.gov/recovering-disaster)
 - Radiation: [CDC, get inside](https://www.cdc.gov/radiation-emergencies/response/get-inside.html)
-- Generators: [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
+- Food after an outage: [USDA FSIS, keeping food safe during an emergency](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/keeping-food-safe-during)
+- Bleach: [EPA, emergency disinfection of drinking water](https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water)
+- Clearing a ruin: [CDC, cleaning safely after a disaster](https://www.cdc.gov/natural-disasters/safety/index.html)
+- Stress: [CDC, healthy ways to deal with stress](https://www.cdc.gov/natural-disasters/teens/healthy-ways-to-deal-with-stress.html)
+- Radiation: [CDC, get inside](https://www.cdc.gov/radiation-emergencies/response/get-inside.html)
+- Wild animals: [National Park Service, seven ways to safely watch wildlife](https://www.nps.gov/subjects/watchingwildlife/7ways.htm)
+- Generators: [CDC, use a generator safely](https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html), [CDC, protect yourself during a power outage](https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html)
 - Food after an outage: [USDA FSIS, keep your food safe during emergencies](https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies)
 - Poison Help: [HRSA, Poison Help](https://poisonhelp.hrsa.gov/)
 - Disaster distress: [SAMHSA, Disaster Distress Helpline](https://www.samhsa.gov/find-help/helplines/disaster-distress-helpline)

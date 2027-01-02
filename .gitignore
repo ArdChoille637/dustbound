@@ -9,5 +9,10 @@ pokered_ref/
 fnv_decomp/
 sd-backups/
 tests/sim/shots/
+# packed servers (tools/make_server.py)
+dist/
+# what the bots found (tools/playbot.py)
+playbot-reports/
+playbot-saves/
 # agent sessions (settings, worktrees)
 .claude/

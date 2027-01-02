@@ -4,8 +4,10 @@ what the game gives back when it stops. tests/stubs/harness.py stands in for the
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stubs"))
 from harness import FakeVM, boot, new_game, press, tick, wait, settle, read_on, log_of
-from dbound import art, savefile
+from dbound import art, savefile, world
 from dbound.app import BATT_MS, LOW_BATT
+
+MAPS = world.all_maps()         # (the harness mounted the repo's maps.txt)
 
 
 # ---- where the game lies on the card
@@ -140,7 +142,7 @@ def test_a_step_frame_recovers_from_out_of_memory():
 
 def spot_setup():
     app, vm = new_game()
-    app.w.load_map("Route 1", 5, 14, "up")
+    app.w.load_map("Route 41", 5, 14, "up")
     sal = next(n for n in app.w.npcs if n["id"] == "sal")
     assert (sal["x"], sal["y"], sal["face"]) == (8, 13, "left")
     app.fast = False                            # real frame times: every frame can be looked at
@@ -162,7 +164,7 @@ def test_a_spotting_trainer_stays_put_until_the_walk_up(frames=None):
     assert seen[1] == (8, 13)                   # the '!' frame, still at the start
     assert seen[2:5] == [(7, 13), (6, 13), (6, 13)][:len(seen) - 2] or seen[2:4] == [(7, 13), (6, 13)]
     assert (sal["x"], sal["y"]) == (6, 13) and "spot" in vm.audio.played
-    assert read_on(app)[:1] and app.mode in ("battle", "world")
+    assert read_on(app)[:1] and app.mode in ("battle", "world", "talk")     # (Sal talks first)
 
 
 def test_the_walk_up_recovers_from_out_of_memory_too():
@@ -196,7 +198,7 @@ def test_a_draw_that_fails_twice_still_leaves_the_trainer_beside_you():
 def test_stepping_left_draws_the_column_scrolling_in_on_the_right():
     """runtime:R8: mid-step left, the screen's last 16 px belong to a 12th column."""
     app, vm = new_game()
-    app.w.load_map("Route 1", 5, 14, "left")
+    app.w.load_map("Route 41", 5, 14, "left")
     xs = []
     real = app.g.blit
     app.ow.g.blit = lambda x, y, w, h, buf, *a: xs.append((x, w)) or real(x, y, w, h, buf, *a)
@@ -293,11 +295,11 @@ def test_doc_heals_the_box_as_well_as_the_party():
     w.storage.append(w.make_wild("Yipper", 5))
     w.storage[0].hp, w.storage[1].status = 0, "poison"
     pages = doc_visit(app)
-    assert "Doc: I saw to the / ones in your box, too." in pages, pages
+    assert "Doc: I saw to the ones / in your box, too." in pages, pages
     for m in w.party + w.storage:
         assert m.hp == m.maxhp and m.status is None
     assert "heal" in vm.audio.played
-    assert "Doc: I saw to the / ones in your box, too." not in doc_visit(app)   # all fine now
+    assert "Doc: I saw to the ones / in your box, too." not in doc_visit(app)   # all fine now
 
 
 def after_battle(app, r, trainer):
@@ -314,35 +316,33 @@ def after_battle(app, r, trainer):
 def test_only_a_trainer_with_ending_pages_plays_an_ending():
     from dbound import data
     app, vm = new_game()
-    npcs = {n["id"]: n for m in data.MAPS.values() for n in m["npcs"]}
+    npcs = {n["id"]: n for m in MAPS.values() for n in m["npcs"]}
     assert not any("THE END" in p for p in after_battle(app, "win", npcs["sal"]))
-    pages = after_battle(app, "win", npcs["vex"])         # Vex's pages open the road north
-    assert pages[-1] == "The gate north of the / Flats swings open." and not any("THE END" in p for p in pages)
+    app.w.flags.update(("beat:vex", "beat:volta"))        # (a trainer you haven't beaten fights)
+    pages = after_battle(app, "win", npcs["vex"])         # Vex's tree: a choice, and no ending
+    assert any("Take / the road" in p for p in pages) and not any("THE END" in p for p in pages), pages
+    assert app.mode == "talk" and app.tk.shown and "end" not in app.w.flags
+    app.talk_close()
     vm.audio.played[:] = []
-    pages = after_battle(app, "win", npcs["volta"])
-    assert pages[-1] == "THE END ...of the road / for now. Keep catching!" and "victory" in vm.audio.played
+    pages = after_battle(app, "win", npcs["volta"])       # the last boss: her tree leads to the ending
+    assert any("Hillsboro's water" in p for p in pages) and "victory" in vm.audio.played, pages
+    assert app.mode == "talk" and app.tk.shown
+    app.talk_close()
 
 
 def test_a_blackout_wakes_you_where_you_last_healed():
-    from dbound import data
     app, vm = new_game()
-    doc = data.MAPS["Clinic"]["npcs"][0]
-    doc["name"] = "Medic"                       # (standing in for a second town's clinic)
-    try:
-        app.w.load_map("Clinic", 4, 3, "up")
-        app.w.rest_here()
-        app.w.load_map("Route 1", 6, 20, "up")
-        app.redraw()
-        from dbound import art
-        assert "o" in art._tile_cache               # the route's rocks
-        app.w.party[0].hp = 0
-        pages = after_battle(app, "lose", None)
-        assert (app.w.map, app.w.px, app.w.py) == ("Clinic", 4, 3)
-        assert "o" not in art._tile_cache           # waking up in the clinic drops them too
-        assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
-        assert "...You wake up on a cot / back in town." in pages
-    finally:
-        doc["name"] = "Doc"
+    app.w.load_map("Hillsboro Clinic", 5, 3, "up")    # the second town's clinic: at its Medic's counter
+    app.w.rest_here()
+    app.w.load_map("Route 41", 6, 20, "up")
+    app.redraw()
+    assert "," in art._tile_cache               # the route's scrub
+    app.w.party[0].hp = 0
+    pages = after_battle(app, "lose", None)
+    assert (app.w.map, app.w.px, app.w.py) == ("Hillsboro Clinic", 5, 3)
+    assert "," not in art._tile_cache           # waking up in town drops the route's tiles too
+    assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
+    assert "...You wake up on a cot / back in town." in pages
 
 
 # ---- a warp forgets the tiles the new map never draws (runtime:R11)
@@ -353,17 +353,17 @@ def test_a_warp_drops_the_tiles_the_new_map_does_not_use():
     w.px, w.py, w.face = 4, 5, "up"             # below the clinic door
     app.redraw()
     app.ow.crops["T"] = bytearray(512)          # (a left-edge crop, as a step left makes)
-    assert "T" in art._tile_cache               # Dry Wells has cactus all round
+    assert "T" in art._tile_cache               # Peebles has cactus all round
     press(app, "up")
     settle(app)
     assert w.map == "Clinic"
-    inside = {ch for row in data.MAPS["Clinic"]["rows"] for ch in row}
+    inside = {ch for row in MAPS["Clinic"]["rows"] for ch in row}
     assert set(art._tile_cache) <= inside and "T" not in art._tile_cache, sorted(art._tile_cache)
     assert set(app.ow.crops) <= inside | {""}, sorted(app.ow.crops)
     assert "_" in art._tile_cache               # the clinic's own floor was drawn (and kept)
     press(app, "down")                          # back out: the town's tiles come back as drawn
     settle(app)
-    assert w.map == "Dry Wells" and "T" in art._tile_cache and "_" not in art._tile_cache
+    assert w.map == "Peebles" and "T" in art._tile_cache and "_" not in art._tile_cache
 
 
 # ---- the simulator's test entry (runtime:R14)
@@ -389,6 +389,18 @@ def test_the_simulator_entry_logs_its_exit_like_the_real_one():
     assert log_of(vm).rstrip().endswith("exit")
 
 
+def test_the_log_says_how_much_heap_there_is_before_the_game_loads():
+    # the first line of a session, written when only the log module is loaded: with the
+    # "unloaded" line apps/Dustbound.py writes at the end, it shows what a launch leaves behind
+    app, vm = boot()
+    first = log_of(vm).splitlines()[0]
+    assert first.startswith("== start, ") and first.endswith("s after power-on | free 100000 used 250000 big 99804"), first
+    vm.storage.files[__import__("dbound.blackbox").blackbox.LOG] = "x" * 20000 + "\nkept line\n"
+    app, vm = boot(vm)                                  # a long log is cut back first, as before
+    lines = log_of(vm).splitlines()
+    assert lines[0] == "(older lines removed)" and "kept line" in lines and lines[-2].startswith("== start, ")
+
+
 def test_the_title_screen_only_cycles_through_species_with_a_portrait():
     from dbound import data
     app, vm = boot()
@@ -402,18 +414,19 @@ def test_the_title_screen_only_cycles_through_species_with_a_portrait():
 def test_the_new_simulator_scenarios_start_where_they_say():
     import contextlib, io
     from dbound import data
-    where = {"gate": ("Cactus Flats", None), "north": ("Cactus Flats", None), "volta": ("Tinroof", None),
-             "medic": ("Tinroof", "medic"), "trader": ("Tinroof", "trader"),
-             "vexend": ("Cactus Flats", "vex"), "bossend": ("Tinroof", "volta"), "aim": ("Route 2", "Plodshell")}
+    where = {"gate": ("Brush Creek", None), "north": ("Brush Creek", None), "volta": ("Hillsboro", None),
+             "medic": ("Hillsboro Clinic", "medic"), "trader": ("Hillsboro Store", "trader"),
+             "vexend": ("Brush Creek", "vex"), "bossend": ("War Room", "cinder"), "aim": ("Route 73", "Plodshell"),
+             "door": ("Hillsboro", None), "cole": ("Pip's House", "cole"), "wren": ("Route 73", None)}
     for name, (mapname, who) in where.items():
         sc, vm = scene(), FakeVM()
         vm.storage.files["picoware/dustbound/scenario.txt"] = name
         with contextlib.redirect_stdout(io.StringIO()):
             assert sc.start(vm) is True, name
         w = sc._app.w
-        assert w.map == mapname and ("beat:vex" in w.flags) == (name not in ("gate", "vexend")), name
-        if name in ("medic", "trader"):             # facing the one the keys talk to
-            assert w.npc_at(*w.facing_xy())["id"] == who, name
+        assert w.map == mapname and ("beat:vex" in w.flags) == (name not in ("gate", "vexend", "cole")), name
+        if name in ("medic", "trader", "cole"):     # at the counter of the one the keys talk to
+            assert w.interact()[0][-1]["id"] == who, name
         if name == "trader":
             assert w.caps >= data.ITEMS["Pick-Me-Up"][0] + 500, name
         if name in ("vexend", "bossend"):
@@ -525,14 +538,14 @@ def test_backing_out_drops_the_aim_and_a_high_crit_move_has_no_head_shot():
 def test_a_blackout_after_the_tinroof_medic_wakes_you_in_tinroof():
     app, vm = new_game()
     app.w.flags.add("beat:vex")
-    app.w.load_map("Tinroof", 2, 6, "up")
+    app.w.load_map("Hillsboro Clinic", 5, 3, "up")
     ev = app.w.interact()                       # the Medic is a doc: she heals and becomes home
     assert ev[0][0] == "heal" and ev[0][1]["id"] == "medic"
     app.w.rest_here()
-    app.w.load_map("Route 2", 6, 20, "up")
+    app.w.load_map("Route 73", 6, 20, "up")
     app.w.party[0].hp = 0
     pages = after_battle(app, "lose", None)
-    assert (app.w.map, app.w.px, app.w.py) == ("Tinroof", 2, 6)
+    assert (app.w.map, app.w.px, app.w.py) == ("Hillsboro Clinic", 5, 3)
     assert "Medic: Out cold, eh? / Your critters are fine." in pages, pages
 
 
@@ -555,7 +568,7 @@ def healed_battle():
     for m in w.party:
         m.hp = 1
     w.heal_all()
-    w.load_map("Route 1", 6, 20, "up")
+    w.load_map("Route 41", 6, 20, "up")
     app.enter_world()
     app.start_battle([Mon("Glowrat", 3)], None)
     app.run_q()
@@ -594,6 +607,43 @@ def test_a_level_up_raises_the_max_hp_on_screen_only_when_it_is_announced():
             break
         assert hp == "%d/%3d" % (old, old), shown
     assert "grew to" in page and hp == "%d/%3d" % (m.maxhp, m.maxhp), shown
+
+
+# ---- the maps on the card (maps.txt)
+def test_an_install_carries_the_maps_and_the_title_logs_how_long_they_took_to_read():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+    import push
+    card = [push.DEST[len("/sd/"):] + "/" + rel for _, rel in push.collect()]      # an install's files
+    assert world.MAPBOOK.path in card
+    app, vm = boot()
+    press(app, "a")                                 # NEW GAME
+    assert app.w is not None and app.mode == "world"
+    assert "maps read in " in log_of(vm), log_of(vm)
+
+
+def test_a_card_without_its_maps_says_so_and_leaves_the_save_alone():
+    """maps.txt missing from the card (an install that copied only the code): CONTINUE and NEW GAME
+    both say so and start nothing. The save is fine, so it stays offered and is not written to."""
+    from dbound.book import FileCard
+    app, vm = new_game()
+    assert app.save()
+    saved = vm.storage.files[savefile.SAVE]
+    vm = FakeVM()
+    vm.storage.files[savefile.SAVE] = saved
+    del vm.storage.files[world.MAPBOOK.path]
+    try:
+        app, vm = boot(vm)
+        assert app.title_items() == ("CONTINUE", "NEW GAME", "SAVES")
+        press(app, "a")                             # CONTINUE
+        pages = read_on(app)
+        assert pages == ["The maps can't be read. / Install the game again."], pages
+        assert app.w is None and app.mode == "title" and app.title_items() == ("CONTINUE", "NEW GAME", "SAVES")
+        press(app, "down", "a")                     # NEW GAME
+        assert read_on(app) == pages and app.w is None and app.mode == "title"
+        assert vm.storage.files[savefile.SAVE] == saved and savefile.BAK not in vm.storage.files
+        assert "maps.txt can't be read" in log_of(vm), log_of(vm)
+    finally:
+        world.mount(FileCard())                     # (the next test's World reads the repo's maps)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dustbound sprite editor</title>
+<style>
+  :root { --s0:#dbffaa; --s1:#92db55; --s2:#246d55; --s3:#002400; --ink:#1d2a14; --paper:#f4f7ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  header { padding: 14px 20px; border-bottom: 1px solid #cfd8c0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: #556b45; }
+  main { display: grid; grid-template-columns: minmax(320px, auto) 1fr; gap: 20px; padding: 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: #fff; border: 1px solid #d6dfc8; border-radius: 8px; padding: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  label { font-weight: 600; }
+  select, input[type=text], button { font: inherit; padding: 5px 9px; border: 1px solid #b8c6a4; border-radius: 6px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button:hover { background: #eef4e3; }
+  button.on { background: var(--s2); color: #fff; border-color: var(--s2); }
+  .sw { width: 34px; height: 34px; border-radius: 6px; border: 2px solid #b8c6a4; cursor: pointer; position: relative; }
+  .sw.on { outline: 3px solid #e0a000; outline-offset: 1px; }
+  .sw span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 11px; color: #556b45; }
+  .checker { background: repeating-conic-gradient(#e6e6e6 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+  #grid { image-rendering: pixelated; cursor: crosshair; border: 1px solid #b8c6a4; touch-action: none; max-width: 100%; }
+  #preview { image-rendering: pixelated; border: 1px solid #b8c6a4; background: var(--s0); }
+  textarea { width: 100%; height: 260px; font: 12px/1.2 ui-monospace, Menlo, Consolas, monospace; border: 1px solid #b8c6a4; border-radius: 6px; padding: 8px; }
+  .hint { color: #556b45; font-size: 12px; margin: 6px 0 0; }
+  .msg { min-height: 1.4em; font-size: 13px; color: var(--s2); }
+  .msg.err { color: #a02000; }
+  .palette { margin-bottom: 26px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dustbound sprite editor</h1>
+  <p>Draw critter portraits (40x40) and character looks (16x16, three facings) in the game's four shades.
+     Copy the block into <code>apps/dbound/portraits.txt</code>, or save a PNG for <code>tools/art_tool.py import</code>.</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="row">
+      <label for="kind">Draw a</label>
+      <select id="kind">
+        <option value="critter">critter portrait (40x40)</option>
+        <option value="look">character look (16x16 x 3)</option>
+      </select>
+      <label for="name">named</label>
+      <input id="name" type="text" value="Newcritter" size="12" spellcheck="false">
+    </div>
+    <div class="row palette" id="palette"></div>
+    <div class="row">
+      <button id="tPen" class="on" type="button">Pencil</button>
+      <button id="tFill" type="button">Fill</button>
+      <button id="tPick" type="button">Pick color</button>
+      <button id="mirror" type="button">Mirror</button>
+      <button id="undo" type="button">Undo</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <canvas id="grid"></canvas>
+    <p class="hint">Right-click picks a color. For looks, the three frames are facing down, up and left (right is left mirrored in the game).
+       Cells marked h and b take the hat and body shades set below.</p>
+  </section>
+  <section>
+    <div class="panel">
+      <div class="row">
+        <label>In the game</label>
+        <label><input id="outline" type="checkbox" checked> automatic dark outline</label>
+        <span id="lookshades">
+          <label for="hat">hat</label><select id="hat"></select>
+          <label for="body">body</label><select id="body"></select>
+        </span>
+      </div>
+      <canvas id="preview"></canvas>
+      <p class="hint" id="previewHint"></p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="row">
+        <button id="toText" type="button">Make block</button>
+        <button id="copy" type="button">Copy block</button>
+        <button id="fromText" type="button">Load block</button>
+        <button id="savePng" type="button">Save PNG</button>
+        <label for="loadPng" style="font-weight:400"><span style="text-decoration:underline;cursor:pointer">Load PNG</span></label>
+        <input id="loadPng" type="file" accept="image/png" style="display:none">
+      </div>
+      <textarea id="text" spellcheck="false" placeholder="@critter:Name followed by the rows. Paste a block from portraits.txt and press Load block."></textarea>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const SHADES = ["#dbffaa", "#92db55", "#246d55", "#002400"];
+  const SIZE = { critter: [40, 40], look: [48, 16] };   // looks are edited as 3 frames side by side
+  const $ = (id) => document.getElementById(id);
+  let kind = "critter", W = 40, H = 40, cells = [], undo = [], cur = "3", tool = "pen", cell = 12;
+  let painting = false;
+
+  const pal = $("palette");
+  const PALETTE = [[".", "see-through"], ["0", "0 light"], ["1", "1"], ["2", "2"], ["3", "3 dark"], ["h", "h hat"], ["b", "b body"]];
+  for (const [ch, name] of PALETTE) {
+    const d = document.createElement("div");
+    d.className = "sw" + (ch === "." ? " checker" : "");
+    d.dataset.ch = ch;
+    const s = document.createElement("span");
+    s.textContent = name;
+    d.appendChild(s);
+    d.addEventListener("click", () => setCur(ch));
+    pal.appendChild(d);
+  }
+  for (const id of ["hat", "body"]) {
+    for (let i = 0; i < 4; i++) {
+      const o = document.createElement("option");
+      o.value = String(i); o.textContent = "shade " + i;
+      $(id).appendChild(o);
+    }
+  }
+  $("hat").value = "1"; $("body").value = "2";
+
+  function shadeOf(ch) {
+    if (ch === "h") return +$("hat").value;
+    if (ch === "b") return +$("body").value;
+    return ch === "." ? -1 : +ch;
+  }
+  function setCur(ch) {
+    cur = ch;
+    for (const d of pal.children) d.classList.toggle("on", d.dataset.ch === ch);
+    for (const d of pal.children) {
+      if (d.dataset.ch === "h" || d.dataset.ch === "b") d.style.background = SHADES[shadeOf(d.dataset.ch)];
+      else if (d.dataset.ch !== ".") d.style.background = SHADES[+d.dataset.ch];
+      d.style.display = (kind === "critter" && "hb".includes(d.dataset.ch)) ? "none" : "";
+    }
+  }
+  function setTool(t) {
+    tool = t;
+    $("tPen").classList.toggle("on", t === "pen");
+    $("tFill").classList.toggle("on", t === "fill");
+    $("tPick").classList.toggle("on", t === "pick");
+  }
+  function reset(k) {
+    kind = k; [W, H] = SIZE[k];
+    cells = Array(W * H).fill(".");
+    undo = [];
+    cell = k === "critter" ? 12 : 14;
+    const g = $("grid");
+    g.width = W * cell; g.height = H * cell;
+    $("lookshades").style.display = k === "look" ? "" : "none";
+    $("outline").parentElement.style.display = k === "critter" ? "" : "none";
+    if (k === "look" && $("name").value === "Newcritter") $("name").value = "newlook";
+    if (k === "critter" && $("name").value === "newlook") $("name").value = "Newcritter";
+    setCur(k === "look" && "hb".includes(cur) ? cur : cur === "h" || cur === "b" ? "3" : cur);
+    draw();
+  }
+  function snapshot() { undo.push(cells.slice()); if (undo.length > 60) undo.shift(); }
+
+  function outlined() {
+    // the game's automatic outline: a see-through cell next to a filled one turns dark
+    if (kind !== "critter" || !$("outline").checked) return cells;
+    const out = cells.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (cells[y * W + x] !== ".") continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < W && ny < H && cells[ny * W + nx] !== ".") { out[y * W + x] = "3"; break; }
+      }
+    }
+    return out;
+  }
+  function draw() {
+    const g = $("grid").getContext("2d");
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ch = cells[y * W + x];
+      if (ch === ".") {
+        g.fillStyle = ((x + y) & 1) ? "#ececec" : "#ffffff";
+      } else g.fillStyle = SHADES[shadeOf(ch)];
+      g.fillRect(x * cell, y * cell, cell, cell);
+      if (ch === "h" || ch === "b") {
+        g.fillStyle = shadeOf(ch) >= 2 ? "#fff" : "#000";
+        g.font = (cell - 4) + "px monospace";
+        g.fillText(ch, x * cell + 3, y * cell + cell - 3);
+      }
+    }
+    g.strokeStyle = "rgba(0,0,0,0.08)";
+    for (let x = 0; x <= W; x++) { g.beginPath(); g.moveTo(x * cell + .5, 0); g.lineTo(x * cell + .5, H * cell); g.stroke(); }
+    for (let y = 0; y <= H; y++) { g.beginPath(); g.moveTo(0, y * cell + .5); g.lineTo(W * cell, y * cell + .5); g.stroke(); }
+    if (kind === "look") {
+      g.strokeStyle = "#e0a000"; g.lineWidth = 2;
+      for (const x of [16, 32]) { g.beginPath(); g.moveTo(x * cell, 0); g.lineTo(x * cell, H * cell); g.stroke(); }
+      g.lineWidth = 1;
+    }
+    preview();
+  }
+  function preview() {
+    const p = $("preview"), c = p.getContext("2d");
+    const show = outlined();
+    if (kind === "critter") {
+      // menus show portraits at 2x, battles and the title at 3x
+      p.width = 40 * 2 + 40 * 3 + 30; p.height = 40 * 3 + 20;
+      c.fillStyle = SHADES[0]; c.fillRect(0, 0, p.width, p.height);
+      for (const [k, x0] of [[2, 10], [3, 40 * 2 + 20]]) paint(c, show, x0, 10, k);
+      $("previewHint").textContent = "Left: menus and the critter log (2x). Right: battles and the title screen (3x).";
+    } else {
+      p.width = 6 * 32 + 70; p.height = 32 + 20;
+      c.fillStyle = SHADES[0]; c.fillRect(0, 0, p.width, p.height);
+      // down, up, left, and right (left mirrored), at the game's 2x
+      const frames = [0, 1, 2];
+      frames.forEach((f, i) => paintFrame(c, show, f, 10 + i * 42, 10, false));
+      paintFrame(c, show, 2, 10 + 3 * 42, 10, true);
+      $("previewHint").textContent = "Facing down, up, left and right (the game mirrors left) at 2x.";
+    }
+    p.style.width = (p.width * 2) + "px";
+  }
+  function paint(c, src, x0, y0, k) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const s = shadeOf(src[y * W + x]);
+      if (s < 0) continue;
+      c.fillStyle = SHADES[s]; c.fillRect(x0 + x * k, y0 + y * k, k, k);
+    }
+  }
+  function paintFrame(c, src, f, x0, y0, flip) {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const s = shadeOf(src[y * W + f * 16 + (flip ? 15 - x : x)]);
+      if (s < 0) continue;
+      c.fillStyle = SHADES[s]; c.fillRect(x0 + x * 2, y0 + y * 2, 2, 2);
+    }
+  }
+  function at(e) {
+    const r = $("grid").getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * W), y = Math.floor((e.clientY - r.top) / r.height * H);
+    return (x >= 0 && y >= 0 && x < W && y < H) ? [x, y] : null;
+  }
+  function fill(x, y) {
+    const from = cells[y * W + x];
+    if (from === cur) return;
+    const st = [[x, y]];
+    while (st.length) {
+      const [a, b] = st.pop();
+      if (a < 0 || b < 0 || a >= W || b >= H || cells[b * W + a] !== from) continue;
+      // looks: a fill stays inside its own frame
+      if (kind === "look" && Math.floor(a / 16) !== Math.floor(x / 16)) continue;
+      cells[b * W + a] = cur;
+      st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+  }
+  const grid = $("grid");
+  grid.addEventListener("contextmenu", (e) => e.preventDefault());
+  grid.addEventListener("pointerdown", (e) => {
+    const p = at(e); if (!p) return;
+    const [x, y] = p;
+    if (e.button === 2 || tool === "pick") { setCur(cells[y * W + x]); if (tool === "pick") setTool("pen"); return; }
+    snapshot();
+    if (tool === "fill") { fill(x, y); draw(); return; }
+    painting = true; grid.setPointerCapture(e.pointerId);
+    cells[y * W + x] = cur; draw();
+  });
+  grid.addEventListener("pointermove", (e) => {
+    if (!painting) return;
+    const p = at(e); if (!p) return;
+    const i = p[1] * W + p[0];
+    if (cells[i] !== cur) { cells[i] = cur; draw(); }
+  });
+  grid.addEventListener("pointerup", () => { painting = false; });
+  $("tPen").addEventListener("click", () => setTool("pen"));
+  $("tFill").addEventListener("click", () => setTool("fill"));
+  $("tPick").addEventListener("click", () => setTool("pick"));
+  $("undo").addEventListener("click", () => { if (undo.length) { cells = undo.pop(); draw(); } });
+  $("clear").addEventListener("click", () => { snapshot(); cells.fill("."); draw(); });
+  $("mirror").addEventListener("click", () => {
+    snapshot();
+    const fw = kind === "look" ? 16 : W, n = cells.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const f = Math.floor(x / fw) * fw;
+      n[y * W + x] = cells[y * W + f + (fw - 1 - (x - f))];
+    }
+    cells = n; draw();
+  });
+  $("kind").addEventListener("change", (e) => reset(e.target.value));
+  $("outline").addEventListener("change", preview);
+  $("hat").addEventListener("change", () => { setCur(cur); draw(); });
+  $("body").addEventListener("change", () => { setCur(cur); draw(); });
+
+  function say(t, err) { const m = $("msg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
+  function blockText() {
+    const name = $("name").value.trim().replace(/\s+/g, "");
+    const lines = ["@" + kind + ":" + (name || "unnamed")];
+    if (kind === "critter" && !$("outline").checked) lines.push("outline off");
+    if (kind === "critter") {
+      for (let y = 0; y < H; y++) lines.push(cells.slice(y * W, y * W + W).join(""));
+    } else {
+      for (let f = 0; f < 3; f++) for (let y = 0; y < 16; y++) lines.push(cells.slice(y * W + f * 16, y * W + f * 16 + 16).join(""));
+    }
+    return lines.join("\n") + "\n";
+  }
+  $("toText").addEventListener("click", () => { $("text").value = blockText(); say("Block made. Paste it into apps/dbound/portraits.txt, then run python3 tools/art_tool.py check."); });
+  $("copy").addEventListener("click", async () => {
+    $("text").value = blockText();
+    try { await navigator.clipboard.writeText($("text").value); say("Copied. Paste it into apps/dbound/portraits.txt."); }
+    catch (e) { $("text").select(); say("Select-all is done: copy it with Ctrl/Cmd+C."); }
+  });
+  $("fromText").addEventListener("click", () => {
+    const ls = $("text").value.split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s[0] !== "#");
+    if (!ls.length || ls[0][0] !== "@") { say("A block starts with a line like @critter:Gilla or @look:kid.", true); return; }
+    const [k, ...rest] = ls[0].slice(1).split(":");
+    if (!SIZE[k]) { say("The kind must be critter or look.", true); return; }
+    let rows = ls.slice(1);
+    let outline = true;
+    if (rows[0] === "outline off") { outline = false; rows = rows.slice(1); }
+    const need = k === "critter" ? 40 : 48, wide = k === "critter" ? 40 : 16;
+    if (rows.length !== need || rows.some((r) => r.length !== wide)) { say("A " + k + " block needs " + need + " rows of " + wide + " characters.", true); return; }
+    const okc = k === "critter" ? ".0123" : ".0123hb";
+    if (rows.some((r) => [...r].some((c) => !okc.includes(c)))) { say("Only these characters can be used: " + okc, true); return; }
+    $("kind").value = k; $("name").value = rest.join(":");
+    reset(k);
+    $("outline").checked = outline;
+    if (k === "critter") rows.forEach((r, y) => [...r].forEach((c, x) => { cells[y * W + x] = c; }));
+    else rows.forEach((r, i) => { const f = Math.floor(i / 16), y = i % 16; [...r].forEach((c, x) => { cells[y * W + f * 16 + x] = c; }); });
+    draw(); say("Loaded.");
+  });
+  $("savePng").addEventListener("click", () => {
+    const k = 8, cv = document.createElement("canvas");
+    cv.width = W * k; cv.height = H * k;
+    const c = cv.getContext("2d");
+    const src = kind === "critter" && $("outline").checked ? outlined() : cells;
+    paint(c, src, 0, 0, k);
+    const a = document.createElement("a");
+    a.href = cv.toDataURL("image/png");
+    a.download = ($("name").value.trim() || "sprite") + ".png";
+    a.click();
+    say("Saved. Bring it in with: python3 tools/art_tool.py import " + kind + " " + ($("name").value.trim() || "Name") + " " + a.download);
+  });
+  $("loadPng").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.addEventListener("load", () => {
+      const k = img.width / W;
+      if (img.width % W || img.height !== H * k) { say("This PNG is " + img.width + "x" + img.height + "; it must be " + W + "x" + H + " or a whole multiple.", true); return; }
+      const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
+      const c = cv.getContext("2d"); c.drawImage(img, 0, 0);
+      const d = c.getImageData(0, 0, img.width, img.height).data;
+      const rgb = SHADES.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+      snapshot();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = ((y * k + Math.floor(k / 2)) * img.width + x * k + Math.floor(k / 2)) * 4;
+        const [r, g, b, a] = [d[i], d[i + 1], d[i + 2], d[i + 3]];
+        if (a < 128 || (r === 255 && g === 0 && b === 255)) { cells[y * W + x] = "."; continue; }
+        let best = 0, bd = 1e9;
+        rgb.forEach((s, j) => { const dd = (s[0] - r) ** 2 + (s[1] - g) ** 2 + (s[2] - b) ** 2; if (dd < bd) { bd = dd; best = j; } });
+        cells[y * W + x] = String(best);
+      }
+      if (kind === "critter") $("outline").checked = false;
+      draw(); say("PNG loaded (shown exactly as drawn).");
+      URL.revokeObjectURL(img.src);
+    });
+    img.src = URL.createObjectURL(f);
+    e.target.value = "";
+  });
+  reset("critter");
+  setCur("3");
+})();
+</script>
+</body>
+</html>

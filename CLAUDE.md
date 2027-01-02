@@ -13,14 +13,18 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
 2. **`~/Claude/picoware` is read-only.** Nothing in this repo writes into it.
 3. **Do not push to origin, and do not delete branches or worktrees.** Commit locally. The owner
    pushes and cleans up.
-4. **Saves stay compatible.** `tests/fixtures/save-playtest1.json` (v1) and
-   `tests/fixtures/playtest2/save.json` (v2) must load. New save keys are optional with defaults in
+4. **Saves stay compatible.** `tests/fixtures/save-playtest1.json` (v1),
+   `tests/fixtures/playtest2/save.json` (v2) and `tests/fixtures/playtest3/save.json` (v2, both
+   bosses beaten) must load. New save keys are optional with defaults in
    `World.from_dict`; update `REQUIRED`, `V2_KEYS` and `COUNTERS` in `tools/evaluate_save.py` with them.
-5. **`picoware/dustbound/` holds exactly four files**: `save.json`, `save.bak`, `options.json`,
-   `log.txt`. Never add a fifth, and never create a folder on the device.
+5. **`picoware/dustbound/` holds at most six files**: `save.json`, `save2.json`, `save3.json`
+   (the three save slots), `save.bak`, `options.json`, `log.txt`. Never add another, and never create
+   a folder on the device.
 6. **The target is MicroPython 1.28 on a 32-bit, 357 KB heap.** Integer math only in rules code. No
    new module-level tables, no new dependencies, no large temporaries. Do not add game modules:
-   every `.py` costs compile memory on the device.
+   every `.py` costs compile memory on the device. (`link.py`, `cheats.py`, `commune.py`, `gamble.py` and
+   `drifter.py` are the only exceptions: each is loaded only while LINK, CHEATS, a commune's page or the
+   gambling tables are open, or a drifter is about, and nothing else may import them.)
 7. **These modules must stay importable under CPython** (the tests need it): `data`, `mon`, `battle`,
    `world`, `savefile`, `notes`, `art`, `ui`.
 8. **Every hardware call is guarded.** Anything from `picoware_southbridge` goes in `try/except` with
@@ -46,6 +50,8 @@ The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the device's limits are in
 | Balance targets | `python3 tools/balance_sim.py --targets -n 2400` (the test uses 2400; the default 1000 prints different numbers) |
 | Economy | `python3 tools/balance_sim.py --economy` |
 | Fixture saves | `python3 tools/evaluate_save.py tests/fixtures/save-playtest1.json` |
+| Bots that hunt for bugs | `python3 tools/playbot.py` (a page in the browser; `--headless --minutes 2` for a summary, `--replay <report>` for one bug) |
+| Pocket server for LINK | `python3 tools/make_server.py`, then `python3 dist/dustbound-server.py` ([docs/LINK.md](docs/LINK.md)) |
 
 Set `PYTHONDONTWRITEBYTECODE=1` in agent runs (`tools/check.sh` sets it for itself).
 

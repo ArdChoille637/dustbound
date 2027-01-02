@@ -28,8 +28,8 @@ def start_item(app, name):
     for _ in range(START_ITEMS.index(name)):
         press(app, "down")
     press(app, "a")
-    if name == "SAVE":                          # "Save your progress?" - YES
-        assert app.mode == "yesno"
+    if name == "SAVE":                          # the save slots, on this run's own
+        assert app.mode == "slots"
         press(app, "a")
 
 
@@ -50,10 +50,14 @@ def test_todays_lists_show_every_entry():
         seen += [s for y, s in drawn(vm, data.DEX) if s not in seen]
         press(app, "down")
     assert app.mode == "dex" and seen == list(data.DEX) and len(data.DEX) > 10
-    press(app, "b", "b")
-    start_item(app, "NOTES")
+    press(app, "left")                          # the notes: the dex's last page
     titles = [n[1] for n in data.NOTES]
-    assert app.mode == "notes" and [s for y, s in drawn(vm, titles)] == titles
+    assert app.mode == "notes"
+    seen = []
+    for _ in titles:
+        seen += [s for y, s in drawn(vm, titles) if s not in seen]
+        press(app, "down")
+    assert seen == titles
 
 
 def test_the_bag_and_sell_list_show_items_no_shop_sells():
@@ -133,10 +137,11 @@ def test_long_lists_scroll_instead_of_running_off_the_box():
         for it in data.SHOP:
             app.w.bag[it] = 2
         app.w.caps = 99999
-        start_item(app, "NOTES")
-        scroll_check(app, vm, [n[1] for n in data.NOTES], "notes", 8, 30, 200)
-        press(app, "b", "b")
         start_item(app, "DEX")
+        press(app, "left")                      # the notes: the dex's last page
+        assert app.mode == "notes"
+        scroll_check(app, vm, [n[1] for n in data.NOTES], "notes", 8, 30, 200)
+        press(app, "right")
         assert app.mode == "dex"
         for i in range(len(data.DEX) + 2):                  # (dex names repeat, so count rows)
             rows = [s for s in vm.draw.shown if s in set(data.DEX)]
@@ -213,18 +218,21 @@ def test_options_are_kept_on_the_card_and_read_back():
         "picoware/dustbound/log.txt", "picoware/dustbound/options.json"]
 
 
-def test_the_save_folder_never_holds_more_than_its_four_files():
-    """docs/HARDWARE.md: the device made this folder, and it is only safe for these four."""
+def test_the_save_folder_never_holds_more_than_its_six_files():
+    """docs/HARDWARE.md: a folder the device made is only safe for seven files."""
     app, vm = new_game()
     for _ in range(2):
         start_item(app, "SAVE")
         read_on(app)
         if app.mode != "world":
             press(app, "b")
+    app.save(1)
+    app.save(2)
+    app.save(1)
     start_item(app, "OPTIONS")
     press(app, "b")
     assert sorted(p.rsplit("/", 1)[1] for p in vm.storage.files if p.startswith("picoware/dustbound/")) == [
-        "log.txt", "options.json", "save.bak", "save.json"]
+        "log.txt", "options.json", "save.bak", "save.json", "save2.json", "save3.json"]
 
 
 if __name__ == "__main__":

@@ -19,11 +19,32 @@ def test_starter_and_boss_targets():
 
 
 def test_volta_targets():
-    """Drop A: Mayor Volta (party, solo, carry, the type check, catching pays, the Route 2 guardrails).
+    """Drop A: Mayor Volta (party, solo, carry, the type check, catching pays, the Route 73 guardrails).
     Seed 4 is the one where a lone Lv15 Burrowl came closest to the limit before the cell ran n trials."""
     for seed in (1, 4):
         bad = bs.misses2(bs.targets2(n=2400, seed=seed))
         assert not bad, "Drop A balance targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
+def test_storm_season_targets():
+    """1.4: Old Brine with the tank drained and full, Operator Quill in the storm, and their roads."""
+    for seed in (1, 2):
+        bad = bs.misses3(bs.targets3(n=2400, seed=seed))
+        assert not bad, "Storm season targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
+def test_underground_targets():
+    """1.5: Sura in the wind, Dell between aftershocks, Brack with his roof up and down, their roads."""
+    for seed in (1, 2):
+        bad = bs.misses4(bs.targets4(n=2400, seed=seed))
+        assert not bad, "Underground targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
+
+
+def test_raider_country_targets():
+    """1.6: Embry in his smoke, Rook with her cut, their roads."""
+    for seed in (1, 2):
+        bad = bs.misses5(bs.targets5(n=2400, seed=seed))
+        assert not bad, "Raider country targets missed at seed %d:\n  " % seed + "\n  ".join(bad)
 
 
 def test_economy_targets():
@@ -33,8 +54,7 @@ def test_economy_targets():
 
 def test_the_road_north_targets_notice_a_route_that_levels_or_pays_wrongly():
     """Each bound is tried at the last value inside it and the first one past it."""
-    from dbound import data
-    m, real = data.MAPS["Route 2"], data.MAPS["Route 2"]["wild"]
+    m, real = bs.MAPS["Route 73"], bs.MAPS["Route 73"]["wild"]
     for shift, miss in ((-1, True), (0, False), (4, False), (5, True)):     # 15.5, 14.2, 10.5 and 9.9
         m["wild"] = [(w, sp, lv + shift) for w, sp, lv in real]            # fights: the plan counts 15,
         try:                                                                # and 10 is two thirds of it
@@ -47,7 +67,7 @@ def test_the_road_north_targets_notice_a_route_that_levels_or_pays_wrongly():
         for n in npcs:
             n["reward"] = reward
         try:
-            assert any("purse at the Tinroof shop" in ln and " > " in ln for ln in bs.econ2_misses()) == miss, reward
+            assert any("purse at the Hillsboro shop" in ln and " > " in ln for ln in bs.econ2_misses()) == miss, reward
         finally:
             for n, r in zip(npcs, pay):
                 n["reward"] = r
@@ -129,12 +149,16 @@ def test_the_drop_a_reports_print_their_verdicts_and_main_exits_with_them():
             r = f(*a)
         return r, out.getvalue()
     bad, text = shown(bs.report_targets2, 165, 1)           # one battle per mix: quick, noisy, still printed
-    assert "Drop A targets" in text and "Route 2 guardrail" in text and ("ALL DROP A TARGETS MET" in text) == (not bad)
+    assert "Drop A targets" in text and "Route 73 guardrail" in text and ("ALL DROP A TARGETS MET" in text) == (not bad)
     assert all(ln.strip() in text for ln in bad)
+    bad, text = shown(bs.report_targets3, 48, 1)
+    assert "Storm season targets" in text and ("ALL STORM SEASON TARGETS MET" in text) == (not bad)
+    bad, text = shown(bs.report_targets4, 48, 1)
+    assert "Underground targets" in text and ("ALL UNDERGROUND TARGETS MET" in text) == (not bad)
     _, text = shown(bs.report_economy)
-    assert "The road north" in text and "Same road with one blackout on Route 2" in text and "Volta's prize =" in text
+    assert "The road north" in text and "Same road with one blackout on Route 73" in text and "Volta's prize =" in text
     _, text = shown(bs.report_pacing)
-    assert "Route 2: avg " in text and "three Lv9 on the bench reach Lv13 in ~" in text
+    assert "Route 73: avg " in text and "three Lv9 on the bench reach Lv13 in ~" in text
     assert "leave that lead at Lv16 and the bench at Lv13; Volta's targets play Lv15 + three Lv13" in text
     real = bs.misses2
     bs.misses2 = lambda t: ["a made-up Drop A miss"]

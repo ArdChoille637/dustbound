@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<!-- The page of tools/playbot.py: every bot's game as it is played, and what they found. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dustbound bots</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--sand:#dbffaa;--leaf:#92db55;--pine:#246d55;--ink:#002400;--red:#ff9a7a}
+*{box-sizing:border-box;margin:0}
+body{background:#001a00;color:var(--sand);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:10px 16px;background:var(--ink);border-bottom:2px solid var(--pine)}
+h1{font-size:18px;letter-spacing:.12em}
+#nums{display:flex;flex-wrap:wrap;gap:4px 22px;order:1;flex:0 0 100%}
+#nums b{color:var(--leaf);font-weight:600}
+.sp{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:var(--sand);background:none;border:1px solid var(--pine);padding:5px 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:hover{border-color:var(--leaf)}
+button:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+button[aria-pressed=true]{background:var(--leaf);color:var(--ink);border-color:var(--leaf)}
+main{flex:1;display:flex;min-height:0}
+#games{flex:1;min-width:0;display:grid;gap:8px;padding:10px;overflow:auto;align-content:start}
+figure{background:var(--ink);border:2px solid var(--pine);cursor:pointer;min-width:0}
+figure:hover{border-color:var(--leaf)}
+figure:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+figure.bug{border-color:var(--red)}
+canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--sand)}
+figcaption{padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:3px;background:var(--leaf);width:0}
+aside{width:340px;border-left:2px solid var(--pine);padding:12px 14px;overflow:auto}
+h2{font-size:14px;margin-bottom:8px;color:var(--leaf)}
+aside p,li small{color:#a9cf86}
+ol{list-style:none;padding:0}
+li{padding:8px 0;border-top:1px solid var(--pine);overflow-wrap:anywhere}
+li strong{color:var(--red);font-weight:600}
+li small{display:block}
+[hidden]{display:none!important}
+#stats{flex:1;min-width:0;overflow:auto;padding:12px 16px 24px}
+#tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
+#tools h2{font-size:16px;margin:0;color:var(--sand);min-width:17em}
+#top{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:16px;align-items:start}
+#top.all{grid-template-columns:minmax(0,1fr)}
+.wide{grid-column:span 2}
+#low{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 28px;align-items:start}
+#low>div,#top>div{min-width:0}
+#stats h3{font-size:13px;color:var(--leaf);margin:16px 0 6px;font-weight:600}
+#live{max-width:320px;border:2px solid var(--pine)}
+.dim,.dim td,th{color:#a9cf86}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles div{border:1px solid var(--pine);padding:6px 8px;font-size:12px;color:#a9cf86}
+.tiles b{display:block;font-size:18px;font-weight:600;color:var(--sand)}
+#mapbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+select{font:inherit;color:var(--sand);background:var(--ink);border:1px solid var(--pine);padding:4px 6px;max-width:15em}
+label{cursor:pointer}
+#learn>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 28px}
+#learn p{max-width:80ch;font-size:12px}
+#genes{columns:2;column-gap:28px}
+.gene{break-inside:avoid;font-size:12px;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.gene b{font-weight:600}
+#world{height:max(340px,60vh);aspect-ratio:auto;background:#000d00;border:2px solid var(--pine);cursor:grab;image-rendering:auto;touch-action:none}
+#world:active{cursor:grabbing}
+#world:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+#key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;margin-top:6px;color:#a9cf86}
+#key i{display:inline-block;width:130px;height:10px;background:linear-gradient(90deg,#4a2306,#7a3a08,#ad540c,#e07a1c,#ffab4d,#ffdca3)}
+#key span:last-child{margin-left:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{font-weight:400;text-align:right;padding:2px 6px 4px;border-bottom:1px solid var(--pine)}
+td{white-space:nowrap;text-align:right;padding:3px 6px;border-bottom:1px solid #0d3320;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.scroll th,.scroll td{padding-left:4px;padding-right:4px}.scroll td:first-child{padding-left:0}
+tr.go{cursor:pointer}tr.go:hover td{background:#0d3320}
+.scroll{overflow:auto;max-height:300px}
+.hb{display:grid;grid-template-columns:7.5em 1fr 5.2em;gap:8px;align-items:center;font-size:12px;padding:2px 0}
+.hb i{display:block;height:10px;background:var(--leaf);border-radius:0 4px 4px 0;min-width:1px;transition:width 1.5s ease-in-out}
+.hb span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:110px;overflow:visible}
+svg text{fill:#a9cf86;font-size:11px}
+#log{font-size:12px;max-height:260px;overflow:auto}
+#log p{padding:2px 0;display:flex;gap:8px}#log span{color:#7fa865;min-width:4em;text-align:right}
+#tip{position:fixed;pointer-events:none;background:#000d00;border:1px solid var(--leaf);padding:5px 9px;font-size:12px;z-index:9;white-space:pre-line;display:none;color:#a9cf86}
+#tip b{color:var(--sand);display:block}
+@media(prefers-reduced-motion:reduce){.hb i{transition:none}}
+#file{position:relative}
+#filebox{position:absolute;top:calc(100% + 8px);left:0;z-index:8;width:min(430px,90vw);max-height:70vh;overflow:auto;background:var(--ink);border:1px solid var(--leaf);padding:12px}
+#filebox h2{margin:14px 0 6px}
+#filebox p,dialog p{font-size:12px;color:#a9cf86;margin:8px 0;overflow-wrap:anywhere}
+#files button{display:block;width:100%;text-align:left;margin-bottom:6px}#files small{display:block;color:#a9cf86}
+dialog{background:var(--ink);color:var(--sand);border:2px solid var(--leaf);padding:18px 20px;margin:auto;max-width:440px}
+dialog::backdrop{background:#000a}
+#note{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9;background:var(--leaf);color:var(--ink);padding:8px 16px}
+#off{display:none;background:var(--red);color:var(--ink);padding:6px 16px}
+#fold{margin-left:auto}
+header.fold{flex-wrap:nowrap;padding:4px 16px;gap:8px 22px}header.fold h1{font-size:13px;white-space:nowrap}
+header.fold>*:not(h1):not(#nums):not(#fold){display:none}header.fold #nums{order:0;flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;font-size:12px}header.fold button{padding:2px 10px;font-size:12px;white-space:nowrap}
+body:not(.wall) header.fold~main #world{height:max(340px,76vh)}
+/* the map alone, over the whole page (body.wall), its numbers along the edges */
+#wall{display:none}
+.wall header,.wall aside,.wall #tools,.wall #left,.wall #learn,.wall #low,.wall #games{display:none!important}
+.wall #stats{padding:0;overflow:hidden}.wall #top{display:block}
+.wall #world{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:1}
+.wall #wall{display:block}
+.pane{position:fixed;z-index:2;background:#000d00c7;border:1px solid var(--pine);font-size:12px}
+.pane h3{font-size:12px;color:var(--leaf);font-weight:600;margin:12px 0 4px}.side>h3:first-child{margin-top:0}
+#wtop{left:0;right:0;top:0;border-width:0 0 1px;padding:8px 16px;display:flex;flex-wrap:wrap;gap:2px 24px;align-items:baseline;justify-content:center}
+#wtop b{color:var(--leaf);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}#wtop .bad b{color:var(--red)}
+.side{top:calc(var(--top,42px) + 10px);width:clamp(215px,19vw,300px);padding:10px 12px;max-height:calc(100vh - var(--top,42px) - 56px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--leaf) transparent}
+@media(max-height:760px){.side{max-height:calc(100vh - var(--top,42px) - 104px)}}
+#wleft{left:10px}#wright{right:10px}
+.side td{vertical-align:top}.side td:first-child,#wbots td:nth-child(2){white-space:normal}.side th{white-space:nowrap}
+#wbots th:first-child{width:2.2em}#wbots th:nth-child(2),#wbots td:nth-child(2){text-align:left;padding-left:0}
+#wbots tr.on td{background:var(--leaf);color:var(--ink)}
+.wall #mapbar,.wall #key{position:fixed;z-index:3;left:50%;transform:translateX(-50%);margin:0;background:#000d00f0;border:1px solid var(--pine);padding:6px 10px;width:max-content;max-width:calc(100vw - 20px);justify-content:center;transition:opacity .4s}
+.wall #mapbar{bottom:42px}.wall #key{bottom:8px;padding:3px 10px}.wall #key span:last-child{margin-left:12px}.wall #mapbar button,.wall #mapbar select{font-size:12px;padding:4px 9px}.wall:not(.view) #leave{display:none!important}
+@media(max-width:1100px){.wall #key span:last-child{display:none}}
+.wall #folw{display:none}#mapbar .only{display:none}.wall #mapbar .only{display:block}
+.wall.idle #mapbar{opacity:0}.wall.idle #world{cursor:none}
+.wall #mapbar:focus-within{opacity:1}
+.wall.bare #wall{display:none}
+.wall #off{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(var(--top,42px) + 10px);width:max-content;max-width:90vw}
+.app #save,.app #close,.app #speed{display:none}
+@media(max-width:800px){main{flex-direction:column;overflow:auto}aside{width:auto;border-left:0;border-top:2px solid var(--pine);overflow:visible}#games,#stats{overflow:visible}#top{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>DUSTBOUND BOTS</h1>
+<div class="sp" id="file"><button id="menu" aria-haspopup="true" aria-expanded="false" aria-controls="filebox">File</button><button id="save">Save</button><button id="close">Close</button>
+<div id="filebox" hidden><button id="csv">Save every tile as a CSV file</button><h2>Open a saved run</h2><div id="files"></div><p id="folder"></p></div></div>
+<div id="nums"></div>
+<button id="allb">Heat map of all bots</button>
+<div class="sp" id="speed" role="group" aria-label="Speed"></div>
+<button id="best" aria-pressed="false" title="Each of them tries to finish everything there is: no cheats, no easy wins">Best players only</button>
+<button id="fold" aria-expanded="true">Hide menu</button>
+</header>
+<div id="off" role="status">The bots have stopped. Start them again to go on.</div>
+<div id="note" role="status" hidden></div>
+<dialog id="ask"><h2>Close the bots?</h2><p>All games stop. A saved run can be opened again under File.</p><div class="sp"><button id="yes">Save and close</button><button id="no">Close without saving</button><button id="stay">Keep playing</button></div></dialog>
+<main>
+<div id="games"></div>
+<section id="stats" hidden>
+<div id="tools">
+<button id="back">Back to all games</button>
+<h2 id="who"></h2>
+<div class="sp" id="step"><button data-d="-1">Previous bot</button><button data-d="1">Next bot</button></div>
+<div class="sp" id="scope" role="group" aria-label="Which runs"><button data-v="run">This run</button><button data-v="full">Whole playthroughs</button><button data-v="all">All its runs</button></div>
+</div>
+<div id="top">
+<div id="left"><canvas id="live" width="320" height="320"></canvas><p id="at" class="dim"></p>
+<h3>Critters</h3><table id="party"></table></div>
+<div><div id="mapbar"><div class="sp" id="layer" role="group" aria-label="What the colors show"><button data-v="0">Time</button><button data-v="1">Fights</button><button data-v="2">Fights lost</button></div>
+<div class="sp" id="zoom"><button data-z="0">Whole map</button><button data-z="1.6" aria-label="Zoom in">+</button><button data-z=".625" aria-label="Zoom out">&minus;</button></div>
+<select id="map" aria-label="Go to a place"><option value="">Go to a place</option></select><label id="folw"><input type="checkbox" id="fol"> Follow the bot</label>
+<div class="sp"><button id="bare" class="only" aria-pressed="true">Stats</button><button id="full">Full screen</button><button id="pop">Own window</button><button id="leave" class="only">Back to the page</button></div></div>
+<canvas id="world" tabindex="0"></canvas>
+<div id="key"><span id="few"></span><i></i><span id="most"></span><span>Drag to move, pinch or Cmd and scroll to zoom, click a place to go there</span></div></div>
+</div>
+<div id="learn" hidden><h3>Learning</h3><p class="dim" id="lsay"></p>
+<div><div><h3>Points a run makes, on average</h3><svg id="l3"></svg></div>
+<div><h3>Habits of the best players, against a beginner's</h3><div id="genes"></div></div></div></div>
+<div id="low">
+<div><h3 id="nh"></h3><div class="tiles" id="tiles"></div><h3>Where the time goes</h3><div id="modes"></div></div>
+<div><h3 id="h1"></h3><svg id="l1"></svg><h3 id="h2"></h3><svg id="l2"></svg><h3>Keys pressed</h3><div id="keys"></div></div>
+<div><div id="logb"><h3>What happened in this run</h3><div id="log"></div></div><div id="pastb"><h3 id="ph"></h3><div class="scroll"><table id="past"></table></div></div></div>
+<div><h3 id="bz"></h3><div class="scroll"><table id="busy"></table></div></div>
+<div id="landb" class="wide"><h3>Where the map could grow: least visited places with open land</h3><div class="scroll"><table id="land"></table></div></div>
+<div id="foeb" class="wide"><h3>Who beats the bots</h3><div class="scroll"><table id="foes"></table></div></div>
+</div></section>
+<div id="wall"><div class="pane" id="wtop"></div>
+<div class="pane side" id="wleft"><h3>Bots, click one to follow it</h3><table id="wbots"></table><h3 id="wbugh">Bugs</h3><div id="wbugs"></div></div>
+<div class="pane side" id="wright"><h3 id="wbz"></h3><table id="wbusy"></table><div id="wfoeb"><h3>Who beats the bots</h3><table id="wfoes"></table></div><div id="wlb"><h3>Points a learner makes</h3><svg id="l4"></svg></div></div></div>
+<aside id="side"><h2 id="bh">Bugs</h2><p id="none">None yet.</p><ol id="bugs"></ol></aside>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const ADV=[6,8,12,14,17],PX=[8,12,17,20,25],WAY={story:"Story run",chapter:"Chapter",masher:"Button masher",fighter:"Fair fighter",learner:"Learner",full:"Whole game",complete:"Completionist"},PC=f=>{if(!f.complete)return"";const v=Object.values(f.complete),a=v.reduce((t,x)=>t+x[0],0),b=v.reduce((t,x)=>t+x[1],0);return`, ${a==b?100:Math.min(99.9,100*a/b).toFixed(1)}% done`}
+const $=s=>document.querySelector(s),bits=new Map(),pics=new Map();let nb=0,cards=[],last={},numbered=0
+const css=c=>`rgb(${(c>>11&31)*255/31|0},${(c>>5&63)*255/63|0},${(c&31)*255/31|0})`
+const SP=[["Pause",-1],["Watch",.06],["Fast",.01],["Full speed",0]]
+for(const [n,v] of SP){const b=document.createElement("button");b.textContent=n;b.dataset.v=v
+b.onclick=()=>fetch("/speed?"+v,{method:"POST",headers:{"X-Playbot":"1"}});$("#speed").append(b)}
+function pic(k,w,h){const id=k+w;let c=pics.get(id);if(c)return c
+const hex=bits.get(k);if(!hex)return null
+c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h)
+for(let i=0;i<w*h;i++){const p=parseInt(hex.substr(i*2,2),16)
+im.data.set([(p>>5)*255/7,(p>>2&7)*255/7,(p&3)*85,255],i*4)}
+g.putImageData(im,0,0);pics.set(id,c);return c}
+function draw(cv,ops){const g=cv.getContext("2d")
+for(const o of ops){
+if(o[0]==0){g.fillStyle=css(o[5]);g.fillRect(o[1],o[2],o[3],o[4])}
+else if(o[0]==1){const [,x,y,s,c,f]=o;g.fillStyle=css(c);g.font=`${f>1?"bold ":""}${PX[f]}px Menlo,Consolas,monospace`;g.textBaseline="top"
+for(let i=0;i<s.length;i++)if(s[i]!=" ")g.fillText(s[i],x+i*ADV[f],y)}
+else{const p=pic(o[5],o[3],o[4]);if(p)g.drawImage(p,o[1],o[2])}}}
+function build(n){const box=$("#games");box.replaceChildren();cards=[]
+for(let i=0;i<n;i++){const f=document.createElement("figure"),c=document.createElement("canvas"),b=document.createElement("div"),t=document.createElement("figcaption")
+c.width=c.height=320;b.className="bar";f.append(c,b,t);f.tabIndex=0;f.setAttribute("role","button");f.setAttribute("aria-label",`Stats of bot ${i+1}`)
+f.onclick=()=>open_(i);f.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();open_(i)}}
+box.append(f);cards.push({f,c,b,t})}fit()}
+function fit(){const box=$("#games"),W=box.clientWidth-20,H=innerWidth>800?box.clientHeight-20:1e9,n=cards.length;let best=1,bw=0
+for(let c=1;c<=n;c++){const w=(W-8*(c-1))/c,rows=Math.ceil(n/c),w2=Math.min(w,(H-8*(rows-1))/rows-34);if(w2>bw){bw=w2;best=c}}
+box.style.gridTemplateColumns=`repeat(${best},minmax(0,${Math.max(150,Math.floor(bw))}px))`;box.style.justifyContent="center"}
+addEventListener("resize",fit)
+const N=x=>x.toLocaleString("en-US")
+function nums(s){const c=s.cover,r=[["runs done",N(s.done)],["hours of play",(s.ms/36e5).toFixed(1)],["maps",c["been:"].join(" of ")],["trainers beaten",c["beat:"].join(" of ")],
+["field notes",c["note:"].join(" of ")],["answers tried",N(c["talk:"][0])],["endings",N(c.end[0])],["times into New Game+",N(c.round[0])],["highest round",N(c.round[1])]]
+$("#nums").replaceChildren(...r.map(([k,v])=>{const d=document.createElement("span"),b=document.createElement("b");b.textContent=v;d.append(b," "+k);return d}))}
+let shown=""
+function bugs(s){const key=s.bugs.map(b=>b.file+b.times).join();if(key==shown)return;shown=key
+$("#bh").textContent=s.bugs.length?`Bugs (${s.bugs.length})`:"Bugs";$("#none").hidden=s.bugs.length>0
+$("#bugs").replaceChildren(...s.bugs.slice().reverse().map(b=>{const li=document.createElement("li"),t=document.createElement("strong"),a=document.createElement("small"),d=document.createElement("small")
+t.textContent=b.kind[0].toUpperCase()+b.kind.slice(1);li.append(t,document.createElement("br"),b.what)
+a.textContent=`${b.where}, seen ${b.times==1?"once":b.times+" times"}`;d.textContent=b.file;li.append(a,d);return li}))}
+// ---- File, Save, Close
+const post=async u=>{try{return await(await fetch(u,{method:"POST",headers:{"X-Playbot":"1"}})).json()}catch(e){return {error:"the bots don't answer"}}}
+let closed=false,noted
+function say(t){const n=$("#note");n.textContent=t;n.hidden=false;clearTimeout(noted);noted=setTimeout(()=>n.hidden=true,6000)}
+function shut(){$("#filebox").hidden=true;$("#menu").setAttribute("aria-expanded","false")}
+$("#save").onclick=async()=>{const r=await post("/save");say(r.error?"Not saved: "+r.error:"Saved as "+r.saved)}
+$("#menu").onclick=async()=>{if(!$("#filebox").hidden)return shut()
+let d;try{d=await(await fetch("/files")).json()}catch(e){return say("The bots don't answer.")}
+$("#folder").textContent=(d.files.length?"Opening one saves the present run first. ":"")+"Folder: "+d.folder
+$("#files").replaceChildren(...d.files.length?d.files.map(f=>{const b=document.createElement("button"),t=document.createElement("small")
+t.textContent=`${N(f.done)} runs, ${(f.ms/36e5).toFixed(1)} hours of play, ${f.maps} maps, ${f.bugs} ${f.bugs==1?"bug":"bugs"}`
+b.append(new Date(f.at*1e3).toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"}),t)
+b.onclick=async()=>{shut();const r=await post("/open?"+encodeURIComponent(f.name));say(r.error?"Not opened: "+r.error:"Opened. The run before it is saved as "+r.saved);numbered=0;if(who!=null)open_(who)}
+return b}):["None yet."])
+$("#filebox").hidden=false;$("#menu").setAttribute("aria-expanded","true")}
+$("#csv").onclick=()=>{shut();const a=document.createElement("a");a.href="/dustbound-bots.csv";a.download="dustbound-bots.csv";a.click()}
+addEventListener("pointerdown",e=>{if(!$("#file").contains(e.target))shut()})
+$("#close").onclick=()=>{shut();$("#ask").showModal()}
+$("#stay").onclick=()=>$("#ask").close()
+async function end(save){const r=await post("/close"+(save?"?save":""));$("#ask").close()
+if(r.error)return say("Not closed: "+r.error)
+closed=true;asked++;$("#off").textContent=(r.saved?`Closed, and saved as ${r.saved}.`:"Closed without saving.")+' Start them again to play on.';$("#off").style.display="block"
+for(const b of document.querySelectorAll("header button"))b.disabled=true}
+$("#yes").onclick=()=>end(true);$("#no").onclick=()=>end(false)
+async function turn(){let s
+if(closed)return
+try{s=await(await fetch("/state?"+nb)).json()}catch(e){if(closed)return;$("#off").style.display="block";return setTimeout(turn,2000)}
+$("#off").style.display="none"
+if(s.nbits<nb){nb=0;bits.clear();pics.clear();return turn()}
+for(const [k,v] of s.bits)bits.set(k,v);nb=s.nbits
+if(cards.length!=s.games)build(s.games)
+for(const i in s.frames){const f=s.frames[i],c=cards[i];last[i]=f;if(!VIEW)draw(c.c,f.ops);c.b.style.width=100*f.i/f.n+"%"
+c.t.textContent=`Bot ${+i+1}${PC(f)||", "+WAY[f.way].toLowerCase()}${f.chapter&&f.way=="chapter"?" "+f.chapter:""}: ${f.map}, Lv ${f.lv}`
+c.f.classList.toggle("bug",s.bugs.some(b=>b.slot==i&&Date.now()/1e3-b.at<20))}
+if(Date.now()-numbered>2000||s.done<1){numbered=Date.now();nums(s);if(walled)wnow(s)}bugs(s);if(who!=null&&who!="all")live();$("#best").setAttribute("aria-pressed",s.mode=="best");document.querySelectorAll("#speed button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(b.dataset.v-s.delay)<.004))
+setTimeout(turn,document.hidden?1500:VIEW?250:120)}
+// ---- a bot's own page (who: its number, or "all"; null: every game)
+const RAMP=[[74,35,6],[122,58,8],[173,84,12],[224,122,28],[255,171,77],[255,220,163]],EVERY=5000
+const MODE={world:"Walking",fight:"Fighting",talk:"Talking",title:"Title",start:"Menu",bag:"Bag",party:"Party",shop:"Shop",shopmenu:"Shop",sell:"Selling",yesno:"Yes or no",cheats:"Cheats"}
+const KEY={up:"Up",down:"Down",left:"Left",right:"Right",a:"Enter",b:"Backspace",start:"Tab"}
+const CALM=matchMedia("(prefers-reduced-motion:reduce)")
+const ASKED=new URLSearchParams(location.search),VIEW=ASKED.get("view")=="map"
+let walled=false
+let who=null,scope="all",layer=0,W=null,D=null,asked=0,chase=null
+const free=()=>{$("#fol").checked=false;if(chase!=null){chase=null;wbots()}}
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e}
+const dur=ms=>{const s=Math.round(ms/1e3);return s<60?s+" s":s<3600?(s/60|0)+" min "+(s%60)+" s":N(s/3600|0)+" h "+(s/60%60|0)+" min"}
+const brief=ms=>{const m=Math.round(ms/6e4);return ms<6e4?dur(ms):m<60?m+" min":N(m/60|0)+" h "+m%60+" min"}
+const val=(v,l)=>l?N(v):dur(v)
+function open_(i){who=i;D=null;free()
+$("#games").hidden=$("#side").hidden=i!=null;$("#stats").hidden=i==null;$("#top").className=i=="all"?"all":""
+for(const q of ["#left","#step","#folw","#logb"])$(q).hidden=i=="all"
+for(const q of ["#l1","#l2"])$(q).c=null
+const sc=$("#scope").children;sc[0].textContent=i=="all"?"Fair runs":"This run";sc[2].textContent=i=="all"?"All runs":"All its runs";sc[1].hidden=i!="all";if(i!="all"&&scope=="full")scope="all"
+hide();if(i==null)fit();else{$("#stats").scrollTop=0;ask();requestAnimationFrame(move)}}
+$("#best").onclick=async()=>{const on=$("#best").getAttribute("aria-pressed")!="true",r=await post("/best?"+(on?1:0));say(r.error?"Not changed: "+r.error:on&&!r.best?"The bots have learned nothing yet, so there are no best players":on?"From their next run on, only the best players play, and each tries to finish everything":"All kinds of bots play again, from their next run on")}
+$("#allb").onclick=()=>open_("all");$("#back").onclick=()=>open_(null)
+addEventListener("keydown",e=>{if(e.key!="Escape"||$("#ask").open)return;if(!$("#filebox").hidden)shut();else if(chase!=null){free();to=whole()}else if(walled)VIEW||wall(false);else if(who!=null)open_(null)})
+$("#step").onclick=e=>{const d=+e.target.dataset.d;if(d)open_((who+d+cards.length)%cards.length)}
+$("#scope").onclick=e=>{if(e.target.dataset.v){scope=e.target.dataset.v;for(const q of ["#l1","#l2"])$(q).c=null;ask()}}
+$("#layer").onclick=e=>{if(e.target.dataset.v){layer=+e.target.dataset.v;if(D)paint()}}
+async function ask(){const me=++asked
+try{if(!W){W=await(await fetch("/maps")).json();first()}
+if(who==null)return
+const d=await(await fetch(`/bot?slot=${who}&scope=${scope}`)).json()
+if(me!=asked||who==null)return
+D=d;paint()}catch(e){console.log("stats:",e)}
+if(me==asked&&who!=null)setTimeout(()=>{if(me==asked)ask()},D?EVERY:1000)}
+
+// ---- the stitched map. cam: the tile in the middle and pixels per tile; it glides to "to"
+const wc=$("#world");let cam=null,to=null,heatc=null,field=null,goal=null,land=[],exact=[],stir=true
+function first(){let w=0,h=0
+for(const m in W.maps){const [x,y]=W.at[m],r=W.maps[m];w=Math.max(w,x+r[0].length);h=Math.max(h,y+r.length)}
+W.w=w;W.h=h;W.pic={};W.tile={};heatc=el("canvas");heatc.width=w;heatc.height=h;field=new Float32Array(w*h);goal=new Float32Array(w*h)
+W.own=new Array(w*h)
+for(const m of Object.keys(W.maps).sort()){$("#map").append(el("option",m))}
+for(const m in W.maps){const [x,y]=W.at[m],r=W.maps[m],c=el("canvas");c.width=r[0].length*16;c.height=r.length*16;const g=c.getContext("2d")
+r.forEach((row,j)=>[...row].forEach((ch,i)=>{g.drawImage(dimTile(ch),i*16,j*16,16,16);const k=(y+j)*w+x+i;W.own[k]=m;land.push(k)}));W.pic[m]=c}}
+function dimTile(ch){let c=W.tile[ch];if(c)return c
+c=el("canvas");c.width=c.height=32;const g=c.getContext("2d"),im=g.createImageData(32,32),h=W.tiles[ch]
+for(let i=0;i<1024;i++){const p=parseInt(h.substr(i*2,2),16),v=((p>>5)*36*.3+(p>>2&7)*36*.6+(p&3)*85*.1)*.3
+im.data.set([v*.75,v+8,v*.85,255],i*4)}
+g.putImageData(im,0,0);return W.tile[ch]=c}
+// the numbers of this layer, spread a little over the neighboring tiles, on a log scale from 0 to 1
+function spread(){const w=W.w,h=W.h,K=[.4,.24,.06];let a=new Float32Array(w*h),b=new Float32Array(w*h),most=0;exact=new Map()
+for(const m in D.cells){const c=D.cells[m],[x,y]=W.at[m]
+for(let i=0;i<c.length;i+=5){const k=(y+c[i+1])*w+x+c[i],v=c[i+2+layer];exact.set(k,i);a[k]=v;most=Math.max(most,v)}}
+for(const d of [1,w]){b.fill(0);for(const k of land){const v=a[k];if(v)for(let j=-2;j<3;j++){const q=k+j*d;if(W.own[q])b[q]+=v*K[Math.abs(j)]}}
+[a,b]=[b,a]}
+let top=0;for(const k of land)top=Math.max(top,a[k])
+for(const k of land)goal[k]=top?Math.log1p(a[k]/top*60)/Math.log1p(60):0
+stir=true;return most}
+function tint(){const im=new ImageData(W.w,W.h),d=im.data
+for(const k of land){const v=field[k];if(v<.01)continue
+const t=Math.min(4.999,v*5),i=t|0,f=t-i,a=RAMP[i],b=RAMP[i+1],o=k*4
+d[o]=a[0]+(b[0]-a[0])*f;d[o+1]=a[1]+(b[1]-a[1])*f;d[o+2]=a[2]+(b[2]-a[2])*f;d[o+3]=255*Math.min(.92,v*5,.45+v*.6)}
+heatc.getContext("2d").putImageData(im,0,0)}
+// how much of the canvas the numbers at its edges cover: left, top, right, bottom
+function pad(){if(!walled||document.body.classList.contains("bare"))return [0,0,0,0]
+return [$("#wleft").offsetWidth+16,$("#wtop").offsetHeight+6,$("#wright").offsetWidth+16,34]}
+// the camera that shows tile x, y in the middle of what they leave free
+const aim=(x,y,z,p)=>({x:x-(p[0]-p[2])/2/z,y:y-(p[1]-p[3])/2/z,z})
+const whole=()=>{const p=pad(),z=Math.max(.5,Math.min((wc.clientWidth-p[0]-p[2])/(W.w+4),(wc.clientHeight-p[1]-p[3])/(W.h+4)));return {...aim(W.w/2,W.h/2,z,p),all:true}}
+const clamp=c=>{const lo=whole().z;c.z=Math.max(lo,Math.min(48,c.z));c.x=Math.max(0,Math.min(W.w,c.x));c.y=Math.max(0,Math.min(W.h,c.y));return c}
+function goTo(m){const [x,y]=W.at[m],r=W.maps[m],w=r[0].length,h=r.length;free()
+const p=pad();to=aim(x+w/2,y+h/2,Math.min(34,.62*Math.min((wc.clientWidth-p[0]-p[2])/w,(wc.clientHeight-p[1]-p[3])/h)),p)}
+function zoomBy(f,px,py){const s=to||cam,w=wc.clientWidth,h=wc.clientHeight;if(px==null){px=w/2;py=h/2}
+const z=Math.max(whole().z,Math.min(48,s.z*f)),k=1/s.z-1/z;to=z<=whole().z*1.01?whole():clamp({x:s.x+(px-w/2)*k,y:s.y+(py-h/2)*k,z})}
+$("#zoom").onclick=e=>{const z=e.target.dataset.z;if(!z||!cam)return;if(+z)zoomBy(+z);else{free();to=whole()}}
+$("#map").onchange=e=>{if(e.target.value)goTo(e.target.value);e.target.value=""}
+$("#fol").onchange=e=>{if(!e.target.checked)to=whole()}
+wc.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey)||!cam)return;e.preventDefault();const r=wc.getBoundingClientRect();zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.012:.003)),e.clientX-r.left,e.clientY-r.top)},{passive:false})
+let grab=null
+const under=e=>{const r=wc.getBoundingClientRect(),x=Math.floor(cam.x+(e.clientX-r.left-r.width/2)/cam.z),y=Math.floor(cam.y+(e.clientY-r.top-r.height/2)/cam.z)
+return x<0||y<0||x>=W.w||y>=W.h?null:[y*W.w+x,x,y]}
+wc.onpointerdown=e=>{if(!cam)return;wc.setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,far:false}}
+wc.onpointermove=e=>{if(!cam||!D)return
+if(grab){const dx=e.clientX-grab.x,dy=e.clientY-grab.y;if(Math.abs(dx)+Math.abs(dy)>5)grab.far=true
+if(grab.far){hide();free();cam=clamp({x:grab.cx-dx/cam.z,y:grab.cy-dy/cam.z,z:cam.z});to=null;stir=true}return}
+const u=under(e),m=u&&W.own[u[0]];if(!m)return hide()
+const v=D.maps[m],k=exact.get(u[0]),c=D.cells[m],[x,y]=W.at[m]
+tip(e.clientX,e.clientY,m,(k!=null?`This tile: ${facts(c[k+2],c[k+3],c[k+4])}\n`:"This tile: never stood on\n")+(v?`The place: ${facts(v[0],v[2],v[3])}, ${N(v[1])} ${v[1]==1?"visit":"visits"}`:"The place: not seen yet"))}
+wc.onpointerup=e=>{const g=grab;grab=null;if(g&&!g.far){const u=under(e),m=u&&W.own[u[0]];if(m)goTo(m)}}
+wc.onpointercancel=()=>grab=null
+wc.onpointerleave=hide
+wc.onkeydown=e=>{if(!cam)return;const s=to||cam,d=60/s.z,k={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]}[e.key]
+if(k){to=clamp({x:s.x+k[0],y:s.y+k[1],z:s.z});free()}else if(e.key=="+"||e.key=="=")zoomBy(1.6);else if(e.key=="-")zoomBy(.625);else if(e.key=="0")to=whole();else return
+e.preventDefault()}
+const spots={}
+function draw_(){const g=wc.getContext("2d"),w=wc.clientWidth,h=wc.clientHeight,R=devicePixelRatio||1
+if(wc.width!=Math.round(w*R)||wc.height!=Math.round(h*R)){wc.width=Math.round(w*R);wc.height=Math.round(h*R)}
+g.setTransform(R,0,0,R,0,0);g.clearRect(0,0,w,h)
+const z=cam.z,X=x=>(x-cam.x)*z+w/2,Y=y=>(y-cam.y)*z+h/2
+g.imageSmoothingEnabled=z<16;g.imageSmoothingQuality="medium"
+for(const m in W.maps){const [x,y]=W.at[m],p=W.pic[m],a=X(x),b=Y(y),c=p.width/16*z,d=p.height/16*z;if(a<w&&b<h&&a+c>0&&b+d>0)g.drawImage(p,a,b,c,d)}
+g.strokeStyle="#5f9a72";g.lineWidth=1;g.globalAlpha=.65
+for(const [a,b,c,d] of W.lines){g.beginPath();g.moveTo(X(a+.5),Y(b+.5));g.lineTo(X(c+.5),Y(d+.5));g.stroke()}
+g.globalAlpha=1;g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(heatc,X(0),Y(0),W.w*z,W.h*z)
+g.font="11px ui-monospace,Menlo,Consolas,monospace";g.textBaseline="top";g.lineJoin="round"
+for(const m in W.maps){const [x,y]=W.at[m],c=W.maps[m][0].length*z,a=X(x),b=Y(y);if(a>w||b>h||a+c<0||b+W.maps[m].length*z<0||m.length*6.7>c+6)continue
+g.strokeStyle="#000d00";g.lineWidth=3;g.strokeText(m,a+3,b+3);g.fillStyle="#dbffaa";g.fillText(m,a+3,b+3)}
+for(const i in spots){const s=spots[i],a=X(s.x+.5),b=Y(s.y+.5),q=Math.max(7,z*.55),n=String(+i+1)
+g.beginPath();g.arc(a,b,q,0,7);g.fillStyle=z<14?"#fff":"transparent";g.fill();g.lineWidth=4;g.strokeStyle="#002400";g.stroke();g.lineWidth=2;g.strokeStyle="#fff";g.stroke()
+if(z<14){g.fillStyle="#002400";g.font="bold 10px ui-monospace,Menlo,Consolas,monospace";g.fillText(n,a-n.length*3,b-4.5)}}}
+let before=0
+function move(t){if(who==null)return
+requestAnimationFrame(move)
+if(t-before<30||!W||!wc.clientWidth)return
+const s=Math.min(.2,(t-before)/1e3),calm=CALM.matches,ease=v=>calm?1:1-Math.exp(-s*v);before=t
+if(!cam)cam=whole()
+else if(cam.all&&!to&&chase==null&&!$("#fol").checked)Object.assign(cam,whole())
+for(const i of who=="all"?Object.keys(last):[who]){const f=last[i];if(!f||!f.xy||!W.at[f.map])continue
+const x=W.at[f.map][0]+f.xy[0],y=W.at[f.map][1]+f.xy[1],p=spots[i],k=ease(9)
+if(!p||Math.abs(p.x-x)+Math.abs(p.y-y)>30)spots[i]={x,y};else{p.x+=(x-p.x)*k;p.y+=(y-p.y)*k}}
+for(const i in spots)if(who!="all"&&i!=who)delete spots[i]
+if(chase!=null&&spots[chase])to=aim(spots[chase].x,spots[chase].y,Math.max(20,(to||cam).z),pad())
+if($("#fol").checked&&spots[who])to={x:spots[who].x,y:spots[who].y,z:Math.max(20,(to||cam).z)}
+if(to){const k=ease(5);for(const q of ["x","y","z"])cam[q]+=(to[q]-cam[q])*k
+if(Math.abs(to.z-cam.z)<.01&&Math.abs(to.x-cam.x)+Math.abs(to.y-cam.y)<.02){cam=to;to=null}else cam.all=false}
+if(stir){const k=ease(2.2);let far=0;for(const q of land){const d=goal[q]-field[q];field[q]+=d*k;far=Math.max(far,Math.abs(d))}
+if(far<.004)stir=false;tint()}
+draw_();for(const q of ["#l1","#l2","#l3","#l4"])flow($(q),s)
+for(const n of rolling){n.p=Math.min(1,n.p+(calm?1:s/1.2));const e=n.p*n.p*(3-2*n.p);n.v=n.a+(n.b-n.a)*e;const x=n.f(n.v);if(n.e.textContent!=x)n.e.textContent=x;if(n.p>=1)rolling.delete(n)}}
+
+// ---- numbers that roll, curves that grow
+const rolling=new Set()
+function roll(e,b,f){let n=e.n;if(!n){e.n={e,a:b,b,v:b,p:1,f};e.textContent=f(b);return}
+n.f=f;if(n.b==b){if(n.p>=1)e.textContent=f(b);return}n.a=n.v;n.b=b;n.p=0;rolling.add(n)}
+function tip(x,y,head,rest){const t=$("#tip");t.replaceChildren(el("b",head),rest);t.style.display="block"
+t.style.left=Math.min(x+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.min(y+14,innerHeight-t.offsetHeight-8)+"px"}
+function hide(){$("#tip").style.display="none"}
+const facts=(ms,f,l)=>`${dur(ms)}, ${N(f)} ${f==1?"fight":"fights"}, ${N(l)} lost`
+function table(t,head,rows,on){if(!t.tHead){const h=t.createTHead().insertRow();head.forEach(x=>h.append(el("th",x)));t.createTBody()}
+head.forEach((x,j)=>{const c=t.tHead.rows[0].cells[j];if(c.textContent!=x)c.textContent=x})
+const b=t.tBodies[0];while(b.rows.length>rows.length)b.deleteRow(-1)
+rows.forEach((r,i)=>{const tr=b.rows[i]||b.insertRow();while(tr.cells.length<r.length)tr.insertCell()
+r.forEach((x,j)=>{x=String(x);if(tr.cells[j].textContent!=x)tr.cells[j].textContent=x})
+if(on){tr.className="go";tr.tabIndex=0;tr.onclick=()=>on(i);tr.onkeydown=e=>{if(e.key=="Enter")on(i)}}})}
+function bars(box,list,f){const max=Math.max(1,...list.map(x=>x[1]))
+while(box.children.length>list.length)box.lastChild.remove()
+list.forEach(([n,v],i)=>{let d=box.children[i];if(!d){d=el("div");d.className="hb";const w=el("div");w.append(el("i"));d.append(el("span"),w,el("span"));box.append(d)}
+d.children[0].textContent=n;d.children[1].firstChild.style.width=100*v/max+"%";roll(d.children[2],v,f)})}
+const NS="http://www.w3.org/2000/svg",mk=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+const nice=v=>{for(let p=1;;p*=10)for(const m of [1,2,4,6,8])if(m*p>=v&&m*p>=4)return m*p}
+// c: {pts, dots, x0, x1, name, from, till, at}. A longer curve of the same key grows on from where it was.
+function line(sv,c){const o=sv.c;c.y1=nice(Math.max(4,...c.pts.map(p=>p[1]),...(c.dots||[]).map(p=>p[1])))
+const end=c.pts.length?c.pts[c.pts.length-1][0]:c.x0;c.end=end
+c.lim=o&&o.key==c.key?Math.min(o.lim,end):CALM.matches?end:c.x0;c.rate=Math.max(1e-6,(end-c.lim)/(o&&o.key==c.key?EVERY/1e3*.9:1.2));c.dirty=true;sv.c=c}
+function flow(sv,s){const c=sv.c;if(!c||(!c.dirty&&c.lim>=c.end))return
+c.dirty=false;c.lim=Math.min(c.end,c.lim+c.rate*s)
+const w=sv.clientWidth||300,h=110,L=32,B=18,X=v=>L+(w-L-34)*(v-c.x0)/Math.max(1,c.x1-c.x0),Y=v=>8+(h-B-8)*(1-v/c.y1),out=[]
+sv.setAttribute("viewBox",`0 0 ${w} ${h}`)
+for(const v of [0,c.y1/2,c.y1])out.push(mk("line",{x1:L,x2:w-34,y1:Y(v),y2:Y(v),stroke:"#17452f"}),mk("text",{x:L-6,y:Y(v)+4,"text-anchor":"end"},v))
+out.push(mk("text",{x:L,y:h-3},c.from),mk("text",{x:w-34,y:h-3,"text-anchor":"end"},c.till))
+for(const p of c.dots||[])out.push(mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:2.5,fill:"#3f8a5c"}))
+const on=[];let v=0;for(const p of c.pts){if(p[0]<=c.lim){on.push(p);v=p[1]}else{const q=on[on.length-1];if(q){const f=(c.lim-q[0])/(p[0]-q[0]);v=q[1]+(p[1]-q[1])*f;on.push([c.lim,v])}break}}
+if(on.length){const p=on[on.length-1];out.push(mk("polyline",{points:on.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" "),fill:"none",stroke:"#92db55","stroke-width":2,"stroke-linejoin":"round"}),
+mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:"#92db55"}),mk("text",{x:X(p[0])+8,y:Y(p[1])+4,style:"fill:#dbffaa;font-size:13px"},Math.round(v)))}
+if(c.hot!=null)out.push(mk("line",{x1:X(c.hot),x2:X(c.hot),y1:8,y2:h-B,stroke:"#dbffaa"}))
+sv.replaceChildren(...out);sv.setAttribute("role","img");sv.setAttribute("aria-label",c.name)
+sv.onpointermove=e=>{const c=sv.c,all=c.dots||c.pts;if(!all.length)return;const x=e.clientX-sv.getBoundingClientRect().left;let b=all[0];for(const p of all)if(Math.abs(X(p[0])-x)<Math.abs(X(b[0])-x))b=p
+c.hot=b[0];c.dirty=true;tip(e.clientX,e.clientY,`${c.name}: ${b[1]}`,c.at(b[0]))}
+sv.onpointerleave=()=>{sv.c.hot=null;sv.c.dirty=true;hide()}}
+const GENE={value:"Going where it paid off",curio:"Trying what few have tried",fresh:"Places new to this run",dull:"Not repeating itself",care:"Clinic when hurt",hurt:"Feeling hurt early",grass:"Training in tall grass",whim:"Acting on a whim",stroll:"Strolling about",menu:"Opening the menu",fuss:"Lingering on a page",try:"Trying other moves",heal:"Healing early in a fight",snare:"Throwing snares",flee:"Running from a fight"}
+function learning(b){$("#learn").hidden=!b;if(!b)return
+const c=b.curve,I=v=>N(Math.round(v))
+$("#lsay").textContent=c.length?`${N(b.runs)} learning runs from the start of the game, and about as many for practice from the furthest point any bot reached (${b.far} of ${b.of} story bosses beaten). The first ones made ${I(c[0][1])} points each, the latest ${I(c[c.length-1][1])}, the best one ever ${I(b.best)}. A story boss is worth 100 points, another trainer 10, a new place or a level 3. The bots know what came of ${N(b.ways)} choices and how hard ${N(b.hits)} moves hit.`:`${N(b.runs)} learning runs. The curve starts after the first 20.`
+line($("#l3"),{pts:c.map(p=>[p[0],Math.round(p[1])]),x0:0,x1:nice(c.length?c[c.length-1][0]:20),key:"brain",from:"first run",till:"run "+N(nice(c.length?c[c.length-1][0]:20)),name:"Points a run",at:x=>`around learning run ${N(x)}`})
+const box=$("#genes");b.genes.forEach(([k,was,now],i)=>{let d=box.children[i];if(!d){d=el("div");d.className="gene";d.append(el("span",GENE[k]||k),el("b"));box.append(d)}
+roll(d.lastChild,now/was,v=>v>=1.095?"x "+v.toFixed(1):v<=.905?"x "+v.toFixed(v<.1?2:1):"same")})}
+const EV={map:x=>"Reached "+x,beat:x=>"Beat "+x,note:x=>"Found the note: "+x,lost:x=>"Lost a fight in "+x,caught:()=>"Caught a critter",end:()=>"Finished the story",round:x=>"Started New Game+ "+x}
+const mean=p=>p.map((q,i)=>{const v=p.slice(Math.max(0,i-4),i+1);return [q[0],v.reduce((a,b)=>a+b[1],0)/v.length]})
+function curves(all,run){let a,b
+if(all){const g=D.grown,x1=60*nice((g.length?g[g.length-1][0]:0)/60),t={x0:0,x1,key:"all",from:"start",till:N(x1/60)+" min",at:x=>`after ${dur(x*1e3)}`}
+a={...t,name:"Places seen by anyone",pts:g.map(p=>[p[0],p[1]])};b={...t,name:"Trainers beaten by anyone",pts:g.map(p=>[p[0],p[2]])}}
+else if(run){const l=D.line||[],n=last[who]&&last[who].run==D.run?last[who].n:9000,t={x0:0,x1:Math.max(n,l.length?l[l.length-1][0]:0),key:"run"+D.run,from:"start",at:x=>`after ${N(x)} steps`};t.till=N(t.x1)+" steps"
+a={...t,name:"Highest level",pts:l.map(x=>[x[0],x[1]])};b={...t,name:"Places seen",pts:l.map(x=>[x[0],x[2]])}}
+else{const p=D.past||[],f=Math.max(0,(D.runs||1)-1-p.length),t={x0:f+1,x1:f+Math.max(10,Math.ceil(p.length/10)*10),key:"past"+who,from:"run "+N(f+1),at:x=>`run ${N(x)}: ${WAY[p[x-f-1].way]}`};t.till="run "+N(t.x1)
+const d=k=>p.map((r,i)=>[f+1+i,r[k]]);a={...t,name:"Level reached",dots:d("lv"),pts:mean(d("lv"))};b={...t,name:"Places seen",dots:d("maps"),pts:mean(d("maps"))}}
+const more=all||run?"":", run by run (line: 5-run average)";$("#h1").textContent=a.name+more;$("#h2").textContent=b.name+more
+line($("#l1"),a);line($("#l2"),b)}
+function paint(){const all=who=="all",r=D.row,run=!all&&scope=="run"
+$("#who").textContent=all?"All bots together":`Bot ${who+1}`
+for(const [q,v] of [["#scope",scope],["#layer",layer]])for(const b of $(q).children)b.setAttribute("aria-pressed",b.dataset.v==v)
+const most=spread(),what=["time spent","fights","fights lost"][layer]
+$("#few").textContent=most?(layer?"few":"short"):`No ${what} yet`;$("#most").textContent=most?`most: ${val(most,layer)} on one tile`:""
+wc.setAttribute("role","application");wc.setAttribute("aria-label",`Map of all places, colored by ${what}`)
+const ix=[0,2,3][layer],top=Object.entries(D.maps).sort((a,b)=>b[1][ix]-a[1][ix]||b[1][0]-a[1][0])
+$("#bz").textContent=`Places by ${what} (${top.length} of ${Object.keys(W.maps).length} seen)`
+table($("#busy"),["Place","Time","Visits","Fights","Lost"],top.map(([m,v])=>[m,brief(v[0]),N(v[1]),N(v[2]),N(v[3])]),i=>{goTo(top[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
+const SIDE={N:"north",E:"east",S:"south",W:"west"},la=all?Object.entries(W.open).filter(o=>o[1].length).map(([m,o])=>[m,o.map(d=>SIDE[d]).join(", "),...(D.maps[m]||[0,0])]).sort((a,b)=>a[3]-b[3]||a[2]-b[2]):[];$("#landb").hidden=!all
+table($("#land"),["Place","Open to the","Visits","Time"],la.map(l=>[l[0],l[1],N(l[3]),brief(l[2])]),i=>{goTo(la[i][0]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
+const fo=Object.entries(D.foes||{}).filter(f=>f[1][1]).sort((a,b)=>b[1][1]-a[1][1]);$("#foeb").hidden=!fo.length
+table($("#foes"),["Opponent","Place","Fights","Lost","Lost in %","Bot's level"],fo.map(([k,v])=>{const n=v[0]+v[1];return[...k.split("|"),N(n),N(v[1]),Math.round(100*v[1]/n)+"%",Math.round(v[2]/n)]}),i=>{goTo(fo[i][0].split("|")[1]);$("#stats").scrollTo({top:0,behavior:"smooth"})})
+if(walled)wmap(top,fo,ix,what)
+$("#nh").textContent=all?(scope=="run"?"Fair runs: from the start, no easy wins":scope=="full"?"Whole playthroughs, New Game+ after New Game+":"Everybody's numbers"):run?"This run":"All its runs"
+const won=r.win+r.lose?100*r.win/(r.win+r.lose):0,I=v=>N(Math.round(v))
+const T=[["highest level",r.lv,I],["places",r.maps,I],["bosses, trainers",r.beat,I],["fights won",r.win,I],["fights lost",r.lose,I],["won",won,v=>Math.round(v)+"%"],["caught",r.caught,I],["notes",r.note,I],["played",r.ms/36e5,v=>v.toFixed(1)+" h"]]
+const tb=$("#tiles");T.forEach(([n,v,f],i)=>{let d=tb.children[i];if(!d){d=el("div");d.append(el("b"),el("span",n));tb.append(d)}roll(d.firstChild,v,f)})
+const mo={};for(const k in D.modes){const n=MODE[k]||"Other pages";mo[n]=(mo[n]||0)+D.modes[k]}
+const sum=Math.max(1,Object.values(mo).reduce((a,b)=>a+b,0))
+bars($("#modes"),[...new Set(Object.values(MODE)),"Other pages"].map(n=>[n,100*(mo[n]||0)/sum]).filter(x=>x[1]>=.5||x[0]=="Walking"||x[0]=="Fighting"||x[0]=="Talking"),v=>Math.round(v)+"%")
+bars($("#keys"),Object.keys(KEY).map(k=>[KEY[k],D.keys[k]||0]),I);curves(all,run);learning(all&&D.brain)
+const pt=$("#past");if(pt.dataset.a!=String(all)){pt.dataset.a=all;pt.replaceChildren()}
+if(all){$("#ph").textContent="Bot by bot, click one to open it";table(pt,["Bot","Runs","Time","Places","Best level","Won","Lost"],D.bots.map((b,i)=>["Bot "+(i+1),b.runs,brief(b.ms),b.maps,b.lv,N(b.win),N(b.lose)]),i=>open_(i));$("#pastb").hidden=false;return}
+$("#ph").textContent="Its runs before this one";const p=(D.past||[]).slice().reverse();$("#pastb").hidden=!p.length
+table(pt,["Way to play","Points","Places","Level","Won","Lost"],p.map(b=>[WAY[b.way]+(b.chapter?" "+b.chapter:b.practice?", practice":""),b.score==null?"":N(b.score),b.maps,b.lv,N(b.win),N(b.lose)]))
+table($("#party"),["Name","Level","Health"],(D.party||[]).map(m=>[m[0],m[1],`${m[2]} of ${m[3]}${m[4]?", "+m[4]:""}`]))
+$("#log").replaceChildren(...(D.log||[]).slice().reverse().map(e=>{const q=el("p");q.append(el("span",N(e[0])),(EV[e[1]]||String)(e[2]));return q}))}
+function live(){const f=last[who];if(!f)return
+draw($("#live"),f.ops);$("#at").textContent=`${WAY[f.way]}${f.chapter?", chapter "+f.chapter:""}: ${f.map}, step ${N(f.i)} of ${N(f.n)}${PC(f)}`}
+// ---- headers that fold away
+const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function fold(on){$("header").classList.toggle("fold",on);const b=$("#fold");b.textContent=on?"Show menu":"Hide menu";b.setAttribute("aria-expanded",!on);if(on)shut();keep("fold",on?1:0);if(who==null)fit()}
+$("#fold").onclick=()=>fold(!$("header").classList.contains("fold"))
+// ---- the map alone: over this page, over the screen, or (VIEW: the address has ?view=map) in a window of its own
+function wall(on){walled=on;document.body.classList.toggle("wall",on);free();hide();$("#full").textContent=on&&!VIEW?"Leave full screen":"Full screen"
+if(!on){document.body.classList.remove("idle");if(document.fullscreenElement)document.exitFullscreen()}
+else{if(who==null)open_("all");numbered=0;if(D)paint()}
+cam=W&&wc.clientWidth?whole():null;to=null}
+const screen_=()=>{const q=document.documentElement;if(q.requestFullscreen)q.requestFullscreen().catch(()=>{})}
+$("#full").onclick=()=>{if(VIEW)return document.fullscreenElement?document.exitFullscreen():screen_()
+if(walled)wall(false);else{wall(true);screen_()}}
+document.addEventListener("fullscreenchange",()=>{const on=!!document.fullscreenElement;if(VIEW)$("#full").textContent=on?"Leave full screen":"Full screen";else if(!on&&walled)wall(false)})
+$("#leave").onclick=()=>VIEW?close():wall(false)
+$("#pop").onclick=()=>{const w=open(`/?view=map&scope=${scope}&layer=${layer}`,"dustbound-map","popup,width=1280,height=800");if(w){if(walled)wall(false);w.focus()}else say("No window came up. Allow pop-ups for this page, or open it in your browser and try it there.")}
+function bare(on){document.body.classList.toggle("bare",on);$("#bare").setAttribute("aria-pressed",!on);keep("bare",on?1:0);if(cam&&(cam.all||!to&&chase==null)&&W)to=whole()}
+$("#bare").onclick=()=>bare(!document.body.classList.contains("bare"))
+let rest;addEventListener("pointermove",wake);addEventListener("keydown",wake)
+function wake(){document.body.classList.remove("idle");clearTimeout(rest);if(walled)rest=setTimeout(()=>{if(walled&&!$("#mapbar").matches(":hover"))document.body.classList.add("idle")},3500)}
+function wbots(){if(!walled)return
+const ids=Object.keys(last);table($("#wbots"),["","Where","Level","Done"],ids.map(i=>{const f=last[i],c=PC(f);return[+i+1,f.map,f.lv,c?c.slice(2).replace(" done",""):Math.round(100*f.i/f.n)+"%"]}),i=>{const n=ids[i];if(chase==n){free();to=whole()}else{chase=n;wbots()}})
+;[...$("#wbots").tBodies[0].rows].forEach((r,i)=>{r.classList.toggle("on",ids[i]==chase);r.title=WAY[last[ids[i]].way]})}
+function wnow(s){const box=$("#wtop"),src=[...$("#nums").children];box.replaceChildren(...src.map(d=>d.cloneNode(true)))
+const b=el("span"),n=el("b",N(s.bugs.length));b.append(n,s.bugs.length==1?" bug":" bugs");b.className=s.bugs.length?"bad":"";box.append(b);document.body.style.setProperty("--top",box.offsetHeight+"px");wbots()
+$("#wbugh").textContent=s.bugs.length?"Latest bugs":"No bugs found";$("#wbugs").replaceChildren(...s.bugs.slice(-3).reverse().map(x=>el("p",`${x.kind}: ${x.what.slice(0,70)}`)))}
+function wmap(top,fo,ix,what){const f=layer?N:brief
+$("#wbz").textContent="Most "+what;const busy=top.filter(([m,v])=>v[ix]).slice(0,8);table($("#wbusy"),["Place",["Time","Fights","Lost"][layer]],busy.map(([m,v])=>[m,f(v[ix])]),i=>goTo(busy[i][0]))
+$("#wfoeb").hidden=!fo.length;table($("#wfoes"),["Opponent","Lost"],fo.slice(0,6).map(([k,v])=>[k.startsWith("Wild")?"Wild, "+k.split("|")[1]:k.split("|")[0],`${N(v[1])} (${Math.round(100*v[1]/(v[0]+v[1]))}%)`]),i=>goTo(fo[i][0].split("|")[1]))
+const c=D.brain&&D.brain.curve;$("#wlb").hidden=!(c&&c.length);if(c&&c.length){const e=nice(c[c.length-1][0]);line($("#l4"),{pts:c.map(p=>[p[0],Math.round(p[1])]),x0:0,x1:e,key:"brain",from:"first run",till:"run "+N(e),name:"Points a run",at:x=>`around learning run ${N(x)}`})}}
+// (?app=workbench: the app around this page has Save, Stop and the speeds itself)
+const APP=ASKED.get("app")=="workbench";if(APP)document.body.classList.add("app")
+if((keep("fold")??(APP?"1":"0"))=="1")fold(true)
+if(keep("bare")=="1")bare(true)
+if(VIEW){const q=ASKED;document.title="Dustbound heat map";document.body.classList.add("view")
+if(["run","full","all"].includes(q.get("scope")))scope=q.get("scope");if("012".includes(q.get("layer")||"x"))layer=+q.get("layer")
+$("#pop").hidden=true;$("#leave").textContent="Close window";wall(true);wake()}
+turn()
+</script>
+</body>
+</html>
