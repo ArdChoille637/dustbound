@@ -212,6 +212,7 @@ MESSAGES and every terminal are **lists** in `talk.txt` (below, "Lists").
 2. **Write the tree** in `apps/dbound/talk.txt` (format below). Start each line with the speaker,
    `Pip: ...`, so pages stay clear when the speaker changes.
 3. **Check it**: `python3 tools/talk_check.py`. Fix every error; read every warning.
+   Then `python3 tools/make_index.py`: it notes where each block starts, so the game starts quickly.
 4. **Play it in the terminal** with the state you want to test:
    `python3 tools/talk_check.py --play pip --caps 100 --karma 3`. Add `--choose 2,1` to replay a path.
 5. **See its shape**: `python3 tools/talk_check.py --outline pip` lists every node, condition and link.

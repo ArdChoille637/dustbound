@@ -66,6 +66,55 @@ def test_a_file_that_changed_or_a_short_read_drops_the_index():
     assert b.block(c, "b") is None and b.at is None
 
 
+class Ready(Card):
+    """A card with index.txt beside the book x."""
+    def __init__(self, text, index=None):
+        super().__init__(text)
+        self.index = "other.txt 000001\nx %s\n" % bytes(Book("x")._scan(Card(text))).hex() if index is None else index
+
+    def read(self, path, mode="r", index=0, count=0):
+        if path.endswith("index.txt"):
+            return self.index
+        return super().read(path, mode, index, count)
+
+
+def test_the_index_on_the_card_saves_reading_the_whole_book():
+    text = "# words\n" + "".join("@b%d\n%s\n" % (i, "line " * (i % 50)) for i in range(900))
+    b, c = Book("x"), Ready(text)
+    assert b.block(c, "b899") == [("line " * 49).strip()] and len(c.reads) < 12, len(c.reads)
+    for i in range(0, 900, 37):
+        assert b.block(c, "b%d" % i) == ([("line " * (i % 50)).strip()] if i % 50 else [])
+    assert b.block(c, "nobody") is None and b.at is not None
+
+
+def test_an_index_that_does_not_fit_the_book_is_not_used():
+    text = "@a\none\n@b\ntwo\n"
+    good = Ready(text).index
+    for bad in ("", "x", "x \n", "x zz\n", "x 00\n", good[:-4], "xx" + good):
+        b = Book("x")
+        assert b.block(Ready(text, bad), "b") == ["two"], bad
+    for new in (text + "@c\nthree\n", "@b\ntwo\n"):           # somebody wrote more, or less
+        assert Book("x").block(Ready(new, good), "b") == ["two"], new
+    b, c = Book("x"), Ready("@abc\n1\n@b\n22\n", good)        # as long as before, but not the same
+    got = [b.block(c, "b") for _ in range(3)]
+    assert got[-1] == ["22"], got
+
+
+def test_the_games_index_is_up_to_date_and_the_game_starts_with_few_reads():
+    sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+    import make_index
+    assert make_index.main(["--check"]) == 0
+    for name in make_index.BOOKS:
+        b, n = Book(name), [0]
+
+        class Count(FileCard):
+            def read(self, *a):
+                n[0] += 1
+                return super().read(*a)
+        b.block(Count(), "")
+        assert b.at is not None and n[0] < 8, (name, n)
+
+
 if __name__ == "__main__":
     n = 0
     for k, f in list(globals().items()):
