@@ -8144,7 +8144,7 @@ item 22 12 Trail_Mix
 @Bluff Road
 music route
 border T
-|TTTTTTTTTTTTTTTTTTTTTTTT
+|TTTTTTTTTTTTTTTTTTTTLTTT
 |T......................T
 |T.,,,,........o...,,,,.T
 |T.,,,,............,,,,.T
@@ -8196,6 +8196,11 @@ npc theodora 19 7 down elder Gate Counter Theodora
   after Theodora: Eleven. I've|been over it twice. I|had my good glasses on.
 item 22 1 Super_Stim
 item 1 1 Field_Kit
+warp 20 0 The_Fairground 13 14 up
+lock 20 0
+  needs act7_open
+  says A gap in the trees, and|a rope. SITE OF A FAIR.
+  open .
 
 @Light Hill
 music town
@@ -8466,6 +8471,11 @@ npc everett 2 1 down doc Everett
 npc patsy 7 4 left elder Patient Patsy
   bark Patsy: There's four of|us in this bed.
   talk @patsy
+npc deathbed 5 5 left drifter Canoe Girl Della
+  if act6_end
+  bark Della: AAAH! It|talked!
+  mark !act7_open
+  talk @deathbed
 
 @Maysville Store
 music town
@@ -11553,3 +11563,890 @@ npc riverdoor 6 1 down prop The river door
 item 1 2 Field_Kit
 
 # ---------------- end of act 6, Below (v3.7)
+
+# ---------------- act 7, The Last Circuit (v3.8): eight rings for a dead courier, and nine miles to supper
+
+@The Fairground
+music town
+border T
+terminal term_fair
+|TTTTTTTTTTTTTLTTTTTTTTTTTT
+|T............=...........T
+|T............=...........T
+|T..RRRRR.....=...RRRRR...T
+|T..RRRRR.....=...RRRRR...T
+|T..WWDWW.....=...WWDWW...T
+|T....=.......=.P...=.....T
+|T....=.......=.....=.....T
+|==========================
+|T...........S=...........T
+|T............=...........T
+|T..RRRRR.....=...RRRRR...T
+|T..WWDWW.....=...WWDWW...T
+|T....=.......=.....=.....T
+|T....===============.....T
+|TTTTTTTTTTTTT=TTTTTTTTTTTT
+warp 13 15 Bluff_Road 20 1 down
+warp 13 0 The_Coat_Room 5 7 up
+warp 25 8 Barge_Ring 1 6 right
+warp 0 8 Home_Ring 18 6 left
+warp 5 5 Fair_Clinic 4 5 up
+warp 19 5 Registry_Tent 5 7 up
+warp 5 12 Memorial_Hall 7 9 up
+warp 19 12 Hall_of_Mirrors 9 8 up
+lock 13 0
+  needs done:last2
+  says The Grandstand. There's|a rope, and a boy with a|list. "Eight ribbons,"|he says. "Or a pie."
+  open =
+sign 12 9 THE COURIER'S CUP|In Loving Memory. All|roads closed. Hot corn.
+npc della7 15 10 left drifter Canoe Girl Della
+  bark Della: Pull your hat|down!
+  talk @della7
+npc corn 9 7 down caravan Corn Man Jasper Lee
+  talk Corn Man: Courier Corn!|Just how the Courier|liked it! ...Did they? I|never met them. They|look like they'd have|liked corn.
+  roam 2
+npc button 21 9 up kid Button Girl Maisie
+  talk Maisie: Buy a button?|It's got the Courier's|face on. It's not very|like. Nobody could|remember, so I did my|uncle.
+npc litter_a 2 14 up prop A corn cob
+  mark job:serpent !litter_a
+  talk @litter_a
+
+@Fair Clinic
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 The_Fairground 5 6 down
+warp 5 7 The_Fairground 5 6 down
+npc imelda7 2 1 down doc Cordy
+  role doc
+npc amos7 7 1 down clerk Amos
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Pick-Me-Up Trail_Mix Cool_Wrap Antidote Wake-Up
+
+@Registry Tent
+music town
+indoor
+|###########
+|#B_______B#
+|#_________#
+|#_CCCCCCC_#
+|#_________#
+|#_________#
+|#_________#
+|#_________#
+|#####m#####
+warp 5 8 The_Fairground 19 6 down
+npc ott7 5 2 down clerk Tally Man Ott
+  bark Ott: Name?
+  mark !done:last2 !job:last2|rib_a !job:last2|rib_b !job:last2|rib_c !job:last2|rib_d !job:last2|rib_e !job:last2|rib_f !job:last2|rib_g !job:last2|rib_h
+  talk @ott7
+npc rules7 9 5 left prop The rules
+  talk THE COURIER'S CUP. Eight|rings. Beat everybody in|a ring, and the steward|gives you a ribbon. No|biting, unless it's the|critter.
+
+@Memorial Hall
+music town
+indoor
+|###############
+|#B___________B#
+|#_____________#
+|#_CC__CCC__CC_#
+|#_____________#
+|#_____________#
+|#_____________#
+|#_CC_______CC_#
+|#_____________#
+|#_____________#
+|#######m#######
+warp 7 10 The_Fairground 5 13 down
+npc relic_a 2 2 down prop A boot, in a case
+  talk @relic_a
+npc relic_b 7 2 down prop A hat, in a case
+  talk @relic_b
+npc relic_c 12 2 down prop A sandwich, in a case
+  talk @relic_c
+npc stone7 7 6 down prop A stone, with no words
+  mark job:words !done:words
+  talk @stone7
+npc sol7 4 6 right elder Stone Cutter Abram
+  bark Abram: I do it by the|letter.
+  mark !done:words !job:words|word_a !job:words|word_b !job:words|word_c
+  talk @abram
+npc mourner 10 8 up elder A lady in black
+  talk I never knew them. I|come to all of these.|You get a better class|of sandwich.
+
+@Hall of Mirrors
+music route
+indoor
+|#########_#########
+|#I____###G###_____#
+|#_____G_____G_____#
+|#_____#_____#_____#
+|###G#####G#####G###
+|###_#####_#####_###
+|#_____#_____#_____#
+|#_____G_____G_____#
+|#I____#I____#____I#
+|#########m#########
+|###################
+warp 9 9 The_Fairground 19 13 down
+gate 6 7 !sw:mi_a
+gate 12 7 sw:mi_b sw:mi_a
+gate 6 2 !sw:mi_b
+gate 12 2 !sw:mi_a
+gate 3 4 !sw:mi_c sw:mi_a
+gate 9 4 !sw:mi_c
+gate 15 4 !sw:mi_b sw:mi_c
+gate 9 1 sw:mi_c
+lever 7 8 sw:mi_a sw:mi_c
+lever 1 1 sw:mi_b sw:mi_c
+lever 17 8 sw:mi_c
+lever 1 8 sw:mi_b
+npc lostkid 9 0 down kid Small Boy Barnaby Joe
+  bark Barnaby Joe: There's|eleven of me!
+  mark !done:mirrors
+  talk @lostkid
+item 5 1 Super_Stim
+item 13 8 Field_Kit
+
+@Barge Ring
+music route
+border ~
+|~~~~~~~~~~~~~~~~~~~~
+|~..................~
+|~.z..F========F....~
+|~.....========.....~
+|~....F========F....~
+|~..S...............~
+|====================
+|~..................~
+|~....F========F....~
+|~.....========.....~
+|~....F========F....~
+|~..................~
+|~~~~~~~~~~~~~~~~~~~~
+warp 0 6 The_Fairground 24 8 left
+warp 19 6 Wire_Ring 1 6 right
+sign 3 5 RING ONE|It floats. Mostly it|floats. Champions of the|Ferry.
+npc jute7 6 5 down rook Ropewalker Jute
+  sight 1
+  team Yowler 96
+  team Tirecoil 95
+  team Dustjack 96
+  team Siltfang 96
+  reward 60
+  heals Field_Kit 1
+  before Jute: The Courier? I had|them on the end of a|rope once. Like a fish.|Lovely person. Never|stopped KICKING.
+  after Jute: You kick just|like... No. They were|taller.
+npc calder7 10 7 up foreman Foreman Calder
+  sight 1
+  team Blightfly 94
+  team Sootmutt 94
+  team Drumtusk 94
+  reward 60
+  heals Field_Kit 1
+  before Calder: They told me to|stop the line. I said,|nobody stops the line.|And they stood there,|dripping, till I did.
+  after Calder: You're dripping|as well. Is that a thing|they teach you people?
+npc enoch7 14 5 down foreman Millwright Enoch
+  sight 1
+  team Plodshell 93
+  team Siltfang 93
+  team Dustjack 93
+  team Drumtusk 94
+  reward 60
+  heals Field_Kit 1
+  before Enoch: Four bridges that|one raised. I'd have|stopped them, and I'd|have been wrong. I've|written it down. It's|the only thing I HAVE|written down.
+  after Enoch: Go over. They're|all up. They're all up,|and nobody's guarding|one of them.
+npc stew_a 16 4 left operator Steward Bett Anne
+  bark Bett Anne: Ribbons here!
+  mark job:last2 beat:jute7 beat:calder7 beat:enoch7 !rib_a
+  talk @stew_a
+npc litter_b 2 10 right prop A paper hat
+  mark job:serpent !litter_b
+  talk @litter_b
+item 17 2 Super_Stim
+item 17 10 Field_Kit
+
+@Wire Ring
+music route
+border F
+|FFFFFFFFFFFFFFFFFFFF
+|F..................F
+|F.z..F,,,,,,,,F....F
+|F.....,,,,,,,,.....F
+|F....F,,,,,,,,F....F
+|F..S...............F
+|====================
+|F..................F
+|F....F,,,,,,,,F....F
+|F.....,,,,,,,,.....F
+|F....F,,,,,,,,F....F
+|F..................F
+|FFFFFFFFFFFFFFFFFFFF
+warp 0 6 Barge_Ring 18 6 left
+warp 19 6 Powder_Ring 1 6 right
+sign 3 5 RING TWO|Please hold the line.|Champions of the|Exchange and the Masts.
+npc hush7 6 7 up rook Quiet Man Hush
+  sight 1
+  team Murkbat 95
+  team Dustjack 95
+  team Brineback 96
+  reward 60
+  heals Field_Kit 1
+  before Hush: (out loud) I SPEAK|UP NOW. IT IS WONDERFUL.|I SPEAK UP ALL THE TIME.|MY WIFE HAS GONE TO HER|SISTER'S.
+  after Hush: They were the|first who ever...|(whispering) Sorry. I go|quiet when I'm sad. It's|only a habit.
+npc bartram7 10 5 down foreman Stoker Bartram
+  sight 1
+  team Sootmutt 93
+  team Slagworm 93
+  team Drumtusk 94
+  reward 60
+  heals Field_Kit 1
+  before Bartram: I shoveled for|thirty winters, and that|one comes in and says,|go to bed. Just like|that. So I went to bed.|I'm still having it.
+  after Bartram: You've got a|shoveler's back. Or|you've been holding a|door.
+npc ione7 14 7 up elder The Sender, Ione
+  sight 1
+  team Tirecoil 90
+  team Dustjack 90
+  team Yowler 91
+  team Voltick 91
+  reward 60
+  heals Field_Kit 1
+  before Ione: I sat in that|chair, waiting to be|relieved. And then|somebody did it. One|does like to have said|thank you.
+  after Ione: I know that step.|I've listened to people|walk for thirty winters.|I shan't say a word,|dear. Pull your hat|down.
+npc stew_b 16 4 left operator Steward Maribel
+  bark Maribel: Number, please.
+  mark job:last2 beat:hush7 beat:bartram7 beat:ione7 !rib_b
+  talk @stew_b
+npc wordman_a 2 9 right elder Wire Man Lemuel
+  bark Lemuel: I've got it all|on tape.
+  mark job:words !word_a
+  talk @word_a
+item 17 2 Super_Stim
+item 17 10 Field_Kit
+
+@Powder Ring
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTT
+|T..................T
+|T.z..F........F....T
+|T..................T
+|T....F........F....T
+|T..S...............T
+|====================
+|T..................T
+|T....F........F....T
+|T..................T
+|T....F........F....T
+|T..................T
+|TTTTTTTTTTTTTTTTTTTT
+warp 0 6 Wire_Ring 18 6 left
+warp 19 6 River_Ring 1 6 right
+sign 3 5 RING THREE|No open flames. Felt|slippers are provided.|Champions of Kings|Mills.
+npc maxine7 6 5 down foreman Train Boss Maxine
+  sight 1
+  team Tirecoil 97
+  team Drumtusk 96
+  team Slagworm 96
+  reward 60
+  heals Field_Kit 1
+  before Maxine: I never stopped|for anybody. I stopped|for the Courier. They|were lying on the line,|reading the address on|something.
+  after Maxine: I've stopped|twice now. I'll get a|name for it.
+npc ambrose7 10 7 up foreman Tower Man Ambrose
+  sight 1
+  team Cragback 92
+  team Borebot 91
+  team Slagworm 92
+  team Tincrab 92
+  reward 60
+  heals Field_Kit 1
+  before Ambrose: You drop it|from high enough, and it|comes out round. That's|shot, and that's people.
+  after Ambrose: You've been|dropped a good way,|haven't you? It shows.|You've got no corners.
+npc crane7 14 5 down rook Powderman Crane
+  sight 1
+  team Glazard 95
+  team Plodshell 96
+  team Sootmutt 96
+  team Drumtusk 96
+  reward 60
+  heals Field_Kit 1
+  before Crane: I had them carry|something for me, once.|I didn't say what it|was. I've thought about|that, since, rather more|than I've thought about|anything.
+  after Crane: If you were to|meet them, wherever|you're going. Tell them|I'm selling seed.
+npc stew_c 16 8 left drifter Steward Floyd
+  bark Floyd: Shh. Oh, no, it's|allowed.
+  mark job:last2 beat:maxine7 beat:ambrose7 beat:crane7 !rib_c
+  talk @stew_c
+npc lastlet_a 2 9 right elder Widow Thea
+  bark Thea: Is that for me?
+  mark job:lastpost !let7_a
+  talk @lastlet_a
+npc litter_c 17 11 up prop A torn flag
+  mark job:serpent !litter_c
+  talk @litter_c
+item 17 2 Super_Stim
+item 2 11 Field_Kit
+
+@River Ring
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTT
+|T..................T
+|T.z..F,,,,,,,,F....T
+|T.....,,,,,,,,.....T
+|T....F,,,,,,,,F....T
+|T..S...............T
+|====================
+|T..................T
+|T....F,,,,,,,,F....T
+|T.....,,,,,,,,.....T
+|T....F,,,,,,,,F....T
+|T..................T
+|TTTTTTTTTTTTTTTTTTTT
+warp 0 6 Powder_Ring 18 6 left
+warp 19 6 Coal_Ring 1 6 right
+sign 3 5 RING FOUR|Do not sign anything.|Champions of the South|Bank.
+npc cornelius7 6 7 up foreman Bridge Man Cornelius
+  sight 1
+  team Tirecoil 97
+  team Ramshack 97
+  team Siltfang 97
+  team Cragback 97
+  reward 60
+  heals Field_Kit 1
+  before Cornelius: They came|over my bridge. When it|was a bridge. That's|what they said it was,|and then it WAS one.
+  after Cornelius: It doesn't|cost anything. Going|over. I keep on telling|people, and they keep on|giving me a button.
+npc dabney7 10 5 down boss The Dabney Sisters
+  sight 1
+  team Balebox 90
+  team Yowler 91
+  team Dustjack 91
+  team Tirecoil 90
+  reward 60
+  heals Field_Kit 1
+  before The Dabney Sisters: One|Courier's hat who'll|start me at ten,|genuine, genuine, we've|sold ELEVEN of them...
+  after The Dabney Sisters:|Sold! No, not sold.|Given! That's harder to|say FAST, Etta.
+npc prewitt7 14 7 up rook Land Agent Prewitt
+  sight 1
+  team Balebox 84
+  team Dustjack 84
+  team Yowler 84
+  team Sootmutt 84
+  reward 60
+  heals Field_Kit 1
+  before @prewitt7
+  after @prewitt7_after
+npc stew_d 16 4 left mayor Mayor Estelle
+  bark Estelle: I'm not crying.|It's the corn.
+  mark job:last2 beat:cornelius7 beat:dabney7 beat:prewitt7 !rib_d
+  talk @stew_d
+npc lastlet_b 2 9 right elder Keeper Adah
+  bark Adah: Mind my candle.
+  mark job:lastpost !let7_b
+  talk @lastlet_b
+item 17 2 Super_Stim
+item 17 10 Field_Kit
+
+@Coal Ring
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^^^
+|^..................^
+|^.z..F........F....^
+|^..................^
+|^....F........F....^
+|^..S...............^
+|====================
+|^..................^
+|^....F........F....^
+|^..................^
+|^....F........F....^
+|^..................^
+|^^^^^^^^^^^^^^^^^^^^
+warp 0 6 River_Ring 18 6 left
+warp 19 6 Under_Ring 1 6 right
+sign 3 5 RING FIVE|As many to a corner as|you like. Champions of|the Hollers.
+npc garrick7 6 5 down foreman Pit Boss Garrick
+  sight 1
+  team Drumtusk 95
+  team Sootmutt 95
+  team Tirecoil 95
+  team Ramshack 96
+  reward 60
+  heals Field_Kit 1
+  before Garrick: I timed them,|once. Twenty-two cars. I|never said "well done."|I've got it here. I|wrote it down, to say|it.
+  after Garrick: Well done. ...I|know that you're not|them. I only wanted to|get it out of my pocket.
+npc strake7 10 7 up rook Captain Strake
+  sight 1
+  team Yowler 97
+  team Drumtusk 97
+  team Sootmutt 98
+  team Ramshack 97
+  reward 60
+  heals Field_Kit 1
+  before Strake: One cap, I was|paid. I've still got it.|It's the only pay I|never spent.
+  after Strake: You've fought me|before. I never forget a|left boot.
+npc lockwood7 14 5 down boss Manager Lockwood
+  sight 1
+  team Murkbat 96
+  team Yowler 97
+  team Dustjack 96
+  team Plodshell 97
+  reward 60
+  heals Field_Kit 1
+  before Lockwood: I go round and|I meet people now. One a|day. You're Friday. How|do you do? What is it|you... Is it all right|to ask?
+  after Lockwood: Nobody! Your|name's Nobody? I've met|FORTY of you. You were|all in the one column.
+npc stew_e 16 8 left operator Mother Mabelle
+  bark Mabelle: Pie first.
+  mark job:last2 beat:garrick7 beat:strake7 beat:lockwood7 !rib_e
+  talk @stew_e
+npc wordman_b 2 9 right miner Coal Loader Isom
+  bark Isom: I had hold of the|rope.
+  mark job:words !word_b
+  talk @word_b
+item 17 2 Super_Stim
+item 17 10 Field_Kit
+
+@Under Ring
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^^^
+|^..................^
+|^.z..F,,,,,,,,F....^
+|^.....,,,,,,,,.....^
+|^....F,,,,,,,,F....^
+|^..S...............^
+|====================
+|^..................^
+|^....F,,,,,,,,F....^
+|^.....,,,,,,,,.....^
+|^....F,,,,,,,,F....^
+|^..................^
+|^^^^^^^^^^^^^^^^^^^^
+warp 0 6 Coal_Ring 18 6 left
+warp 19 6 Fort_Ring 1 6 right
+sign 3 5 RING SIX|The next round is at|EIGHT. It really is.|Champions from Below.
+npc ozias7 6 7 up foreman Engineer Ozias
+  sight 1
+  team Siltfang 96
+  team Tirecoil 97
+  team Ramshack 96
+  team Sootmutt 97
+  reward 60
+  heals Field_Kit 1
+  before Ozias: It's SO wide.|I've been out for a|week, and I've not hit|anything.
+  after Ozias: They got me up|six yards. It was only|ever six yards. I tell|everyone. I don't know|why it makes them cry.
+npc clementine7 10 5 down clerk Inspector Clementine
+  sight 1
+  team Barrowl 92
+  team Plodshell 93
+  team Yowler 92
+  team Murkbat 93
+  reward 60
+  heals Field_Kit 1
+  before Clementine: Tickets!|...It's a joke! I do|jokes now! Was it all|right?
+  after Clementine: I never|punched theirs. They|went by, holding that|door, and I thought,|they haven't got a|RETURN.
+npc tobit7 14 7 up boss Stationmaster Tobit
+  sight 1
+  team Plodshell 92
+  team Tirecoil 91
+  team Dustjack 92
+  team Drumtusk 92
+  reward 60
+  heals Field_Kit 1
+  before Tobit: Three hundred and|six. And there's a line|I can't tick. I've had|the pencil on it for a|week.
+  after Tobit: He looks at your|hands. There's a mark|right across them, both,|as if from a wheel. He|gets out his pencil. He|doesn't say a word. He|ticks it.
+npc stew_f 16 4 left kid Engine Driver Pia
+  bark Pia: All change!
+  mark job:last2 beat:ozias7 beat:clementine7 beat:tobit7 !rib_f
+  talk @stew_f
+npc lastlet_c 2 9 right miner Boarder Tibor
+  bark Tibor: There's soup!
+  mark job:lastpost !let7_c
+  talk @lastlet_c
+npc litter_d 2 11 right prop A tin can
+  mark job:serpent !litter_d
+  talk @litter_d
+item 17 2 Super_Stim
+item 17 10 Field_Kit
+
+@Fort Ring
+music route
+border k
+|kkkkkkkkkkkkkkkkkkkk
+|k..................k
+|k.z..F........F....k
+|k..................k
+|k....F........F....k
+|k..S...............k
+|====================
+|k..................k
+|k....F........F....k
+|k..................k
+|k....F........F....k
+|k..................k
+|kkkkkkkkkkkkkkkkkkkk
+warp 0 6 Under_Ring 18 6 left
+warp 19 6 Home_Ring 1 6 right
+sign 3 5 RING SEVEN|Bring a dish. Champions|of the West, and of|Underground.
+npc sura7 6 5 down caravan Caravan Master Sura
+  sight 1
+  team Halorat 94
+  team Scaldtail 95
+  team Rattlash 94
+  team Dustjack 95
+  reward 60
+  heals Field_Kit 1
+  before Sura: I lost forty|people to somebody's|say-so, once. I'd have|followed that one|anywhere. That's what|frightened me.
+  after Sura: You take a hit the|same way. As if you'd|expected it, and it was|late.
+npc brack7 10 7 up foreman Foreman Brack
+  sight 1
+  team Cragback 95
+  team Sootmutt 94
+  team Ramshack 94
+  team Slagworm 95
+  reward 60
+  heals Field_Kit 1
+  before Brack: They went in|after three of mine. So|I went in after the|Courier. I'd a lamp, and|a rope, and I got as far|as the river.
+  after Brack: I had to come|out. I've been in every|hole in this state, and|I had to come OUT.
+npc rook7 14 5 down rook Quartermaster Rook
+  sight 1
+  team Dustjack 98
+  team Tirecoil 98
+  team Yowler 97
+  team Balebox 98
+  reward 60
+  heals Field_Kit 1
+  before Rook: I've got the|concession. Hats,|buttons, corn. I'm|giving it to the widows.|Don't spread it about.
+  after Rook: There's no widows?|There's no FAMILY? Who's|been getting the... Ah.|I've been sending it to|a door in Peebles.|Nobody's been cashing|it.
+npc cinder7 17 7 up marshal Marshal Cinder
+  sight 1
+  team Charbuck 94
+  team Yowler 94
+  team Flarehawk 94
+  team Drumtusk 95
+  reward 60
+  heals Field_Kit 1
+  boss
+  level 96
+  rule sand !raked
+  mark beat:cinder7 !cinder7_end
+  before @cinder7
+  after @cinder7_after
+npc rake7 2 10 right prop A rake
+  mark !raked !beat:cinder7
+  talk @rake7
+npc stew_g 16 2 down elder Old Drummer Ansa
+  bark Ansa: Wait for the roll.
+  mark job:last2 beat:sura7 beat:brack7 beat:rook7 beat:cinder7 !rib_g
+  talk @stew_g
+item 17 10 Super_Stim
+item 2 11 Field_Kit
+warp 9 0 Ice_Rink 8 9 up
+lock 9 0
+  says A crate. It's cold.|There's music in it,|very small.
+  open _
+
+@Ice Rink
+music route
+indoor
+|#################
+|#_______________#
+|############_####
+|#iiiiiiiiiiBiBii#
+|#BBiiiiBiiiiiiii#
+|#iiiiiiBiiiiiiii#
+|#BiiiiiiiiiiiiiB#
+|#iBiii_iiiiiiBii#
+|#iiiiiiiBiiiiiii#
+|#iiiBiii_B_iiiii#
+|########_########
+|########m########
+warp 8 11 Fort_Ring 9 1 down
+npc skater 3 1 right elder Skater Wilhelmina
+  bark Wilhelmina: Mind the|edges.
+  talk @skater
+item 6 1 Super_Stim
+item 9 1 Field_Kit
+item 14 1 Pick-Me-Up
+
+@Home Ring
+music route
+border T
+|TTTTTTTTT=TTTTTTTTTT
+|T........=.........T
+|T.z..F,,,=,,,,F....T
+|T.....,,,=,,,,.....T
+|T....F,,,=,,,,F....T
+|T..S.....=.........T
+|====================
+|T..................T
+|T....F,,,,,,,,F....T
+|T.....,,,,,,,,.....T
+|T....F,,,,,,,,F....T
+|T..................T
+|TTTTTTTTTTTTTTTTTTTT
+warp 0 6 Fort_Ring 18 6 left
+warp 19 6 The_Fairground 1 8 right
+sign 3 5 RING EIGHT|Where it started.|Champions of the Old|Road.
+npc quill7 6 7 up operator Operator Quill
+  sight 1
+  team Yowler 90
+  team Voltick 90
+  team Dustjack 89
+  team Halorat 90
+  reward 60
+  heals Field_Kit 1
+  before Quill: I read it out, on|the relay. "The Courier|is dead." It's the only|bulletin I ever had to|do twice. I couldn't get|to the end.
+  after Quill: I could say it|was an error in|transmission. I've|always wanted to have to|say that.
+npc ash7 10 5 down warden Warden Embry
+  sight 1
+  team Dustjack 97
+  team Charbuck 97
+  team Barrowl 96
+  team Yowler 97
+  reward 60
+  heals Field_Kit 1
+  before Embry: I watch for|smoke. I've seen a light|in Peebles, these eleven|nights, and it's never|gone out. I didn't like|to go and ask.
+  after Embry: It went out on|Tuesday. ...I thought|you'd want to know. I|don't know why I thought|that.
+npc volta7 14 7 up mayor Mayor Volta
+  sight 1
+  team Ramshack 98
+  team Scaldtail 98
+  team Plodshell 98
+  team Cragback 98
+  reward 60
+  heals Field_Kit 1
+  before Volta: I've made a|speech. It's forty|minutes. They never once|let me finish a speech.
+  after Volta: You walked off!|In the MIDDLE! There's|only one person who|ever... Well. Well, I|never.
+npc vex7 2 7 up boss Boss Vex
+  sight 1
+  team Rattlash 97
+  team Drumtusk 97
+  team Yowler 97
+  team Flarehawk 96
+  reward 60
+  heals Field_Kit 1
+  boss
+  level 97
+  mark beat:vex7 !vex7_end
+  before @vex7
+  after @vex7_after
+npc stew_h 16 4 left elder Old-timer
+  bark Old-timer: Got a minute,|courier?
+  mark job:last2 beat:quill7 beat:ash7 beat:volta7 beat:vex7 !rib_h
+  talk @stew_h
+npc wordman_c 2 10 right clerk Baker Bea
+  bark Bea: It's their bun. I|still do one.
+  mark job:words !word_c
+  talk @word_c
+warp 9 0 Serpent_Mound 9 12 up
+item 17 2 Super_Stim
+item 17 10 Field_Kit
+
+@Serpent Mound
+music town
+border T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+|T......................T
+|T......................T
+|T...,...,,,,,...,,,,,..T
+|T...,...,...,...,......T
+|T...,,,,,...,...,......T
+|T...........,,,,,......T
+|T......................T
+|T......................T
+|T........==========....T
+|T.......S=.............T
+|T........=...........z.T
+|T........=.............T
+|TTTTTTTTT=TTTTTTTTTTTTTT
+warp 9 13 Home_Ring 9 1 down
+sign 8 10 SERPENT MOUND|Keep to the path,|please. Somebody made|this with baskets, and a|great deal of care.
+npc moundplate 19 9 left prop A plate by the path
+  talk @moundplate
+npc moundkeeper 12 10 up warden Path Keeper Oriole
+  bark Oriole: Quietly.
+  mark !done:serpent !job:serpent|litter_a !job:serpent|litter_b !job:serpent|litter_c !job:serpent|litter_d
+  talk @oriole
+
+@The Coat Room
+music town
+indoor
+|#####D#####
+|#_________#
+|#BBB___BBB#
+|#_________#
+|#_________#
+|#_________#
+|#_________#
+|#_________#
+|#####m#####
+warp 5 8 The_Fairground 13 1 down
+warp 5 0 The_Grandstand 10 12 up
+npc coatpeg 8 1 down prop An empty peg
+  talk @coatpeg
+npc amelie 3 5 right operator Dresser Amelie
+  bark Amelie: Arms up!
+  talk @amelie
+
+@The Grandstand
+music route
+border k
+|kkkkkkkkkkkkkkkkkkkkk
+|kkkkkkkkkkkkkkkkkkkkk
+|kkkkkkkkkkkkkkkkkkkkk
+|k...................k
+|k..F=============F..k
+|k...=============...k
+|k...=============...k
+|k...=============...L
+|k...=============...k
+|k...=============...k
+|k..F=============F..k
+|k.........=.........k
+|k.......S.=.......z.k
+|kkkkkkkkkk=kkkkkkkkkk
+warp 10 13 The_Coat_Room 5 1 down
+warp 20 7 Back_Stretch 1 6 right
+lock 20 7
+  needs pip7_end
+  says The way out is past the|winner. Everybody's in|it.
+  open =
+sign 8 12 THE FINAL|A NOBODY versus THE|COURIER. (Not the real|one. The real one is|dead.)
+npc bruno 6 8 right caravan Runner-up Bruno
+  sight 2
+  team Drumtusk 98
+  team Plodshell 98
+  team Cragback 98
+  reward 28
+  before Bruno: I came second. I|ALWAYS come second. So|I'm the one you've to|get by, to see who comes|first.
+  after Bruno: Third! I've never|come THIRD! What do you|get? Is there a little|stand?
+npc drusilla 14 6 left rook Favorite Drusilla
+  sight 2
+  team Flarehawk 97
+  team Yowler 98
+  team Murkbat 98
+  reward 28
+  before Drusilla: I don't know|who you are, darling,|and I've bet on ME.
+  after Drusilla: Forty caps,|gone. Oh well. They were|on a bun.
+npc pip7 10 4 down stranger The Courier
+  sight 2
+  team Dustjack 98
+  team Barrowl 98
+  team Plodshell 99
+  team Yowler 100
+  reward 150
+  heals Field_Kit 2
+  boss
+  level 98
+  mark beat:pip7 !pip7_end
+  before @pip7
+  after @pip7_after
+item 1 12 Field_Kit
+item 19 4 Super_Stim
+
+@Back Stretch
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+|T......................T
+|T................,,,,..T
+|T......=========.,,,,..T
+|T......=.......=.,,,,..T
+|T.....S=.,,,,..=.....o.T
+|========.,,,,..=.......T
+|T........,,,,..=.......T
+|T.,,,,,........=========
+|T.,,,,,....o...........T
+|T......................T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+rate 20
+wild 30 Yowler 92
+wild 25 Charbuck 92
+wild 25 Barrowl 92
+wild 20 Dustjack 93
+warp 0 6 The_Grandstand 19 7 left
+warp 23 8 The_Last_Mile 1 8 right
+sign 6 5 PEEBLES|Nine miles. Somebody has|tied a ribbon on it.|It's gone gray.
+npc egbert 8 5 up drifter Hitcher Egbert
+  sight 1
+  team Barrowl 96
+  team Yowler 96
+  team Dustjack 96
+  reward 28
+  before Egbert: Going home?|Everybody's going home.|I've been, and there was|nobody in, so I'm going|round again.
+  after Egbert: It's the being|IN that matters. You can|have a house with no|roof, if there's|somebody in.
+npc flavia 13 2 down caravan Late Runner Flavia
+  sight 1
+  team Charbuck 97
+  team Drumtusk 97
+  team Flarehawk 97
+  reward 28
+  before Flavia: Is it over? Did|I miss it? I've run all|the way from Indiana!|Who won?
+  after Flavia: Nobody? NOBODY|won? ...Oh, that's a|shame. They'd have been|pleased.
+npc gaspar 18 7 down rook Last Raider Gaspar
+  sight 1
+  team Rattlash 98
+  team Tirecoil 98
+  team Dustjack 99
+  reward 28
+  before Gaspar: Stand and|deliver! I'm the last|one. They've all got|gardens. I do it for the|history.
+  after Gaspar: You DID deliver.|That's very... Nobody's|ever done both halves of|it.
+item 1 1 Super_Stim
+item 22 1 Field_Kit
+
+@The Last Mile
+music town
+border T
+|TTTTTTTTTTTTTTTTTTTTTTTTTT
+|T..................RRRRR.T
+|T.,,,,.............RRRRR.T
+|T.,,,,.............WDWWW.T
+|T.,,,,...============....T
+|T........=S.........=....T
+|T........=........FF=FFF.T
+|T........=..z............T
+|==========...............T
+|T........................T
+|TTTTTTTTTTTTTTTTTTTTTTTTTT
+warp 0 8 Back_Stretch 22 8 left
+warp 20 3 Doc's_Kitchen 5 7 up
+sign 10 5 PEEBLES|Drive slow. Somebody's|asleep.
+npc lastlet_d 14 6 up drifter The Gray Courier
+  bark A man in gray, on a|milestone.
+  mark job:lastpost !let7_d let7_a let7_b let7_c
+  talk @lastlet_d
+npc gatepost 17 5 right prop A gatepost
+  talk There are marks on it,|with a knife. It's|someone's height. It|goes up a bit every|year, and then it stops,|and then there's only a|date, and a date, and a|date.
+
+@Doc's Kitchen
+music town
+indoor
+|###########
+|#BB_C_C_BB#
+|#_________#
+|#_________#
+|#___CCC___#
+|#_________#
+|#_________#
+|#_________#
+|#####m#####
+warp 5 8 The_Last_Mile 20 4 down
+npc table7 5 3 down prop A table, laid for two
+  mark !act7_end
+  talk @table7
+npc lamp7 9 4 left prop A lamp in a window
+  talk @lamp7
+npc cot7 1 6 right prop A cot, made up
+  talk @cot7
+npc bag_peg 3 1 down prop A peg, by the door
+  talk @peg7
+
+# ---------------- end of act 7, The Last Circuit (v3.8)

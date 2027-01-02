@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[act6_end !act7_open] your_own | Estelle | Your Funeral | mayor
 [act5_end !act6_open] one_call | (no name) | One. And one. | prop
 [act4_end !act5_open] hill_call | Black Gap | Your own bedding | clerk
 [act3_end !act4_open] bank_call | South Bank | We have no boat | mayor
@@ -699,6 +700,14 @@ train | Pia | The Eight O'Clock | kid
 sky | Astrid | Higher Than a Shelf | operator
 lostprop | Basil | Lost Property | clerk
 knocks | Benedikt | Once in the Minute | elder
+last1 | Della | Nobody's Name | drifter
+last2 | Ott | Eight Ribbons | clerk
+last3 | Ott | The Real Thing | clerk
+last4 | Pip | Nine Miles | kid
+lastpost | Nobody | Four Letters in a Boot | prop
+words | Abram | Three Words | elder
+mirrors | Barnaby Joe | Eleven of Him | kid
+serpent | Oriole | Keep to the Path | warden
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -10947,3 +10956,793 @@ THE EIGHT O'CLOCK IS DELAYED. WE ARE SORRY FOR ANY.
 [!done:knocks knock_a knock_b] Go back to Benedikt.
 
 # ---------------- end of act 6, Below (v3.7)
+
+# ---------------- act 7, The Last Circuit (v3.8): eight rings for a dead courier, and nine miles to supper
+
+@your_own
+IN LOVING MEMORY OF THE COURIER. Three hundred and six people sent flowers, and one sent a railway ticket.
+Mayor Estelle has written on the back: "I don't know why I'm posting you this. It's only that I've always written to you, when something happened."
+
+@deathbed
+=start
+[act7_open] Somebody's drawn a face on the pillow. It's got a hat on.
+[act7_open] -> end
+Canoe Girl Della: Don't sit up! You're DEAD! There's been a funeral! I CRIED at it! I had to borrow a hanky!
+Canoe Girl Della: They found your bag at the bottom of the stairs. And no you. So they thought... And then I was fishing, and I thought that I'd got a log.
+> How long have I been dead? -> long
+> Does Doc know? -> doc
+> Where's my bag? -> bag
+=long
+Canoe Girl Della: Eleven days. You've been very popular. Nobody's had a word to say against you, and that's how I knew that it was serious.
+-> tell
+=doc
+Canoe Girl Della: They read it out on the relay. So everybody does. She's put a lamp in the window. She didn't come to the funeral. She said that you weren't in yet.
+-> tell
+=bag
+Canoe Girl Della: It's the PRIZE. That's the other thing. They wanted to do something nice. So they've got up a contest, with every champion there is, and whoever wins it gets to be you.
+-> tell
+=tell
+Canoe Girl Della: It's up at the Fairground, and it's right across the road home. You can't get by. It's ALL you, all the way across. There's a corn you.
+> I'll just tell them I'm alive. -> alive
+> I must get home. Supper's at six. -> home
+=alive
+Canoe Girl Della: You could. And there's three hundred and six of them, and eight towns, and the Mayor's got a speech. You'd be home by spring.
+-> plan
+=home
+Canoe Girl Della: Then you can't be YOU. If you're you, you'll never get out of there. You'll have to go through as somebody else, and win it.
+-> plan
+=plan
+! +act7_open job.last1
+She puts a hat on you. It comes down to your chin. "There," says Della. "You could be anybody."
+! title.ACT_7:_THE_LAST_CIRCUIT
+You've carried a great many things in your time. You've never had to carry yourself past anybody.
+It's nine miles to Peebles, and eight rings, and everyone that you've ever beaten. And they're all so SORRY.
+! go.Bluff_Road:20:2:up wake.Fair_Clinic:4:5:up
+=end
+
+@della7
+=start
+[act7_end] Canoe Girl Della: Did you get there? Did she SHOUT? I'd have shouted.
+[act7_end] -> end
+[pip7_end] Canoe Girl Della: Go ON, then! I'll say that you went the other way!
+[pip7_end] -> end
+[done:last2] Canoe Girl Della: Eight! Go and see Amelie in the Coat Room, and then it's only the final. It's only the one person. They say it's the real thing.
+[done:last2] -> end
+[done:last1] Canoe Girl Della: East for the rings. They go all the way round and they come back here. Don't say anything wise. They'll know you in a second.
+[done:last1] -> end
+Canoe Girl Della: Pull your hat down! You're walking like you! Go and sign on with Ott, in the tent. And DON'T tell him your name.
+=end
+
+@ott7
+=start
+[done:last2] Tally Man Ott: Eight ribbons, Nobody. It's through the rope. I hope you lose, if you don't mind my saying. I've money on the Courier.
+[done:last2] -> end
+[job:last2 rib_a rib_b rib_c rib_d rib_e rib_f rib_g rib_h] -> all
+[job:last2] -> wait
+Tally Man Ott: Name?
+You open your mouth. It's been so long since anybody asked you for it.
+> Nobody. -> nobody
+> I'm the Courier. -> courier
+> It's on the tip of my tongue. -> tongue
+=courier
+Tally Man Ott: That's very good. You're the ninth today. We had one with a wooden leg. He'd brought his own snow.
+-> nobody
+=tongue
+Tally Man Ott: I'll put NOBODY, then, and you can come back when you've thought of it.
+-> nobody
+=nobody
+! done.last1 job.last2 caps+1000 sfx.item
+He writes it down. N, O, B, O, D, Y. It looks quite well, written out. It's the first thing that you've ever signed that you didn't have to deliver.
+Tally Man Ott: There's eight rings, and eight ribbons. Beat everybody in the ring and then see the steward. You'll not do it. They've all been training. They're all doing it for THEM, you see.
+-> end
+=wait
+Tally Man Ott: Eight ribbons. I can count, you know. It's the only thing that I can do.
+-> end
+=all
+He lays them out along the table. He counts them one way, and then he counts them the other.
+Tally Man Ott: I did the Courier's account, once. Forty thousand. I put the lunch on it. He's looking at the ribbons. "I'd take the lunch off, now," he says.
+! done.last2 job.last3 caps+5000 give.Field_Kit give.Super_Stim sfx.item
+Tally Man Ott: Well. You're in the final, Nobody. Mind the rope.
+=end
+
+@relic_a
+=start
+[done:lastpost] A boot, in a case. Somebody's polished it. You never did.
+[done:lastpost] -> end
+[job:lastpost] A boot, in a case. It's got nothing in it now but a foot's worth of dark.
+[job:lastpost] -> end
+THE COURIER'S LEFT BOOT. It is, too. You know it by the hole. You always used to put things down that one, to keep them dry.
+> Look round, and put your hand in. -> look
+> Leave it be. -> end
+=look
+! job.lastpost sfx.item
+Four letters. They were for the next day. You'd forgotten. Nobody had thought to look, because who'd look in a dead person's boot?
+Widow Thea. Keeper Adah. Tibor. And one that just says: THE OTHER ONE.
+You're dead, and you've still got a round to do. It's the best you've felt all week.
+=end
+
+@relic_b
+=start
+THE COURIER'S HAT (ONE OF ELEVEN). It's a very good hat. You'd have liked to have had one.
+
+@relic_c
+=start
+[sandwich] The card says: PLEASE DO NOT EAT THE SANDWICH. It's a new card.
+[sandwich] -> end
+THE COURIER'S LAST SANDWICH. It's the one Doc cut for you. You'd been saving it. It's got one bite out.
+> Eat it. -> eat
+> Leave it. -> end
+=eat
+! +sandwich karma+1 sfx.item
+It's very hard, and it's egg. "I say!" says the lady in black. You say that you're sorry, with your mouth full. You say you hadn't any supper.
+=end
+
+@stone7
+=start
+[done:words] A stone. BACK BY SUPPER. Somebody's stood a jar of daisies by it, and somebody else has stood a pie.
+[done:words] -> end
+It's a good plain stone. It hasn't any words on it. You go round and look at the back, in case. It's an odd thing to be shown.
+[!job:words] You lie down in front of it, a moment, to see if it's the right length. It is.
+=end
+
+@abram
+=start
+[done:words] Stone Cutter Abram: Three words. They keep on asking who thought of it. I say it was nobody.
+[done:words] -> end
+[job:words word_a word_b word_c] -> all
+[job:words] -> wait
+Stone Cutter Abram: I can't start. They want it to say something, and nobody knows what. I've had GREAT. I've had BELOVED. Somebody sent me a poem. It rhymes "courier" with "worrier."
+Stone Cutter Abram: I said, what did they SAY? What was the last thing that anybody ever heard them say? You cut that. It's always shorter.
+> I'll ask round. -> take
+> You could leave it blank. -> blank
+=blank
+Stone Cutter Abram: I thought of that. But I'd want paying, and people like to see something.
+-> take
+=take
+! job.words
+-> wait
+=wait
+[!word_a] Stone Cutter Abram: There's a man at the Wire Ring who's got them on tape.
+[!word_b] Stone Cutter Abram: There's a miner at the Coal Ring, that had them on the end of a rope.
+[!word_c] Stone Cutter Abram: And there's a baker at the Home Ring. They'd always tell a baker.
+-> end
+=all
+You give him the three, the way you'd put down eggs. "Supper," you say. "Back." "By." He moves them about on the bench with his thumb.
+Stone Cutter Abram: Back. By. Supper. He puts down the chisel, and he goes and looks out of the tent flap for a bit.
+Stone Cutter Abram: I could do that in an afternoon. I don't know that I can do it without getting it wet.
+! done.words karma+2 caps+3000 give.Super_Stim give.Field_Kit echo.stone_words sfx.item
+=end
+
+@word_a
+=start
+[word_a] Wire Man Lemuel: I'm up to room three! I've been taking my time.
+[word_a] -> end
+Wire Man Lemuel: They were always on the line. Here. It's the last one. You can hear that they're walking. They never once stood still to talk.
+He holds it to your ear. It's you. You sound so tired. You didn't know that you sounded like that. "...be there BY," you say, and then a door shuts.
+! +word_a count.words sfx.item
+Wire Man Lemuel: By what? I've played it forty times. By when?
+=end
+
+@word_b
+=start
+[word_b] Coal Loader Isom: I've still got the rope. I give it a tug, last thing at night. I know that it's daft.
+[word_b] -> end
+Coal Loader Isom: I tied it on, three times over. I said, when'll you be? They were halfway in at the door. They only said the one word.
+> What was it? -> go
+=go
+! +word_b count.words sfx.item
+Coal Loader Isom: BACK. They said "back." Like you would if you were popping out for milk.
+He's looking at your hat. He's looking at how you've got one hand on your belt, where a rope would go. He tugs the air, once. You don't mean to. You tug it back.
+Coal Loader Isom: ...I never saw a thing, he says. I'm six foot. I'm looking straight over you.
+=end
+
+@word_c
+=start
+[word_c] Baker Bea: It's still warm. I do it fresh every day. It's silly. The birds have got very fat.
+[word_c] -> end
+Baker Bea: They'd come by of a morning. I'd say, have you had anything? And they'd say, I'm saving myself for supper. They ALWAYS said it. I never once saw them sit down to one.
+! +word_c count.words sfx.item
+[done:stayput] Baker Bea: They found my Tam, you know. Stop, stay put, and blow. I had him blow it at the funeral. Three. We waited. You do, don't you?
+She gives you the bun. "You have it," she says. "You look like somebody who's missed a meal."
+=end
+
+@lostkid
+=start
+[done:mirrors] Small Boy Barnaby Joe: I like it in here. I'm good company.
+[done:mirrors] -> end
+Small Boy Barnaby Joe: There's eleven of me, and I don't know which one came in! Which one are YOU?
+You look. There's you, in a hat. There's you, very thin. There's one that's very small, and a long way off, with a bag on. It's looking the other way.
+> You're the one holding my hand. -> hand
+> I don't know, either. -> know
+=hand
+! job.mirrors done.mirrors karma+2 caps+2600 give.Super_Stim give.Field_Kit sfx.item
+He takes hold of it. He counts. "Oh, YEAH," he says. You could do with somebody telling you that, once in a while.
+-> end
+=know
+! job.mirrors done.mirrors karma+1 caps+2600 give.Super_Stim give.Field_Kit sfx.item
+Small Boy Barnaby Joe: You could be Nobody! There's only one of those. He's got you by the sleeve. It works, as well.
+=end
+
+@stew_a
+=start
+[rib_a] Steward Bett Anne: You've had yours. Don't drip on it.
+[rib_a] -> end
+[beat:jute7 beat:calder7 beat:enoch7] -> give
+Steward Bett Anne: Jute, Calder and Enoch. All three. I'll be here. I'm tied on.
+-> end
+=give
+! +rib_a count.rib caps+1500 sfx.item
+Steward Bett Anne: Blue, for the Ferry. They found me on a roof, you know. They held the ladder. I never said that it wobbled.
+=end
+
+@stew_b
+=start
+[rib_b] Operator Maribel: Your call has been answered.
+[rib_b] -> end
+[beat:hush7 beat:bartram7 beat:ione7] -> give
+Operator Maribel: Three callers are ahead of you. Hush, Bartram, and Ione.
+-> end
+=give
+! +rib_b count.rib caps+1500 sfx.item
+Operator Maribel: White, for the Exchange. Will there be anything else? ...I did once ask them that. They said "No, thank you, I've got to go." I had it put on a cushion.
+=end
+
+@stew_c
+=start
+[rib_c] Steward Floyd: It's all right, you can run. You can RUN here!
+[rib_c] -> end
+[beat:maxine7 beat:ambrose7 beat:crane7] -> give
+Steward Floyd: Maxine, Ambrose and Crane. Take your time. Everyone does everything slowly, where I come from.
+-> end
+=give
+! +rib_c count.rib caps+1500 sfx.item
+Steward Floyd: Red, for the Powder. I haven't got all of my fingers, so you'll have to tie it. They tied my bootlace once. They got right down in the mud, and did it double.
+=end
+
+@stew_d
+=start
+[act7_end] Mayor Estelle: I've read the speech to the hens. They were very moved.
+[act7_end] -> end
+[rib_d] Mayor Estelle: I've a speech for the end. I shan't need it, shall I? Don't say anything. I'm a politician. I can keep my face quite still.
+[rib_d] -> end
+[beat:cornelius7 beat:dabney7 beat:prewitt7] -> give
+Mayor Estelle: Cornelius, the Sisters, and Mr. Prewitt. And then come to me, and I'll be very official.
+-> end
+=give
+! +rib_d count.rib caps+1500 sfx.item
+Mayor Estelle: Green, for the South Bank. There's forty lights on over there. I count them for Adah. I said to the Courier once, whatever do we owe you? And they said...
+> "You don't owe anybody." -> say
+> Say nothing. -> quiet
+=say
+She stops, with the pin in her hand. She looks at you, under the hat. She doesn't say a word. She pins it on very, very carefully, right over the place where the strap goes.
+-> end
+=quiet
+Mayor Estelle: ...Well. It was nice, what they said. She pins it on. She's got it exactly where the strap goes.
+=end
+
+@stew_e
+=start
+[rib_e] Mother Mabelle: Have another. There's forty.
+[rib_e] -> end
+[beat:garrick7 beat:strake7 beat:lockwood7] -> give
+Mother Mabelle: Garrick, and the Captain, and that Lockwood. He's brought his own fork. I'm that proud of him.
+-> end
+=give
+! +rib_e count.rib caps+1500 sfx.item
+Mother Mabelle: Black, for the Hollers, and there's a slice goes with it. I knew that one's appetite. I'd know it anywhere. She's watching you eat.
+Mother Mabelle: ...I'd know it ANYWHERE, she says. And she cuts you another, to take with you.
+=end
+
+@stew_f
+=start
+[rib_f] Engine Driver Pia: We do it every hour now! On the HOUR!
+[rib_f] -> end
+[beat:ozias7 beat:clementine7 beat:tobit7] -> give
+Engine Driver Pia: It's Ozias, then Clementine, and then Mr. Tobit! Stand behind the line!
+-> end
+=give
+! +rib_f count.rib caps+1500 sfx.item
+Engine Driver Pia: Yellow, for Below. It's the color of the SKY! Well, it is at breakfast. I get up to check.
+Engine Driver Pia: I rang my bell for them. At the door. So that they'd know which way was up. Do you think they heard it?
+> Yes. I'd think so. -> yes
+=yes
+She nods for a while. She's nine. "I rang it really hard," she says.
+=end
+
+@stew_g
+=start
+[rib_g] Old Drummer Ansa: That's the roll done. I'm keeping the last beat for somebody.
+[rib_g] -> end
+[beat:sura7 beat:brack7 beat:rook7 beat:cinder7] -> give
+Old Drummer Ansa: Four of them, in this one. Sura, Brack, Rook, and the Marshal. The Marshal's sand wants raking first, if you don't care to fight in it.
+-> end
+=give
+! +rib_g count.rib caps+1500 sfx.item
+Old Drummer Ansa: Gray, for the Fort. I drum for the dead. I've done forty years of it. You get to hear it, when it isn't right. There's a beat in this one that won't lie down.
+=end
+
+@stew_h
+=start
+[act7_end] Old-timer: Got a minute? No. Course not. There's one more, isn't there? There's always one more.
+[act7_end] -> end
+[rib_h] Old-timer: Go on, then. You've a tent to go to. I'll be by the well.
+[rib_h] -> end
+[beat:quill7 beat:ash7 beat:volta7 beat:vex7] -> give
+Old-timer: Quill, Embry, Volta, and Vex. In whatever order you like. It's only the road, going backward.
+-> end
+=give
+! +rib_h count.rib caps+1500 sfx.item
+Old-timer: Brown, for the Old Road. I asked that one for a drink of water, the very first morning. I wasn't thirsty. I wanted to see what sort they'd be.
+[echo:kind_to_elder] Old-timer: They gave it me. I thought, oh dear. That sort never gets home.
+[!echo:kind_to_elder] Old-timer: They were in such a hurry. I thought, oh dear. That sort never gets home.
+He takes hold of your hand, and turns it over, and there's the mark of the wheel. He folds your fingers up again, one at a time. "Got a minute, courier?" he says.
+=end
+
+@lastlet_a
+=start
+[let7_a] Widow Thea: I've read it. It's only about beans. It's LOVELY.
+[let7_a] -> end
+Widow Thea: There's nothing for me, is there? There wouldn't be. Who'd bring it, now?
+[!job:lastpost] -> end
+> This was in with the others. -> go
+=go
+! +let7_a count.last sfx.item
+Widow Thea: It's from Prudence. She wants some seed. She's asking ME for... Who are you? You held that out by the one corner. So as not to get thumbs on it.
+She looks at you for some time. Then she gives you a sunflower seed, and shuts your hand on it, and she says "Shh."
+=end
+
+@lastlet_b
+=start
+[let7_b] Keeper Adah: It's not gone quiet yet. So I'm still needed. I'll give it one more night.
+[let7_b] -> end
+Keeper Adah: I've brought the candle down with me. It's for the Courier. They'll be wanting something to make for.
+[!job:lastpost] -> end
+> I've a letter for you. -> go
+=go
+! +let7_b count.last sfx.item
+Keeper Adah: It's from the far bank. "We can see you," it says. That's all it says. Forty people have signed it.
+She holds up the candle, to read it again, and the light goes over your face, and stops. "Well, now," says Adah. "So you made for it." She blows it out, so nobody else will see.
+=end
+
+@lastlet_c
+=start
+[let7_c] Boarder Tibor: She's coming on the boat! In the spring! I've bought a second SPOON!
+[let7_c] -> end
+Boarder Tibor: I've made soup for after the funeral. I made one bowl too many. I've counted it again, and it's still one too many.
+[!job:lastpost] -> end
+> There's a letter, with a stamp. -> go
+=go
+! +let7_c count.last sfx.item
+He reads it, and then he reads it out loud, in the wrong language, and then he sits down on the grass.
+Boarder Tibor: I know those boots, he says. They're sad boots. He gets up, and he fills the bowl, the one too many, right to the top. "Now it comes out even," he says.
+=end
+
+@lastlet_d
+=start
+[let7_d] The milestone's empty. He's gone on ahead. There's only the one set of tracks in the dust, and they're your size.
+[let7_d] -> end
+He's in gray, and his bag's empty, and he's looking at his feet as if he's surprised to see the end of them. You know him. He's always just a little way behind.
+The Gray Courier: Nine miles, that road. I did it in the snow.
+[!job:lastpost] -> end
+[!let7_a] -> notyet
+[!let7_b] -> notyet
+[!let7_c] -> notyet
+> This one's for you. -> go
+=notyet
+The Gray Courier: You've others to do first. I can wait. It's all I ever do.
+-> end
+=go
+! +let7_d count.last done.lastpost karma+2 caps+3000 give.Super_Stim give.Field_Kit echo.other_one sfx.item
+He opens it. There isn't anything in it. He turns it up, and looks inside. And then he starts to laugh, without any noise.
+The Gray Courier: Nothing to deliver, he says. Oh, that's very good. Nobody ever brought me THAT before.
+The Gray Courier: Go in. Have your supper. I'll not be at the gate tonight. It isn't for years yet.
+=end
+
+@litter_a
+=start
+[litter_a] A bit of grass.
+[litter_a] -> end
+A corn cob, with a face drawn on it. It's you again.
+[!job:serpent] -> end
+! +litter_a count.litter sfx.item
+In the bag. You've carried worse. You've carried a goat.
+=end
+
+@litter_b
+=start
+[litter_b] A bit of deck.
+[litter_b] -> end
+A paper hat. IN LOVING MEMORY. It's been sat on.
+[!job:serpent] -> end
+! +litter_b count.litter sfx.item
+You flatten it out first. It seems only polite.
+=end
+
+@litter_c
+=start
+[litter_c] A bit of mud.
+[litter_c] -> end
+A flag, torn off something. It says COUR.
+[!job:serpent] -> end
+! +litter_c count.litter sfx.item
+In the bag. The IER's probably in a tree.
+=end
+
+@litter_d
+=start
+[litter_d] A bit of gravel.
+[litter_d] -> end
+A tin can. There's a fork still in it. Somebody's been eating beans at your funeral.
+[!job:serpent] -> end
+! +litter_d count.litter sfx.item
+You keep the fork.
+=end
+
+@moundplate
+=start
+It's very small, for what it's in front of.
+THE GREAT SERPENT MOUND. ABOUT 1,348 FEET, FROM THE END OF THE TAIL TO THE END OF THE NOSE. NOBODY IS BURIED IN IT.
+HOW OLD? THEY DON'T AGREE. SOME SAY ABOUT NINE HUNDRED YEARS. SOME SAY MORE THAN TWO THOUSAND. BOTH HAVE DUG, AND BOTH HAVE MEASURED.
+IN 1886 IT WAS GOING TO BE FARMED AWAY. SOME WOMEN IN BOSTON, WITH ALICE FLETCHER, RAISED THE MONEY, AND A MUSEUM BOUGHT THE FIELD. SINCE 1900 IT HAS BELONGED TO THE STATE.
+NOBODY KNOWS WHAT THEY CALLED IT.
+Underneath, in chalk: "They didn't sign it either."
+
+@oriole
+=start
+[done:serpent] Path Keeper Oriole: It's asleep. Or it's listening. I've been here for nineteen years, and I wouldn't like to say.
+[done:serpent] -> end
+[job:serpent litter_a litter_b litter_c litter_d] -> all
+[job:serpent] -> wait
+Path Keeper Oriole: Keep to the path, if you would. You can't feel it with your boots on, but you're standing next to somebody's work.
+Path Keeper Oriole: Before the war a man drove a truck over one of the little mounds, just there. For a joke. It had been there for two thousand years. People had carried it in baskets. I think about the baskets.
+Path Keeper Oriole: And now there's a fair. I'm not against a fair. But it BLOWS.
+> What's blown? -> take
+> I'll leave you to it. -> end
+=take
+! job.serpent
+-> wait
+=wait
+Path Keeper Oriole: Four bits of rubbish. I can see every one of them from here, and if I go and get them there's nobody on the path.
+[!litter_a] Path Keeper Oriole: A corn cob, by the fence of the Fairground, in the corner.
+[!litter_b] Path Keeper Oriole: A paper hat, at the Barge Ring.
+[!litter_c] Path Keeper Oriole: A bit of flag, at the Powder Ring.
+[!litter_d] Path Keeper Oriole: A can, at the Under Ring.
+-> end
+=all
+Path Keeper Oriole: That's the lot. She looks down the whole length of it, nose to tail, until it goes round the corner.
+Path Keeper Oriole: They never put a name on it. I used to think that was sad. But they came back every day with a basket. You don't do that so as to be remembered. You do it so that it'll be THERE.
+! done.serpent karma+2 caps+3000 give.Super_Stim give.Field_Kit echo.swept_serpent sfx.item
+=end
+
+@skater
+=start
+[skater] Skater Wilhelmina: Round, and round. I've not fallen over since Tuesday.
+[skater] -> end
+Skater Wilhelmina: You got across! They all want to STOP, you see. That's what does it. You've got to pick something, and go at it until you hit it.
+Skater Wilhelmina: My sister says that's no way to live. I said, it's the only way to get over here.
+! +skater caps+2500 give.Field_Kit give.Pick-Me-Up sfx.item
+Skater Wilhelmina: You've done it before, haven't you? You've got the knees of somebody that's never once slowed down for the end.
+=end
+
+@rake7
+=start
+[raked] A rake. The sand's all in lines. It looks like somebody's thinking.
+[raked] -> end
+A rake, leaning on the rope. The Marshal's had the ring filled with sand, up to the ankle. It gets in everybody's eyes.
+> Rake it flat. -> go
+> Leave it. -> end
+=go
+! +raked sfx.item
+It takes you a quarter of an hour. You do the corners. When you look up she's been watching you do the corners.
+=end
+
+@cinder7
+=start
+[n.lost:cinder7>=1] Marshal Cinder: Again? Sit down first. Have you eaten?
+[!n.lost:cinder7] She's brought a chair, and she's not sitting in it. She's put a blanket over the back. It's got a label on. FOR WHOEVER'S NEXT.
+-> ask
+=ask
+> Did you know the Courier? -> know
+> Why the sand? -> sand
+> I'm ready. -> go
+=know
+[cinder_peace] Marshal Cinder: They told me to ask the towns to supper. I'd have burned it all down sooner. And they came, with soup. I had forty kinds. I kept a bowl back. They never stopped for it.
+[cinder_led] Marshal Cinder: They took my chair. They sat in it for a week. And then they got up, and went out with somebody's letter. I thought: so it wasn't the chair.
+[!cinder_peace !cinder_led] Marshal Cinder: They took my whole fort to pieces. And then they stayed behind to fold the blankets.
+-> ask
+=sand
+Marshal Cinder: So as you'd have to slow down. I thought, if I'd once made that one slow down...
+-> ask
+=go
+Marshal Cinder: NOBODY, it says here. I had a whole army of those. I never learned a single one. Come on, then. I'd like to do it properly.
+! fight
+
+@cinder7_after
+=start
+[cinder7_end] Marshal Cinder: Have you eaten? I only wondered.
+[cinder7_end] -> end
+She sits down in the chair after all. She's out of breath, and she's nearly laughing.
+Marshal Cinder: I've only ever lost like that to the one person. They had a way of looking past you, at the next place. You've got it now. You're looking at the gate.
+She gets up, and puts the blanket round you. It's the one off the chair.
+! +cinder7_end caps+3000 give.Field_Kit sfx.item
+Marshal Cinder: Whoever's next, she says. Get along home.
+=end
+
+@prewitt7
+=start
+Land Agent Prewitt: Good evening. You've nothing to sign. I only ask people how they are, now. It takes a good deal longer.
+[signed_name] Land Agent Prewitt: They signed with their own name, you know. For forty thousand. I'm the only one who's ever seen it. I've not told a soul. I don't think they'd want it spread about.
+[signed_cross] Land Agent Prewitt: They made a cross. They could write perfectly well. They did it so as to stand where the others had.
+[!signed_name !signed_cross] Land Agent Prewitt: They signed it COURIER. I asked if that was a name. They had to think about it.
+> Let's get on. -> go
+=go
+Land Agent Prewitt: By all means. After you. No, really. I've read the small print, and it's only grass.
+! fight
+
+@prewitt7_after
+=start
+Land Agent Prewitt: I make that nothing owing. On either side. He takes out his pen, and he looks at it, and he gives it to you. "It's run dry," he says. "I thought that you'd like to have it, for that."
+
+@vex7
+=start
+[n.lost:vex7>=1] Boss Vex: Back for more! I've been waiting all my life to say that twice.
+[n.lost:vex7>=1] -> go
+He's got the old coat on, with the spikes. It doesn't do up. He was the first one you ever beat. It was behind a creek. You'd had the bag for about a week.
+[vex_redeemed] Boss Vex: I sweep up for Doc, these days. I do stitches. She says I've good hands. I told her, no, that's only what's left.
+[vex_tried] Boss Vex: I dug them a well. I still go by and look down it. Nobody's ever been so cross with me, and then asked me in for a drink.
+[vex_robbed] Boss Vex: They cleaned me out. Every cap. I've had to work since then. I'm a PLUMBER. I like it.
+[vex_exiled] Boss Vex: I walked west until it was all water. And I thought, that's that, then. And I'd nobody to tell. So I walked back.
+Boss Vex: I'd got it all planned. What I'd say, when we met up again. I had it on a card. And then they go and...
+> What does the card say? -> card
+> Let's have it, then. -> go
+=card
+Boss Vex: It says THANK YOU FOR NOT. And then I couldn't think how to finish it. It was such a lot of things that they'd not done.
+-> go
+=go
+Boss Vex: So I'll give it to you instead. HARD. It's what they'd have wanted. Put 'em UP!
+! fight
+
+@vex7_after
+=start
+[vex7_end] Boss Vex: First one in, last one standing! Well. Sitting.
+[vex7_end] -> end
+He's flat on his back. He's looking straight up, and so he can see in under your hat.
+Nobody says anything for quite a while.
+Boss Vex: HA! he says. And then he puts both his hands over his mouth.
+! +vex7_end caps+3000 give.Super_Stim sfx.item
+Boss Vex: I never saw a thing! he says, in a great, loud, terrible whisper. He tucks the card in at the top of your boot. "It's a raider's word," he says. "It's worth NOTHING! Go ON!"
+[vex_redeemed] Boss Vex: She's stopped eating, he says, in his ordinary voice. She lays it out, and she doesn't eat it. So you'd better run.
+=end
+
+@coatpeg
+=start
+It's got a label. THE COURIER. There's no coat on it. Somebody's wearing it.
+
+@amelie
+=start
+[pip7_end] Dresser Amelie: Did it fit? It didn't, did it? It never would stay up.
+[pip7_end] -> end
+Dresser Amelie: Arms up! You're the NOBODY. You don't get a costume. You get a number. And I've done the hem on your hat. You can nearly see.
+Dresser Amelie: The Courier's through there. They've won it every day. They won't take the coat off. I've said, it's miles too big. They sleep in it.
+> Are they any good? -> good
+> Thank you for the hem. -> end
+=good
+Dresser Amelie: They know every move. They must have sat and watched for YEARS. Out of a window, I should think.
+=end
+
+@pip7
+=start
+[n.lost:pip7>=1] The Courier: You'll have to do better than THAT. I've got a round to do.
+[n.lost:pip7>=1] -> go
+It's your coat. It comes down to the ground. It's your hat, as well, and your bag, and the strap's been taken up by nine holes.
+The Courier: I'm the Courier, it says, in a deep sort of voice. I don't stop, and I don't get tired, and I've never been lost.
+> Take a good look. -> look
+> That bag's too heavy for you. -> heavy
+> Put it on the ground, Pip. -> pip
+=look
+There's a plait coming down at the back. There's a scab on one knee. There's a Yipper behind her with one ear up, and it's the only one in the whole of that place who's wagging.
+-> go
+=heavy
+The Courier: It is NOT. It was only heavy for the first week. Somebody's got to carry it. They were all just STANDING there. They'd put it in a glass CASE.
+-> go
+=pip
+It goes very still in there. "I'm not," says the coat. "I'm the COURIER. Pip's at home. Somebody has to go, and if I'm Pip, then nobody's... Then they're really..."
+-> go
+=go
+The Courier: So you can't have it! I'm not giving it to NOBODY!
+! fight
+
+@pip7_after
+=start
+[pip7_end] Pip: Go ON. It'll be getting cold.
+[pip7_end] -> end
+She sits down in the middle of the ring, in all that coat. There's four thousand people there, and not one of them coughs.
+Pip: You win, then. You get the bag. Only you've got to do it PROPERLY. You've got to read the whole address. And you don't leave it on the step if it's raining. And you...
+You get down on one knee. It cracks. It always does. You do up her bootlace, and you do it double.
+She looks at the knot. She looks at it for such a long time.
+[pip_helped] Pip: There's only one person who... she says. You put a finger on your lips. She's got you round the neck before you can get it back down.
+[!pip_helped] Pip: You walked right past me, once, she says. Very small. "My pup was sick. You walked right PAST me. And I've been so..." And then she's got you round the neck. You say that you know. You say you've thought about it every day.
+> Keep the bag till the morning. -> keep
+> It's too soon. Give it here. -> give
+=keep
+! +pip_bag karma+2 echo.pip_bag
+Pip: Just till the morning? You say, just till the morning. She puts it on again. She stands up so straight that she nearly goes over.
+-> out
+=give
+! +pip_nobag karma+1 echo.pip_nobag
+She gets it off over her head. It takes the hat along with it. "I'll be bigger," says Pip. You say that's just what you're afraid of.
+-> out
+=out
+"Who won?" somebody's shouting. "WHO IS it?" Pip gets up on the chair. She's got a very good pair of lungs.
+Pip: It's NOBODY! NOBODY'S won! NOBODY'S the Courier! And everyone goes "Ahh," and they start to cry again, and they look for their hankies, and there's nobody at all looking at the gate.
+! +pip7_end done.last3 job.last4 caps+6000 give.Field_Kit give.Super_Stim jingle.victory
+Pip: It's nine miles, she says, out of the side of her mouth. It's ten to four. RUN.
+=end
+
+@lamp7
+=start
+[act7_end] It's lit. You could see it from the gate.
+[act7_end] -> end
+[lamp_lit] It's lit.
+[lamp_lit] -> end
+It's out. It's burned right down to the tin. There's eleven nights of matches, in a saucer.
+> Light it. -> go
+=go
+! +lamp_lit sfx.item
+It takes three goes. There. Now if anybody was to come along the road, they'd see that there was somebody in.
+=end
+
+@cot7
+=start
+It's made up. The corner's turned down. There's a hot brick in it. It's a fresh one. It's been a fresh one every night, by the look of the scorches.
+[act7_end] There's a dent in it, about your size. It's the first you ever left.
+
+@peg7
+=start
+[key_back] A peg, with a key on it, and it's got a tag. HOME.
+[key_back] -> end
+There are two pegs. There's a doctor's coat on the one. The other's been empty for so long that it's got a shine.
+[!home_key] -> end
+> Hang up the key that says HOME. -> go
+=go
+! +key_back karma+1 sfx.item
+It's been in the lost property since the war. She'd have dropped it when she ran. It goes on the peg as if it had only been out for the afternoon.
+=end
+
+@table7
+=start
+[act7_end] Two plates. They've both been washed.
+[act7_end] -> end
+It's laid for two. There's a clean fork. There's a pan on the stove, with a lid on it, and a plate on the lid. The clock says six.
+And Doc's asleep at it, with her cheek on her arm, and her boots on, and her good cardigan. She must have sat down just for a minute.
+> Sit down in the other chair. -> sit
+> Put the blanket round her. -> blanket
+> Say, "I'm back." -> say
+=sit
+You pull out the chair. You'd forgotten it did that. It shrieks.
+-> wake
+=blanket
+You do it so carefully. You've crossed rivers with less fuss. She's got hold of your wrist before you've let go.
+-> wake
+=say
+You've said it in your head such a lot of times. It comes out as a sort of a croak.
+-> wake
+=wake
+Doc doesn't open her eyes. "You're late," she says.
+You say that you got held up.
+Doc: I told them that you weren't in yet. I said, I'll believe it when I've seen it. They brought me a HAT. It wasn't even yours.
+And then she does open them. She looks at every bit of you, from the top down, as if there'd be a part missing. She gets to your hands.
+Doc: That's a wheel, she says. I know what makes that. I know which door.
+-> seven
+=seven
+You take the docket out. It's gone all soft. You put it on the table, next to the salt. BY HAND OF COURIER NO. 7.
+She doesn't pick it up. She moves the salt.
+Doc: I got as far as the grating, she says. I could HEAR them down there. They were singing. And I thought, what if it's not clear? What if I've got it wrong? I stood there till it got light. And then I was late.
+Doc: And the next day I was a day late. It gets so that you can't. You'd be surprised how quick it gets so you can't. So I thought that I'd better stop, and bandage people.
+[doc_told] You tell her what you told him: that she lost her nerve. And you tell her what he said. "I'd have been frightened," he said. "I'd never once thought of that."
+[doc_hid] You tell her that you said she'd died on the road. "That's kind," says Doc. "It's very nearly so." She looks at it for a bit. "You'd better tell him, though," she says. "No. I had. I'll write."
+[doc_took] You tell her that you said that it was you. She doesn't say anything at all. She reaches over and she takes your plate, and she puts a second potato on it, and her hand's shaking.
+> They came up. All of them. -> up
+=up
+Doc: How many?
+You say, three hundred and six.
+Her lips are moving. She's counting. She'd have been counting for a very long time. She'd have done it every night, when she locked up. "That's everybody," says Doc. "That's everybody, and the three that were born."
+She gets out the bandage. She does both your hands, and she takes twice as long as she needs. Then she takes the lid off the pan.
+Doc: It's only stew, she says.
+It's only stew. You have two plates of it. You tell her about the dog, and the goat, and the corn with your face on. She laughs until she's got to hold on to the table. You've never heard it before. It sounds like a gate.
+[done:words] You don't tell her about the stone. She's seen it, though. "Three words," she says. "And two of them were wrong, till tonight."
+> Is the cot made up? -> cot
+> I can't stay long. -> long
+=cot
+! +stayed_home karma+1 echo.stayed_home count.stayed
+Doc: It's always made up, she says. You know that. You've just never asked.
+-> night
+=long
+! +couldnt_stay echo.couldnt_stay count.later
+Doc: I know, she says. It's only a cot. You can not stay long in it.
+-> night
+=night
+You take your boots off. It's the last thing that you remember about it, how odd the floor is.
+Once, in the night, you wake, and the lamp's lit, and she's writing something. You ask her what it is. "It's only a list," says Doc. "Go back to sleep."
+-> morning
+=morning
+And in the morning you've had an egg, and you've got your boots on, and there's one more letter. There's always one more.
+[pip_bag] Pip's on the step with the bag. She's polished it. She gives it to you, and she keeps hold of the strap for just a second longer than she needs to.
+[pip_nobag] Pip's on the step. She's brought the pup to see you off. She's measured herself against the gatepost, and she's cut the mark a bit high.
+It's not got a town on it. It only says COURIER. Doc's put it in herself. "It'll keep," she says. "It's for somebody on the road. There's no hurry. Whenever you come to it."
+You put it right down at the bottom, where you won't lose it.
+Doc: Have you got everything? she says.
+You say you have.
+Doc: Have you got EVERYTHING?
+! title.END_OF_ACT_7
+You look back, at the bend. You hardly ever do. She's still there. She's got one hand up. You can't tell if she's waving, or if it's only the sun.
+! done.last4 +act7_end caps+10000 give.Field_Kit give.Field_Kit give.Pick-Me-Up jingle.victory
+! ending
+=end
+
+@term_fair
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+fair_log | The Fairground | Notices
+
+@fair_log
+THE COURIER'S CUP. ALL CHAMPIONS. ALL WELCOME. NO COURIERS.
+[!done:last2] RINGS ONE TO EIGHT ARE OPEN. THE CORN IS HOT. THE CORN IS SORRY FOR YOUR LOSS.
+[done:last2 !pip7_end] TODAY, IN THE GRANDSTAND: NOBODY VERSUS THE COURIER.
+[pip7_end] RESULT: NOBODY WON.
+
+@last1
+[done:last1] N, O, B, O, D, Y.
+[!done:last1] You're dead. Go up Bluff Road to the Fairground, and sign on with Ott, in the Registry Tent, as somebody else.
+
+@last2
+[done:last2] Eight ribbons.
+[!done:last2] Eight rings, east of the Fairground. Beat everybody in each of them, and then see the steward.
+[!done:last2 !rib_a] Still to win: the Barge Ring.
+[!done:last2 !rib_b] Still to win: the Wire Ring.
+[!done:last2 !rib_c] Still to win: the Powder Ring.
+[!done:last2 !rib_d] Still to win: the River Ring.
+[!done:last2 !rib_e] Still to win: the Coal Ring.
+[!done:last2 !rib_f] Still to win: the Under Ring.
+[!done:last2 !rib_g] Still to win: the Fort Ring.
+[!done:last2 !rib_h] Still to win: the Home Ring.
+[!done:last2 rib_a rib_b rib_c rib_d rib_e rib_f rib_g rib_h] That's the eight. Take them to Ott, at the Registry Tent.
+
+@last3
+[done:last3] Nobody won.
+[!done:last3] The final. It's past the rope at the top of the Fairground, through the Coat Room. You're up against the Courier.
+
+@last4
+[done:last4] It was only stew.
+[!done:last4] Nine miles. Out at the back of the Grandstand, along the Back Stretch, to the light in the window. Supper's at six.
+
+@lastpost
+[done:lastpost] Nothing to deliver.
+[!done:lastpost] Four letters, out of your own left boot.
+[!done:lastpost !let7_a] Widow Thea. She's at the Powder Ring.
+[!done:lastpost !let7_b] Keeper Adah. She's at the River Ring.
+[!done:lastpost !let7_c] Tibor. He's at the Under Ring, with soup.
+[!done:lastpost !let7_d] THE OTHER ONE. He'll be a little way behind you, on the last mile home. Do that one last.
+
+@words
+[done:words] BACK BY SUPPER.
+[!done:words] Three words for a stone. Abram's in the Memorial Hall.
+[!done:words !word_a] Lemuel has one on tape, at the Wire Ring.
+[!done:words !word_b] Isom had you on a rope. He's at the Coal Ring.
+[!done:words !word_c] Bea, the baker, is at the Home Ring.
+[!done:words word_a word_b word_c] Take them to Abram.
+
+@mirrors
+[done:mirrors] He's the one who's holding your hand.
+[!done:mirrors] There's a small boy in the Hall of Mirrors, and there's eleven of him.
+
+@serpent
+[done:serpent] You can't see it with your boots on.
+[!done:serpent] Four bits of rubbish, for Oriole, at Serpent Mound.
+[!done:serpent !litter_a] A corn cob, in the corner of the Fairground.
+[!done:serpent !litter_b] A paper hat, at the Barge Ring.
+[!done:serpent !litter_c] A torn flag, at the Powder Ring.
+[!done:serpent !litter_d] A tin can, at the Under Ring.
+[!done:serpent litter_a litter_b litter_c litter_d] Take them to Oriole.
+
+# ---------------- end of act 7, The Last Circuit (v3.8)

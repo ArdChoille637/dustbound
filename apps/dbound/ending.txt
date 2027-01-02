@@ -183,8 +183,22 @@ A supply line ran from door to door, and never missed a week. What one place lac
 # The fall. Every run ends here: choices change who grieves, never the fate.
 @ending3
 =start
+[act1_end] -> far
+-> more
+=far
+! title.The_Far_Roads
+[act1_end] The boats in Hamilton went home to doors on the ground. The bridges stayed up, and nobody guarded them.
+[act2_end] When the telephone rang in Liberty, there was somebody there.
+[act3_end] The works at Kings Mills sold seed by the pound. It went off every spring.
+[act4_end] You could count forty lights on the south bank, and not one of them owed for it.
+[act5_end] In the Hollers the deeds hung on the kitchen walls, and children learned to read from them.
+[act6_end] Three hundred and six people never got used to the sky. They'd stop, in the street, and show it to one another.
+[act7_end] There was a stone at the Fairground with three words on it. For one night they'd been true.
+-> more
+=more
 ! title.One_More
-The fort was the last delivery. The courier said so out loud, in front of everybody.
+[!act7_end] The fort was the last delivery. The courier said so out loud, in front of everybody.
+[act7_end] The supper was to be the end of it. The courier had said so out loud, with both elbows on the table.
 [cinder_led] For a while the courier sat in the Marshal's chair. Then a letter came for somebody else, and nobody was going that way.
 In the morning there was one more letter. There is always one more.
 -> winters

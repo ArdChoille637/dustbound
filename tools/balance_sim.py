@@ -741,6 +741,13 @@ ACTS = (
       ((91, 89, POOL11), ("henrietta", "ivan", "jocasta", "kip", "lorenzo", "melba", "opal", "pascal")),
       ((93, 91, POOL11), ("quilla", "rupert", "sybilla", "thurman", "ursula", "vito", "bianca")),
       ((95, 93, POOL11), ("yusuf", "zola", "archie", "casper", "delphine", "errol", "faye", "gerda", "horace", "inga")))),
+    ("Act 7, The Last Circuit",
+     {"cinder7": (98, 96, POOL11), "vex7": (98, 97, POOL11), "pip7": (99, 98, POOL11)},
+     (((96, 94, POOL11), ("jute7", "calder7", "enoch7", "hush7", "bartram7", "ione7")),
+      ((96, 95, POOL11), ("maxine7", "ambrose7", "crane7", "cornelius7", "dabney7", "prewitt7")),
+      ((97, 95, POOL11), ("garrick7", "strake7", "lockwood7", "ozias7", "clementine7", "tobit7")),
+      ((98, 96, POOL11), ("sura7", "brack7", "rook7", "quill7", "ash7", "volta7")),
+      ((98, 97, POOL11), ("bruno", "drusilla", "egbert", "flavia", "gaspar")))),
 )
 
 

@@ -521,3 +521,10 @@ guide, and the decision of whether to share it publicly (D4).
   to the Rust Road. It tells who Courier No. 7 was. It ends in a fall: the courier holds the river door for three
   hundred and six people. The tunnel is Cincinnati's real unfinished subway; what the plate on its wall says is true
   ([Cincinnati Subway](https://en.wikipedia.org/wiki/Cincinnati_Subway)). The people in it are made up.
+- **v3.8.0-alpha.1** (2027-01-02), Act 7, The Last Circuit: the courier is thought dead, and every champion of the game
+  and of the acts fights once more, for a cup in the courier's name. The courier goes through it as Nobody. 20 maps, 32
+  fighters (three bosses: Cinder, Vex and whoever wears the courier's coat), eight jobs, a hall of mirrors, an ice
+  rink, Serpent Mound, and nine miles to supper with Doc. It leads into the game's ending, which has a slide for the
+  acts now; the fall stays as it was, and the letter in it is the one Doc puts in the bag here. What the plate at
+  Serpent Mound says is true ([Serpent Mound](https://en.wikipedia.org/wiki/Serpent_Mound),
+  [Ohio History Connection](https://www.ohiohistory.org/visit/browse-historical-sites/serpent-mound/)).

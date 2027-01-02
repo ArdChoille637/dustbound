@@ -683,7 +683,7 @@ def test_the_game_reads_a_map_from_the_card_when_you_walk_in_and_keeps_only_that
         assert walk(w, "up")[-1] == ("warp", "Clinic") and w.map == "Clinic"
         assert world._held[0] == "Clinic" and card.reads > n       # one map held: the newest
         assert world.get_map("Nowhere") is None and world._held[0] == "Clinic"
-        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 279
+        assert sorted(world.all_maps()) == sorted(MAPS) and len(MAPS) == 299
     finally:
         world.mount(CARD)
 
