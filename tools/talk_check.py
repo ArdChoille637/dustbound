@@ -401,6 +401,7 @@ def lint():
     sets = effects_set()
     have = {}
     for book in BOOKS:
+        BOOKS[book].forget()                # (read the file as it is now, once)
         bl = blocks(book)
         ids = [b[0] for b in bl]
         for d in sorted({i for i in ids if ids.count(i) > 1}):
@@ -412,7 +413,6 @@ def lint():
             else:
                 lint_block(book, tid, at, lines, out, sets)
             # the game's own reader must give back the same lines
-            BOOKS[book].forget()
             got = BOOKS[book].block(CARD, tid)
             if got != [ln for _, ln in lines]:
                 out.append(("error", "%s:%d" % (book, at), "@%s: the game reads this block differently" % tid))
