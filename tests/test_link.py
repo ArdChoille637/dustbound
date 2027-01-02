@@ -1042,8 +1042,13 @@ def test_a_choice_survives_a_lost_connection():
     press(app, "a", "a")                                # the answer to a choice is lost on its way
     for _ in range(3):
         tick(app)
-    while srv.hub.matches[0].turn < 2:
+        if sys.platform == "darwin":
+            time.sleep(.02)             # (the choice goes out only once the connection stands)
+    for _ in range(1000):
+        if srv.hub.matches[0].turn == 2:
+            break
         srv.step(1)
+    assert srv.hub.matches[0].turn == 2, "the choice never came"
     lk(app).hang()
     said = orders(app, srv)
     assert sum("Gilla used" in " ".join(p) for p in said) == 1, said
