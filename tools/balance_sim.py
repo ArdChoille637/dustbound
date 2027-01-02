@@ -721,6 +721,13 @@ ACTS = (
       ((66, 64, POOL11), ("leopold", "minerva", "nestor", "octavia", "porter", "rosetta", "saul")),
       ((68, 66, POOL11), ("tabitha", "uriah", "vesta", "winslow", "zora", "alvin", "blanche", "chester", "jethro", "lilac", "monty")),
       ((70, 68, POOL11), ("daphne", "elwood", "florian", "georgia", "odette", "percival", "queenie")))),
+    ("Act 4, The South Bank",
+     {"cornelius": (75, 73, POOL11), "dabney": (77, 75, POOL11), "prewitt": (80, 78, POOL11)},
+     (((71, 69, POOL11), ("rafaela", "sebastian", "theodora", "ulysses", "valentina", "wiley", "yolanda")),
+      ((73, 71, POOL11), ("abigail", "barnabas", "constance", "dexter", "eudora", "felix", "gwendolyn", "hiram", "ignatius")),
+      ((75, 73, POOL11), ("josephine", "kelvin", "loretta", "walt", "xavier", "yvette", "magnus", "nadine", "oswald",
+                          "philippa", "reuben", "sadie", "tucker", "unity", "vernice")),
+      ((78, 76, POOL11), ("zebediah", "adeline", "boniface", "cecily", "desmond", "elspeth", "fitzroy")))),
 )
 
 

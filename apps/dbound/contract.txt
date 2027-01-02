@@ -57,6 +57,13 @@
 [beat:tabitha|beat:uriah|beat:vesta] Tower Yard | Kings Mills
 [beat:jethro|beat:lilac|beat:monty] Hilltop Road | Kings Mills
 [beat:odette|beat:percival|beat:queenie] Long Way Home | Kings Mills
+[beat:rafaela|beat:sebastian|beat:theodora] Bluff Road | Light Hill
+[beat:ulysses|beat:valentina|beat:wiley] River Steps | Light Hill
+[beat:constance|beat:dexter|beat:eudora] Floodwall Walk | Maysville
+[beat:felix] Bridge Foot | Maysville
+[beat:josephine|beat:kelvin|beat:loretta] Buffalo Road | Maysville
+[beat:walt|beat:xavier|beat:yvette] Salt Lick | Old Washington
+[beat:magnus|beat:nadine|beat:oswald] Tobacco Barns | Old Washington
 
 @wanted
 WHO, wanted for taking a pump handle from a well that forty people drink from. | It was my father's pump. They took it from us first. Ask them, or don't.

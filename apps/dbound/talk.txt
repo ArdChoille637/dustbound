@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[act3_end !act4_open] bank_call | South Bank | We have no boat | mayor
 [act2_end !act3_open] thud_call | Liberty | It went thud | operator
 [act1_end !act2_open] wire_call | Liberty | Hold the line | operator
 [beat:cinder !hazel_met] ferry_bell | Fernald Camp | A bell at the Hollow | elder
@@ -669,6 +670,15 @@ pails | Dulcie | Ham and Beans | clerk
 mule | Ira | Nineteen Years | kid
 twelve | Lavinia | Twelve Stones | elder
 bills | Pru | Paper | kid
+bank1 | Adah | Two Halves | elder
+bank2 | Estelle | Forty Feet | mayor
+bank3 | Estelle | All Accounts | mayor
+bank4 | Estelle | Good Evening | mayor
+candles | Adah | Four Ends | elder
+walls | Cosima | The Eleventh | miner
+stars | Dorothea | Row D | operator
+twosides | Lucinda | The Kettle | elder
+seed | Royal | Seed | prospector
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -7428,6 +7438,9 @@ He puts it under the seat. He doesn't ask. Nor did you.
 
 @parcel_b
 =start
+[seed_sown] Widow Thea: Shh. Kneel down. There. THERE. That wasn't there this morning.
+[seed_sown] -> end
+[job:seed] -> seed
 [pru_told] Widow Thea: I burned it. I got as far as THEY ARE COMING. I thought, who is? It's only ever us.
 [pru_told] -> end
 [parcel_b] Widow Thea: I'm saving it for the morning. I like to have something to open.
@@ -7437,6 +7450,12 @@ Widow Thea: I've dug the bed already. I dug it in the spring. There's nothing to
 Widow Thea: SEED! For me? Oh, they said they'd send some. I thought that was only talk.
 ! +parcel_b sfx.item
 She holds it against her front with both arms.
+=seed
+It says SEED on it. You hold it out, and she looks at it, and she looks at you, for a good long while.
+Widow Thea: Did you look inside?
+You say you did. You say you've looked inside everything, since.
+! +seed_sown karma+1 echo.thea_seed sfx.item
+She doesn't say anything. She gets down on her knees, there and then, in her good apron.
 =end
 
 @parcel_c
@@ -8243,3 +8262,804 @@ NOTICES. Read and initial.
 [!done:bills bill_d] Liberty: down.
 
 # ---------------- end of act 3, Powder (v3.4)
+
+# ---------------- act 4, The South Bank (v3.5): the light on the hill at Ripley, the bridge at Maysville, and the gentleman with the pen
+
+@bank_call
+It's the letter out of the tray, and you've read it so often that it's coming apart. WE CAN SEE YOU. WE HAVE NO BOAT.
+There's a postmark after all, under the thumb marks. It went by way of Ripley, on the bluff. East off the South Trail, out of Peebles.
+And there's a postscript, in a different hand. "I have got a boat. Nearly. I'm on the South Trail with it on my head. DELLA."
+
+@della1
+=start
+Canoe Girl Della: Is that you? I can't see. I've got a canoe on.
+She tips it back. It's red. It's made of two halves that don't match, and a good deal of tar.
+Canoe Girl Della: I got the letter as well! They must have sent it to EVERYBODY. I thought, well, I've got the halves. And you've got the... You've got the face people say yes to.
+> [done:seed] How's Foster? -> go
+> You don't have to come. -> go
+> Give me an end. -> go
+> Not yet. -> end
+=go
+! +act4_open
+Canoe Girl Della: You take the front. You can't see anything from the front either, but you get wet first.
+! title.ACT_4:_THE_SOUTH_BANK
+You were going home. You'd got as far as the Peebles sign. You could smell the bakery.
+It's only across the river, you said to Doc, in your head. It's practically next door. Doc, in your head, went on putting the plates out.
+The bluff road goes up through the cedars. On the left there's a hill, and on the hill there's one window, and in the window there's a light. It's so small you could cover it with your thumb. You can see it for eleven miles.
+! wake.Bluff_Road:1:9:right go.Bluff_Road:1:9:right
+=end
+
+@adah
+=start
+[done:candles] -> later
+[job:candles n.candle>=4] -> up2
+[job:candles] -> wait2
+[done:bank1] -> give2
+[job:bank1] -> wait1
+Keeper Adah: My people came up those steps. In the dark, with the water still running out of their shoes. There was a light in that window, and that's what they'd been told: make for the light.
+Keeper Adah: So I keep it lit. Nobody's told me to stop. I don't suppose anybody could.
+-> ask
+=ask
+> Who wrote the letter? -> who
+> What's happening over there? -> what
+> I've got half a boat. -> take
+=who
+Keeper Adah: Estelle, in Maysville. She's mayor of what's left. She'll have written it by daylight and posted it in the river. They don't put a lamp on over there now. Not since the gentleman.
+-> ask
+=what
+Keeper Adah: There used to be forty lights. I don't know what it is. It isn't the water, and it isn't the fever, for they'd have rung the bell. They just go out, the one, and then the one next to it.
+Keeper Adah: My grandmother said there's only one thing that ever emptied that bank a house at a time. And it came with papers, too.
+-> ask
+=take
+! job.bank1
+Keeper Adah: Then you'll want a whole paddle. There was one came down with the spring water, in two pieces. I saw a bit of it by the bottom of the steps, and a bit of it on the landing. Mind the seventh step.
+=wait1
+Keeper Adah: Down the steps to the landing. It's two halves of a paddle you want. You and that girl do like things in halves.
+=give2
+Keeper Adah: You got over, then. I saw you. I saw the two of you the whole way, going round and round.
+Keeper Adah: I'm on my last box. Four more would see me to the spring. Nobody makes them. But there's ends, in odd corners, all over that bank. People put them by.
+> I'll look. -> take2
+> Use a lamp. -> lamp
+=lamp
+Keeper Adah: It's not that it has to be a candle, love. It's that it has to be SOMEBODY.
+=take2
+! job.candles
+-> wait2
+=wait2
+Keeper Adah: Four ends of candle. Any length.
+[!candle_a] If that gentleman's got a hall, he'll have a candle in it.
+[!candle_b] There's the old station, past Old Washington, where the settlers stopped.
+[!candle_c] Somebody's hiding in a curing barn, I hear, and they'll not be doing that in the dark.
+[!candle_d] And there was always one kept on the green, at Old Washington. Down at the corner.
+=up2
+! done.candles karma+1 caps+2500 give.Super_Stim give.Field_Kit echo.candles sfx.item
+Keeper Adah: Four! That's the spring. ...You've burned your thumb. Come here. Everyone who's any use has got a burn there. Look. That's mine. And my mother's was just here.
+-> later
+=later
+Keeper Adah: I've been asked what I'll do when nobody needs it. I said, I'll know that by it going quiet. And then I'll leave it lit one more night, to be sure.
+
+@window
+=start
+One candle, in a saucer. There's a ring of old wax on the sill an inch high, and you can count the years in it like a tree.
+John Parker, who rowed people over from the other side at night, wrote about a light up here. He called it a beacon. That was before there was any other way to be found.
+[act4_open !act4_end] You think of another light, and a chair. You put your hands in your pockets.
+
+@parker_plate
+=start
+JOHN P. PARKER. Born a slave in Virginia. Bought his own freedom in 1845 for 1,800 dollars. Ironfounder and inventor in Ripley by day. By night he crossed the river, and brought back hundreds.
+Under it somebody has scratched, low down, where a child could reach: HE WENT BACK. That's all. HE WENT BACK. HE WENT BACK.
+
+@paddle_a
+=start
+[paddle_a] Some splinters, and a ring where it lay.
+[paddle_a] -> end
+The blade of a paddle, stuck upright in the bank like a little gravestone.
+[!job:bank1] -> end
+! +paddle_a sfx.item
+It's been gnawed, but only on one side.
+=end
+
+@paddle_b
+=start
+[paddle_b] Brambles.
+[paddle_b] -> end
+Two foot of ash pole, in the brambles, with a good smooth place for a hand.
+[!job:bank1] -> end
+! +paddle_b sfx.item
+Your hand goes into the smooth place by itself. Somebody rowed a long way with this.
+=end
+
+@della2
+=start
+[done:bank1] -> again
+[job:bank1 paddle_a paddle_b] -> whole
+[job:bank1] Canoe Girl Della: I've tried it with a plank. It goes sideways. Have you got a paddle? Have you got ANY of a paddle?
+[job:bank1] -> end
+Canoe Girl Della: She's ready. I've tarred her twice. I've tarred ME twice. Go and ask at the house what we do about a paddle.
+=whole
+Canoe Girl Della: That's the top of it, and that's the bottom of it! It's going to be BRILLIANT. Hold that. Hold that. Now don't ever let go of it.
+> Push off. -> cross
+> Wait for dark. -> dark
+=dark
+You sit on the bank till the light on the hill is the only thing left. Somebody must have sat just here, looking at it from the other side.
+-> cross
+=cross
+! done.bank1 +crossed_south karma+1 caps+2500 give.Field_Kit echo.crossed_south sfx.item
+You go round three times before either of you gets the way of it. After that it's easy. It's so easy that you don't like it.
+In the middle there's no sound at all. You look back: there's the light. You look ahead: there isn't anything.
+Canoe Girl Della: It's just a river, isn't it? It's only WATER. Why did everybody always...
+She doesn't finish it. Something bumps, very softly. That's Kentucky.
+! wake.Limestone_Landing:9:4:down go.Limestone_Landing:9:4:down
+=again
+Canoe Girl Della: Over again? I've learned to do it straight. It's not nearly as much fun.
+> Take me over. -> over
+> Not yet. -> end
+=over
+! go.Limestone_Landing:9:4:down
+=end
+
+@della3
+=start
+[bridge_up] Canoe Girl Della: You could WALK it now. You could just walk. I'll take you, though, if you like. For the company.
+[!bridge_up] Canoe Girl Della: I'll wait. I'm good at it. I've got a whole half a pie.
+> Take me back over. -> over
+> Stay there. -> end
+=over
+! go.Ripley_Landing:9:5:up
+=end
+
+@estelle
+=start
+[act4_end] -> later
+[done:bank4] -> later
+[job:bank4] -> wait4
+[done:bank3] -> give4
+[job:bank3 sale_end] -> up3
+[job:bank3] -> wait3
+[done:bank2] -> give3
+[job:bank2 bridge_end] -> up2
+[job:bank2] -> wait2
+Mayor Estelle: You came. I put it in a bottle and I threw it in, and I said to the whole council, well, that's that. And you CAME. The council's me and Clovis.
+-> ask
+=ask
+> What's in the hills? -> hills
+> Why not light a lamp? -> lamp
+> What do you need? -> take
+=hills
+Mayor Estelle: A company. It used to be a seam of coal, and then it was a town, and now it's just the Company. It wants hands. It doesn't come for them. It's got a gentleman who does that. He says good evening.
+Mayor Estelle: It's so small, what he asks. It's forty caps, for the roof, or the doctor, and your name here. He's ever so nice about it. And then a month goes by, and it's four hundred.
+-> ask
+=lamp
+Mayor Estelle: He walks along, of an evening, and he looks for a lamp. If there's a lamp there's somebody home. That's why I said don't send. Every time your light came round, he could see which of us had curtains.
+You think of a winter of nights. You'd thought you were keeping them company.
+-> ask
+=take
+! job.bank2
+Mayor Estelle: People would go, if there was anywhere to go. There's a bridge. It's all there but forty feet. Cornelius has the planks. He's had them for years. He's got it into his head there ought to be a gap.
+-> wait2
+=wait2
+Mayor Estelle: Up on the Floodwall, and east, to the Bridge Foot. And then out. Cornelius is at the end of it. He's a bit of an end-of-it sort of man.
+=up2
+! done.bank2 karma+1 caps+3000 give.Field_Kit sfx.item
+Mayor Estelle: I walked to the middle. I had to sit down. I've lived here sixty years, and I've never once stood in the middle and seen us from OUTSIDE. We're so small! We're lovely!
+[bridge_free] Mayor Estelle: Nineteen went over this morning. One of them came back for a hat.
+[bridge_watch] Mayor Estelle: And somebody on the gate who asks, but doesn't write it down. That's right. That's what I'd have said.
+-> give3
+=give3
+! job.bank3
+Mayor Estelle: He's moved it up. Now there's a bridge he's in a hurry. They're selling all the accounts, tonight, in the big warehouse at the east end of this street. Not the people. They're very particular about that. Only what the people OWE.
+-> wait3
+=wait3
+Mayor Estelle: The Auction Floor, straight along, east. It's two sisters. They talk so fast you've bought something before you've sat down. Keep your hands in your lap.
+=up3
+! done.bank3 karma+1 caps+3500 give.Super_Stim sfx.item
+Mayor Estelle: It's stopped. You can hear that it's stopped. I didn't know you could hear that.
+-> give4
+=give4
+! job.bank4
+Mayor Estelle: But they've only the one copy in there. He's got the others. He's taken the old courthouse, up at Old Washington, on the green. On THAT green. My grandmother wouldn't walk on it. She'd go round.
+-> wait4
+=wait4
+Mayor Estelle: South, up the Buffalo Road, and right at the top: Old Washington. He'll be in. He'll be pleased to see you. That's the worst of him, he means it.
+=later
+[act4_end] Mayor Estelle: Forty lights. I counted them from the bridge. And there's one in your window, at the back, that you don't know about. We put it there when you went up. It's only so that you can find us.
+[!act4_end] Mayor Estelle: What did he say? What did he say we owe?
+
+@patsy
+=start
+[act4_end] Patient Patsy: I've got the whole bed. I don't know which side to lie on.
+[act4_end] -> end
+Patient Patsy: It was for the doctor. I signed so's I could pay the doctor. And then he came round and said that the doctor's stopped being free, on account of everybody paying.
+=end
+
+@mortimer
+=start
+[beat:prewitt] Clerk Mortimer: I've burned the book. And then I thought, oh, that was the only thing I'd got to do. And then I thought: OH.
+[beat:prewitt] -> end
+Clerk Mortimer: You sign in, and you sign out. I had a man sign in and not sign out, and I had to charge him for the week. He'd only put his head round the door.
+> What if I don't sign? -> not
+> I'm only looking. -> end
+=not
+Clerk Mortimer: Then you're not here. I should be careful of that. They've had people not be here for years.
+=end
+
+@pen
+=start
+A lovely pen, on a chain. It fits your hand. It's warm. It would be no trouble at all.
+[act4_end] You know just how little trouble it is.
+You put it back.
+
+@cable
+=start
+[cable_tied] The loose cable's wound in and tied off. It sings a bit, in the wind, and it holds.
+[cable_tied] -> end
+[beat:cornelius] The winch has been greased. It's had a bow tied on it.
+[beat:cornelius] -> end
+A winch, and a cable as thick as your arm, that's come loose. It's flying about out there over the deck, and in this weather it'd bring down any spark that was going.
+> Wind it in. -> wind
+> Leave it. -> end
+=wind
+! +cable_tied sfx.item
+It takes your whole weight. It comes in a foot at a time, and every foot it says something to you. At last you get a hitch round it, and the bridge stops shivering.
+=end
+
+@cornelius
+=start
+[n.lost:cornelius>=1] Bridge Man Cornelius: Ten caps. You still owe me for falling off.
+[!n.lost:cornelius] Bridge Man Cornelius: That's the end. You've seen it. Ten caps back.
+[cable_tied] Bridge Man Cornelius: It's stopped singing. Who's been at my cable? I can't tell what it's going to do if it doesn't SAY.
+-> ask
+=ask
+> Why is there a gap? -> gap
+> Who pays you? -> pays
+> Put the planks down. -> go
+=gap
+Bridge Man Cornelius: My brother went over. The week of the water. He said, I'll be back Tuesday. I thought, if I leave it, they'll all go. They'll all say Tuesday. So I took some out. Just some. So that people would have a think.
+! +gap_why
+-> ask
+=pays
+Bridge Man Cornelius: The gentleman does. He said I was a far-sighted man. It's ten caps a day to go on thinking what I thought already. You'd not say no to that.
+-> ask
+=go
+Bridge Man Cornelius: And let the whole town walk out into the middle of THAT? There's weather! There's wind! There's the other side!
+! fight
+
+@cornelius_after
+=start
+[bridge_end] Bridge Man Cornelius: I walked it. I got as far as Ohio. I stood there. It's got the same grass.
+[bridge_end] -> end
+He's sat down on the edge with his feet over. The planks are stacked behind him. He's kept them dry. He's kept them oiled, even.
+Bridge Man Cornelius: It's four minutes' work. I've timed it. I've laid them out at night, and then taken them up again before it got light. What'll you have me do? After?
+> Lay them. No toll, no gate. -> free
+> Lay them, and keep a watch. -> watch
+> [gap_why] It's Tuesday, Cornelius. -> tues
+=free
+! +bridge_up +bridge_end +bridge_free karma+1 rep.town+1 echo.bridge_free sfx.item
+Bridge Man Cornelius: No gate. And anybody can just... Both ways? ...Well, hold the other end, then.
+=watch
+! +bridge_up +bridge_end +bridge_watch caps+2000 rep.town+1 echo.bridge_watch sfx.item
+Bridge Man Cornelius: I'll ask them where they're off to. Not to stop them. Only so there's one person who knows.
+=tues
+! +bridge_up +bridge_end +bridge_free karma+2 echo.bridge_tuesday sfx.item
+He doesn't say anything. He gets up, and picks up a plank, and puts it down, and walks along it, and holds out his hand behind him for the next. When the last one's in he keeps on walking.
+=end
+
+@cosima
+=start
+[done:walls] -> later
+[job:walls lime clay indigo] -> all
+[job:walls] -> wait
+Muralist Cosima: There are ten of them. I didn't do those. I only keep them in the pink. But there's one bit of wall at the end with nothing on it, and it's been looking at me.
+> What would you paint? -> what
+> What do you need? -> take
+> Nice horses. -> end
+=what
+Muralist Cosima: That's it, you see. The ten are all of what we WERE. I don't know how to do one of what we are. I keep getting as far as the sky.
+-> take
+=take
+! job.walls
+Muralist Cosima: White, and red, and blue. You can make anything out of those, or at any rate I can. There's lime on the landing, and red clay at the Salt Lick, and there's indigo gone wild somewhere about the barns.
+=wait
+Muralist Cosima: White, red, blue.
+[!lime] White's the lime bank, at Limestone Landing.
+[!clay] Red's the clay, at the Salt Lick. Take a spoon.
+[!indigo] Blue's in the Tobacco Barns, in the weeds at the east end.
+=all
+Muralist Cosima: Oh, that's a good red. That's been WALKED on. Right. I've got the colours, and I've got the wall. You've been all over. What goes on it?
+> The bridge, with people on it. -> bridge
+> A table, with everybody at it. -> table
+> A door. Leave it open. -> door
+=bridge
+! +wall_bridge done.walls karma+1 caps+2200 give.Field_Kit echo.wall_bridge sfx.item
+Muralist Cosima: From underneath! So you can see all their boots! Which way are they going? ...Both. Yes. BOTH.
+=table
+! +wall_table done.walls karma+1 caps+2200 give.Field_Kit echo.wall_table sfx.item
+Muralist Cosima: I'll need to know what they're eating. I'll have to go and ask every house. Oh, that's clever. That's very clever of you. Was that on purpose?
+=door
+! +wall_door done.walls karma+1 caps+2200 give.Field_Kit echo.wall_door sfx.item
+Muralist Cosima: Just a door? ...With a light on, inside. And somebody's coat on the hook. And you don't put in who it's for. She's looking at you. She's already looking at you like paint.
+=later
+[wall_bridge] Muralist Cosima: There's a lad brings his gran to look at her own boots.
+[wall_table] Muralist Cosima: They've asked me to put in more chairs. Every week. I've had to go round the corner.
+[wall_door] Muralist Cosima: People knock on it. I've seen them. They think nobody's looking, and they give it a little knock.
+=end
+
+@lime
+=start
+[lime] White bank. You've a white sleeve to match.
+[lime] -> end
+A white bank, soft as cheese. The whole town was called after it, once.
+[!job:walls] -> end
+! +lime sfx.item
+You fill your hat with it. You'll have to get another hat.
+=end
+
+@clay
+=start
+[clay] Red mud, and hoof marks.
+[clay] -> end
+Red clay, and it's all hoof marks, one on top of another, going down and down.
+[!job:walls] -> end
+! +clay sfx.item
+You take it from between two of the marks, so as not to spoil either.
+=end
+
+@indigo
+=start
+[indigo] Cut stalks. It'll come again.
+[indigo] -> end
+A weed, with a blue bruise where you've trodden on it.
+[!job:walls] -> end
+! +indigo sfx.item
+Your hands go blue to the wrist. It won't come off for a month. People will shake hands with you very carefully.
+=end
+
+@dorothea
+=start
+[done:stars] Usher Dorothea: They go to sleep looking up, now. I used to have them all lying on their sides.
+[done:stars] -> end
+[job:stars n.bulb>=4] -> all
+[job:stars] -> wait
+Usher Dorothea: We've got sixty in here. It's got the thickest walls, and it's got no windows, so he can't see if there's a light on. But it's so DARK. There were stars in that ceiling. You'd sit down and it'd be night, and you weren't frightened of it.
+> What happened to them? -> take
+> I'll be quiet. -> end
+=take
+! job.stars
+Usher Dorothea: The bulbs went. All of them but the holes. I only want four. You can do a lot with four, if you put them in the right place.
+=wait
+Usher Dorothea: Four bulbs. It doesn't matter what they were for.
+[!bulb_a] There's one rolled under the seats in here, on the west side. I can't put my hand there. It's somebody's hair.
+[!bulb_b] On the Floodwall, at the west end, there's a lamp nobody lights.
+[!bulb_c] And one on a wreck down by the Bridge Foot.
+[!bulb_d] And those who're in the curing barn had a lantern. Ask them. Nicely.
+=all
+Usher Dorothea: One, two, three, four. Now. Where do we put them?
+> The Dipper, pointing north. -> north
+> Just anywhere. Like real ones. -> any
+=north
+! done.stars karma+1 caps+2000 give.Super_Stim echo.stars_north sfx.item
+Usher Dorothea: Four's enough for the cup. They can do the handle for themselves. ...There. North. Everybody in this bit of the country always did want to know where that was.
+=any
+! done.stars karma+1 caps+2000 give.Super_Stim echo.stars_any sfx.item
+She goes up the ladder with her eyes shut. Then she pulls the switch, and sixty people breathe in. "I can see my house," says somebody very small, in row D.
+=end
+
+@bulb_a
+=start
+[bulb_a] Dust, and a boiled sweet.
+[bulb_a] -> end
+Something round and smooth, under the last seat. It's next to somebody's ear.
+[!job:stars] -> end
+! +bulb_a count.bulb sfx.item
+They don't wake. They say "It isn't Tuesday," very clearly, and turn over.
+=end
+
+@bulb_b
+=start
+[bulb_b] A lamp with no bulb.
+[bulb_b] -> end
+An old street lamp, on top of the wall. It's been switched off and tied up with string, so that nobody'd do it by mistake.
+[!job:stars] -> end
+! +bulb_b count.bulb sfx.item
+You unscrew it with your sleeve. It's seen a lot of river.
+=end
+
+@bulb_c
+=start
+[bulb_c] A wreck, winking at nobody.
+[bulb_c] -> end
+A car, or it was. It got this far and there wasn't any more bridge. One of its lamps is whole.
+[!job:stars] -> end
+! +bulb_c count.bulb sfx.item
+There's a picnic on the back seat. It's all laid out. You shut the door again.
+=end
+
+@bulb_d
+=start
+[bulb_d] A lantern, and a candle in it now.
+[bulb_d] -> end
+A railway lantern, hung on a nail. It's got a good bulb and no battery.
+[!job:stars] -> end
+! +bulb_d count.bulb sfx.item
+"You can have it," says a voice out of the rafters. "We've got used to it. Tell Dorothea it's from us. Don't tell her where."
+=end
+
+@candle_a
+=start
+[candle_a] An empty candlestick. It's silver.
+[candle_a] -> end
+A long white candle in a silver stick. It's never been lit. It's for show.
+[!job:candles] -> end
+! +candle_a count.candle sfx.item
+=end
+
+@candle_b
+=start
+[candle_b] A stump, with a hollow in it.
+[candle_b] -> end
+In a hollow stump, in a twist of oilcloth: an inch of tallow, and a dry match.
+[!job:candles] -> end
+! +candle_b count.candle sfx.item
+Somebody put that by for somebody. You leave the match.
+=end
+
+@candle_c
+=start
+[candle_c] A saucer.
+[candle_c] -> end
+A stub, pinched out, and still a bit warm. Up in the rafters nobody says anything at all.
+[!job:candles] -> end
+! +candle_c count.candle sfx.item
+"Take it," says the baby's mother. "We know who it's for."
+=end
+
+@candle_d
+=start
+[candle_d] A stone with wax on it.
+[candle_d] -> end
+On a stone at the corner of the green there's a candle end. There's wax under it, and wax under that. People have been doing this for a very long time.
+[!job:candles] -> end
+! +candle_d count.candle sfx.item
+You don't like to. Then you see that there's a new one, next to it, and a hand drawing back behind the hedge. "Go on," says the hedge. "I always bring two."
+=end
+
+@gavel
+=start
+[gavel] A block of wood, with a dent in it.
+[gavel] -> end
+[beat:dabney] A small hammer. Somebody's using it to crack nuts.
+[beat:dabney] -> end
+A small hammer, on a block. Every time one of the sisters runs out of breath the other one picks it up, and they're off again.
+> Put it in your pocket. -> take
+> Leave it. -> end
+=take
+! +gavel sfx.item
+Nothing's sold till it comes down. You've got it. It weighs about as much as an egg.
+=end
+
+@dabney
+=start
+[n.lost:dabney>=1] The Dabney Sisters: Back again back again who'll say back again...
+[!n.lost:dabney] The Dabney Sisters: AND a courier, a courier, one careful owner, what'll you give me, who'll start me at fifty...
+[gavel] The Dabney Sisters: ...going, going... Where's the hammer? Where's the HAMMER, Etta? I can't STOP without it!
+-> ask
+=ask
+> Do you know what you're selling? -> what
+> It was tobacco, once. -> leaf
+> No sale. -> go
+=what
+The Dabney Sisters: Paper! It's only paper! Dot says so. Etta says so. We don't look over there, where they're sitting. There's a rope. It's quite a nice rope.
+! +dabney_what
+-> ask
+=leaf
+The Dabney Sisters: It WAS. Oh, the smell of it! Four million pounds in a season, and Father on the block, and you could hear him in Ohio. He never sold a thing in his life that could look at him.
+One of them has stopped talking. The other one goes on for a bit by herself.
+-> ask
+=go
+The Dabney Sisters: No SALE? You can't say no sale! There's always a sale! Somebody give me SIXTY!
+! fight
+
+@dabney_after
+=start
+[sale_end] The Dabney Sisters: Who'll give me ten for a cabbage? Ten for the cabbage! It's a lovely cabbage. It can't look at you at all.
+[sale_end] -> end
+It's gone quiet. It's such a big room. Behind the rope there are forty people sitting on their luggage. They've stopped looking at the floor.
+The Dabney Sisters: Etta. ETTA. That's Barnabas. He mended our gate.
+> Take the rope down. -> rope
+> [dabney_what] Now look at them. -> look
+=rope
+! +sale_end caps+2500 give.Field_Kit rep.town+1 echo.sale_rope sfx.item
+They take an end each. They fold it, the way you'd fold a sheet, walking in to meet in the middle. Nobody in the whole place says anything, and then somebody's bag falls over, and everybody gets up.
+=look
+! +sale_end karma+2 give.Pick-Me-Up rep.town+1 echo.sale_look sfx.item
+They do. It takes a long while. They go along the row, and they say each name, slowly, one word at a time. It's the slowest they've ever talked in their lives.
+=end
+
+@solomon
+=start
+Green Keeper Solomon: They sold people here. From just about where you've got your feet. There's some who'd like it to be a flower bed, and I understand that. I keep it as grass. Short grass. So there's nothing for it to hide behind.
+[beat:prewitt] Green Keeper Solomon: And when he put up his brass plate, I thought: you've come to the right place, haven't you? You knew. You could smell it.
+[beat:prewitt] -> end
+> What does he want with it? -> want
+> Thank you for keeping it. -> thank
+=want
+Green Keeper Solomon: He said it was handy for the road. I said it always was.
+=thank
+Green Keeper Solomon: Somebody has to cut it. You'd be surprised how fast it grows.
+=end
+
+@royal
+=start
+[done:seed] Seedsman Royal: Is it up yet? It'll be up. You never see it happen. You only turn round.
+[done:seed] -> end
+[job:seed seed_sown] -> up
+[job:seed] -> wait
+Seedsman Royal: I've got the only real seed for sixty miles. He's offered me eight hundred for it, to lock it up. Said it'd be worth more if nobody else had any. I said, it's worth more when it's IN something.
+> I know a widow with a bed dug. -> take
+> What's it cost? -> cost
+=cost
+Seedsman Royal: Who's it for? That's what it costs.
+> A widow called Thea. Over the river. -> take
+> Just asking. -> end
+=take
+! job.seed
+Seedsman Royal: Dug it in the spring? And it's still dug? You know somebody told her it was coming, then.
+[parcel_b] You say you know. You say that it was you.
+Seedsman Royal: Beans round the outside, squash in the middle, and that one wherever it likes. Go on. It's a fair step. Mill Race, at Kings Mills. Don't get it wet. Then DO get it wet.
+=wait
+Seedsman Royal: Thea, at the Mill Race, at Kings Mills. She'll know what to do. They always know what to do. It's only the seed they haven't got.
+=up
+! done.seed karma+1 caps+2000 give.Trail_Mix give.Trail_Mix give.Super_Stim echo.seed_sown sfx.item
+Seedsman Royal: What did she say? ...She didn't say anything? She just got straight down on her knees? That's the one. That's who it's for.
+=end
+
+@lucinda
+=start
+[letter_read] Sister Lucinda: She's coming on Sunday. She'll want to rearrange my kitchen. I've put everything in the wrong place, so she'll have something to do.
+[letter_read] -> end
+[job:twosides] -> read
+Sister Lucinda: I watch for a light on the other side. Ohio, up on the hill. My sister said she'd put one in the window the day she was ready to say sorry. It's been lit for thirty years. I thought: that can't be for me.
+> That's Adah's. -> adah
+> I've come from there. -> adah
+=adah
+Sister Lucinda: Adah. ADAH lights it? That's what she's called! ...So it's been lit the whole TIME?
+> I'll take her a word. -> take
+> You could walk over. -> walk
+=walk
+[!bridge_up] Sister Lucinda: There's forty feet of it missing. There's always been forty feet missing. Hers and mine.
+[bridge_up] Sister Lucinda: What'd I say, though? I can't just walk in and SAY it.
+-> take
+=take
+! job.twosides
+Sister Lucinda: No. Don't take her a word. Bring me one. Tell me what it says on the sill, by the saucer. She'd never say it out loud. She used to scratch things.
+=read
+[sill_read] Sister Lucinda: Well? What did it say?
+[sill_read] -> tell
+Sister Lucinda: On the sill, by the saucer. It'll be small. She always wrote small when she was wrong.
+=tell
+> "LU. THE KETTLE'S ON." -> end2
+=end2
+! +letter_read done.twosides karma+1 caps+2200 give.Field_Kit echo.two_sides sfx.item
+She doesn't say anything. She puts on her hat. She takes it off again. "Thirty years," she says. "It'll have boiled DRY."
+=end
+
+@sill
+=start
+[sill_read] LU. THE KETTLE'S ON. There's a fresh scratch under the last word.
+[sill_read] -> end
+The window sill, seen from the side. There's something scratched in the paint, quite small, under the edge of the saucer.
+! +sill_read sfx.item
+LU. THE KETTLE'S ON.
+You look round. Adah is looking very hard at a teapot.
+=end
+
+@phineas
+=start
+[act4_end] Runaway Phineas: YOU signed? You read it, and you SIGNED? ...Listen, then. Don't buy anything. Not even a match. Not for the first week. And when it goes quiet down there, don't ask.
+[act4_end] -> end
+Runaway Phineas: I walked out. I walked three nights. It was forty caps for the doctor, and I worked it off for two years, and when I left I owed six hundred.
+> How can that be? -> how
+> What's up there? -> what
+=how
+Runaway Phineas: The lamp's theirs, and the pick's theirs, and the bed's theirs. They don't pay you in caps. They pay you in THEIRS. It's got a hole in the middle. You could only ever spend it at the one shop.
+=what
+Runaway Phineas: It's a town. It's got a school, it's got a band. It's the cleanest place I ever saw. And it's all over a hole. And at night you can hear something walking about in it.
+=end
+
+@clause
+=start
+[read_it] The deed. You've got the one line by heart.
+[read_it] -> end
+[beat:prewitt] A deed, torn across.
+[beat:prewitt] -> end
+It's four pages long. It's very polite. The first page says what you keep: the house, the field, the view. You could stop there. Everybody stops there.
+> Read it. All of it. Aloud. -> read
+> Leave it. -> end
+=read
+! +read_it sfx.item
+It takes a quarter of an hour. And there it is, at the bottom of the third page, in the same small, polite hand: ALL THAT LIES BENEATH, AND WHATEVER MAY BE NEEDFUL TO REACH IT, FOR EVER.
+He piles it up round himself, one page on another, and every page makes him harder to get at. But only for as long as nobody has read it.
+=end
+
+@prewitt
+=start
+[n.lost:prewitt>=1] Land Agent Prewitt: Good evening. I've kept your place for you. I marked it with a ribbon.
+[!n.lost:prewitt] Land Agent Prewitt: Good evening. Do sit down. You've had a long road, and nobody's offered you a chair, have they? Not once. I notice things like that.
+[read_it] Land Agent Prewitt: Ah. You read to the end. How very tiring for you. Hardly anyone does. I always feel it's a little rude.
+-> ask
+=ask
+> They owe forty, not four hundred. -> owe
+> What does the Company want? -> want
+> Did you ever work up there? -> work
+> Open the cupboard, Prewitt. -> go
+=owe
+Land Agent Prewitt: There's the forty. There's the pen. There's the candle I read it to them by. I never ask for anything that isn't there on the page. I've never told a lie. I've never raised my hand, or my voice.
+-> ask
+=want
+Land Agent Prewitt: It wants to go on. They all do. I shouldn't think about it as a wicked thing. Think of it as a very deep well, and somebody has to keep putting something in, so as not to hear that it hasn't got a bottom.
+! +prewitt_want
+-> ask
+=work
+He looks at his hands. There are little blue marks in them, under the skin, like writing. You don't get those from paper.
+Land Agent Prewitt: Nine years. It was for a roof. They told me I had such a nice way of talking. They said, you could work it off with THAT.
+! +prewitt_work
+-> ask
+=go
+Land Agent Prewitt: I do wish you hadn't stood up.
+! fight
+
+@prewitt_after
+=start
+[act4_end] The chair's empty. He's left his coat on the back of it. In the pocket there's a tin check, with a number on it, and a hole in the middle.
+[act4_end] -> end
+The cupboard's open. It goes back a long way. There's every house on the south bank in there, tied up in pink tape, and every one is asleep on its side.
+[prewitt_work] Land Agent Prewitt: I've got mine in there as well. I go and look at it, sometimes. It's four thousand, now.
+Land Agent Prewitt: You can have them. Do. But it won't help, you know. There's the third copy. It's up the hill. It isn't the paper that's owed, it's the DEBT. It's all been added up. Somebody's going to come down for it. They won't say good evening.
+> Burn them. All of them. -> burn
+> Give them back, house by house. -> back
+=burn
+! +deeds_burnt karma+1 rep.town+1 echo.deeds_burnt sfx.item
+You do it on the green. Solomon brings the matches. People come out of their doors, and stand all round the edge, and then they come and stand on the grass. Some of them never have before.
+-> debt
+=back
+! +deeds_back karma+1 rep.town+2 echo.deeds_back sfx.item
+It takes you nine days. You knock, and you say whose it is, and you read them the line. Some of them cry. One of them hits you. One of them says, "Will you read it to me again? I want to learn how it goes."
+-> debt
+=debt
+And that evening there's a bell, a long way up in the hills. It rings twice, and it stops, as if it was waiting to hear how many would come.
+Land Agent Prewitt: That's the count. They're two hundred short. They'll be down by morning. ...It doesn't have to be two hundred, of course. It never did. It only needs to balance. It could all go under one name, if it was a name that was good for it.
+Nobody says anything. You look round, for who he's talking about.
+Everybody's looking at you. Nobody asks. You do wish that one of them had asked.
+-> sign
+=sign
+He's holding out the pen.
+> Sign it COURIER. -> name
+> Sign it with your own name. -> own
+> Make a cross, as they all did. -> cross
+=name
+! +signed_courier echo.signed_courier
+It's what it says on your bag. It's what it says on the stone, if anybody ever cuts you one. You find that you're not sure how you'd spell the other.
+-> close
+=own
+! +signed_name karma+1 echo.signed_name
+It takes you a moment to remember it. Your hand does it in the end. It comes out in the writing you had when you were ten.
+-> close
+=cross
+! +signed_cross karma+1 echo.signed_cross
+One line down, and one line over. It looks like a kiss, or a grave, or a place on a map.
+-> close
+=close
+! title.END_OF_ACT_4
+It's forty thousand, when he's added it up. He sands it, and he blows on it. "I am sorry," he says. He does mean it. He's always meant it.
+[pip_helped] Pip's come over the bridge. She's brought you your supper. She looks at the paper, and she looks at you. "You read it, though," she says. "You read ALL of it." You say you did. She sits down on the kerb and eats the supper herself.
+[!pip_helped] Della has pulled the canoe right up the hill, so as to be there. "It's only a month, isn't it?" she says. "You'll only be a month." You say that's right.
+All along the river, that night, they put their lamps on. Forty, and then sixty, and then you can't count them. Adah sees it from the other side. She blows out hers, just to look. And then she lights it again.
+[wall_door] On the wall there's a door with somebody's coat in it. You see now that it's yours.
+It's only till it's paid. You've never left a thing undelivered. You button up your collar, and start to walk, and you don't look at the lights. You know that if you look at them you'll count.
+! done.bank4 +act4_end caps+5000 give.Field_Kit give.Field_Kit give.Pick-Me-Up jingle.victory
+=end
+
+@ice_slab
+=start
+A block of ice as big as a door, packed in straw. It was cut out of the river, in a winter when you could still cut it. There's a fish in it. There's a leaf. Right in the middle there's a letter.
+You can read the outside. TO WHOM IT MAY CONCERN. You could wait for it to thaw. You'd be here for a very long time. For once it isn't you that's late.
+You pat it, and you go.
+
+@st_station
+=start
+[com:station] -> home
+Steward Prudence: It was a station before there was a town. You'd run for it, and they'd shut the gate behind you. That's all a station is. It wants a seventh log, and then it's a wall.
+> [caps>=150] I'll lift. Here's 150 caps. -> found
+> Not yet. -> bye
+=found
+! caps-150 karma+1 rep.town+1 sfx.item
+Steward Prudence: And UP. There. You've got a good back. Now it's a wall, and we're on this side of it, and he's on that.
+! commune.station
+=home
+Steward Prudence: Nobody's signed a thing. I had a book for it, and I've given it to the children to draw in.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.station
+=bye
+Steward Prudence: If you're ever running, run this way.
+
+@term_hill
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+
+@term_mays
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+mays_log | Mayor's Office | The count
+
+@term_wash
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+
+@mays_log
+Lamps on the south bank, by evening.
+New Year: 40. February: 33. March: 19. Last night: 11.
+[done:bank2] The bridge is up. People going over: 19. People coming back for hats: 1.
+[done:bank3] Sales: none. Ever again, says the Mayor. She has underlined it.
+[act4_end] Tonight: I stopped counting. E.
+
+@bank1
+[done:bank1] You're over. It was only a river.
+[!done:bank1] Della's canoe wants a paddle. Two halves of one: by the bottom of the River Steps, and on Ripley Landing.
+[!done:bank1 paddle_a] You have the blade.
+[!done:bank1 paddle_b] You have the handle.
+[!done:bank1 paddle_a paddle_b] Della's on the landing, below the steps.
+
+@bank2
+[done:bank2] The bridge goes all the way across.
+[!done:bank2 !bridge_end] Cornelius keeps a gap in the long bridge. Floodwall Walk, north of Maysville, then the Bridge Foot, then out to the middle.
+[!done:bank2 bridge_end] The planks are down. Tell Mayor Estelle in Maysville.
+
+@bank3
+[done:bank3] Nobody's account is for sale.
+[!done:bank3 !sale_end] They're selling what people owe, on the Auction Floor, at the east end of Maysville.
+[!done:bank3 sale_end] The sale's stopped. Tell Mayor Estelle in Maysville.
+
+@bank4
+[done:bank4] It's all under one name now. Yours.
+[!done:bank4 !beat:prewitt] Land Agent Prewitt has the deeds, in the old courthouse at Old Washington, up the Buffalo Road from Maysville.
+[!done:bank4 beat:prewitt] The cupboard's open. Talk to Prewitt.
+
+@candles
+[done:candles] The light on the hill has candles till the spring.
+[!done:candles] Four candle ends for Adah, on Light Hill. They're all on the south bank.
+[!done:candles candle_a] Paper Hall: found.
+[!done:candles candle_b] Kenton's Station: found.
+[!done:candles candle_c] The Curing Barn: found.
+[!done:candles candle_d] The green at Old Washington: found.
+
+@walls
+[done:walls] There's an eleventh picture on the wall at Maysville.
+[!done:walls] Three colours for Cosima, by the wall in Maysville.
+[!done:walls !lime] White: the lime bank at Limestone Landing.
+[!done:walls !clay] Red: the clay at the Salt Lick.
+[!done:walls !indigo] Blue: indigo, at the east end of the Tobacco Barns.
+
+@stars
+[done:stars] There are four stars in the Theatre at Maysville.
+[!done:stars] Four bulbs for Dorothea, at the Theatre in Maysville.
+[!done:stars bulb_a] The Theatre: found.
+[!done:stars bulb_b] The Floodwall: found.
+[!done:stars bulb_c] The Bridge Foot: found.
+[!done:stars bulb_d] The Curing Barn: found.
+
+@twosides
+[done:twosides] Lucinda is going over on Sunday.
+[!done:twosides !sill_read] Lucinda, in Old Washington, wants to know what's scratched on her sister Adah's window sill. The house on Light Hill, by the saucer.
+[!done:twosides sill_read] LU. THE KETTLE'S ON. Tell Lucinda in Old Washington.
+
+@seed
+[done:seed] Beans round the outside, squash in the middle.
+[!done:seed !seed_sown] Real seed from Royal, for Widow Thea at the Mill Race, by Kings Mills.
+[!done:seed seed_sown] It's sown. Tell Royal in Old Washington.
+
+# ---------------- end of act 4, The South Bank (v3.5)

@@ -10,4 +10,5 @@ mill | Mill Fork | creek rust
 rust | Rust Road | mill feli
 north | North Landing | mast
 mast | Dairy Barn | north race
-race | Mill Race | mast
+race | Mill Race | mast station
+station | Kenton's Station | race

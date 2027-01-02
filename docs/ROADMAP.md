@@ -494,3 +494,9 @@ guide, and the decision of whether to share it publicly (D4).
   hidden magazine, a hilltop where nobody fights, a ninth commune, and a way home that opens from the far side at Shard
   Ridge. It ends in a fall: the courier takes the Sender's chair. In the bots, a drifter in a narrow place is waited
   out instead of ending the round.
+- **v3.5.0-alpha.1** (2027-01-01), Act 4, The South Bank: the bluff road out of Peebles, the light on the hill at
+  Ripley, over the river in Della's canoe to Maysville, the unfinished bridge, the auction of debts, the barns and Old
+  Washington. 27 maps, 38 fighters, three bosses (Cornelius, the Dabney Sisters, Prewitt), nine jobs, an ice house
+  behind a cedar, a house of eight gates, a tenth commune, and a bridge that opens a way back to Ohio. It ends in a
+  fall: the courier signs for everybody's debt. What signs and plates say about Ripley, Maysville and Washington is
+  true (NPS, Ohio History Connection).

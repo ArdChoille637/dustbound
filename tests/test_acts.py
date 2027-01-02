@@ -18,7 +18,8 @@ CARD = os.path.join(HERE, "..", "apps", "dbound")
 # act -> its first map and cell, the clinic the courier comes from, the level of their best critter
 START = {1: ("Ferry Stage", 12, 10, ("Aid Tent", 4, 5, "up"), 50),
          2: ("East Road", 16, 5, ("Roof Clinic", 4, 5, "up"), 57),
-         3: ("Dairy Barn", 13, 6, ("Liberty Clinic", 4, 5, "up"), 64)}
+         3: ("Dairy Barn", 13, 6, ("Liberty Clinic", 4, 5, "up"), 64),
+         4: ("South Trail", 9, 8, ("Clinic", 4, 5, "up"), 71)}
 CREW = ("Cragback", "Yowler", "Balebox", "Siltfang", "Flarehawk")
 
 
