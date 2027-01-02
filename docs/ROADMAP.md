@@ -500,3 +500,18 @@ guide, and the decision of whether to share it publicly (D4).
   behind a cedar, a house of eight gates, a tenth commune, and a bridge that opens a way back to Ohio. It ends in a
   fall: the courier signs for everybody's debt. What signs and plates say about Ripley, Maysville and Washington is
   true (NPS, Ohio History Connection).
+- **v3.6.0-alpha.1** (2027-01-02), Act 5, The Hollers: past the Ridge Gate to Laurel Fork and its three deeds, the
+  company town of Black Gap, three shifts in Number Four, the tent colony, the ridge and the Big House. 31 maps, 43
+  fighters, three bosses (Garrick, Strake, Lockwood), nine jobs, a tipple of levers, a wash plant behind a slate heap,
+  an eleventh commune. The history is real and stands on plates, a lease, a calendar sheet and four torn-out school
+  book pages: the broad form deed, scrip, Matewan, Harlan, Blair Mountain, Knott County. The people and the towns are
+  made up. It ends in a fall: the strike is won, and twenty-three go back in for their tools.
+  Sources: [broad form deed](https://en.wikipedia.org/wiki/Broad_form_deed),
+  [John C. C. Mayo](https://nkytribune.com/?p=395918), [strip mining in Knott County](https://facingsouth.org/paradise-lost),
+  [scrip at Stearns](https://nps.gov/biso/learn/historyculture/scrip.htm),
+  [Harlan County](https://en.wikipedia.org/wiki/Harlan_County_War),
+  [Matewan](https://www.nps.gov/articles/000/matewan-massacre.htm),
+  [Blair Mountain](https://origins.osu.edu/index.php/read/battle-blair-mountain),
+  [mine guards and leases](https://omekas.lib.wvu.edu/home/s/life-in-company-towns/page/legal-control),
+  [Black miners in the camps](https://www.nps.gov/neri/planyourvisit/african-american-life-in-a-coal-camp-nuttallburg.htm),
+  [who owns the land](https://facingsouth.org/1982/01/who-owns-appalachia).

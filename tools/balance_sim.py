@@ -728,6 +728,13 @@ ACTS = (
       ((75, 73, POOL11), ("josephine", "kelvin", "loretta", "walt", "xavier", "yvette", "magnus", "nadine", "oswald",
                           "philippa", "reuben", "sadie", "tucker", "unity", "vernice")),
       ((78, 76, POOL11), ("zebediah", "adeline", "boniface", "cecily", "desmond", "elspeth", "fitzroy")))),
+    ("Act 5, The Hollers",
+     {"garrick": (84, 82, POOL11), "strake": (86, 84, POOL11), "lockwood": (89, 87, POOL11)},
+     (((80, 78, POOL11), ("arlene", "cletus", "dovie", "enos", "gaither", "hobart", "ismay")),
+      ((82, 80, POOL11), ("faron", "gilda", "homer", "jarvis", "lamar", "mattie", "noble", "orpha")),
+      ((84, 82, POOL11), ("rollo", "sibyl", "truman", "ula", "virgie", "wade", "yancy", "zeke", "alton", "birch", "yale")),
+      ((86, 84, POOL11), ("iva", "jubal", "knox", "lottie", "murdo", "nehemiah", "osgood", "purcell")),
+      ((88, 86, POOL11), ("rance", "sutton", "tate", "ulla", "vaughan", "whitley", "winton")))),
 )
 
 

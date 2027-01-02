@@ -11,4 +11,5 @@ rust | Rust Road | mill feli
 north | North Landing | mast
 mast | Dairy Barn | north race
 race | Mill Race | mast station
-station | Kenton's Station | race
+station | Kenton's Station | race laurel
+laurel | Laurel Fork | station

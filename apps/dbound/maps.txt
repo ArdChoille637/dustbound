@@ -9204,7 +9204,7 @@ item 11 2 Pick-Me-Up
 @Ridge Gate
 music route
 border T
-|TTTTTTTTTTTTTTTTTTTT
+|TTTTTTTTTTTTTTTLTTTT
 |T..............=...T
 |T.,,,,.........=...T
 |T.,,,,..========...T
@@ -9251,5 +9251,1289 @@ npc fitzroy 16 7 up miner Mule Driver Fitzroy
 item 1 1 Super_Stim
 item 1 11 Field_Kit
 item 18 11 Pick-Me-Up
+warp 15 0 Up_the_Holler 10 13 up
+lock 15 0
+  needs act5_open
+  says The road goes up,|and then it goes in.|A man with a list is|standing by it.
+  open =
+npc tally 16 2 left clerk Tally Man Ott
+  if act4_end !act5_open
+  bark Ott: One courier. With|own bedding.
+  mark act4_end !act5_open
+  talk @tally
 
 # ---------------- end of act 4, The South Bank (v3.5)
+
+# ---------------- act 5, The Hollers (v3.6): up past the Ridge Gate: three deeds, a company town, and who walked over the ridge
+
+@Up the Holler
+music route
+border T
+|TTTTTTTTTTTTTT=TTTTTTT
+|T......,,,,,..=...~..T
+|T.o....,,,,,..=...~..T
+|T.............=...~..T
+|T...===========...~..T
+|T...=.............~..T
+|T...=.,,,,,....~~~~..T
+|T...=.,,,,,....~.....T
+|T...=..........~.....T
+|T...=======S...~.....T
+|T.........=....~~~~..T
+|T,,,,,,...=.......~..T
+|T,,,,,,...=.o.....~..T
+|T.........=.......~..T
+|TTTTTTTTTT=TTTTTTTTTTT
+rate 26
+wild 30 Barrowl 74
+wild 25 Murkbat 74
+wild 25 Rattlash 74
+wild 20 Yowler 75
+warp 10 14 Ridge_Gate 15 1 down
+warp 14 0 Laurel_Fork 11 14 up
+sign 11 9 LAUREL FORK|Four miles. It was four|miles for my|grandfather, and it was|four miles for his.
+npc arlene 5 7 left prospector Root Digger Arlene
+  sight 1
+  team Blightfly 79
+  team Rattlash 79
+  team Scaldtail 80
+  reward 28
+  before Arlene: You step where I|step. That's forty years|of ginseng you've got|your foot in.
+  after Arlene: My mother|planted that one. You|don't dig the first one|you see. That's how you|know who's from here.
+npc cletus 8 3 down elder Banjo Man Cletus
+  sight 1
+  team Barrowl 80
+  team Murkbat 79
+  team Plodshell 80
+  reward 28
+  before Cletus: I know four|hundred songs, and in|three hundred and ninety|somebody drowns. Pick a|number.
+  after Cletus: That was number|nine. He comes back, in|that one. Well. Some of|him.
+npc dovie 13 2 right caravan Hound Woman Dovie
+  sight 1
+  team Yowler 80
+  team Charbuck 80
+  team Dustjack 80
+  reward 28
+  before Dovie: They're not|barking at you. They|bark at anything that's|come up this road with a|PAPER.
+  after Dovie: You signed for|other people? Lord. Sit|down. Give it some|gravy. ...I was talking|to the dog, but you too.
+item 16 1 Super_Stim
+item 1 13 Field_Kit
+
+@Laurel Fork
+music town
+border T
+terminal term_laurel
+|TTTTTTTTTTT=TTTTTTTTTTTT
+|T..........=...........T
+|T..........=...........T
+|T..........=...........T
+|T..RRRR....=...RRRRR...T
+|T..WDWW....=...WWDWW...T
+|T...=......=.....=...P.T
+|T...=......=.....=.....T
+|T.======================
+|T.........S=...........T
+|T..........=........,,,T
+|T..RRRR....=...RRRRR,,,T
+|T..WDWW....=...WWDWW,,,T
+|T...==============..,,,T
+|T..........=...........T
+|TTTTTTTTTTT=TTTTTTTTTTTT
+warp 11 15 Up_the_Holler 14 1 down
+warp 11 0 Company_Road 3 11 up
+warp 23 8 Family_Ground 1 6 right
+warp 4 5 Fork_House 4 5 up
+warp 17 5 Elspeth's_Porch 4 6 up
+warp 4 12 Ransom_Place 4 6 up
+warp 17 12 The_Empty_House 4 6 up
+sign 10 9 LAUREL FORK|Eleven chimneys. Six of|them lit. If you've come|about the land, turn|round.
+npc st_laurel 13 6 down miner Steward Hosea
+  bark Hosea: Six lit. I want|eleven.
+  mark !com:laurel
+  talk @st_laurel
+npc set_laurel 8 11 right drifter Settler Winona
+  if com:laurel
+  talk Winona: I've planted|corn on it. It's mine as|far down as corn goes.|I'd like to see them|type that.
+npc jesse 8 6 down kid Creek Boy Jesse
+  talk Jesse: The creek used to|have fish. Then it was|orange. Now it's got a|COLOR I haven't learned|yet.
+  roam 2
+
+@Fork House
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Laurel_Fork 4 6 down
+warp 5 7 Laurel_Fork 4 6 down
+npc corliss 2 1 down doc Corliss
+  role doc
+npc delphia 7 1 down clerk Delphia
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Pick-Me-Up Trail_Mix Cool_Wrap Antidote Wake-Up
+npc bethel 7 4 left elder Midwife Bethel
+  talk Bethel: I've caught six|hundred babies in this|holler. I could tell you|where every one is.|About a third of them,|I'd have to point down.
+
+@Elspeth's Porch
+music town
+indoor
+|##########
+|#BB____BB#
+|#________#
+|#__CCC___#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 8 Laurel_Fork 17 6 down
+warp 5 8 Laurel_Fork 17 6 down
+npc elspeth2 4 2 down elder Herb Gatherer Elspeth
+  bark Elspeth: You came and|sat. Not many do.
+  mark !job:holler1|deed_a !job:holler1|deed_b !job:holler1|deed_c !done:holler1
+  talk @elspeth2
+npc deed_a 8 5 left prop A tin box
+  mark job:holler1 !deed_a
+  talk @deed_a
+item 1 7 Field_Kit
+
+@Ransom Place
+music town
+indoor
+|##########
+|#B______B#
+|#________#
+|#________#
+|#_____CC_#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 8 Laurel_Fork 4 13 down
+warp 5 8 Laurel_Fork 4 13 down
+npc eben 2 3 right miner Farmer Eben
+  bark Eben: Mind the floor. It|moves.
+  mark job:holler3 !vote_c
+  talk @eben
+npc deed_b 8 2 down prop A paper in a frame
+  mark job:holler1 !deed_b
+  talk @deed_b
+npc crack 5 6 up prop A crack in the floor
+  talk It goes from the stove|to the door. You could|lose a spoon in it. If|you put your ear down,|there's a wind.
+
+@The Empty House
+music town
+indoor
+|##########
+|#BB____BB#
+|#________#
+|#________#
+|#__CCCC__#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 8 Laurel_Fork 17 13 down
+warp 5 8 Laurel_Fork 17 13 down
+npc deed_c 1 3 right prop A drawer, left open
+  mark job:holler1 !deed_c
+  talk @deed_c
+npc plates 4 3 down prop A laid table
+  talk Five plates. Somebody|had got as far as the|forks.
+npc cradle 8 7 left prop A cradle
+  mark job:tents !th_c
+  talk @cradle
+
+@Family Ground
+music town
+border T
+|TTTTTTTTT=TTTTTTTT
+|T........=.......T
+|T..,,,,..=.......T
+|T..,,,,..=.....z.T
+|T........=.......T
+|T......S.=.......T
+|==========.......T
+|T................T
+|T..........,,,,,.T
+|T...o.o.o..,,,,,.T
+|T..........,,,,,.T
+|T...o.o.o........T
+|TTTTTTTTTTTTTTTTTT
+warp 0 6 Laurel_Fork 22 8 left
+warp 9 0 Strip_Bench 10 11 up
+sign 7 5 FAMILY GROUND|You can own the top of a|grave. They kept the|right to what's under|it.
+npc landstone 12 5 down prop A plate on a rock
+  talk @landstone
+npc alma5 6 10 left elder Stone Washer Alva
+  talk Alva: I do a row on|Sundays. That's my|brother. That's my other|brother. This one says|UNKNOWN, but I know him.
+npc onestone 10 10 up prop A new stone
+  if done:checks
+  talk @onestone
+
+@Strip Bench
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^^^^^
+|^^^^^^^^^^^^^^^^^^^^^^
+|^......k..........kk.^
+|^....................^
+|^...===============..^
+|^...=................^
+|^o..=.......o........^
+|^...=........,,,,,,..^
+|^...=======..,,,,,,..^
+|^.....,,,.=..,,,,,,..^
+|^.o...,,,.=S.,,,,,,..^
+|^.........=..........^
+|^^^^^^^^^^=^^^^^^^^^^^
+rate 20
+wild 30 Borebot 76
+wild 25 Slagworm 76
+wild 25 Tirecoil 76
+wild 20 Cragback 77
+warp 10 12 Family_Ground 9 1 down
+sign 11 10 OVERBURDEN|This is their word for|the trees, the spring,|the soil, and the road|you came on.
+npc faron 5 7 left foreman Blast Man Faron
+  sight 1
+  team Borebot 82
+  team Cragback 81
+  team Ramshack 81
+  reward 28
+  before Faron: There's a|whistle, and then|there's another whistle,|and then there isn't a|hill.
+  after Faron: I used to hunt on|it. I'd got a stand in|that oak. I pressed the|button myself. They pay|you extra.
+npc gilda 9 5 up operator Shovel Driver Gilda
+  sight 1
+  team Tirecoil 80
+  team Borebot 80
+  team Drumtusk 79
+  reward 28
+  before Gilda: Eleven tons a|bite! I can pick an egg|up with it! Don't ask me|whose egg.
+  after Gilda: She's just|SITTING there. I can't|put it in gear. I've|tried. My hand won't.
+npc homer 14 5 up warden Bench Guard Homer
+  sight 1
+  team Plodshell 82
+  team Drumtusk 82
+  team Yowler 82
+  reward 28
+  before Homer: You're on private|property. So's she. It's|her property, but it's|private from HER.
+  after Homer: I read it over,|after I'd said it. I|write them down. That|one doesn't get better.
+npc oma 16 5 up elder Widow Oma
+  bark Oma: Don't help me up.
+  mark !job:bench|sit_a !job:bench|sit_b !job:bench|sit_c !done:bench
+  talk @oma
+npc combsplate 7 7 up prop A plate on a boulder
+  talk @combsplate
+npc page_d 1 4 right prop A page under a rock
+  mark job:pages !page_d
+  talk @page_d
+item 19 11 Super_Stim
+item 1 11 Field_Kit
+
+@Company Road
+music route
+border T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+|T......................T
+|Tk................,,,,.T
+|T........========.,,,,.T
+|T........=......=.,,,,.T
+|T...S....=......=......T
+|T..=======..o...=......T
+|T..=............=======L
+|T..=.,,,,,,,...........T
+|T..=.,,,,,,,......,,,,.T
+|T..=.,,,,,,,......,,,,.T
+|T..=..........k...,,,,.T
+|TTT=TTTTTTTTTTTTTTTTTTTT
+rate 24
+wild 30 Tirecoil 75
+wild 25 Ramshack 75
+wild 25 Magpicker 75
+wild 20 Balebox 76
+warp 3 12 Laurel_Fork 11 1 down
+warp 23 7 The_Gatehouse 6 8 up
+lock 23 7
+  needs done:holler1
+  says A gate, and a guard.|"Not today," he says.|"Come back when you know|what you've signed." He|thinks that's funny.
+  open =
+sign 4 5 BLACK GAP|A MODEL TOWN. Electric|light. A band. No dogs,|no dice, no more than|two to a corner.
+npc enos 8 5 right miner Timber Cutter Enos
+  sight 1
+  team Cragback 81
+  team Pickmole 81
+  team Charbuck 81
+  reward 28
+  before Enos: I cut props. Six|foot of oak, to hold up|the roof. I've taken|down a hill to hold up a|hole.
+  after Enos: They say a prop|talks, before it goes.|It says: get out. You'd|be surprised how many|wait for it to finish.
+npc gaither 10 2 down warden Road Guard Gaither
+  sight 1
+  team Yowler 80
+  team Flarehawk 80
+  team Drumtusk 80
+  reward 28
+  before Gaither: Name? Business?|Who do you know? Who do|THEY know? Say something|in your ordinary voice.
+  after Gaither: I get two caps|more than a miner.|That's what it costs,|I've worked it out. It's|two caps.
+npc hobart 15 5 right caravan Scrip Trader Hobart
+  sight 1
+  team Balebox 78
+  team Magpicker 78
+  team Tincrab 77
+  reward 28
+  before Hobart: Got scrip? I|give seventy-five on the|hundred! Fifty on a|Friday! When the baby's|sick I do a special.
+  after Hobart: It's only good|at the one store, see,|and I'm the only man|who'll give you money|for it. I'm practically|a bank.
+npc ismay 19 6 down drifter Runaway Ismay
+  sight 1
+  team Dustjack 82
+  team Yowler 82
+  team Murkbat 82
+  reward 28
+  before Ismay: You're going the|wrong way! It's THAT|way! Out is THAT way!
+  after Ismay: This is my fifth|time. They fetch you|back, and they put the|fetching on your bill.
+item 1 1 Field_Kit
+item 21 11 Super_Stim
+
+@The Gatehouse
+music route
+indoor
+|######L######
+|#___________#
+|#CCCC___CCCC#
+|#___________#
+|#___________#
+|#B_________B#
+|#___________#
+|#___________#
+|#___________#
+|######m######
+warp 6 9 Company_Road 22 7 left
+warp 6 0 Black_Gap 13 16 up
+lock 6 0
+  needs brass_no
+  says Nobody goes through|without a number.
+  open _
+npc jarvis 3 7 right warden Mine Guard Jarvis
+  sight 2
+  team Drumtusk 81
+  team Tirecoil 81
+  team Kilnbeak 81
+  reward 28
+  before Jarvis: Turn out your|bag. What's this? A|letter? Who writes to|YOU?
+  after Jarvis: I've to write|down who comes, and who|they talk to. Who'd you|talk to? ...Me. I'll|have to put me down.
+npc lamar 9 5 left warden Mine Guard Lamar
+  sight 2
+  team Plodshell 82
+  team Yowler 83
+  team Balebox 82
+  reward 28
+  before Lamar: That's three of|us in this room. Three's|a meeting. I'll have to|break us up.
+  after Lamar: My cousin's in|the hole. We don't|speak. I see him go in|every morning, and I|count him, and I don't|speak.
+npc tally2 2 1 down clerk Check Clerk Wilmer
+  bark Wilmer: Next! There's|nobody behind you. Next!
+  mark !brass_no
+  talk @tally2
+npc leaseplate 10 1 down prop A lease on the wall
+  talk @leaseplate
+
+@Black Gap
+music town
+border T
+terminal term_gap
+|TTTTTTTTTTTTT=TTTTTTTTTTTTTT
+|T............=.............T
+|T............=.............T
+|T..RRRRRR....=.............T
+|T..RRRRRR....=..RRRR..RRRR.T
+|T..WWDWWW....=..WDWW..WDWW.T
+|T....=.....P.=...=.....=...T
+|T....=.......=...=.....=...T
+|T....=.......=...=.....=...T
+|===========================L
+|T...........S=.............T
+|T............=.............T
+|T..RRRR......=..RRRRRR.....T
+|T..WDWW......=..WWDWWW.....T
+|T...===============........T
+|T............=.............T
+|T............=.............T
+|TTTTTTTTTTTTT=TTTTTTTTTTTTTT
+warp 13 17 The_Gatehouse 6 1 down
+warp 13 0 Drift_Mouth 10 11 up
+warp 0 9 Far_Hollow 20 7 left
+warp 27 9 Camp_Road 1 7 right
+warp 5 5 Company_Store 4 5 up
+warp 17 5 Pay_Office 4 5 up
+warp 23 5 Gap_School 4 7 up
+warp 4 13 Company_Doctor 4 5 up
+warp 18 13 Boarding_House 5 8 up
+lock 27 9
+  needs strike_on
+  says The far gate. Chained on|the inside. It took you|a minute to see which|side is the inside.
+  open =
+sign 12 10 BLACK GAP|Everything you see|belongs to the Company.|If you can see it, so do|you.
+npc bandsman 9 11 up caravan Cornet Player Otha
+  talk Otha: We play Saturdays.|He picks the tunes. I|put one wrong note in|every time. That's my|note. That one's mine.
+npc corner_a 20 8 down miner A man at a corner
+  if !strike_on
+  talk He sees you. He looks at|his friend. He walks|off. Two to a corner.
+npc washer 9 7 down operator Wash Woman Beulah
+  talk Beulah: I wash it white,|and I hang it up, and|it's black by the time|I've got the pegs out.|So I call it gray. I|say: I've done the|grays.
+  roam 2
+npc th_a 25 15 left prop A stove on the kerb
+  mark job:tents !th_a
+  talk @th_a
+
+@Company Store
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Black_Gap 5 6 down
+warp 5 7 Black_Gap 5 6 down
+npc ottoline 2 1 down clerk Clerk Ottoline
+  bark Ottoline: Cash or book?|I'm joking. Book.
+  talk @ottoline
+npc storeplate 7 1 down prop A coin in a case
+  talk @storeplate
+npc quiltbox 8 5 left prop A box of quilts
+  mark job:tents !th_b
+  talk @th_b
+
+@Pay Office
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Black_Gap 17 6 down
+warp 5 7 Black_Gap 17 6 down
+npc merritt 2 1 down clerk Paymaster Merritt
+  bark Merritt: Number?
+  mark job:holler2 !done:holler2 seam_a !pay1|seam_b !pay2|seam_c
+  talk @merritt
+npc bigledger 7 1 down prop The ledger
+  talk @bigledger
+
+@Gap School
+music town
+indoor
+|##########
+|#BB____BB#
+|#________#
+|#________#
+|#_CC__CC_#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 8 Black_Gap 23 6 down
+warp 5 8 Black_Gap 23 6 down
+npc ardith 4 1 down operator Teacher Ardith
+  bark Ardith: Page 211. Now|turn over.
+  mark !job:pages|n.page>=4 !done:pages
+  talk @ardith
+npc pupil 2 5 up kid Pupil Loyal
+  talk Loyal: It goes 211, and|then it goes 216. Miss|says somebody must have|been in a hurry.
+
+@Company Doctor
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Black_Gap 4 14 down
+warp 5 7 Black_Gap 4 14 down
+npc everard 2 1 down doc Everard
+  role doc
+npc lungs 7 4 left miner Patient Orville
+  talk Orville: He says it's|not the dust. I said|what is it, then? He|says, breathing.
+
+@Boarding House
+music town
+indoor
+|##############
+|#_______B__B_#
+|#_______B__B_#
+|#_CCCC__B__B_#
+|#____________#
+|#____________#
+|#_______CCCC_#
+|#____________#
+|#____________#
+|####mm########
+warp 4 9 Black_Gap 18 14 down
+warp 5 9 Black_Gap 18 14 down
+npc tibor 3 4 up miner Boarder Tibor
+  bark Tibor: Sit. There is|always soup.
+  mark job:holler3 !vote_b
+  talk @tibor
+npc lucia 3 2 down elder Landlady Lucia
+  bark Lucia: Wipe the feet.
+  mark job:song !sing_a
+  talk @lucia
+npc page_c 12 1 down prop A loose board
+  mark job:pages !page_c
+  talk @page_c
+npc beds 9 1 down prop A bed, still warm
+  talk The night shift sleeps|in it all day, and the|day shift sleeps in it|all night. They've never|met. They leave each|other apples.
+
+@Far Hollow
+music town
+border T
+|TTTTTTTTTTTTTTTTTTTTTT
+|T.................~..T
+|T.................~..T
+|T...RRRRR.........~..T
+|T...RRRRR..RRRR...~..T
+|T...WWDWW..WWWW...~..T
+|T.....=..........S~..T
+|T..===================
+|T.................~..T
+|T...............z.~..T
+|T...RRRR...RRRR...~..T
+|T...WWWW...WWWW...~..T
+|T.................~..T
+|TTTTTTTTTTTTTTTTTTTTTT
+warp 21 7 Black_Gap 1 9 right
+warp 6 5 Hollow_Church 5 8 up
+sign 17 6 FAR HOLLOW|The Company built two of|everything, and put a|creek in between. The|coal doesn't know that.
+npc hollowplate 2 9 up prop A plate on a well
+  talk @hollowplate
+npc isom 10 8 up miner Coal Loader Isom
+  bark Isom: Evening. You're on|our side.
+  mark done:holler2 !done:holler3 !job:holler3|vote_b !job:holler3|vote_c !job:holler3|scale_true
+  talk @isom
+npc lettie 14 8 left kid Lettie
+  talk Lettie: I can see the|other school from ours.|It's got a flag. I'm|going to be a teacher,|and I'm going to teach|in the MIDDLE.
+  roam 2
+
+@Hollow Church
+music town
+indoor
+|############
+|#___CCCC___#
+|#__________#
+|#__________#
+|#_CCC__CCC_#
+|#__________#
+|#_CCC__CCC_#
+|#__________#
+|#__________#
+|#####mm#####
+warp 5 9 Far_Hollow 6 6 down
+warp 6 9 Far_Hollow 6 6 down
+npc ophelia 5 2 down elder Sister Ophelia
+  bark Ophelia: Come in out of|it.
+  mark !job:checks|n.check>=4 !done:checks
+  talk @ophelia
+npc choir 9 2 down operator Choir Leader Esau
+  bark Esau: We're short a|tenor.
+  mark job:song !sing_b
+  talk @esau
+
+@Drift Mouth
+music route
+border ^
+|^^^^^^^^^^D^^^^^^^^^^^
+|^.........=..........^
+|^.........=..........^
+|^.,,,,,...=..kk......^
+|^.,,,,,...=..........^
+|^.,,,,,...=..........^
+|^.........============
+|^.........=..........^
+|^.........=..,,,,,...^
+|^.==.======..,,,,,...^
+|^...z..kk.=S.,,,,,...^
+|^.........=..........^
+|^^^^^^^^^^=^^^^^^^^^^^
+rate 20
+wild 30 Pickmole 77
+wild 25 Murkbat 77
+wild 25 Borebot 77
+wild 20 Sootmutt 78
+warp 10 12 Black_Gap 13 1 down
+warp 10 0 Number_Four 11 14 up
+warp 21 6 The_Tipple 9 8 up
+warp 0 2 Wash_Plant 4 9 up
+lock 0 2
+  says Slate, piled up to your|chin. There's a cold|draft coming out of it.
+  open .
+sign 11 10 NUMBER FOUR|DAYS SINCE LAST|ACCIDENT. There's a hook|for the number. There|isn't a number.
+npc mattie 11 8 left operator Lamp Girl Mattie
+  sight 1
+  team Voltick 78
+  team Murkbat 78
+  team Halorat 78
+  reward 28
+  before Mattie: One lamp out,|one brass check on the|hook. That's how we|know. At the end of the|day I look at the hooks.
+  after Mattie: There's four|checks I've never taken|down. I dust them.
+npc noble 9 4 right miner Trapper Boy Noble
+  sight 1
+  team Pickmole 83
+  team Murkbat 82
+  team Cragback 83
+  reward 28
+  before Noble: I open the door|for the mules. That's|all I do. Twelve hours.|I've drawn a hundred and|six birds on it.
+  after Noble: I've never seen|that one. What's that|one? Do it again.|Slower. I've got a bit|of door left.
+npc orpha 17 5 down caravan Mule Woman Orpha
+  sight 1
+  team Drumtusk 83
+  team Charbuck 83
+  team Ramshack 82
+  reward 28
+  before Orpha: If a man's killed|they hire one. If a|mule's killed they've|got to BUY one. So you|mind my mules.
+  after Orpha: They said that to|my husband. "Did you|save the mule?" He told|it as a joke. He told it|for years.
+npc whistler 15 7 up miner Brakeman Ferris
+  bark Ferris: Mind the cars.
+  mark job:song !sing_c
+  talk @ferris
+item 1 11 Super_Stim
+item 20 11 Field_Kit
+
+@Wash Plant
+music route
+indoor
+|###################
+|#_________________#
+|#########_#########
+|#BiiiiBiiiBiiiiiii#
+|#iiBiiBiiiiBiiiiii#
+|#iiiiiiBiBiiiiiiiB#
+|#iiiiiiiBiiiiiiiii#
+|#iiiiiiiiiBiiiiiii#
+|#_iiBiiiiiBiiiiiii#
+|#iii__BiiiiiiiiiiB#
+|####_##############
+|####m##############
+warp 4 11 Drift_Mouth 1 2 right
+npc check_d 2 1 right prop A brass check
+  mark job:checks !check_d
+  talk @check_d
+npc plantbook 16 1 left prop A wash book
+  talk @plantbook
+item 7 1 Super_Stim
+item 11 1 Pick-Me-Up
+item 5 1 Field_Kit
+
+@Number Four
+music route
+indoor
+den _: dark
+|###########L############
+|###########=############
+|##______###=###_____k###
+|##______###=###______###
+|##______###=_##______###
+|##______###=###______###
+|#####=#####=######=#####
+|#####=####_=######=#####
+|#####=#####=####_#=#####
+|##====================##
+|#####=#_###=######=#####
+|##___=__###=###___=__###
+|##______###=###______###
+|##k_____###=###______###
+|###########=############
+|###########=############
+rate 10
+wild 30 Murkbat 78
+wild 25 Pickmole 78
+wild 25 Halorat 78
+wild 20 Slagworm 79
+warp 11 15 Drift_Mouth 10 1 down
+warp 11 0 Low_Coal 10 12 up
+lock 11 0
+  needs seam_a
+  says A rope, and a man with a|pencil. "You've not done|a car yet. Do a car."
+  open =
+npc rollo 10 7 right miner Coal Loader Rollo
+  sight 1
+  team Cragback 83
+  team Slagworm 83
+  team Pickmole 83
+  reward 28
+  before Rollo: They only pay you|for the coal. Not for|the slate. Not for the|props. Not for walking|in, and it's a mile and|a half in.
+  after Rollo: You worked that|out quicker than I did.|I was nineteen.
+npc sibyl 7 10 up operator Gas Tester Sibyl
+  sight 1
+  team Glazard 82
+  team Voltick 82
+  team Blightfly 82
+  reward 28
+  before Sibyl: Blue cap on the|flame, that's gas. No|flame, that's the other|gas. Hold still, you're|making a draft.
+  after Sibyl: I chalk my name|and the date at every|face. So if I'm wrong|they'll know who to ask.
+npc truman 16 8 down miner Shot Firer Truman
+  sight 1
+  team Borebot 82
+  team Ramshack 83
+  team Kilnbeak 82
+  reward 28
+  before Truman: FIRE IN THE|HOLE! ...I like to say|it. I say it at home.|FIRE IN THE HOLE!|Dinner.
+  after Truman: What? You'll|have to get on my other|side. The good one's|over there.
+npc ula 12 4 left foreman Section Boss Ula
+  sight 1
+  team Drumtusk 84
+  team Plodshell 83
+  team Tirecoil 84
+  reward 28
+  before Ula: You're behind. I|don't know who you are,|but you're behind.|They're ALL behind. I'm|behind.
+  after Ula: He adds a car to|the day's count, every|month. He doesn't say|so. You just find you're|going home in the dark.
+npc seam_a 2 2 right prop The first seam
+  mark job:holler2 !seam_a
+  talk @seam_a
+npc check_a 20 13 left prop Something brass
+  mark job:checks !check_a
+  talk @check_a
+item 2 5 Field_Kit
+item 20 5 Super_Stim
+
+@Low Coal
+music route
+indoor
+den _: dark
+|##########L###########
+|##_____k##=##k______##
+|##______##=##_______##
+|##______##=##_______##
+|###_######=#######_###
+|###================###
+|###=_#############=###
+|###=#____###_____#=###
+|###=#____###_____#=###
+|###=####_###_####_=###
+|###================###
+|##########=_######_#_#
+|##########=#######___#
+|##########=###########
+rate 10
+wild 30 Slagworm 79
+wild 25 Pickmole 79
+wild 25 Mudhopper 79
+wild 20 Shardwyrm 80
+warp 10 13 Number_Four 11 1 down
+warp 10 0 The_Long_Wall 11 11 up
+lock 10 0
+  needs pay1
+  says "Draw your pay first,"|says the man with the|pencil. "Go on. They|like you to see it."
+  open =
+npc virgie 11 11 up operator Pump Hand Virgie
+  sight 1
+  team Mudhopper 84
+  team Siltfang 84
+  team Brineback 84
+  reward 28
+  before Virgie: If this pump|stops you've got an|hour. It's stopped twice|today. That's two hours|I owe somebody.
+  after Virgie: The water's|warm. It never used to|be warm. I told them.|They wrote it down.
+npc wade 4 6 left miner Low Man Wade
+  sight 1
+  team Pickmole 83
+  team Cragback 83
+  team Halorat 83
+  reward 28
+  before Wade: Thirty inches|high. You learn to eat|lying down. You learn to|do EVERYTHING lying|down.
+  after Wade: I stood up|straight on Sunday. My|wife said, who's THIS?
+npc yancy 17 9 right miner New Hand Yancy
+  sight 1
+  team Sootmutt 84
+  team Borebot 84
+  team Slagworm 85
+  reward 28
+  before Yancy: I'm sixteen! It|says so on the form. He|said, what do you want|me to put? And I said,|what do you need?
+  after Yancy: I'm twelve. Don't|tell. I'm good at it.
+npc seam_b 2 1 right prop The low seam
+  mark job:holler2 pay1 !seam_b
+  talk @seam_b
+npc check_b 20 11 down prop Something brass
+  mark job:checks !check_b
+  talk @check_b
+item 19 1 Field_Kit
+item 5 8 Super_Stim
+
+@The Long Wall
+music route
+indoor
+den _: dark
+|########################
+|############S###########
+|###________=________####
+|###_________________####
+|###########=############
+|###########=_###########
+|###########=########_###
+|##___H__H__=__H__H____##
+|##____________________##
+|##====================##
+|#######_###=####_#######
+|###########=############
+|###########=############
+rate 10
+wild 30 Cragback 80
+wild 25 Borebot 80
+wild 25 Slagworm 80
+wild 20 Shardwyrm 81
+warp 11 12 Low_Coal 10 1 down
+sign 12 1 NUMBER NINE|SEALED BY ORDER. If you|can hear it, do not|answer.
+npc zeke 7 10 up miner Cutter Zeke
+  sight 1
+  team Borebot 85
+  team Tirecoil 84
+  team Ramshack 85
+  reward 28
+  before Zeke: This machine does|the work of fifty men. I|said, where are they?|And it was so quiet, all|of a sudden.
+  after Zeke: They always let|the same ones go first.|You look who's from Far|Hollow, and then you|look who's left.
+npc alton 16 10 up miner Roof Bolter Alton
+  sight 1
+  team Cragback 85
+  team Plodshell 85
+  team Pickmole 85
+  reward 28
+  before Alton: I hold up a|mountain for a living.|It's not hard. You've|only got to do it every|single day.
+  after Alton: Listen. No,|LOWER. ...That's not the|roof. The roof's got|manners.
+npc birch 20 6 down foreman Timekeeper Birch
+  sight 2
+  team Magpicker 79
+  team Kilnbeak 79
+  team Balebox 79
+  reward 28
+  before Birch: You were eleven|seconds lying down. I|have it here. ELEVEN|SECONDS.
+  after Birch: I clocked him,|too. My own boy. He|asked me to go easy.|I've got it written down|that he asked.
+npc timbers 2 9 right prop Props, never set
+  mark !timbered !beat:garrick
+  talk @timbers
+npc garrick 12 5 left foreman Pit Boss Garrick
+  sight 1
+  team Drumtusk 77
+  team Cragback 77
+  team Borebot 78
+  team Ramshack 78
+  reward 80
+  heals Field_Kit 2
+  boss
+  level 84
+  rule cavein !timbered
+  mark beat:garrick !seam_c
+  before @garrick
+  after @garrick_after
+npc check_c 2 7 right prop Something brass
+  mark job:checks !check_c
+  talk @check_c
+npc seam_c 19 2 left prop The best seam
+  mark job:holler2 pay2 !seam_c
+  talk @seam_c
+item 3 2 Pick-Me-Up
+item 21 7 Field_Kit
+
+@The Tipple
+music route
+indoor
+|#########D#########
+|#I____###G###____I#
+|#_____G_____G_____#
+|#_____#_____#_____#
+|###G#####G#####G###
+|###_#####_#####_###
+|#_____#_____#_____#
+|#_____G_____G_____#
+|#I____#_____#____I#
+|#########m#########
+|###################
+warp 9 9 Drift_Mouth 20 6 left
+warp 9 0 Scale_House 5 6 up
+gate 6 7 !sw:tp_b
+gate 12 7 sw:tp_a
+gate 6 2 !sw:tp_c
+gate 12 2 !sw:tp_c
+gate 3 4 sw:tp_b
+gate 9 4 sw:tp_a sw:tp_b
+gate 15 4 !sw:tp_a
+gate 9 1 sw:tp_a sw:tp_c
+lever 17 1 sw:tp_a sw:tp_b
+lever 1 8 sw:tp_b
+lever 1 1 sw:tp_b sw:tp_c
+lever 17 8 sw:tp_b sw:tp_c
+npc dewey5 11 8 left miner Breaker Boy Dewey
+  talk Dewey: The coal comes|down, and you pick the|slate out. Left hand,|right hand. There's four|doors open off three|ropes. I've never seen|it go right.
+item 5 1 Super_Stim
+item 13 8 Field_Kit
+
+@Scale House
+music route
+indoor
+|###########
+|#B_______B#
+|#CCC___CCC#
+|#_________#
+|#_________#
+|#_________#
+|#_________#
+|#####m#####
+warp 5 7 The_Tipple 9 8 down
+npc yale 5 3 down clerk Weigh Boss Yale
+  sight 2
+  team Plodshell 81
+  team Magpicker 81
+  team Balebox 82
+  reward 28
+  before Yale: Two thousand|pounds to the ton. And|then a little over, for|luck. Ours. Two thousand|four hundred.
+  after Yale: I don't FIX it. It|was like that when I|came. I only oil it.
+npc scale 8 1 down prop The Company's scale
+  mark job:holler3 !scale_true
+  talk @scale
+item 2 1 Field_Kit
+
+@Camp Road
+music route
+border T
+|TTTTTTTTTTT=TTTTTTTTTTTT
+|T..........=...........T
+|T.,,,,,....=.........o.T
+|T.,,,,,....=...........T
+|T.,,,,,....=...........T
+|T..........=....k.k....T
+|T.........S=...........T
+|=======================L
+|T......................T
+|T...............k......T
+|T..,,,,,......,,,,,,...T
+|T..,,,,,.o....,,,,,,...T
+|T......................T
+|TTTTTTTTTTTTTTTTTTTTTTTT
+rate 22
+wild 30 Yowler 79
+wild 25 Dustjack 79
+wild 25 Barrowl 79
+wild 20 Charbuck 80
+warp 0 7 Black_Gap 26 9 left
+warp 11 0 Tent_Colony 10 12 up
+warp 23 7 Ridge_Line 1 11 right
+lock 23 7
+  needs beat:strake
+  says The road goes up to the|ridge. There's wire|across it, and|somebody's put a tin can|on every strand.
+  open =
+sign 10 6 END OF COMPANY LAND|Somebody has drawn a|line in the road.|Somebody else has been|over it with a broom.
+npc iva 4 6 down warden Mine Guard Iva
+  sight 1
+  team Yowler 85
+  team Drumtusk 85
+  team Tirecoil 85
+  reward 28
+  before Iva: I put a stove out|in the road this|morning. It was still|lit. I keep smelling the|biscuits.
+  after Iva: She said, "Mind|your hands, it's hot."|To ME. She said that to|me.
+npc jubal 8 8 up drifter Strike Breaker Jubal
+  sight 1
+  team Ramshack 85
+  team Cragback 86
+  team Dustjack 85
+  reward 28
+  before Jubal: They told us on|the train it was good|work. They locked the|doors so's we wouldn't|catch cold.
+  after Jubal: I didn't know|there was a strike on.|Nobody said. I've come|nine hundred miles to be|hated.
+npc knox 13 6 down warden Mine Guard Knox
+  sight 1
+  team Plodshell 83
+  team Kilnbeak 82
+  team Flarehawk 83
+  reward 28
+  before Knox: I've a list. I've|to say who's a red. I've|put down a barn.
+  after Knox: I've put|everybody. I've put the|dog. It's the same dog|comes to my house.
+npc barrel 19 9 up prop A barrel, smoking
+  mark !doused !beat:strake
+  talk @barrel
+npc strake 19 6 down rook Captain Strake
+  sight 1
+  team Yowler 79
+  team Kilnbeak 79
+  team Sootmutt 79
+  team Drumtusk 80
+  reward 85
+  heals Field_Kit 2
+  boss
+  level 86
+  rule smoke !doused
+  mark beat:strake !strake_end
+  before @strake
+  after @strake_after
+item 1 1 Super_Stim
+item 22 12 Field_Kit
+
+@Tent Colony
+music town
+border T
+terminal term_tents
+|TTTTTTTTTTTTTTTTTTTTTT
+|T.......,,,,,........T
+|T....................T
+|T.........=..........T
+|T..RRR....=.z.RRR..P.T
+|T..WDW....=...WWW....T
+|T...=.....=..........T
+|T..================..T
+|T........S=..........T
+|T...RRR...=...RRR....T
+|T...WWW...=...WWW....T
+|T.........=..........T
+|T.........=..........T
+|TTTTTTTTTT=TTTTTTTTTTT
+warp 10 13 Camp_Road 11 1 down
+warp 4 5 Union_Tent 4 5 up
+sign 9 8 ON LEWIS'S LAND|He rents us the field|for one cap a year. He|says he's behind with|collecting it.
+npc lewis 12 8 left elder Farmer Lewis
+  talk Lewis: It's the only|eleven acres they never|got. My father couldn't|read, so he wouldn't|sign. Wouldn't sign a|birthday card.
+npc mabelle 7 6 down operator Mother Mabelle
+  bark Mabelle: Is that a|stove?
+  mark !job:tents|th_a !job:tents|th_b !job:tents|th_c !done:tents
+  talk @mabelle
+npc isom2 13 6 down miner Coal Loader Isom
+  bark Isom: They're asking for|you.
+  mark !job:holler4 !done:holler4
+  talk @isom2
+npc matewanplate 17 8 left prop A plate on a post
+  talk @matewanplate
+npc page_a 19 12 left prop A page in the wire
+  mark job:pages !page_a
+  talk @page_a
+npc tentkid 7 11 right kid Snow Kid Posey
+  talk Posey: There's eleven of|us in ours. You don't|get cold. You get|KICKED, but you don't|get cold.
+
+@Union Tent
+music town
+indoor
+|##########
+|#B______B#
+|#CCC__CCC#
+|#________#
+|#________#
+|#________#
+|#________#
+|####mm####
+warp 4 7 Tent_Colony 4 6 down
+warp 5 7 Tent_Colony 4 6 down
+npc hallie 2 1 down doc Hallie
+  role doc
+npc ransie 7 1 down clerk Ransie
+  role shop
+  stock Wire_Snare Super_Stim Field_Kit Pick-Me-Up Trail_Mix Cool_Wrap Antidote Wake-Up
+npc calendar 1 4 right prop A calendar sheet
+  mark !job:song|sing_a !job:song|sing_b !job:song|sing_c !done:song
+  talk @calendar
+
+@Ridge Line
+music route
+border ^
+|^^^^^^^^^^^^^^^^^^^^^^^^^=^^^^
+|^........................=...^
+|^.,,,,,,,....,,,...k..o..=...^
+|^.,,,,,,,....,,,.k.......=...^
+|^.,,,,,,,....,,,..========...^
+|^..........k.k....=..........^
+|^......S..........=..........^
+|^.....=======..o..=.,,,,,,...^
+|^.....=.....=.....=.,,,,,,...^
+|^.....=.z...=.....=.,,,,,,...^
+|^.....=.....=======.,,,,,,...^
+|=======...o..................^
+|^............................^
+|^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rate 22
+wild 30 Flarehawk 81
+wild 25 Charbuck 81
+wild 25 Dustjack 81
+wild 20 Barrowl 82
+warp 0 11 Camp_Road 22 7 left
+warp 25 0 Machine_Nest 9 11 up
+sign 7 6 THE RIDGE|From up here you can see|both sides. That's why|everybody wants it.
+npc blairplate 14 9 down prop A plate on a stump
+  talk @blairplate
+npc lottie 5 9 right warden Trench Guard Lottie
+  sight 1
+  team Cragback 85
+  team Plodshell 85
+  team Borebot 85
+  reward 28
+  before Lottie: They said there|was an army coming. I've|dug this three days. Is|it just you? I've dug it|very LONG.
+  after Lottie: There's more|behind you. There's...|That's a lot of people.|Is that my aunt?
+npc murdo 9 6 down rook Hired Gun Murdo
+  sight 1
+  team Yowler 87
+  team Flarehawk 86
+  team Dustjack 86
+  reward 28
+  before Murdo: I'm by the day.|I'm nothing to do with|it. Last week I was|guarding some peaches.
+  after Murdo: Peaches never|looked at me like that.
+npc nehemiah 13 8 left elder Old Soldier Nehemiah
+  sight 1
+  team Charbuck 84
+  team Drumtusk 84
+  team Barrowl 84
+  reward 28
+  before Nehemiah: I was in a|trench like this, for my|country. Half of them|over there were in it|with me. Same side.
+  after Nehemiah: He threw me|his water. Forty yards.|He said, "You always did|forget it."
+npc osgood 17 6 right warden Wire Man Osgood
+  sight 1
+  team Tirecoil 87
+  team Voltick 87
+  team Tincrab 87
+  reward 28
+  before Osgood: I put the cans|on. You'd never think|it, but it's a nice|sound. I did it in a|scale.
+  after Osgood: You came through|in C.
+npc purcell 22 3 down rook Flyer Purcell
+  sight 1
+  team Flarehawk 82
+  team Magpicker 81
+  team Murkbat 81
+  reward 28
+  before Purcell: I go over, and|I drop things on them.|It's all quite small,|from up there. I had my|sandwich.
+  after Purcell: I came down to|look for my glove.|There's a hole in|somebody's kitchen.|There was a cake in it.
+item 1 1 Super_Stim
+item 28 12 Field_Kit
+item 28 1 Pick-Me-Up
+
+@Machine Nest
+music route
+border ^
+|^^^^^^^^^^^^^^D^^^^^
+|^............H=H...^
+|^.....,,,,,...=....^
+|^.............=....^
+|^...===========....^
+|^...=..............^
+|^...=.kkkkkk.......^
+|^...=.......,,,,,..^
+|^...======..,,,,,..^
+|^........=..,,,,,..^
+|^........=S........^
+|^.o......=.......o.^
+|^^^^^^^^^=^^^^^^^^^^
+rate 18
+wild 30 Kilnbeak 82
+wild 25 Borebot 82
+wild 25 Flarehawk 82
+wild 20 Cragback 83
+warp 9 12 Ridge_Line 25 1 down
+warp 14 0 The_Big_House 8 14 up
+sign 10 10 LOOK BOTH WAYS|It isn't a road sign.|Somebody has brought it|up here on purpose.
+npc rance 5 7 left warden Gunner Rance
+  sight 1
+  team Borebot 85
+  team Tirecoil 84
+  team Kilnbeak 85
+  reward 28
+  before Rance: It does six|hundred a minute. I've|never turned it on|anybody. I've turned it|on a cow. I think about|the cow.
+  after Rance: It's jammed. It's|been jammed since|Tuesday. I jammed it.
+npc sutton 8 5 up rook Lieutenant Sutton
+  sight 1
+  team Flarehawk 85
+  team Yowler 85
+  team Plodshell 85
+  reward 28
+  before Sutton: Hold this line!|Hold this... Where's the|line? There was a LINE|here!
+  after Sutton: They've gone|home. They've all gone|down to have their|dinner. With YOUR lot.
+npc tate 15 3 left foreman House Guard Tate
+  sight 1
+  team Drumtusk 88
+  team Ramshack 88
+  team Balebox 88
+  reward 28
+  before Tate: That's the Big|House. Wipe your feet.|He minds about the|carpet. It's the only|thing I ever heard him|mind.
+  after Tate: I've carried his|dinner up for nine|years. He's never once|eaten the crust. I've|got a family living on|those crusts.
+npc page_b 1 6 right prop A page in a shell box
+  mark job:pages !page_b
+  talk @page_b
+item 18 1 Super_Stim
+item 1 1 Field_Kit
+
+@The Big House
+music route
+indoor
+|#################
+|#BB___________BB#
+|#_____CCCCC_____#
+|#_______________#
+|#_______________#
+|#_______________#
+|#######___#######
+|#B_____________B#
+|#_______________#
+|#__CC_______CC__#
+|#_______________#
+|#######___#######
+|#B_____________B#
+|#_______________#
+|#_______________#
+|########m########
+warp 8 15 Machine_Nest 14 1 down
+npc ulla 4 13 right operator Housekeeper Ulla
+  sight 2
+  team Wickmoth 86
+  team Glazard 86
+  team Blightfly 86
+  reward 28
+  before Ulla: Feet! FEET! Eleven|rooms, and there's only|the one of him, and he|only uses the chair.
+  after Ulla: I'll show you|something. Eleven beds.|I make them every day.|I've never told anyone|at the camp.
+npc vaughan 12 13 left clerk Lawyer Vaughan
+  sight 2
+  team Magpicker 81
+  team Balebox 81
+  team Plodshell 82
+  reward 28
+  before Vaughan: Strictly|speaking you're not|here. Strictly speaking,|HE isn't here. It's all|held by a trust in|another state.
+  after Vaughan: Who owns it? My|dear friend. NOBODY owns|it. That's the beauty of|it. You can't be angry|at a drawer.
+npc whitley 4 8 right rook Stockholder Whitley
+  sight 2
+  team Scaldtail 88
+  team Flarehawk 87
+  team Halorat 88
+  reward 28
+  before Whitley: I've come to|see it! I've had some|for years, my aunt left|it to me. I thought it'd|be BIGGER. What's that|smell?
+  after Whitley: They pay me|every quarter. It's only|a little. I never...|What do you mean, how|many people is that?
+npc winton 12 8 left warden House Captain Winton
+  sight 2
+  team Drumtusk 87
+  team Yowler 87
+  team Kilnbeak 87
+  reward 28
+  before Winton: He's on the|telephone. He's always|on the telephone. I've|never heard it ring.
+  after Winton: I listened in,|once. There's nobody on|it. He tells it|everything, and there's|nobody ON it.
+npc phone 14 3 right prop A telephone wire
+  mark !wire_cut !beat:lockwood
+  talk @phone
+npc lockwood 8 3 down boss Manager Lockwood
+  sight 2
+  team Murkbat 81
+  team Yowler 81
+  team Barrowl 82
+  team Flarehawk 82
+  reward 110
+  heals Field_Kit 2
+  boss
+  level 88
+  rule pair !wire_cut
+  mark beat:lockwood !act5_end
+  before @lockwood
+  after @lockwood_after
+item 1 10 Field_Kit
+item 15 10 Super_Stim
+item 1 2 Pick-Me-Up
+
+# ---------------- end of act 5, The Hollers (v3.6)

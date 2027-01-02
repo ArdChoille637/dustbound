@@ -64,6 +64,12 @@
 [beat:josephine|beat:kelvin|beat:loretta] Buffalo Road | Maysville
 [beat:walt|beat:xavier|beat:yvette] Salt Lick | Old Washington
 [beat:magnus|beat:nadine|beat:oswald] Tobacco Barns | Old Washington
+[beat:arlene|beat:cletus|beat:dovie] Up the Holler | Laurel Fork
+[beat:enos|beat:gaither|beat:hobart|beat:ismay] Company Road | Laurel Fork
+[beat:faron|beat:gilda|beat:homer] Strip Bench | Laurel Fork
+[beat:mattie|beat:noble|beat:orpha] Drift Mouth | Black Gap
+[beat:iva|beat:jubal|beat:knox] Camp Road | Tent Colony
+[beat:lottie|beat:murdo|beat:nehemiah] Ridge Line | Tent Colony
 
 @wanted
 WHO, wanted for taking a pump handle from a well that forty people drink from. | It was my father's pump. They took it from us first. Ask them, or don't.

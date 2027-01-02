@@ -5,7 +5,7 @@ from harness import new_game, press, settle as calm
 from dbound import commune as cm
 from dbound.world import World
 
-IDS = ["creek", "fork", "hill", "feli", "mill", "rust", "north", "mast", "race", "station"]
+IDS = ["creek", "fork", "hill", "feli", "mill", "rust", "north", "mast", "race", "station", "laurel"]
 CHAIN = ("creek", "fork", "hill")
 
 

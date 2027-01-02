@@ -1,5 +1,6 @@
 """The acts of 3.x: one of the best bots plays each from its first map to its last scene, with the game's own keys."""
 import collections
+import concurrent.futures
 import os
 import random
 import re
@@ -19,7 +20,8 @@ CARD = os.path.join(HERE, "..", "apps", "dbound")
 START = {1: ("Ferry Stage", 12, 10, ("Aid Tent", 4, 5, "up"), 50),
          2: ("East Road", 16, 5, ("Roof Clinic", 4, 5, "up"), 57),
          3: ("Dairy Barn", 13, 6, ("Liberty Clinic", 4, 5, "up"), 64),
-         4: ("South Trail", 9, 8, ("Clinic", 4, 5, "up"), 71)}
+         4: ("South Trail", 9, 8, ("Clinic", 4, 5, "up"), 71),
+         5: ("Ridge Gate", 14, 2, ("Log Clinic", 4, 5, "up"), 80)}
 CREW = ("Cragback", "Yowler", "Balebox", "Siltfang", "Flarehawk")
 
 
@@ -66,6 +68,8 @@ def courier(act, seed):
         have["items"] += ["%s:%d:%d" % (k, x0, y0) for x0, y0 in m["items"]]
         if k not in begin:
             w.flags.update("item:%s:%d:%d" % (k, x0, y0) for x0, y0 in m["items"])
+            w.flags.update("open:%s:%d:%d" % (k, x0, y0) for (x0, y0), v in m.get("locks", {}).items()
+                           if m["warps"].get((x0, y0), (None,))[0] in old)
     have.update(notes=[n[0] for n in data.NOTES], critters=list(data.SPECIES), ending=["end"])
     have["jobs"] = [j for j in jobs() if j not in trees]
     with open(os.path.join(CARD, "commune.txt")) as f:
@@ -105,14 +109,20 @@ def bot(act, seed, limit=30000):
     return at[0], g.bot.missing(), bugs, n
 
 
+def one(act):
+    w, left, bugs, n = bot(act, 1)
+    return act, w.flags, w.map, left, bugs
+
+
 def test_every_act_is_played_to_its_last_scene():
     assert sorted(ACTS) == sorted(START) == list(range(1, len(ACTS) + 1))
-    for act in ACTS:
-        w, left, bugs, n = bot(act, 1)
-        assert "act%d_end" % act in w.flags, (act, w.map, left)
+    with concurrent.futures.ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:      # one act, one process
+        runs = list(pool.map(one, ACTS))
+    for act, flags, at, left, bugs in runs:
+        assert "act%d_end" % act in flags, (act, at, left)
         assert not bugs, (act, bugs[0])
         bosses = [x["id"] for m in ACTS[act] for x in MAPS[m]["npcs"] if x.get("boss")]
-        assert all("beat:" + b in w.flags for b in bosses), (act, bosses)
+        assert all("beat:" + b in flags for b in bosses), (act, bosses)
 
 
 def test_beaten_trainers_back_in_their_places_leave_the_way_open():

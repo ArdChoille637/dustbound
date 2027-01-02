@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[act4_end !act5_open] hill_call | Black Gap | Your own bedding | clerk
 [act3_end !act4_open] bank_call | South Bank | We have no boat | mayor
 [act2_end !act3_open] thud_call | Liberty | It went thud | operator
 [act1_end !act2_open] wire_call | Liberty | Hold the line | operator
@@ -679,6 +680,15 @@ walls | Cosima | The Eleventh | miner
 stars | Dorothea | Row D | operator
 twosides | Lucinda | The Kettle | elder
 seed | Royal | Seed | prospector
+holler1 | Elspeth | One Line | elder
+holler2 | Black Gap | Three Shifts | clerk
+holler3 | Isom | More Than Two | miner
+holler4 | Isom | Out Loud | miner
+pages | Ardith | 211 to 216 | operator
+checks | Ophelia | Four Hooks | elder
+tents | Mabelle | Thursday | operator
+song | Hallie | The Calendar | doc
+bench | Oma | Overburden | elder
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -9063,3 +9073,1036 @@ New Year: 40. February: 33. March: 19. Last night: 11.
 [!done:seed seed_sown] It's sown. Tell Royal in Old Washington.
 
 # ---------------- end of act 4, The South Bank (v3.5)
+
+# ---------------- act 5, The Hollers (v3.6): up past the Ridge Gate: three deeds, a company town, and who walked over the ridge
+
+@hill_call
+It's typed. BLACK GAP LAND AND FUEL. Dear COURIER, it says, with your name filled in by hand.
+You're asked to present yourself at the Ridge Gate, east of Old Washington, with your own bedding. You're reminded that the cost of this letter has been added.
+
+@tally
+=start
+Tally Man Ott: Are you the one who signed for the lot of them? They said you'd be bigger.
+Tally Man Ott: I'd a mule cart sent down for two hundred. It's had its lunch. It's forty caps for the cart, and ten for the lunch. I've put it on.
+> [done:seed] I've brought beans. -> go
+> How long will it take? -> long
+> Let's go. -> go
+> Not yet. -> end
+=long
+Tally Man Ott: To work off forty thousand? Let's see. You'd want to have started before you were born.
+-> go
+=go
+! +act5_open
+He looks for you on his list. He writes a number on the back of your hand, in purple, and blows on it.
+! title.ACT_5:_THE_HOLLERS
+It goes up, and then it goes in. The hills come together behind you like a door that somebody's shutting quietly, so as not to wake you.
+There's a creek on one side and a rail line on the other, and every so often, up a bank, there's a chimney with no house on it. Somebody's planted flowers round the chimney.
+You say to Doc, in your head, that it's only work. You've always been good at work. Doc, in your head, has stopped laying the table.
+! wake.Up_the_Holler:10:13:up go.Up_the_Holler:10:13:up
+=end
+
+@elspeth2
+=start
+[act5_end] -> later
+[job:bench !sit_a] -> sit
+[done:holler1] -> later
+[job:holler1 deed_a deed_b deed_c] -> all
+[job:holler1] -> wait
+Elspeth: So you've come. Sit there. That's my mother's chair. You'll want to sit, for this.
+Elspeth: You signed a thing down there, and you don't know what you signed. Don't be ashamed. My grandfather did the same, and he was the cleverest man on this creek. He made an X you could have hung on a wall.
+> What did he sign? -> what
+> I only want to work it off. -> work
+=work
+Elspeth: That's what they all say. They say it so nicely.
+-> what
+=what
+Elspeth: There's three papers on this creek. There's ours, in that tin. There's one at Ransom's. And there's one in the house where nobody lives. You read all three, and you tell me what the same line is.
+! job.holler1
+-> wait
+=wait
+[!deed_a] Elspeth: Ours is in the tin box, by your elbow.
+[!deed_b] Elspeth: Eben Ransom's got his in a frame. South of the road, on the west side.
+[!deed_c] Elspeth: And the empty house is across from it, on the east. It isn't locked. There's nobody to lock it.
+=all
+Elspeth: Well? Which line?
+> The one about what's underneath. -> right
+> The one about the price. -> price
+=price
+Elspeth: Twelve dollars. Yes, that's the one that makes folks angry. But it isn't the one that did it. What did they get FOR it?
+-> right
+=right
+Elspeth: ALL THAT LIES BENEATH, AND WHATEVER IS NEEDED TO REACH IT. So he kept the land, you see. He kept the house. He'd only sold them the right to go through it.
+! done.holler1 karma+1 caps+3000 give.Field_Kit echo.read_deeds sfx.item
+Elspeth: They'll let you in at the gate, now. Say you're just there to work. Say you can't read. They like that.
+=sit
+Elspeth: Oma's done WHAT? At her age? On a cold bank? ...Get me that cushion. No, the good one. No, BOTH.
+! +sit_a count.sit sfx.item
+=later
+[act5_end] Elspeth: I've got the tin out on the step. It's got buttons in it, now. That's what it was always for.
+[!act5_end strike_on] Elspeth: I can hear them from here. Singing. It's a quarter of a mile up, and it comes down the creek like water.
+[!act5_end !strike_on] Elspeth: You come and sit, when they let you out. They'll have to let you out on a Sunday.
+
+@deed_a
+=start
+A tin box, with buttons in the bottom. On top there's a paper, folded in four. It's been folded and unfolded so many times that it's nearly cloth.
+JOB MAYHEW AND WIFE. For the sum of twelve dollars. He keeps the house, and the barn, and the field, and the use of the spring. There's an X. Someone has written beside it, very neatly: HIS MARK.
+...DO GRANT ALL THAT LIES BENEATH, AND WHATEVER IS NEEDED TO REACH IT: timber, water, roads. And will not ask to be paid for any harm that comes of it.
+[!job:holler1] -> end
+! +deed_a
+Under the X, in pencil, there's a small drawing of a hen. It's good. He could draw, then.
+=end
+
+@deed_b
+=start
+It's in a frame, under glass, in the best place on the wall. There's a red seal on it the size of a biscuit.
+EZEKIEL RANSOM AND WIFE. For fifty cents the acre. ...ALL THAT LIES BENEATH, AND WHATEVER IS NEEDED TO REACH IT.
+[!job:holler1] -> end
+! +deed_b
+You see why it's in a frame. Nobody had ever sent them anything with a seal on it before. They thought that it was an honor.
+=end
+
+@deed_c
+=start
+The drawer's been left open. They took the spoons, and they left the paper.
+RUTH ANNE COY, WIDOW. For the sum of one sewing machine. ...ALL THAT LIES BENEATH, AND WHATEVER IS NEEDED TO REACH IT.
+[!job:holler1] -> end
+! +deed_c
+The back wall of the house has gone. You hadn't noticed. It slid down into the cut in the spring, quite quietly, and there's the sky. The sewing machine's still there, by the window, with a hem in it.
+=end
+
+@eben
+=start
+[job:holler3 !vote_c] -> vote
+[job:bench !sit_b] -> sit
+[act5_end] Farmer Eben: I've took it out of the frame. I've put in a picture of a cow.
+[act5_end] -> end
+Farmer Eben: They came Tuesday, and they've took the hill from behind the house. I said, that's my hill. He said, no sir, that's OVERBURDEN. He showed me the line.
+> Can they do that? -> can
+> I'm sorry. -> end
+=can
+Farmer Eben: I went to law about it. The judge owns some. He told me so himself, he was ever so straight about it, and then he found for them.
+=vote
+Farmer Eben: With the miners? It's them that's digging it! ...It's them that's digging it. And where'd they come from? That's Coy's boy. That's my own nephew. They came off these porches.
+Farmer Eben: If you've nowhere to grow it you've got to go and dig for it. That's how that's done. Put me down. You can have the barn to meet in, what's left. I've got potatoes.
+! +vote_c sfx.item
+[sit_b] -> end
+[job:bench] -> sit
+=sit
+Farmer Eben: Oma's sat down in front of the SHOVEL? By herself? I've been standing here being angry in my own kitchen. I never thought to go and do it over there.
+! +sit_b count.sit sfx.item
+=end
+
+@st_laurel
+=start
+[com:laurel] -> home
+Steward Hosea: There's eleven chimneys, and six with a fire in. If folks were to move back in the other five, he'd have to go round us. It's hard to dig up a place with washing out.
+> [caps>=150] Let's light one. Here's 150 caps. -> found
+> Not yet. -> bye
+=found
+! caps-150 karma+1 rep.town+1 sfx.item
+Steward Hosea: There she goes. See that? That's seven. You can smell it from the road. Somebody'll smell that and turn round.
+! commune.laurel
+=home
+Steward Hosea: I've stopped counting chimneys. I count coats.
+> Let me see the ledger. -> open
+> Keep warm. -> bye
+=open
+! commune.laurel
+=bye
+Steward Hosea: Shut the gate after you. Not for them. For the pig.
+
+@cradle
+=start
+[th_c] A clean place on the floor, in the shape of a cradle.
+[th_c] -> end
+A cradle, made out of a powder box. Somebody's planed it smooth, but you can still read DANGER on the inside.
+[!job:tents] -> end
+! +th_c count.warm sfx.item
+It rocks when you lift it. It's been waiting to.
+=end
+
+@landstone
+=start
+WHO OWNS IT? About 1980 some hundred people from these mountains went into the courthouses, in eighty counties of six states, and read the deed books, page by page, and added it up.
+Of the land they looked at, about three acres in four belonged to somebody who didn't live there. Of what lay under it, about four parts in five.
+Under that, somebody's put in chalk: WE ONLY HAD TO ASK.
+
+@onestone
+=start
+[stone_one] One stone. Four names on it, in the order they went in. Nobody's said which side of the creek. You'd have to ask, and nobody has.
+[stone_two] Two stones, four names, and one rose bush planted in between. It's growing both ways.
+
+@oma
+=start
+[done:bench] Widow Oma: I've got a cushion now. I've got FIVE cushions. I come up Thursdays, just to keep my hand in.
+[done:bench] -> end
+[job:bench n.sit>=3] -> up
+[job:bench] -> wait
+Widow Oma: That's my spring, under that machine. And that's my husband, up past the tree. They said they'd go round him. They've said that before, to other people. So I thought I'd sit here.
+> You'll be killed. -> kill
+> Move over. -> take
+> Somebody ought to do something. -> kill
+=kill
+Widow Oma: I'm seventy-one. I've had the use of me.
+-> take
+=take
+! job.bench
+Widow Oma: One old woman, that's a nuisance. They can lift one. I weigh about what a hen does. Now if there was FOUR of us, that's a picture in the paper.
+-> wait
+=wait
+[!sit_a] Widow Oma: There's Elspeth, on her porch, at Laurel Fork.
+[!sit_b] Widow Oma: There's Eben Ransom. He's been meaning to lose his temper for years.
+[!sit_c] Widow Oma: And there's Ophelia, in Far Hollow, at the church. We used to trade pies over the creek. They didn't like us to.
+=up
+Widow Oma: Well, look at this! Elspeth! Is that your GOOD cushion? Sit down, sit down. Ophelia, you come by me. Eben, you can keep the wind off.
+You sit down on the end. It's cold, and it's wet, and the machine's so close you can feel it in your teeth. And then somebody turns the engine off.
+! done.bench karma+2 caps+2500 give.Super_Stim echo.sat_down sfx.item
+You hadn't known how loud it was. There's a bird. "There," says Oma. "That's all I wanted. I only wanted to hear that."
+=end
+
+@combsplate
+=start
+KNOTT COUNTY, KENTUCKY, 1965. Ollie Combs, a widow, lay down in front of the bulldozers that had come to strip the hill over her house. She was carried off it, and she spent Thanksgiving in jail.
+Dan Gibson had turned them back some weeks before. He was eighty-one, and a preacher. In 1972 it was twenty women, standing in front of the machines.
+In 1988 the people of Kentucky voted to change their constitution, so that the old deeds shouldn't be enough any more. It was about four to one.
+
+@tally2
+=start
+[brass_no] Check Clerk Wilmer: You've got your number. Through there. NEXT!
+[brass_no] -> end
+Check Clerk Wilmer: Name? No, never mind that, you won't be using it. Here's your check. It's brass. You hang it up when you go in, and you take it off when you come out. If it's still up there on Sunday we write to somebody.
+> What do I owe? -> owe
+> Who do you write to? -> who
+> Give it here. -> take
+=who
+Check Clerk Wilmer: Depends. Have you got anybody?
+-> take
+=owe
+Check Clerk Wilmer: Forty thousand, and fifty for the cart and the lunch, and two for the check. It's a LOAN, the check. You don't get to keep it.
+-> take
+=take
+! +brass_no job.holler2
+It's the size of a cap, and it's got a hole in the middle, and a number. It's very smooth. You wonder who wore it that smooth.
+Check Clerk Wilmer: Three shifts, and then you go and see Paymaster Merritt, after each one. Number Four's at the top of the town. Don't be late. It's five off for late.
+=end
+
+@leaseplate
+=start
+Model lease. The house is let for as long as the man works, and not an hour over. He's to have no visitor that the Company doesn't like. It can be taken back at any time, for any reason, or none.
+Underneath there's a card. It's printed, with a little border. This was the usual way of it. In West Virginia in 1922, more than eight miners in ten rented their house from a coal company.
+Somebody's drawn a very small key in the corner, with a line through it.
+
+@ottoline
+=start
+[strike_on] Clerk Ottoline: I've sold nothing since Tuesday. I've dusted. I've been up the ladder and dusted the top. I keep wanting to take them round a ham.
+[strike_on] -> end
+Clerk Ottoline: We don't take caps. It's scrip, or it's the book. You've no scrip, so that's the book.
+> [n.book<3] A Field Kit, on the book. -> kit
+> [n.book<3] Trail Mix, on the book. -> mix
+> Why not caps? -> why
+> Nothing. -> end
+=why
+Clerk Ottoline: You could spend a cap ANYWHERE, couldn't you?
+She hears what she's said. She straightens a tin.
+-> end
+=kit
+! give.Field_Kit count.book sfx.item
+Clerk Ottoline: That's ninety. It's forty at the Fork, I know. But then you'd have to walk to the Fork. And you're not let.
+-> end
+=mix
+! give.Trail_Mix count.book sfx.item
+Clerk Ottoline: Thirty. It's only nuts, I do know it's only nuts. My own mother's on page nine.
+=end
+
+@storeplate
+=start
+SCRIP. Real coins, out of real company towns. Good at one store only, and sold on to anyone who'd have it for about seventy-five cents on the dollar.
+One company in Kentucky, at Stearns, had fifteen stores. Men were paid every two weeks, and between times there was scrip, and it came off the next pay, with the rent and the tools. The last of it was in 1964.
+It says that most weeks the average man had something left over. Somebody has underlined AVERAGE.
+
+@merritt
+=start
+[act5_end] Paymaster Merritt: There's nobody in the book. I keep turning over. It's very white, isn't it? It's rather nice.
+[act5_end] -> end
+[strike_on] Paymaster Merritt: The window's closed. I don't know who's told me to close it. I think it was me.
+[strike_on] -> end
+[done:holler2] Paymaster Merritt: Forty thousand, two hundred and nineteen. Mind the step.
+[done:holler2] -> end
+[pay2 seam_c] -> pay3
+[pay1 !pay2 seam_b] -> pay2
+[job:holler2 !pay1 seam_a] -> pay1
+Paymaster Merritt: Nothing for you. Do a shift, and come back, and then there'll be nothing for you, but I'll have to write it down.
+-> end
+=pay1
+Paymaster Merritt: One shift. That's eighteen! Well done. Less four for the lamp. Less three for the pick. Less six for the powder. Less five for the bed.
+You do it on your fingers. That's eighteen.
+Paymaster Merritt: And a doctor. Two. You haven't seen him? You're very lucky. Two. And the burial fund. So that's forty thousand and fifty-seven. NEXT.
+! +pay1 sfx.item
+-> end
+=pay2
+Paymaster Merritt: Fourteen cars. We had you down for sixteen. You sent up slate in two of them, so those are ours. That's a fine.
+> I didn't send up any slate. -> slate
+> What happens if I don't pay? -> dont
+=slate
+Paymaster Merritt: No. They never do. It must GROW in there.
+-> two
+=dont
+Paymaster Merritt: Well, we'd have to let you go. And then you'd have to leave the house. And then there's the debt, so you couldn't. You do see? It isn't me. It just comes out like that.
+-> two
+=two
+[n.book>=1] Paymaster Merritt: And there's the store. You've been at the store, haven't you? You've got to eat. Everybody says so.
+Paymaster Merritt: Forty thousand, one hundred and twelve.
+! +pay2 sfx.item
+-> end
+=pay3
+Paymaster Merritt: Twenty-two cars! Nobody does twenty-two! That's a record. So I've put the day's count up to twenty-two, for everybody.
+Behind you the whole line goes quiet. Somebody breathes in. You turn round to say that you didn't mean to.
+Paymaster Merritt: And so, with the rent, and the lamp, and the powder, and the cost of the new notice: forty thousand, two hundred and nineteen.
+> It went UP. -> up
+> [n.lost:garrick>=1] And the doctor? -> up
+=up
+He takes off his glasses. He's got two little red dents, and his eyes are much smaller than you'd thought.
+Paymaster Merritt: It goes up. It's always gone up. I've done this for nineteen years, and I've never once had it come out the other way. I thought, for a long time, that it was my arithmetic.
+Paymaster Merritt: There's a man called Isom. In Far Hollow, west, over the creek. I didn't say that. NEXT.
+! done.holler2 karma+1 caps+500 give.Field_Kit echo.worked_it sfx.item
+=end
+
+@bigledger
+=start
+[act5_end] It's blank. It's got a pressed flower in it.
+[act5_end] -> end
+It's as big as a door. You find your own page. There's a lot of it. You turn back, and back, and there's the same hand all the way, getting younger.
+Here's one: TIBOR. Came to dig for a year and then send for his wife. It's page after page. At the top of each, very small, he's had them write her name.
+[brass_no] Somebody has ruled you another forty pages, in pencil. It's only to save time.
+=end
+
+@ardith
+=start
+[done:pages pages_in] Teacher Ardith: They're sewn in. I did it in red, so it'd show. 211, 212. They all turned over at once. I've never heard a page be so LOUD.
+[done:pages pages_out] Teacher Ardith: They know it by heart. You can't tear that out. I had a boy do the whole of Blair Mountain, with the airplanes.
+[done:pages] -> end
+[job:pages n.page>=4] -> all
+[job:pages] -> wait
+Teacher Ardith: It's the state's own book, and it's a good book. It does kings and it does corn. And it goes from page 211 to page 216. I didn't see it for two years. The children did. They'd thought it was a test.
+> What was on them? -> what
+> I'll look for them. -> take
+=what
+Teacher Ardith: The index has still got it. MINES, TROUBLE IN. 212. They forgot about the index.
+-> take
+=take
+! job.pages
+-> wait
+=wait
+Teacher Ardith: Four pages. Two leaves, torn across. People have been hiding them. I shouldn't think they know from who.
+[!page_a] Teacher Ardith: There's a field of tents, past the far gate. Paper blows about, there.
+[!page_b] Teacher Ardith: Somebody took one up on the ridge, to read, I suppose, while he was waiting.
+[!page_c] Teacher Ardith: They say there's a loose board in the boarding house.
+[!page_d] Teacher Ardith: And there's the bench, where they're stripping, over the Family Ground.
+=all
+She puts them down side by side on the desk, and she flattens them with her hand, and for a while she doesn't say anything.
+Teacher Ardith: They'll only tear them out again, you know. What should I do?
+> Sew them in. Use red. -> sew
+> Have them learn it by heart. -> heart
+=sew
+! +pages_in done.pages karma+1 caps+2500 give.Field_Kit echo.pages_in sfx.item
+Teacher Ardith: In red. Yes. So that if anybody does it'll leave a MARK. Loyal, get my thread. No, the strong one. The one for boots.
+=heart
+! +pages_out done.pages karma+1 caps+2500 give.Field_Kit echo.pages_out sfx.item
+Teacher Ardith: All of it? All four? ...Yes. They know three hundred jump-rope rhymes. They can manage one war. Loyal! Stand up. "In the spring of 1920..."
+=end
+
+@page_a
+=start
+[page_a] Wire, and a scrap of blue paper.
+[page_a] -> end
+Page 212. MATEWAN, WEST VIRGINIA. In the spring of 1920 the miners there joined the union, and the companies put their families out of the houses.
+On May 19 the companies' hired guards met the townspeople in the street. Ten people died: seven guards, two townsmen, and the mayor. By July nine miners in ten in that county had taken the union's oath.
+[!job:pages] -> end
+! +page_a count.page sfx.item
+You fold it small, and put it where you used to keep the good letters.
+=end
+
+@page_b
+=start
+[page_b] A box that had shells in it.
+[page_b] -> end
+Page 213. AFTER THE RIDGE. The army came, and the miners wouldn't fight the army. They went home. Hundreds of them were charged, and most were let go. Nobody ever finished counting the dead.
+For fifty years the state's own school book didn't say a word about it.
+[!job:pages] -> end
+! +page_b count.page sfx.item
+It's been read a good deal. There's a thumb on it, in gun oil.
+=end
+
+@page_c
+=start
+[page_c] A board. It doesn't squeak any more.
+[page_c] -> end
+Page 214. HARLAN COUNTY, KENTUCKY. In February 1931 the pay was cut by a tenth. Men who'd joined the union were put out of their jobs, and out of their houses. Many went to Evarts, one of three towns that the mines didn't own.
+On May 5 there was a fight on the road there. Four people died. It went on, one way or another, for eight more years.
+[!job:pages] -> end
+! +page_c count.page sfx.item
+Under the page there's a tin spoon and a photograph of a goat. You put those back.
+=end
+
+@page_d
+=start
+[page_d] A flat rock, and woodlice.
+[page_d] -> end
+Page 215. THE BROAD FORM DEED. John C. C. Mayo, a schoolteacher in Paintsville, went from house to house, and bought what was under them. He was very civil, and he paid what was asked.
+Most folk thought of a man with a pick. There wasn't a machine in the world yet that could take the top off a hill. Seventy years later there was, and the paper was still good.
+[!job:pages] -> end
+! +page_d count.page sfx.item
+=end
+
+@tibor
+=start
+[act5_end] -> gone
+[strike_on] Boarder Tibor: I come back for my tools, only. My good hammer is down there. It was my father's. It has his hand on it. When it is finished I go down, and I get it.
+[strike_on] -> end
+[job:holler3 !vote_b] -> vote
+[vote_b] Boarder Tibor: When? You say when. I have my boots on.
+[vote_b] -> end
+Boarder Tibor: In my village they say, in America the streets are black with coal. I came to see. It's true. It's on the sheets also.
+Boarder Tibor: One year, I said to her. I dig for one year, and I send for you. You see this? This is nine years. She writes to me, "Is it a long year?"
+=vote
+Boarder Tibor: With Isom? With the other side? I like Isom. I work by him. Down there you can't see what anybody is. You only see the lamp.
+Boarder Tibor: Here is eleven languages, in this house. I'll say it in the nine that I have. For the others I will make a picture.
+> Will they come? -> come
+> You could lose the bed. -> bed
+=come
+Boarder Tibor: If you say we win, then they come. Do you say it?
+> We'll win. -> win
+> I don't know. -> dunno
+=bed
+Boarder Tibor: I share it with a man I never met. He can have it. Do you say that we win?
+> We'll win. -> win
+> I don't know. -> dunno
+=win
+! +vote_b +said_win sfx.item
+Boarder Tibor: Good. Then I go down one time more, after, and fetch my father's hammer, and I'm finished. I write to her tonight.
+=dunno
+! +vote_b sfx.item
+Boarder Tibor: Ha! The first honest man in nine years. So. For that I come. And after I go down one time, and fetch my father's hammer, and then I'm finished.
+=gone
+His boots aren't under the bed. There's a letter on the pillow. IS IT STILL A LONG YEAR?
+=end
+
+@lucia
+=start
+[job:song !sing_a] -> sing
+[done:song] Landlady Lucia: They sing it at breakfast. They sing it with the mouth full. Is terrible. Don't tell them to stop.
+[done:song] -> end
+Landlady Lucia: Forty men, in twenty beds. I make them all take the boots off, and I've got eighty boots. You should see it. It's like a whole other army, standing there with no people in it.
+=sing
+Landlady Lucia: A song? I've no time for a song, I've got beans. ...How does it go? Hum it. Go on. I'm only stirring.
+! +sing_a count.sing sfx.item
+By the time the beans are done the whole stairs have got it.
+=end
+
+@hollowplate
+=start
+In coal camps like these there were often more Black miners than white, or nearly. They were put in a hollow to themselves, over the creek, with a school and a church of their own. The school might be open for five months of the year.
+They went in at the same mouth and they breathed the same dust. And when the machines came, they were very often the first to be let go.
+Someone's planted mint round the foot of it. It's the good kind.
+
+@isom
+=start
+[act5_end] Coal Loader Isom: I told him wait for the morning. Tibor. I said, it's a HAMMER. I keep on saying it.
+[act5_end] -> end
+[strike_on] Coal Loader Isom: They're all at the tents, out past the far gate. I only came back for the cat.
+[strike_on] -> end
+[job:holler3 vote_b vote_c scale_true] -> all
+[job:holler3] -> wait
+[done:holler2] -> offer
+Coal Loader Isom: You've been sent up, have you? You work it, and then come and see me. There's no use my telling you. Nobody'd believe it that hadn't stood at that window.
+-> end
+=offer
+Coal Loader Isom: I hear you did twenty-two, and it went up. Mm-hm. I did twenty-two once. That's why it was sixteen.
+Coal Loader Isom: They've got three lots of us. There's the creek in between, so we won't talk to the boarding house. And the boarding house gets told we'd take their jobs. And the porches get told it's all US that wants their hill. As long as there's three, he's only ever got to fight the one.
+> So make it one. -> take
+> What about the guards? -> guard
+=guard
+Coal Loader Isom: No more than two to a corner. That's the rule. So you tell two, and they tell two. You ever work that out? I did. It's four Sundays.
+-> take
+=take
+! job.holler3
+-> wait
+=wait
+[!vote_b] Coal Loader Isom: Talk to Tibor, at the boarding house. South side of the town.
+[!vote_c] Coal Loader Isom: Talk to Eben Ransom, down on Laurel Fork.
+[!scale_true] Coal Loader Isom: And I want that scale. I've known it was wrong for eleven years. I want to see it be wrong. It's at the top of the Tipple, by the Drift Mouth.
+-> end
+=all
+Coal Loader Isom: Two thousand four hundred pounds to the ton. Eleven years. I've dug that man a whole extra hill.
+Coal Loader Isom: It's tonight, then. In Ransom's barn. You'd best say something. You're the one they all owe. I mean, you're the one that owes for THEM.
+> [caps>=0] Nobody goes down tomorrow. -> strike
+> I'm not a speaker. Let Isom talk. -> isom
+=isom
+! +isom_spoke
+He talks for about a minute. He only says what's on the slip: the lamp, the pick, the bed, the burial fund. He says it in order. By the end they're saying it with him.
+-> strike
+=strike
+! done.holler3 karma+1 caps+4000 give.Field_Kit +strike_on echo.struck sfx.item
+In the morning the whistle goes, and nobody comes. It goes again. You've never heard a whistle sound puzzled before.
+By noon they've got the beds out in the road. It's raining. They carry out a stove with the fire still in it. They set down a clock, quite carefully, in a puddle. There's a woman with a pie, standing there, looking for somewhere to put it.
+Nobody hits anybody. That's what you think of, after. Everybody's so careful. The guards say "mind your back."
+It's four miles to the one field that the Company doesn't own. You carry one end of somebody's table. Your debt, somebody tells you, has been called in.
+! wake.Tent_Colony:10:8:down go.Tent_Colony:10:8:down
+=end
+
+@ophelia
+=start
+[job:bench !sit_c] -> sit
+[done:checks] Sister Ophelia: I read the four of them out, first Sunday of the month. Folks come over the creek for it. They bring their own chairs.
+[done:checks] -> end
+[job:checks n.check>=4] -> all
+[job:checks] -> wait
+Sister Ophelia: There's four hooks in the lamp house with nothing on them, and they say it's always been like that. I know what it was. It was the ninth of November. They bricked it up before we'd finished calling.
+> Who were they? -> who
+> I go down there. I'll look. -> take
+=who
+Sister Ophelia: Two of ours, and two from over the creek. They ate their dinners together every day for six years. There's some in this town didn't know that, and was quite upset.
+-> take
+=take
+! job.checks
+-> wait
+=wait
+Sister Ophelia: Four brass checks, with a number. That's all they'd have had on them that'd last.
+[!check_a] Sister Ophelia: One worked in Number Four. The southeast room.
+[!check_b] Sister Ophelia: One in the Low Coal. Right down in the corner, where it's wet.
+[!check_c] Sister Ophelia: One on the Long Wall, at the west end.
+[!check_d] Sister Ophelia: And one they say got out. As far as the old wash plant, behind all that slate, up by the Drift Mouth.
+=all
+She puts them on the cloth. She doesn't need to look up the numbers.
+Sister Ophelia: Now we can put up a stone. And now they'll say, which side? There's their ground and there's our ground. And there's four men who never asked.
+> One stone. Up at Laurel Fork. -> one
+> Two stones, and plant one thing. -> two
+=one
+! +stone_one done.checks karma+1 caps+2500 give.Super_Stim give.Field_Kit echo.stone_one sfx.item
+Sister Ophelia: One. In the order that they went in. And if anybody wants to know which was which, they can go and ask the Lord, and He'll say, which was which WHAT?
+-> end
+=two
+! +stone_two done.checks karma+1 caps+2500 give.Super_Stim give.Field_Kit echo.stone_two sfx.item
+Sister Ophelia: So each one's mother can find him. Mm. And a rose, in between. You can't tell a rose which side to grow on. I've tried.
+-> end
+=sit
+Sister Ophelia: Oma? OMA'S sat down? She still makes that pie with the vinegar? ...Esau! Get my coat! And get the folding chair! No, I'm not going to sit on the GROUND, I've got my good dress on.
+! +sit_c count.sit sfx.item
+=end
+
+@esau
+=start
+[job:song !sing_b] -> sing
+[done:song] Choir Leader Esau: We do it with four parts. There's a bit in the middle now that goes right up. I don't know who put that in. I did. I put it in.
+[done:song] -> end
+Choir Leader Esau: We've got no piano. We had one, but the Company said that it was furniture.
+=sing
+Choir Leader Esau: Is that all there is to it? It's an old hymn, that tune. She's only put her own shoes on it. Basses! Come in HERE.
+! +sing_b count.sing sfx.item
+It comes up through the floor. A hymn book falls off a shelf.
+=end
+
+@ferris
+=start
+[job:song !sing_c] -> sing
+[done:song] Brakeman Ferris: I do it on the whistle. You can hear it in three counties. They can't fine me. I've told them it's the steam.
+[done:song] -> end
+Brakeman Ferris: Sixty cars a day go down that line, and I've never found out where. I wave at the last one. You never know.
+=sing
+Brakeman Ferris: I can't sing. I've got a whistle, though. What's it start on? Hold your ears.
+! +sing_c count.sing sfx.item
+It goes out over the whole valley, flat on the third, and about the size of a house. Down in the town every single window goes up.
+=end
+
+@calendar
+=start
+A sheet off a calendar. There's writing all over the back, in pencil, very fast. It's a copy of a copy.
+HARLAN COUNTY, 1931. The sheriff's men had come for Sam Reece, and they'd turned the house over, and he wasn't in it. His wife was, with seven children. When they'd gone, Florence Reece took down the calendar, and wrote a song.
+It's called "Which Side Are You On?" You could hum it. You find that you ARE humming it.
+[done:song] -> end
+[job:song n.sing>=3] -> all
+[job:song] -> wait
+Nurse Hallie doesn't look up. "It wants carrying round," she says. "I've only got the one copy, and I can't leave my patients."
+> I'll carry it. -> take
+> I can't sing. -> take
+=take
+! job.song
+"You don't need the paper," she says. "That's what's so clever about it."
+=wait
+[!sing_a] It ought to go to Lucia, at the boarding house. She's got forty men on those stairs.
+[!sing_b] It ought to go to Esau, in the church at Far Hollow.
+[!sing_c] And there's a brakeman up at the Drift Mouth, who's got something louder than a voice.
+-> end
+=all
+And that evening it comes back. You're sitting by the stove, and you can hear it a long way off: first the whistle, and then the men, and then, over the top, the choir.
+! done.song karma+1 caps+2200 give.Field_Kit echo.carried_song sfx.item
+Nobody in the tents says anything. They just stand up. There's one old man who can't, and somebody stands him.
+=end
+
+@check_a
+=start
+[check_a] Coal, and a nail.
+[check_a] -> end
+Something round, in the dust.
+[!job:checks] -> end
+! +check_a count.check sfx.item
+Number 77. There's a sandwich tin by it. They'd cut the sandwich in two.
+=end
+
+@check_b
+=start
+[check_b] Water, and a boot print.
+[check_b] -> end
+Something's shining, under an inch of water.
+[!job:checks] -> end
+! +check_b count.check sfx.item
+Number 112. Somebody's scratched on the back of it: IF FOUND, IT WAS ME.
+=end
+
+@check_c
+=start
+[check_c] A mark on the wall, in chalk: a fish.
+[check_c] -> end
+It's hung up on a splinter of a prop, at the height of a man sitting down.
+[!job:checks] -> end
+! +check_c count.check sfx.item
+Number 78. That's next after 77. They must have stood in the line together, to get them.
+=end
+
+@check_d
+=start
+[check_d] A long scrape in the slate, going toward the door.
+[check_d] -> end
+He did get out. He'd got as far as this, and he'd sat down with his back to the warm pipe.
+[!job:checks] -> end
+! +check_d count.check sfx.item
+Number 41. It's as bright as new. He'd held on to it.
+=end
+
+@plantbook
+=start
+A wash book. So many tons in, so many tons out. Here's the ninth of November. There's a line through it, and then there's the tenth, as if it hadn't been.
+In the margin there's a different hand, very small. HEARD KNOCKING. TOLD IT WAS PIPES. WENT ON HEARING IT. And then, a week on: STOPPED.
+And then, a month on, and the pencil's gone right through the paper: STARTED AGAIN. NOT PIPES. NOT US.
+
+@seam_a
+=start
+[seam_a] A clean place in the coal, where you were.
+[seam_a] -> end
+A seam as high as your chest. There's a car, and a shovel, and a hook for your check.
+[!job:holler2] -> end
+> Load the car. -> load
+> Not yet. -> end
+=load
+! +seam_a count.shift sfx.item
+It takes four hours. It's not hard, and then it's hard, and then you don't know whose arms they are. When it's full somebody you can't see says "Good," and the car goes off, and there's another one.
+You ought to draw your pay. Paymaster Merritt's in the town.
+=end
+
+@seam_b
+=start
+[seam_b] A hole in the shape of you, lying down.
+[seam_b] -> end
+It's thirty inches high. You have to lie on your side, and swing the pick past your own ear.
+[!job:holler2] -> end
+[!pay1] There's a man with a pencil. "You've not drawn your last pay," he says.
+[!pay1] -> end
+> Lie down, and dig. -> load
+> Not yet. -> end
+=load
+! +seam_b count.shift sfx.item
+You think about letters. You think about a door with the sun on it, and somebody opening it. You do fourteen cars. When you come out it's dark, and it was dark when you went in. You ask what day it is, and nobody likes to say.
+=end
+
+@seam_c
+=start
+[seam_c] Twenty-two cars. There's a chalk line, and somebody's rubbed it out and drawn it higher.
+[seam_c] -> end
+The best seam in the hill, bright as a stove. The coal nearly falls out by itself. There's a draft out of it, and it's warm.
+[!job:holler2] -> end
+[!pay2] There's a man with a pencil. "You've not drawn your last pay," he says.
+[!pay2] -> end
+> Dig. -> load
+> Not yet. -> end
+=load
+! +seam_c count.shift sfx.item
+You're good at it now. That's the awful thing. You do twenty-two cars. At the end you stop to get your breath, and the knocking goes on for a little without you.
+=end
+
+@timbers
+=start
+[timbered] The props are up. One of them creaks, in a friendly way.
+[timbered] -> end
+[beat:garrick] They've set the props. All of them. There's been a run on props.
+[beat:garrick] -> end
+A stack of props, with dust on. They've never been set. There's a card: TIME SPENT TIMBERING IS NOT PAID.
+> Set them. All of them. -> set
+> Leave them. -> end
+=set
+! +timbered sfx.item
+It costs you an hour, and nobody'll pay you for it. The roof stops ticking. You hadn't noticed that it was ticking.
+=end
+
+@garrick
+=start
+[n.lost:garrick>=1] Pit Boss Garrick: You again. It's been eight minutes. I've docked you eight minutes.
+[!n.lost:garrick] Pit Boss Garrick: Where d'you think you're going? That's my best seam. You've to be FAST for that. Are you fast? Nobody's fast. I was fast.
+[timbered] Pit Boss Garrick: And who set those props? That's an HOUR! That's an hour gone into the ROOF!
+-> ask
+=ask
+> You were a miner? -> was
+> What's behind Number Nine? -> nine
+> Let me through to the seam. -> go
+=was
+Pit Boss Garrick: Twenty years. I lost a brother in here. They gave me the day, and then they gave me the whistle. I thought, if I drive them hard enough they'll be out of here quicker. And then there's a bell, and it's tomorrow.
+! +garrick_was
+-> ask
+=nine
+He doesn't answer you right away. He looks at it, and he moves, just a little, so as to have you in between.
+Pit Boss Garrick: Nothing. It's sealed. It's nothing. It knocks.
+-> ask
+=go
+Pit Boss Garrick: Then let's see you SWEAT!
+! fight
+
+@garrick_after
+=start
+[seam_c] Pit Boss Garrick: I've let them set props. On the clock. He'll have my whistle for it. I don't know what I'll do with my mouth.
+[seam_c] -> end
+Pit Boss Garrick: Go on, then. It's up there on the right, at the top. Mind the draft. It oughtn't to be warm.
+[garrick_was] Pit Boss Garrick: His name was Rafe. My brother. I've not said it down here before. There. It didn't fall in.
+=end
+
+@scale
+=start
+[scale_true] It says two thousand pounds. It means it, now.
+[scale_true] -> end
+A beam as long as a horse. Two thousand pounds to the ton, it says, on the brass.
+[!beat:yale] "Don't touch that!" says the weigh boss. "It's delicate! It's been SET!"
+[!beat:yale] -> end
+[!job:holler3] You could hang a lot of wrong on a thing like that.
+[!job:holler3] -> end
+> Take the weight off. Look under it. -> look
+> Leave it. -> end
+=look
+! +scale_true sfx.item
+It's hollow, and there's a plug of lead in it the size of an egg. Four hundred pounds in every ton. You put the egg in your pocket. It's surprisingly heavy, for eleven years.
+=end
+
+@barrel
+=start
+[doused] Wet ash. It's stopped.
+[doused] -> end
+[beat:strake] Cold. Somebody's planted an onion in it.
+[beat:strake] -> end
+They're burning something in a barrel: blankets, and rubber, and somebody's mattress. The wind takes it straight across the road. You can't see your own critter.
+> Kick it in the ditch. -> douse
+> Leave it. -> end
+=douse
+! +doused sfx.item
+It goes over, and it rolls, and it hisses for a good while. The air comes back. There's a whole mountain there. You'd forgotten.
+=end
+
+@strake
+=start
+[n.lost:strake>=1] Captain Strake: I keep a tidy road. You keep being in it.
+[!n.lost:strake] Captain Strake: That's near enough. I've nothing against you. I'd like that understood. I'm paid by the month. I've done this in five states. I've a very nice house.
+[doused] Captain Strake: You've put out my fire. That's Company mattress, that was.
+-> ask
+=ask
+> They've children in those tents. -> kids
+> Whose side are you on? -> side
+> What do they pay you? -> pay
+> Stand out of the road. -> go
+=kids
+Captain Strake: People always tell me that. I don't know what it is they suppose I'll say.
+-> ask
+=side
+Captain Strake: Sides! There's no SIDES. There's who signs the check. I've been on the other one. I'd be on it tomorrow. You'd none of you have the money.
+! +strake_side
+-> ask
+=pay
+Captain Strake: More than the lot of them put together. They could have had the ten cents they asked for, and it'd have come cheaper. I said so. He said it wasn't the ten cents.
+! +strake_pay
+-> ask
+=go
+Captain Strake: I did ask nicely. Write that down, somebody.
+! fight
+
+@strake_after
+=start
+[strake_sent] The road's empty. There's a hat on the wire.
+[strake_hired] Captain Strake: I'm doing your fires. It's two to a stove, and somebody always awake. I've done it in five states. You might as well have it done properly.
+[strake_end] -> end
+He picks up his hat. He looks into it. Behind him the guards have all sat down on the bank, in a row, like boys waiting for a bus.
+> Go home to your nice house. -> home
+> [strake_side] I'll pay. One cap. For good. -> hire
+=home
+! +strake_end +strake_sent caps+2500 give.Field_Kit echo.strake_sent sfx.item
+Captain Strake: It's in the Company's name. The house. ...I don't know why I never thought of that before.
+=hire
+! caps-1 +strake_end +strake_hired karma+1 give.Field_Kit echo.strake_hired sfx.item
+Captain Strake: One cap. That's the contract? That's the whole of it? ...I've never had one that fitted on a cap. Who do I report to? HER? With the pie?
+=end
+
+@mabelle
+=start
+[done:tents] Mother Mabelle: The pie's in. Sit. No, sit by the stove. No, move the baby. No, GIVE me the baby.
+[done:tents] -> end
+[job:tents th_a th_b th_c] -> all
+[job:tents] -> wait
+Mother Mabelle: I walked four miles with this pie. I'd just got it out. I thought, well, they can have the house. It was apple. I've still got it. I don't like to cut it till there's somewhere to put it down.
+> What do you need? -> take
+> Is it going to snow? -> snow
+=snow
+Mother Mabelle: It's in my knees. Thursday.
+-> take
+=take
+! job.tents
+-> wait
+=wait
+[!th_a] Mother Mabelle: There's my stove. They set it down on the kerb, in Black Gap, at the south end, on the east side. I'd only just blacked it.
+[!th_b] Mother Mabelle: There's quilts, in a box, at the Company Store. They're OURS. They took them for the rent. She'll look the other way, if you let her.
+[!th_c] Mother Mabelle: And there's Coy's cradle, down at Laurel Fork, in the empty house. We've got one coming that won't wait for spring.
+=all
+Mother Mabelle: There. Now that's a house. It's got a stove in it, and somebody's cross.
+! done.tents karma+1 caps+2500 give.Trail_Mix give.Trail_Mix give.Super_Stim echo.warm_tents sfx.item
+She cuts the pie. It goes into fifty-one. You get a bit about the size of a cap, with a hole in the middle where the steam came out.
+=end
+
+@th_a
+=start
+[th_a] Four rust marks, on the kerb.
+[th_a] -> end
+An iron stove, out in the weather. Somebody's put a tin over the chimney, so that the rain shouldn't get in.
+[!job:tents] -> end
+! +th_a count.warm sfx.item
+You get it up on your back. A mine guard comes over, and looks at you, and looks up the road, and takes the other end as far as the corner.
+=end
+
+@th_b
+=start
+[th_b] An empty box. Ottoline's dusting it.
+[th_b] -> end
+Quilts. There's a ticket on each. HELD AGAINST RENT. Somebody's whole family's trousers are in that one.
+[!job:tents] -> end
+Clerk Ottoline is looking out of the window. She's looking out of it very hard.
+! +th_b count.warm sfx.item
+"I didn't hear a thing," says Ottoline to the window. "Is it cold out there? There's a ham on the end, if somebody were to trip over it."
+=end
+
+@isom2
+=start
+[act5_end] Coal Loader Isom: You don't have to go. I know you're going. I'm only saying it, so it's been said.
+[act5_end] -> end
+[job:holler4 beat:strake] Coal Loader Isom: It's up the ridge, now. He's on the far side of it, in the big white house. He's never seen you. He's never seen ANY of us.
+[job:holler4 beat:strake] -> end
+[job:holler4] -> wait
+Coal Loader Isom: There's four hundred of us in tents, and it's going to snow. We can sit here till we're sorry. Or we could walk up there and ask him. All of us. Out loud.
+> I'll go in front. -> take
+> There's guns on that ridge. -> guns
+=guns
+Coal Loader Isom: There were guns the last time. I'll tell you what there wasn't. There wasn't anybody who wrote it down.
+-> take
+=take
+! job.holler4
+He gives you a red bandana. It's been washed so often that it's nearly pink. "It was my granddaddy's," he says. "It's so that we'll know you."
+-> wait
+=wait
+Coal Loader Isom: Strake's on the Camp Road, by the wire. South, and then east. He's burning something, so you can't see him till he's seen you.
+=end
+
+@matewanplate
+=start
+WHERE THE TENTS STOOD. When miners in West Virginia went on strike the company could take back the house the same day. The guards put everything out in the road.
+So they lived in tents, a whole family to each, on whatever bit of land the company hadn't got. They wintered there. Babies were born there.
+There's a list of names. It's only first names. It's whoever they could remember.
+
+@blairplate
+=start
+BLAIR MOUNTAIN, WEST VIRGINIA, 1921. Ten thousand miners, about, came up to a ridge like this. They'd come from thirty countries and from both sides of every creek, and so as to know each other they tied on something red.
+Three thousand men were dug in along the top. There were machine guns. Airplanes dropped bombs on them. It was the last days of August, and it went on until the army came.
+There's a red rag tied round the stump. It's new. You think that there's always a new one.
+
+@phone
+=start
+[wire_cut] Two ends of wire.
+[wire_cut] -> end
+[beat:lockwood] It's off the hook. There's nobody on it. There's a sound like the sea.
+[beat:lockwood] -> end
+A telephone wire, going out through the wall. Whenever he's in trouble he rings, and they send somebody else along.
+> Cut it. -> cut
+> Listen to it. -> listen
+=listen
+You put your ear to it. There's nobody there. Far down in it, a very long way off, something's knocking.
+-> end
+=cut
+! +wire_cut sfx.item
+It goes "ting." He picks it up, and says "Hello?" He says "Hello?" again. It's the first time that you've heard him sound like a person.
+=end
+
+@lockwood
+=start
+[n.lost:lockwood>=1] Manager Lockwood: I thought this had been dealt with. I signed for it to be dealt with.
+[!n.lost:lockwood] Manager Lockwood: You'll be the signature. I've got you here. It's a very good signature. One moment, I'm on the telephone.
+[wire_cut] Manager Lockwood: Hello? HELLO? ...They've never not been there before.
+-> ask
+=ask
+> Who's on the other end? -> who
+> There's four hundred people outside. -> out
+> What's behind Number Nine? -> nine
+> Come and look at them. -> go
+=who
+Manager Lockwood: The owners. I've never met them. I've been here for thirty years, and I send it all off on the first of the month, and a letter comes back. "Yours received." I've kept them all.
+! +lock_who
+-> ask
+=out
+Manager Lockwood: I don't look out of that side. I had the desk turned. It isn't that I don't CARE. It's that I'd have to do it again the next day.
+-> ask
+=nine
+Manager Lockwood: We went too far in. It was good coal. I rang them up, and I said, there's something in there, it knocks back. And they said, "How many tons?"
+! +lock_nine
+-> ask
+=go
+Manager Lockwood: I can't just go and LOOK at people! What would I SAY to them? Security! SECURITY!
+! fight
+
+@lockwood_after
+=start
+[act5_end] Manager Lockwood: I've had the desk turned round. I can see them. There's a small one who waves.
+[act5_end] -> end
+You walk him over to the window. He's got to be walked. They're all down there on the lawn, four hundred of them, in the snow, and nobody's shouting. Somebody's holding up a pie.
+Manager Lockwood: There's so MANY of them. It was always just a column.
+He gives you the key to the ledger. He can't think what else you'd want. It's all in there: your forty thousand, and everybody's.
+> Burn it, on the lawn. -> burn
+> Read it out. Every name. -> read
+> [caps>=20000] Pay it. What's really owed. -> pay
+=burn
+! +ledger_burnt karma+1 echo.ledger_burnt sfx.item
+It takes a long time to catch. Nineteen years of it. And then it goes up like a barn. People hold their hands out to it. "It's the first time that it's kept me warm," says somebody.
+-> won
+=read
+! +ledger_read karma+2 echo.ledger_read sfx.item
+You read it out. You do it in order. "Lamp, four. Pick, three. Burial fund, two." And after each name they say, all four hundred: "PAID." It takes until dark. Merritt does the last page himself.
+-> won
+=pay
+! caps-20000 +ledger_paid karma+1 echo.ledger_paid sfx.item
+You work it out with Merritt, on the back of an envelope. Without the lamps, and the beds, and the fines, and the lead egg, it isn't forty thousand. It's nineteen hundred and six. The rest of it's to go to the four hundred.
+-> won
+=won
+It's over, then. You can't get used to it. They're dancing. Otha's got his wrong note in, and he's put in all his others. Strangers keep giving you their hats.
+[strake_hired] Strake's minding the coats.
+[ledger_paid] Somebody's done the sum again, in chalk, on the front of the Big House. They've put a ring round the answer.
+It's Mattie, from the lamp house, who comes and finds you. She's been running. She's got her hands full of nothing.
+Lamp Girl Mattie: The hooks. I went to take them all down, for good. There's twenty-three still up.
+-> tib
+=tib
+They'd gone in at noon. You can see how it was: it was all won, and there was nobody at the gate to stop them. They'd only gone in for their tools.
+[said_win] Tibor had said so, over his soup. "The courier says that we win. So. I go down one time, and I fetch my father's hammer." You'd told him. You'd said it straight out, because it's what he wanted.
+[!said_win] Tibor had said so, over his soup. "We've won. So. I go down one time, and I fetch my father's hammer." You could have told him not to. You'd had it on your tongue. You'd thought, let him have it.
+And there's nobody at the pump. Nobody's been at the pump since the strike. That was you, too. "Nobody goes down," you'd said.
+-> end5
+=end5
+! title.END_OF_ACT_5
+You stand at the Drift Mouth, all of you, with the music still going down in the town because nobody's told them. The air that's coming out is warm.
+And then there's a knock. Three, and a gap, and three. That's men. You can hear Mattie counting. Everybody starts to cry and to hit each other on the back.
+And then, from under that, a long way under, slow: one. And one. And one.
+Nobody says it. Isom has got your bag. He's put a lamp in it, and the rest of the pie. He doesn't hold it out. He only has it there, where you could take it if you wanted.
+It's twenty-three letters, you think. It's only that they haven't been delivered yet. You've said that sort of thing before. You can't remember it ever having helped.
+Your own check's still on its hook. You leave it there, so that they'll know who to write to.
+! done.holler4 +act5_end caps+6000 give.Field_Kit give.Field_Kit give.Pick-Me-Up jingle.victory
+=end
+
+@term_laurel
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+
+@term_gap
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+gap_log | Black Gap | Town notices
+
+@term_tents
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+
+@gap_log
+NOTICE. The band will play on Saturday. Attendance is free. It will be taken.
+NOTICE. Persons found reading notices aloud to other persons will be fined.
+[strike_on] NOTICE. There is no strike. Persons on strike are to leave their houses.
+[act5_end] NOTICE. In chalk, over all the others: HOME BY SUPPER. And twenty-three names.
+
+@holler1
+[done:holler1] ALL THAT LIES BENEATH, AND WHATEVER IS NEEDED TO REACH IT.
+[!done:holler1 !deed_a] Elspeth's own deed is in the tin box on her porch, at Laurel Fork.
+[!done:holler1 !deed_b] One deed is in a frame at the Ransom Place, southwest in Laurel Fork.
+[!done:holler1 !deed_c] One is in a drawer in the Empty House, southeast in Laurel Fork.
+[!done:holler1 deed_a deed_b deed_c] Tell Elspeth what the same line is.
+
+@holler2
+[done:holler2] Three shifts. It went up by two hundred and nineteen.
+[!done:holler2 !seam_a] Load a car in Number Four, past the Drift Mouth, north of Black Gap. The room in the northwest.
+[!done:holler2 seam_a !pay1] Draw your pay from Merritt, in Black Gap.
+[!done:holler2 pay1 !seam_b] Second shift: the Low Coal, under Number Four. The room in the northwest.
+[!done:holler2 seam_b !pay2] Draw your pay from Merritt, in Black Gap.
+[!done:holler2 pay2 !seam_c] Third shift: the Long Wall, past the Low Coal. Garrick stands in the way.
+[!done:holler2 seam_c] Draw your pay from Merritt, in Black Gap.
+
+@holler3
+[done:holler3] Nobody went down. They put you all out in the road.
+[!done:holler3] Isom, in Far Hollow, wants everybody in one room.
+[!done:holler3 !vote_b] Tibor, at the Boarding House in Black Gap.
+[!done:holler3 !vote_c] Eben, at the Ransom Place in Laurel Fork.
+[!done:holler3 !scale_true] The Company's scale, at the top of the Tipple, east of the Drift Mouth.
+[!done:holler3 vote_b vote_c scale_true] They're ready. Tell Isom.
+
+@holler4
+[done:holler4] You won. Twenty-three went back in for their tools.
+[!done:holler4 !beat:strake] Captain Strake holds the Camp Road, south of the tents.
+[!done:holler4 beat:strake !beat:lockwood] Over the ridge, past the Machine Nest, to the Big House.
+[!done:holler4 beat:lockwood] Talk to Manager Lockwood.
+
+@pages
+[done:pages] 211, 212, 213, 214, 215, 216.
+[!done:pages] Four lost pages for Teacher Ardith, at the school in Black Gap.
+[!done:pages !page_a] One's in the wire at the Tent Colony.
+[!done:pages !page_b] One's up at the Machine Nest, past the ridge.
+[!done:pages !page_c] One's under a board at the Boarding House.
+[!done:pages !page_d] One's under a rock on the Strip Bench.
+
+@checks
+[done:checks] 41, 77, 78, 112.
+[!done:checks] Four brass checks for Sister Ophelia, at the church in Far Hollow.
+[!done:checks !check_a] Number Four, the southeast room.
+[!done:checks !check_b] The Low Coal, in the southeast corner.
+[!done:checks !check_c] The Long Wall, at the west end.
+[!done:checks !check_d] The old wash plant, behind the slate at the Drift Mouth.
+
+@tents
+[done:tents] The pie went into fifty-one.
+[!done:tents] Mother Mabelle, at the Tent Colony, wants it warm by Thursday.
+[!done:tents !th_a] Her stove, on the kerb in the southeast of Black Gap.
+[!done:tents !th_b] The quilts, in the Company Store.
+[!done:tents !th_c] A cradle, in the Empty House at Laurel Fork.
+[!done:tents th_a th_b th_c] That's everything. Take it to Mabelle.
+
+@song
+[done:song] You can hear it in three counties.
+[!done:song] The song on the calendar sheet, in the Union Tent, wants carrying round.
+[!done:song !sing_a] Lucia, at the Boarding House.
+[!done:song !sing_b] Esau, at the church in Far Hollow.
+[!done:song !sing_c] Ferris, the brakeman at the Drift Mouth.
+[!done:song sing_a sing_b sing_c] Go back to the calendar sheet.
+
+@bench
+[done:bench] Five cushions, Thursdays.
+[!done:bench] Widow Oma's sitting in front of a machine, on the Strip Bench past the Family Ground. She wants company.
+[!done:bench !sit_a] Elspeth, on her porch at Laurel Fork.
+[!done:bench !sit_b] Eben, at the Ransom Place.
+[!done:bench !sit_c] Sister Ophelia, at the church in Far Hollow.
+[!done:bench sit_a sit_b sit_c] They've all come. Go and sit down.
+
+# ---------------- end of act 5, The Hollers (v3.6)
