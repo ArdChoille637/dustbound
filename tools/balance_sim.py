@@ -715,6 +715,12 @@ ACTS = (
       ((60, 58, POOL11), ("rosalind", "sherman", "ulric", "lester", "myrtle", "nate")),
       ((62, 60, POOL11), ("oona", "preston", "thelma", "vaughn", "wilbur", "sylvester", "agatha", "norman",
                           "augusta", "bernard", "celeste", "dominic")))),
+    ("Act 3, Powder",
+     {"maxine": (66, 64, POOL11), "ambrose": (69, 67, POOL11), "crane": (72, 70, POOL11)},
+     (((64, 62, POOL11), ("abner", "bettina", "cuthbert", "della", "ezra", "flossie", "garland", "harlow", "imelda", "joachim", "kitty")),
+      ((66, 64, POOL11), ("leopold", "minerva", "nestor", "octavia", "porter", "rosetta", "saul")),
+      ((68, 66, POOL11), ("tabitha", "uriah", "vesta", "winslow", "zora", "alvin", "blanche", "chester", "jethro", "lilac", "monty")),
+      ((70, 68, POOL11), ("daphne", "elwood", "florian", "georgia", "odette", "percival", "queenie")))),
 )
 
 

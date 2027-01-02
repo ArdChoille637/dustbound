@@ -17,7 +17,8 @@ from dbound.world import World  # noqa: E402
 CARD = os.path.join(HERE, "..", "apps", "dbound")
 # act -> its first map and cell, the clinic the courier comes from, the level of their best critter
 START = {1: ("Ferry Stage", 12, 10, ("Aid Tent", 4, 5, "up"), 50),
-         2: ("East Road", 16, 5, ("Roof Clinic", 4, 5, "up"), 57)}
+         2: ("East Road", 16, 5, ("Roof Clinic", 4, 5, "up"), 57),
+         3: ("Dairy Barn", 13, 6, ("Liberty Clinic", 4, 5, "up"), 64)}
 CREW = ("Cragback", "Yowler", "Balebox", "Siltfang", "Flarehawk")
 
 
@@ -68,7 +69,7 @@ def courier(act, seed):
     have["jobs"] = [j for j in jobs() if j not in trees]
     with open(os.path.join(CARD, "commune.txt")) as f:
         sites = [ln.split("|")[0].strip() for ln in f if "|" in ln and ln[0] != "#"]
-    have["communes"] = sites[:6 + (act > 1)]
+    have["communes"] = sites[:5 + act]
     for j in have["jobs"]:
         w.flags.update(("job:" + j, "done:" + j))
     w.flags.update(("vex_exiled", "volta_kept", "lamp", "met_marrow", "saw_north", "end"))

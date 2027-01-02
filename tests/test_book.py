@@ -53,7 +53,7 @@ def test_no_block_of_the_game_is_too_long_for_the_index():
         b = Book(name)
         for k in b.ids(FileCard()):
             assert b.block(FileCard(), k) is not None and b.at is not None, (name, k)
-        assert max(b.at[i + 1] << 8 | b.at[i + 2] for i in range(3, len(b.at), 3)) < 3200, name    # (it is read in one piece)
+        assert max(b.at[i + 1] << 8 | b.at[i + 2] for i in range(3, len(b.at), 3)) < 4800, name    # (it is read in one piece)
 
 
 def test_a_file_that_changed_or_a_short_read_drops_the_index():

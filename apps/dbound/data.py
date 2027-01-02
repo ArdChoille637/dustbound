@@ -3,7 +3,7 @@
 # Pure data, no Picoware imports. Every creature, move, map and number here is original;
 # only the *rules* (Gen-1 style battle formulas) were learned from the pokered disassembly.
 
-VERSION = "v3.3.0-alpha.1"
+VERSION = "v3.4.0-alpha.1"
 
 # ---------------------------------------------------------------- types
 FERAL, VENOM, SCALE, GRIT, RAD, TECH = "FERAL", "VENOM", "SCALE", "GRIT", "RAD", "TECH"

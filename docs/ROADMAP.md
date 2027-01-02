@@ -488,3 +488,9 @@ guide, and the decision of whether to share it publicly (D4).
   names in 32 strings, and `savefile` reads and writes about 1 KB at a time. The file's format is the same.
   **Memory in one piece.** Garbage is collected after every 32 KB (`_often()` in `apps/Dustbound.py`; Picoware's own
   setting comes back when the game closes). On the heap model the largest free block in play is 17.5 KB instead of 3.5.
+- **v3.4.0-alpha.1** (2027-01-01), Act 3, Powder: past the back gate of the Dairy Barn to Foster on the Little Miami, the
+  train that never stops, the powder works at Kings Mills, the shot tower, and what was in the parcels. 28 maps, 44
+  fighters, three bosses (Maxine, Ambrose, Crane), nine jobs, a floor of black lead to slide over, a room of levers, a
+  hidden magazine, a hilltop where nobody fights, a ninth commune, and a way home that opens from the far side at Shard
+  Ridge. It ends in a fall: the courier takes the Sender's chair. In the bots, a drifter in a narrow place is waited
+  out instead of ending the round.

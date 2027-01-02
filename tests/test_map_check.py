@@ -506,7 +506,7 @@ def test_the_command_line_checks_lists_and_draws():
         r = subprocess.run([sys.executable, tool] + list(a), capture_output=True, text=True, cwd=ROOT)
         return r.returncode, r.stdout + r.stderr
     rc, out = run()
-    assert rc == 0 and out.strip().endswith("maps: 170 maps, 0 errors, 0 warnings"), out
+    assert rc == 0 and out.strip().endswith("maps: 198 maps, 0 errors, 0 warnings"), out
     rc, out = run("--list")
     assert rc == 0 and "Peebles" in out and "16x14" in out and "Hillsboro" in out, out
     rc, out = run("--show", "Brush Creek")

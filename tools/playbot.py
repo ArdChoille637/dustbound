@@ -1395,7 +1395,7 @@ class Finisher(Learner):
         if self.plan is None or self.plan[0] != k or self.rnd.random() < .02:
             self.plan = (k, self.look(a, w, was, hurt, snares, top))
         here = self.plan[1]
-        if "end" in w.flags and not hurt and not any(c[2] != "train" and self.tried[c[1]] < (400 if c[2] == "critter" else 15) for c in here):
+        if "end" in w.flags and not hurt and not any("drift" in n for n in w.npcs) and not any(c[2] != "train" and self.tried[c[1]] < (400 if c[2] == "critter" else 15) for c in here):
             self.again = True               # the rest is not to be had in this round
             return "^"
         if not here:

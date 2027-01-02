@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[act2_end !act3_open] thud_call | Liberty | It went thud | operator
 [act1_end !act2_open] wire_call | Liberty | Hold the line | operator
 [beat:cinder !hazel_met] ferry_bell | Fernald Camp | A bell at the Hollow | elder
 [beat:vex !vex_exiled !vex_robbed !vex_redeemed !vex_tried] vex_after | Boss Vex | What now, courier? | boss
@@ -659,6 +660,15 @@ glass | Tizzy | Blue | kid
 wrongno | June | Line Nine | elder
 cows | Hank | All Called Duchess | elder
 goodname | Clement | A Good Name | mayor
+powder1 | Millie | The 11:14 | operator
+powder2 | Vivian | Three Parcels | mayor
+powder3 | Vivian | It Is The Wind | mayor
+powder4 | Pru | The Shop | kid
+slippers | Enid | No Nails | clerk
+pails | Dulcie | Ham and Beans | clerk
+mule | Ira | Nineteen Years | kid
+twelve | Lavinia | Twelve Stones | elder
+bills | Pru | Paper | kid
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -7341,3 +7351,895 @@ Liberty Exchange, fault book.
 [!done:goodname n.mark:done>=5] Five contracts are closed. Clement in Liberty has the pen out.
 
 # ---------------- end of act 2, Three Short, One Long (v3.3)
+
+# ---------------- act 3, Powder (v3.4): the river at Foster, the works at Kings Mills, and what was in the parcels
+
+@thud_call
+"Liberty Exchange. We have had nine calls since the light went out, and every one of them was to say: did you hear that?"
+"There's a boy at the Dairy Barn, by the back gate. He says it comes from the east, and that it comes at noon. He says he's sorry."
+
+@floyd2
+=start
+Runaway Floyd: I got here, and I looked up at it, and it WENT OUT. I thought I'd done it. I said sorry and everything.
+Runaway Floyd: And then the thuds started. Out there. Somebody's been sending on the old rail wire, too. Lemuel wrote it down for me. It's the same five words, over and over.
+He holds out his hand. He's written it on his palm, in case of rain: HE SETS HIS CLOCK BY IT.
+> Go home, Floyd. I'll go. -> go
+> Stay off that road till I say. -> go
+> Not yet. -> end
+=go
+! +act3_open
+Runaway Floyd: I can't go home. I said I'd be home by six. That was LAST month.
+! title.ACT_3:_POWDER
+East of the barn nobody has put up poles. The road's been swept. It's the only swept road you've ever walked on, and after a mile you see why. Somebody didn't want a spark.
+There are no birds. There's a thud, and all the grass leans over. You count, the way you'd count after lightning. At noon tomorrow it'll do it again. You could set a clock by it.
+You have been on the road for a long time. You notice that you've started walking very quietly.
+! wake.Powder_Road:1:6:right go.Powder_Road:1:6:right
+=end
+
+@millie
+=start
+[act3_end] Station Agent Millie: The eleven-fourteen was late today. LATE! It stopped, you see. To let somebody on. I cried all over the whistle.
+[act3_end] -> end
+[maxine_end] Station Agent Millie: It's stopped. It's stood at the Mills with its doors open. I've had the kettle on and I don't know who to offer it to.
+[maxine_end] -> end
+[job:powder1] -> wait
+Station Agent Millie: Nineteen minutes round, and it's never stopped. She's too frightened to put the brake on. You would be, with that behind you.
+-> ask
+=ask
+> What's it carrying? -> what
+> Who's sending on the rail wire? -> wire
+> How do I get to Kings Mills? -> take
+=what
+Station Agent Millie: Powder. Nine cars of it. It was going to the front, and then there wasn't a front. Nobody told her where to put it down.
+-> ask
+=wire
+Station Agent Millie: Somebody at the Mills, with a fist like a dropped drawer. STOP LIGHT, they say. HE SAYS WHEN THE LIGHT STOPS HE WILL. And then it breaks off. He will WHAT?
+-> ask
+=take
+! job.powder1
+Station Agent Millie: There's one way in, and the train's across it. It's always across it. So you'll have to get on. Up the Rail Bed, at the Water Stop, it slows. Ask Maxine nicely. Don't stamp.
+=wait
+Station Agent Millie: Up the Rail Bed, at the Water Stop. When it slows, you jump. I'd hold your hat.
+=end
+
+@nettles
+=start
+[done:twelve] Skipping Nettie: I've put the names in! Lavinia taught me. It doesn't rhyme any more but it goes on for longer.
+[done:twelve] -> end
+Skipping Nettie: Twelve went up and none came down, and how many bells in the powder town? One! Two! Three!
+> Where did you learn that? -> who
+> Nice skipping. -> end
+=who
+Skipping Nettie: Gran. She got it off HER gran. It isn't about anything.
+=end
+
+@parcel_a
+=start
+[pru_told] Carrier Lucas: I took that parcel all the way to Hillsboro for you. A lady opened it in front of me. She read it, and she went and got her children in.
+[pru_told] -> end
+[parcel_a] Carrier Lucas: It's on the wagon. South, he said. I'll be in Hillsboro by Friday.
+[parcel_a] -> end
+Carrier Lucas: I go as far south as there's road. Further, if it's downhill.
+[!job:powder2] -> end
+Carrier Lucas: From Kings Mills? SEED, it says. Heavy, for seed.
+! +parcel_a sfx.item
+He puts it under the seat. He doesn't ask. Nor did you.
+=end
+
+@parcel_b
+=start
+[pru_told] Widow Thea: I burned it. I got as far as THEY ARE COMING. I thought, who is? It's only ever us.
+[pru_told] -> end
+[parcel_b] Widow Thea: I'm saving it for the morning. I like to have something to open.
+[parcel_b] -> end
+Widow Thea: I've dug the bed already. I dug it in the spring. There's nothing to put in it, but it's a good bed.
+[!job:powder2] -> end
+Widow Thea: SEED! For me? Oh, they said they'd send some. I thought that was only talk.
+! +parcel_b sfx.item
+She holds it against her front with both arms.
+=end
+
+@parcel_c
+=start
+[pru_told] Signalman Wade: I sent that parcel down to Hamilton. I read it first, for once. I read it after I'd sent it. That's the wrong way round, isn't it?
+[pru_told] -> end
+[parcel_c] Signalman Wade: It's gone. Down the hand-car line, to Hamilton. North side.
+[parcel_c] -> end
+Signalman Wade: Anything for the hand-car? It goes to the top of Hamilton. Somebody pumps it. I've never asked who.
+[!job:powder2] -> end
+Signalman Wade: SEED. Right. Rattles a bit, doesn't it? Like paper.
+! +parcel_c sfx.item
+=end
+
+@brake
+=start
+[braked] The wheel's screwed right down. The floor has stopped jumping.
+[braked] -> end
+[beat:maxine] A brake wheel. Somebody has hung a coat on it.
+[beat:maxine] -> end
+A brake wheel, red, and never turned. The car bucks like a mule. Every third buck nearly has you over.
+> Turn it. Slowly. -> turn
+> Leave it. -> end
+=turn
+! +braked sfx.item
+It screams. You stop. Nothing goes off. You turn it some more. The floor settles down under you, a little at a time, like somebody being talked out of something.
+=end
+
+@maxine
+=start
+[n.lost:maxine>=1] Train Boss Maxine: You again. Nineteen minutes. I'd just got it smooth.
+[!n.lost:maxine] Train Boss Maxine: Don't stamp, don't shout, don't sneeze. Who let you ON?
+[braked] Train Boss Maxine: We're slowing. WHY ARE WE SLOWING? I can hear the barrels talking!
+-> ask
+=ask
+> Why don't you stop? -> why
+> Where is it going? -> where
+> I need you to put the brake on. -> go
+=why
+Train Boss Maxine: Because it's fine while it's moving. I know it's fine. I've got nine years of it being fine. What have I got of it stopping? Nothing. Not one second.
+! +maxine_why
+-> ask
+=where
+Train Boss Maxine: To the front. I rang to ask which way the front was, and nobody picked up. So I've kept it warm.
+-> ask
+=go
+Train Boss Maxine: Get your hand OFF that. You don't know what it does! I don't know what it does!
+! fight
+
+@maxine_after
+=start
+[maxine_end] Train Boss Maxine: I keep getting up to look out of the window. And it's the same tree. It's marvellous.
+[maxine_end] -> end
+She's got both hands on the wheel, and her eyes shut. It takes a mile and a half. Then there's a bump, a small one, and a bird starts up outside.
+Train Boss Maxine: ...Is that it? Is that what stopping is? I've been frightened of THAT?
+> [maxine_why] That's one second of it. -> second
+> You can get down now. -> down
+=second
+! done.powder1 +maxine_end karma+1 caps+2500 give.Super_Stim echo.train_stopped sfx.item
+Train Boss Maxine: Two. That's two. Three. Shh. I'm counting.
+-> mills
+=down
+! done.powder1 +maxine_end caps+2500 give.Field_Kit echo.train_stopped sfx.item
+Train Boss Maxine: My legs have gone. They're still doing forty miles an hour.
+-> mills
+=mills
+Train Boss Maxine: You'll want the Mills. It's just along the line, now there's a gap. Go careful. He was fond of this train. He could hear it from his desk.
+=end
+
+@clock
+=start
+[powder_done] Somebody has wound it. It's wrong, but it's going.
+[powder_done] -> end
+A clock, stopped at two minutes past nine. A card under it: HE SETS IT BY THE LIGHT. DO NOT TOUCH. There's no light, so there's no time. Everybody here has been on the same shift since Tuesday.
+=end
+
+@vivian
+=start
+[powder_done] -> later
+[done:powder3] -> crane
+[job:powder3] -> wait3
+[done:powder2] -> give3
+[job:powder2 parcel_a parcel_b parcel_c] -> up2
+[job:powder2] -> wait2
+Paymistress Vivian: Ten. Good. We do like to keep a note of it. Going in, and coming out.
+-> ask
+=ask
+> Who runs this place? -> who
+> Who's sending on the rail wire? -> wire
+> I need a pass into the works. -> take
+=who
+Paymistress Vivian: Mr. Crane. He's in the office past the Cartridge Hall. He's a very careful man. He hasn't raised his voice in thirty years. Well. You wouldn't.
+-> ask
+=wire
+Paymistress Vivian: Nobody. It's the wind. Mr. Crane had a memo round about it: IT IS THE WIND.
+-> ask
+=take
+! job.powder2
+Paymistress Vivian: A pass has to be earned. You're a courier, aren't you? Three parcels. It says what's in them on the outside. They'll not be expecting questions, and nor shall I.
+-> wait2
+=wait2
+Paymistress Vivian: Three parcels.
+[!parcel_a] One for the carrier in the store at Foster. He goes south.
+[!parcel_b] One for the widow at the Mill Race, down the south steps.
+[!parcel_c] One for the signalman on the Rail Bed. His goes north.
+[!parcel_peek !parcel_c] They're tied with good string. You could have it off and on again in a minute.
+[!parcel_peek !parcel_c] -> peek
+[!parcel_peek !parcel_b] -> peek
+[!parcel_peek !parcel_a] -> peek
+=peek
+> Look inside one. -> look
+> It's not my business. -> end
+=look
+! +parcel_peek
+It isn't seed. It's paper, a thick wad of it, face down. You've got a corner up when Vivian coughs.
+Paymistress Vivian: People trust a courier, don't they? It's such a comfort. They never ask.
+You tie it up again. It's what you do. You've never lost one.
+=up2
+! done.powder2 caps+3000 +pass_works sfx.item
+Paymistress Vivian: All three? So quick. And nobody looked. Here's your pass. Nine hundred and four went through that gate on the busiest day, and every one of them wiped their feet.
+-> give3
+=give3
+! job.powder3
+Paymistress Vivian: I didn't say this. There's somebody up the Shot Tower who isn't the wind. It's a child's hand. I've seen it on a pay slip. Get her DOWN from there, before he looks up.
+-> wait3
+=wait3
+Paymistress Vivian: North through the gate, into Corning Row. The way to the tower's through the Glaze House, and they'll not have you on that floor in boots. See Enid, out in the street. She does the slippers.
+=crane
+[pru_told] Paymistress Vivian: You know what was in them, then. I did tell you. I said it said so on the outside.
+Paymistress Vivian: He's past the Cartridge Hall. He'll be expecting you. He'll have worked out to the minute when.
+=later
+[powder_shut] Paymistress Vivian: I've given everyone their cards and a month's money. They just stood there. Then somebody whistled. INDOORS.
+[powder_kept] Paymistress Vivian: Stumps and fireworks. That's all we've orders for. I had to look up how to spell "fireworks".
+[powder_blown] Paymistress Vivian: I got all nine hundred and four out first. I counted them. Then I counted fingers. Then I sat down on the kerb.
+=end
+
+@enid
+=start
+[done:slippers] Cobbler Enid: You walk better in those. Most people do. They stop stamping about being somebody.
+[done:slippers] -> end
+[job:slippers n.felt>=4] -> all
+[job:slippers] -> wait
+Cobbler Enid: Nails. NAILS! Nineteen in the left and twenty in the right. You've been walking about like a box of matches.
+> What should I wear? -> take
+> I like my boots. -> end
+=take
+! job.slippers
+Cobbler Enid: Felt. Grey felt, no nails, stitched. I make them in fours, in case. Only people will take them off when they're running. Find me four that've been dropped and I'll make you two that stay on.
+=wait
+Cobbler Enid: Four dropped slippers. I can't do it with three. I have tried it with three.
+[!felt_a] Somebody ran out of Corning Row without one.
+[!felt_b] There's one in the Wheel Mills.
+[!felt_c] There's one in the Dry House. At the back. They must have been going the wrong way.
+[!felt_d] There's one in the street here, under my own sign, and I can't bend.
+=all
+! done.slippers karma+1 caps+1500 give.Field_Kit echo.slippers sfx.item
+Cobbler Enid: Feet up. There. Now walk across the room. Hear that? No. Nor can I. That's you, that is. That's what you sound like.
+Cobbler Enid: You can go over the Glaze House floor in those. You'll not stop till you hit something, mind.
+=end
+
+@felt_a
+=start
+[felt_a] A nail, where the slipper hung.
+[felt_a] -> end
+A grey felt slipper, hooked on a nail. Left foot. The sole's black and shiny.
+[!job:slippers] -> end
+! +felt_a count.felt sfx.item
+Inside, in ink: PROPERTY OF THE COMPANY. And under that, smaller: AND OF BESS.
+=end
+
+@felt_b
+=start
+[felt_b] Just the floor, and the groove the mule has made.
+[felt_b] -> end
+A grey slipper, right up against the wheel. Nobody could have reached it. You wait till the wheel's gone by, and you count, and you reach it.
+[!job:slippers] -> end
+! +felt_b count.felt sfx.item
+You count again, for the hand.
+=end
+
+@felt_c
+=start
+[felt_c] Warm boards.
+[felt_c] -> end
+A small one. It's been dried so long that it's stiff as a biscuit.
+[!job:slippers] -> end
+! +felt_c count.felt sfx.item
+Somebody has drawn a mouse on the toe.
+=end
+
+@felt_d
+=start
+[felt_d] A clean patch on the boards, the shape of a slipper.
+[felt_d] -> end
+A slipper, under the edge of the walk. A cat's been using it.
+[!job:slippers] -> end
+! +felt_d count.felt sfx.item
+The cat watches you take it. It'll remember this.
+=end
+
+@dulcie
+=start
+[done:pails] Cook Dulcie: All three pails back, and licked. Even the lids. I've never been so insulted. I mean it nicely.
+[done:pails] -> end
+[job:pails pail_a pail_b pail_c] -> all
+[job:pails] -> wait
+Cook Dulcie: There's three in the works who never come out for their dinner. One won't leave the mule, one won't leave the kiln, and one rings the bell and then can't hear it.
+> I'll take them in. -> take
+> They know where you are. -> end
+=take
+! job.pails
+Cook Dulcie: Ham and beans, ham and beans, and just beans. Don't let Nola tell you she's eaten.
+=wait
+Cook Dulcie: Hot? They won't be, by the time you've finished talking to me.
+[!pail_a] Ira's in the Wheel Mills, with the mule.
+[!pail_b] Nola's in the Dry House, right at the back.
+[!pail_c] Amory's in the Tower Yard, by the tower.
+=all
+! done.pails karma+1 caps+1800 give.Trail_Mix give.Trail_Mix give.Super_Stim echo.dinner_pails sfx.item
+Cook Dulcie: You sat with them, didn't you? They come back quicker if you don't sit. I don't mind. That was the idea.
+=end
+
+@ira
+=start
+[done:mule] Mule Boy Ira: I go down and see him after. He knows my feet.
+[done:mule] -> end
+[job:pails !pail_a] -> pail
+[job:mule bell] -> choose
+[job:mule] -> wait
+Mule Boy Ira: This is Deacon. He's done nineteen years. He's gone round that wheel more times than there's people. He can't see it. I think that's why he does it.
+> Doesn't he ever get out? -> take
+> Good mule. -> end
+=pail
+! +pail_a sfx.item
+Mule Boy Ira: Ham and beans! Half of it's his. He likes the ham. Don't tell anybody he likes the ham.
+You sit on the floor with your back to the thick wall. Deacon goes round. Nobody says anything for a bit.
+=take
+! job.mule
+Mule Boy Ira: He'd only follow a bell. There was one, on the lead mule, when they came up the canal. She went in the water at the Canoe Landing. He still stops there. On the groove. When it's that time of day.
+=wait
+Mule Boy Ira: If there was a bell, he'd follow it. It went in at the Canoe Landing, at Foster. South-west corner, where it's all weeds.
+=choose
+Mule Boy Ira: That's HERS. He's stopped. Look at him. He's put his ears up. He's looking at you, and he can't even see.
+> Walk him out to the grass. -> out
+> Hang it here, where he can hear. -> hang
+=out
+! done.mule +mule_race karma+1 caps+1500 echo.mule_race sfx.item
+It takes an hour. At the door he won't; and then he does. You ring, and he walks, down through the gate and the street to the Mill Race. He finds the grass with his nose.
+Mule Boy Ira: ...He's still going round. But he's doing it on PURPOSE.
+=hang
+! done.mule +mule_stays karma+1 give.Field_Kit echo.mule_stays sfx.item
+You hang it over the wheel. It rings once each time he passes. By the third time round he's leaning towards it a little.
+Mule Boy Ira: He's got somebody to walk with now. That's all he was doing it for. I think that's all he was ever doing it for.
+=end
+
+@bell
+=start
+[bell] Weeds, and a good deal of river.
+[bell] -> end
+Something brass, down in the weeds. It's a bell on a rotten strap.
+[!job:mule] -> end
+! +bell sfx.item
+You wipe the mud out. It isn't a pretty sound. It's a come-on-then sort of sound.
+=end
+
+@nola
+=start
+[job:pails !pail_b] -> pail
+[act3_end] Kiln Wife Nola: I let the fire out. I sat and watched it. I hadn't ever seen it do that.
+[act3_end] -> end
+Kiln Wife Nola: Sixty degrees. My mother kept it at sixty, and her mother kept it at sixty, and then there was the day it was seventy, and then there was my mother.
+=pail
+! +pail_b sfx.item
+Kiln Wife Nola: I've eaten. ...What is it? ...Just beans? She remembered.
+She eats it standing up, with one hand flat on the wall, feeling the heat.
+=end
+
+@amory
+=start
+[job:pails !pail_c] -> pail
+Bell Man Amory: EH? Dinner? I rang it! I rang it at nine, and then somebody said it was still nine, so I rang it again.
+=pail
+! +pail_c sfx.item
+Bell Man Amory: For ME? That's what it's for? All these years I've been ringing it, and I thought it was for the time.
+
+@sexton
+=start
+[act3_end] Window Man Sexton: I've put glass in the chapel. Real glass. With a colour in it. I said to myself, go on. Who's going to stop you?
+[act3_end] -> end
+Window Man Sexton: I do the windows. Every noon he tests a batch, and every noon I do the windows. It's steady. It's the steadiest job in town.
+=end
+
+@louvre
+=start
+[aired3] The shutters are open. The curtains of hot air have gone.
+[aired3] -> end
+A rope, and high up a row of shutters. There's no air at all in the two low doorways. It's been breathed by the powder.
+> Haul. -> haul
+> Leave it. -> end
+=haul
+! +aired3 sfx.item
+The shutters clap open one after the other, like somebody running along a roof. Cool air comes down the wall and round your ankles.
+=end
+
+@flue
+=start
+[flued] The flue's open. You can see all the way across the tower.
+[flued] -> end
+[beat:ambrose] A chain, and a handle worn to the shape of a hand.
+[beat:ambrose] -> end
+A chain, going up through the ceiling. FLUE, says a plate. The smoke from the lead pots is coming down the stairs instead, looking for a way out. You can hardly see your own hands.
+> Pull the chain. -> pull
+> Leave it. -> end
+=pull
+! +flued sfx.item
+Soot, a very old nest, and then daylight. The smoke turns round and goes up, as if it had only needed telling.
+=end
+
+@ambrose
+=start
+[n.lost:ambrose>=1] Tower Man Ambrose: I've kept it hot for you.
+[!n.lost:ambrose] Tower Man Ambrose: Stand there. No, THERE. You're where the drops go. I pour at nine. It's nine. It's been nine since Tuesday, and I'm nearly out of lead.
+[flued] Tower Man Ambrose: I can see you. I haven't been able to see anybody up here for years. You look tired.
+-> ask
+=ask
+> Why do you make them? -> why
+> Where's the girl? -> girl
+> Let her go, and put the ladle down. -> go
+=why
+Tower Man Ambrose: Look at one. Look! It's perfect. I drop a lump of rubbish off a tower, and it turns into the roundest thing in the world. I don't think about after. After's not my floor.
+! +ambrose_why
+-> ask
+=girl
+Tower Man Ambrose: What girl? There's no girl. There's only soup that goes missing. And somebody who coughs. And I've started leaving a lamp on.
+-> ask
+=go
+Tower Man Ambrose: If I put it down it goes solid. If it goes solid, that's that. I'd have to go DOWNSTAIRS.
+! fight
+
+@ambrose_after
+=start
+[ambrose_end] Tower Man Ambrose: I went down as far as the second landing today. Blanche made me a cup of tea. It's very low, down there.
+[ambrose_end] -> end
+The ladle's on the floor. What was in it has run into a crack, and gone hard, in the shape of a small river.
+> [ambrose_why] After's somebody's floor. -> floor
+> You knew she was here. -> knew
+=floor
+! +ambrose_end karma+1 echo.ambrose_floor
+Tower Man Ambrose: ...Yes. I used to hear them go off in the hills, and I'd think, that's a round one. I did think that. I think I've always known what that was.
+=knew
+! +ambrose_end karma+1 echo.ambrose_knew
+Tower Man Ambrose: She's seven stone and she's got a cough, and she's been tapping on that pipe every night for a month. I thought: as long as I don't see her, I needn't do anything about it.
+=end
+
+@pru
+=start
+[done:bills] Fuse Girl Pru: I've drawn on the backs of them. All of them. That one's you. That's your hat.
+[done:bills] -> end
+[job:bills bill_a bill_b bill_c bill_d] -> up
+[job:bills] -> wait
+[done:powder3] -> bills
+[!ambrose_end] Fuse Girl Pru: Is he cross? Is he all right? Talk to him first. He's been leaving me a LAMP.
+[!ambrose_end] -> end
+Fuse Girl Pru: I sent it every night! I only know the one book of code, and it's got the back half missing. Did you get the end? Did you get what he WILL?
+> It broke off. He will what? -> will
+> He'll blow the place up? -> no
+=no
+Fuse Girl Pru: What? No! Why would he do that? He's got STOCK.
+-> will
+=will
+Fuse Girl Pru: HE WILL OPEN THE SHOP.
+Fuse Girl Pru: Nobody's bought any for years. Nobody's frightened enough. There was only the light, and as long as it kept on, everybody thought, well, somebody's minding things. And then it stopped. He's been waiting thirty years for it to stop.
+She turns over a sheet of thick paper. THE LIGHT IS OUT. THE NORTH IS COMING. ARE YOU READY? CRANE AND CO. She turns over another. THE LIGHT IS OUT. THE SOUTH IS COMING.
+Fuse Girl Pru: He only needed somebody to take them round. Somebody people trust. He did them up in parcels, and he wrote SEED on the...
+-> told
+=told
+She stops. She's looking at your bag.
+! +pru_told done.powder3 caps+3000 give.Field_Kit karma-1 sfx.item
+[parcel_peek] You'd had the corner of one up. You'd had it in your hand.
+[!parcel_peek] You never looked. You were proud of that.
+Fuse Girl Pru: ...Oh. You didn't KNOW. You didn't, did you?
+-> bills
+=bills
+! job.bills job.powder4
+Fuse Girl Pru: They'll be up by now. In Peebles, and in Hillsboro. On the roofs in Hamilton. In Liberty. I've got the key to the Cartridge Hall. You do him. But then you've got to go round and take them DOWN.
+=wait
+Fuse Girl Pru: Four towns. They'll be where the most people go by.
+[!bill_a] Peebles.
+[!bill_b] Hillsboro.
+[!bill_c] Roof Town, in Hamilton.
+[!bill_d] Liberty.
+[!powder_done] And Mr. Crane. Past the Cartridge Hall. Read his price book before you talk to him. He's always got the same of whatever you've got.
+=up
+Fuse Girl Pru: All of them? Did people see them? Did they...
+> Some of them had packed. -> all
+> Nobody believed it. -> lie
+=all
+! done.bills karma+2 caps+2500 give.Super_Stim give.Pick-Me-Up rep.town+2 echo.bills_true sfx.item
+Fuse Girl Pru: I'd have packed. ...Can I have them? The backs are clean. I've never had paper.
+=lie
+! done.bills karma+1 caps+2500 give.Super_Stim give.Pick-Me-Up rep.town+2 echo.bills_lie sfx.item
+Fuse Girl Pru: You're not very good at that. It's all right. Can I have them? The backs are clean.
+=end
+
+@bill_a
+=start
+[bill_a] Four tacks, and a cleaner square of wall.
+[bill_a] -> end
+THE LIGHT IS OUT. THE NORTH IS COMING. ARE YOU READY? Somebody's underlined READY. There's a list under it of who's got what. Pip's written: ONE SLINGSHOT.
+> Take it down. -> off
+> Leave it. -> end
+=off
+! +bill_a count.bills sfx.item
+The Old-timer's watching from across the road. He doesn't say anything. He takes his chair back out of the doorway, and puts it where it was.
+=end
+
+@bill_b
+=start
+[bill_b] Somebody has chalked a hopscotch where people stood to read.
+[bill_b] -> end
+THE LIGHT IS OUT. THE NORTH IS COMING. It came on Friday, by carrier. There's a bucket of sand next to it, and another one, and another one.
+> Take it down. -> off
+> Leave it. -> end
+=off
+! +bill_b count.bills sfx.item
+"Is it off, then?" says a woman with a child on each hand. You say there was never anything on. She doesn't let go of them.
+=end
+
+@bill_c
+=start
+[bill_c] A chimney, with paste on it.
+[bill_c] -> end
+THE LIGHT IS OUT. THE SOUTH IS COMING. It's pasted on the chimney at the head of the bridge. They've taken up the first three planks.
+> Take it down. -> off
+> Leave it. -> end
+=off
+! +bill_c count.bills sfx.item
+You scrape it off with the spoon out of your dinner things. When you've done, somebody you can't see puts back one plank. Then, after a bit, another.
+=end
+
+@bill_d
+=start
+[bill_d] The post says PLEASE RING BEFORE YOU SHOUT again.
+[bill_d] -> end
+THE LIGHT IS OUT. THEY ARE COMING. In Liberty they've crossed out THEY, and somebody's written WHO? and somebody else has written IT'S FOR YOU.
+> Take it down. -> off
+> Leave it. -> end
+=off
+! +bill_d count.bills sfx.item
+A telephone rings in a house. It rings twice, and somebody picks it up. You hadn't noticed you were holding your breath.
+=end
+
+@crane_book
+=start
+[crane_book] The price book. You've read enough of it.
+[crane_book] -> end
+[beat:crane] An old price book. Every line of it is ruled.
+[beat:crane] -> end
+CRANE AND CO. PRICES, NORTH. PRICES, SOUTH. They're the same prices. Whatever one side buys, he sends a card to the other. WE THOUGHT YOU SHOULD KNOW.
+> Take it with you. -> take
+> Leave it. -> end
+=take
+! +crane_book sfx.item
+It's how he fights, too. Whatever you heal with, he'll have laid in the same. Without the book he won't know what you've got.
+=end
+
+@crane
+=start
+[n.lost:crane>=1] Powderman Crane: Two minutes past nine. You're punctual. I do like that in a customer.
+[!n.lost:crane] Powderman Crane: Felt slippers. How thoughtful. Do sit. No, on the thick side. There's a thin wall behind you.
+[crane_book] Powderman Crane: I can't seem to find my price book. I'm sure it will turn up. Things do come back to one.
+-> ask
+=ask
+> You wrote both of them. -> both
+> You used me. -> used
+> [parcel_b] You sent one to a widow. -> widow
+> We're closing the shop. -> go
+=both
+Powderman Crane: It's the same bill. I only change the one word. I've never told a lie in it. ARE YOU READY? It's a question. They weren't.
+-> ask
+=used
+Powderman Crane: I used the best. I've had notices up for years, and nobody reads a notice. But if a courier brings it! They've known you all their lives. You're the only thing in the whole country that everybody believes.
+! +crane_used
+-> ask
+=widow
+Powderman Crane: She asked for seed. I did think about it. It costs a penny more than paper.
+-> ask
+=go
+Powderman Crane: I've never fired one, you know. Not one. I can't bear the noise. Very well. Mind the desk, please. It was my father's.
+! fight
+
+@crane_after
+=start
+[act3_end] Powderman Crane: I can't get used to the quiet. I keep thinking it's about to be noon.
+[act3_end] -> end
+[powder_done] Powderman Crane: They'll be on the river by now. Both of them. You can't send a courier to say there isn't any courier. I did think it was rather neat.
+[powder_done] -> end
+He straightens the blotter. His hands are quite steady. Behind him there's a wall of little drawers, and every drawer's got a town on it.
+Powderman Crane: There's enough in the hill for eleven years. Nine hundred and four people eat because of it. I'd be interested to hear what you think happens next.
+> Shut it. Let the river in. -> shut
+> Keep it. Stumps, and fireworks. -> kept
+> Everybody out. Then light it. -> blown
+=shut
+! +powder_shut +powder_done done.powder4 karma+1 caps+5000 echo.powder_shut sfx.item
+It takes the river two days to fill the hill. Everybody comes and looks. When it's done there's a long sigh out of the ground, and the birds come back in, all at once, as if they'd been waiting at the gate.
+-> last
+=kept
+! +powder_kept +powder_done done.powder4 caps+8000 rep.town+1 echo.powder_kept sfx.item
+Fine, for fireworks. Somebody runs to tell Minerva. You put a lock on the hill, and you give Vivian one key and Pru the other. You hope that's enough. You'll be thinking about that lock for a long time.
+-> last
+=blown
+! +powder_blown +powder_done done.powder4 karma+1 caps+4000 rep.town+1 echo.powder_blown sfx.item
+Nola lays the train, and she won't let anybody else. Nine hundred and four of you sit on the hill, and put your fingers in your ears, and there's a new lake. It rains slippers for some time.
+-> last
+=last
+! jingle.victory
+Powderman Crane: They've had the bills, of course. You can't take back a thing that's been delivered. You of all people.
+=end
+
+@floyd3
+=start
+Runaway Floyd: They're at the river! Peebles on one side, and Hamilton on the other, with pitchforks and a CANNON. It's only a drainpipe. But they don't know that. Nobody's shouting. They're just looking.
+Runaway Floyd: Ione says to come. She can't do it. Her hands won't. She says it's got to be somebody they all know.
+> Take me up there. -> go
+> I've something to finish first. -> wait
+=go
+Train Boss Maxine: Get IN, then! I've got her turned round! I've found out she goes BOTH WAYS!
+! go.Sending_Room:6:8:up
+=wait
+Runaway Floyd: They've been looking at each other since this morning. I don't think you can do that for very long.
+
+@key3
+=start
+Ione has got the chair turned out for you. She's put a cushion on it. She's holding her right hand in her left, as you'd hold something you'd found.
+The Sender, Ione: Thirty winters it said nothing, and they slept. Somebody's there, they thought. Then I stopped, and it was dark for a week, and look at them. I never knew that's what I was doing. I thought I was only testing it.
+From up here you can see the river, and two rows of lanterns. Neither row is moving.
+> Sit down. -> sit
+> Just for tonight. -> sit
+=sit
+The seat's the right height. That's the first thing you notice.
+What do you send?
+> It was me. I carried them. -> me
+> Three short. One long. -> long
+> [done:bills] It's only us here. -> us
+=me
+! +key_me karma+2 echo.key_me
+It takes you an hour. Your hand's worse than Pru's. I BROUGHT THE BILLS. I DID NOT LOOK. NOBODY IS COMING. IT WAS ONLY EVER ME.
+On the river nothing happens. Then one lantern on the south side goes up and down. Somebody down there knows your hand. They've had your parcels all their life.
+-> night
+=long
+! +key_long karma+1 echo.key_long
+Three short. One long. Is anybody getting this? You do it until your arm's numb, and then you do it until it isn't yours.
+About two in the morning somebody on the north side sits down. Then you can see them all sitting down, one after the other, like a field of wheat in the wind.
+-> night
+=us
+! +key_us karma+2 rep.town+1 echo.key_us
+IT IS ONLY US, you send. IT IS ONLY US HERE. There's a great long wait. Then a drainpipe, a long way off, goes into the water with a splash.
+-> night
+=night
+By morning there's one row of lanterns. It goes right across.
+Ione's asleep on the floor with her coat on. You get up, to go. And as your hand comes off the key, down on the river, every head turns round and looks up.
+You put it back.
+Just till they've gone home, you think. Just the one night.
+-> winter
+=winter
+! title.JUST_THE_ONE
+You learn it. You learn to eat with your left. Agatha does your toast on Gertrude.
+The river froze, and you sent. It thawed, and you sent. Letters came for you, and they were put in a tray. You could see the corner of them from the chair.
+You'd stopped walking. You, of all people. It wasn't so different. It was the same errand. It had only stopped going anywhere.
+Pru learned to skip. Pru lost two teeth. You missed both, by one flight of stairs.
+[powder_blown] They named the new lake. They asked you what to call it. You meant to answer.
+[powder_kept] On the last night of the year there were fireworks over the Mills. You saw them in the glass of the dial, going up the wrong way round.
+[powder_shut] The Mills got a school. They rang its bell for you down the telephone, and you held the telephone, and you sent.
+-> who
+=who
+[pip_helped] One night somebody came up all four landings without stopping once. "You said you'd only be a minute," said Pip. She was a head taller. She'd brought supper, in a cloth, from Peebles. It had been hot when she set off.
+[!pip_helped] One night somebody came up all four landings. It was Floyd. "I did get home," he said. "I was late. They'd kept it warm." He looked at your tray, with all the letters in it. "Who's keeping yours?"
+You couldn't think what to say. You had forgotten that it went both ways.
+"I can do that," says Pru, from the door. "I can do it BETTER than you. I know both halves of the book now. Norman does Tuesdays. There's a LIST. Ione made a list the first week, and you never looked up."
+-> close
+=close
+! title.END_OF_ACT_3
+You stand up. Your knees have to think about it. It's spring. It was winter when you sat down, and it hadn't been the same winter for a while.
+One year, it was. You'd have said a night.
+You've got your coat on, and your hand's on the door, and you're thinking of Peebles. You really are. And you see the top letter in the tray. It's wet. It has come over a river, the big one. It's in pencil.
+"TO THE ONE WITH THE LIGHT. SOUTH BANK, KENTUCKY. WE CAN SEE YOU. WE HAVE NO BOAT. THERE IS SOMETHING IN THE HILLS. DO NOT SEND. COME."
+! +act3_end caps+5000 give.Field_Kit give.Field_Kit give.Pick-Me-Up jingle.victory
+
+@nine_book
+=start
+A book, hung up on a nail by a string, so that it couldn't be put down anywhere. MAGAZINE NINE. STOCK: NONE.
+"Emptied it myself, a pocketful at a time, on my way home. Eleven years. I put it in the river. He counts the barrels, but he's never lifted one. I shan't sign this. I only wanted somebody to know it's possible. It's only slow."
+
+@winona
+=start
+[hill_sat] Hill Sitter Winona: Still here. So's it.
+[hill_sat] -> end
+Hill Sitter Winona: I come up and sit. That's the whole job. You can stop, you know. It's allowed here.
+> Who built this? -> who
+> What's it for? -> what
+> Sit down a minute. -> sit
+> I've got to get on. -> on
+=who
+Hill Sitter Winona: People. They'd baskets, and a shoulder blade for a spade. Two thousand years ago, near enough. They weren't a mystery. They were somebody's gran.
+-> more
+=what
+Hill Sitter Winona: I don't know. There's gaps, and the sun comes up in one of them on the longest day. I've read the signs, and I've met people who were sure. I like it better from the ones who aren't.
+-> more
+=more
+> Sit down a minute. -> sit
+> I've got to get on. -> on
+=sit
+! +hill_sat karma+1 heal echo.hill_sat
+You sit. There's wind. There's a hawk. You think of four things that you ought to be doing, and then of three, and then a beetle goes over your boot.
+You don't know how long it was. That hasn't happened since you were small.
+Hill Sitter Winona: There. And nobody died.
+=on
+Hill Sitter Winona: They all say that. It's stood here through a lot of people getting on.
+=end
+
+@gap
+=start
+A gap in the wall, just as wide as two people walking. Through it you can see the whole valley: the river, the tower, and a long way south a smudge that might be home. Somebody meant you to see it from here.
+
+@stone
+=start
+A flat stone, and grass all round it that nobody has trodden. There's nothing written on it. You find you've taken your hat off.
+
+@lavinia
+=start
+[done:twelve] -> later
+[job:twelve names_a names_b names_c] -> all
+[job:twelve] -> wait
+Stonecutter Lavinia: In 1890 two rail cars of powder went up, down at the Mills. Twelve people. The Company put up twelve stones, and said the names would follow. That was the last anybody heard.
+Stonecutter Lavinia: I've got the chisel. I've got the stones. I only haven't got the names.
+> I'll find them. -> take
+> It was a long time ago. -> ago
+=ago
+Stonecutter Lavinia: Yes. It was. That's what's the matter with it.
+=take
+! job.twelve
+Stonecutter Lavinia: Somebody'll have written them down. Somebody paid them, and somebody prayed for them, and somebody gave them a number. Try those.
+=wait
+Stonecutter Lavinia: Twelve, in threes and fours, I expect. Nobody'll have them all.
+[!names_a] The ones who were paid will be in the Gate Office, in the old paybook.
+[!names_b] The ones who were prayed for will be in the parish book, in the chapel at Foster.
+[!names_c] The ones who only had a number will be out on the Rail Bed, on brass checks. That's where it was.
+=all
+Stonecutter Lavinia: Twelve. That's all of them. Read them to me. Slowly. I'll do them as you go.
+> Read her the names. -> names
+> And what they did. And how old. -> ages
+=names
+! done.twelve karma+1 caps+2000 give.Field_Kit echo.twelve_names sfx.item
+You read, and she cuts. It gets dark, and she cuts by feel. By the twelfth you can't see her at all. You can only hear it: tap. Tap tap.
+-> thirteen
+=ages
+! done.twelve karma+2 caps+1000 give.Pick-Me-Up echo.twelve_ages sfx.item
+It takes three days. One was a brakeman. One was carrying somebody's dinner in. Some of them weren't at work at all, they only lived too near. She doesn't say anything, except once, at an age. She says, "Oh."
+-> thirteen
+=thirteen
+There's a thirteenth stone, against the wall. It's blank, and it's about your height. Stonecutter Lavinia sees you looking. "I always cut one over," she says. "You never know."
+=later
+Stonecutter Lavinia: People stop now. They read them out. It isn't much, but it's twelve more than there was.
+
+@names_a
+=start
+[names_a] The paybook. The last column says STOPPED, twelve times. They'd stopped the pay from that very hour.
+[names_a] -> end
+An old paybook. You find the year, and the month, and the day. The ink changes colour.
+[!job:twelve] -> end
+! +names_a count.names sfx.item
+Five names, with a line through each. By one of them the clerk has pressed so hard that the pen's gone through.
+=end
+
+@names_b
+=start
+[names_b] The parish book. Somebody's pressed a flower at that page. It wasn't you.
+[names_b] -> end
+The parish book: who was born, who was married, who was buried.
+[!job:twelve] -> end
+! +names_b count.names sfx.item
+Four names on the one day. Two have the same surname. The priest has written the weather underneath. "Clear," he's put. "Very clear."
+=end
+
+@names_c
+=start
+[names_c] Gravel. You've been through all of it.
+[names_c] -> end
+Something brass in the gravel, and something else. Workmen's checks, with a number on, for hanging on a hook so that they'd know who was in.
+[!job:twelve] -> end
+! +names_c count.names sfx.item
+Three. You turn them over. On the backs, where the Company wouldn't see it, each one of them has scratched his name.
+=end
+
+@lever3
+=start
+[home_open] The rocks went down the far side. You can see a long way, and all of it's home.
+[home_open] -> end
+One long stone is holding up all the rest. Queenie's hammer marks are all over it. It's moved about the width of a finger.
+> Lean on it. -> lean
+> Leave it. -> end
+=lean
+! +home_open sfx.item
+Nothing. Nothing. Then there's a noise like a cupboard falling downstairs, and the whole hillside goes, and there's sky. And a ridge you know. You've got its glass in the soles of your old boots.
+Peebles is an afternoon from here. You stand there for a bit. Then you remember that there was something you were in the middle of.
+=end
+
+@st_race
+=start
+[com:race] -> home
+Steward Mercer: Forty people walked out of the works, and got as far as the water, and sat down. They've never lived anywhere that hadn't a number on. I've told them they can just pick a spot. They keep asking which.
+> [caps>=150] Here's 150 caps. Any spot. -> found
+> Not yet. -> bye
+=found
+! caps-150 karma+1 rep.town+1 sfx.item
+Steward Mercer: Hear that? ANY spot. ...They've all picked the same one. Never mind. We'll start from there.
+! commune.race
+=home
+Steward Mercer: Somebody dropped a pan last night, and nobody lay down on the floor. I've put it in the ledger.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.race
+=bye
+Steward Mercer: Mind how you go. Or don't! You don't have to, here.
+
+@term_foster
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+
+@term_mills
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+contract | Courier Office | Contracts
+mills_log | The Company | Notices
+
+@mills_log
+NOTICES. Read and initial.
+1. No nails. No matches. No whistling.
+2. It is the wind.
+[!powder_done] 3. The time is 9:02 until further notice.
+[powder_done] 3. The time is whatever you like.
+[powder_shut] 4. The works is shut. Keep the slippers.
+[powder_kept] 4. Orders in hand: stumps, 40. Fireworks, 1.
+[powder_blown] 4. The works is a lake. Swimming from June.
+
+@powder1
+[done:powder1] The powder train has stopped, at Kings Mills, with its doors open.
+[!done:powder1 !beat:maxine] The powder train goes round and round across the only way to Kings Mills. Board it at the Water Stop, on the Rail Bed north of Foster.
+[!done:powder1 beat:maxine] The train has stopped. Talk to Maxine.
+
+@powder2
+[done:powder2] Three parcels, all delivered. You got your pass.
+[!done:powder2] Three parcels for Vivian at the Gate Office in Kings Mills. They say SEED.
+[!done:powder2 parcel_a] The carrier at Foster has his.
+[!done:powder2 parcel_b] The widow at the Mill Race has hers.
+[!done:powder2 parcel_c] The signalman on the Rail Bed has his.
+
+@powder3
+[done:powder3] It was Pru, up the Shot Tower. You know now what was in the parcels.
+[!done:powder3 !done:slippers] Somebody's sending from the Shot Tower. The way is over the Glaze House floor, north of Corning Row, and that needs felt shoes. Ask Enid in Kings Mills.
+[!done:powder3 done:slippers] Somebody's sending from the Shot Tower. Corning Row, the Glaze House, the Tower Yard, and up.
+
+@powder4
+[done:powder4] Crane's shop is shut, one way or another.
+[!done:powder4 !beat:crane] Powderman Crane is past the Cartridge Hall, at the east end of the Tower Yard, and past the Primer Room.
+[!done:powder4 beat:crane] Crane is beaten. Talk to him about what becomes of the works.
+
+@slippers
+[done:slippers] You have felt shoes. They don't make a sound.
+[!done:slippers] Four dropped slippers for Enid in Kings Mills.
+[!done:slippers felt_a] Corning Row: found.
+[!done:slippers felt_b] The Wheel Mills: found.
+[!done:slippers felt_c] The Dry House: found.
+[!done:slippers felt_d] Kings Mills: found.
+
+@pails
+[done:pails] Three pails, all back empty.
+[!done:pails] Three dinner pails for Dulcie in Kings Mills.
+[!done:pails pail_a] Ira has eaten. So has Deacon.
+[!done:pails pail_b] Nola has eaten. Standing up.
+[!done:pails pail_c] Amory has eaten.
+
+@mule
+[done:mule !mule_stays] Deacon walks in the grass at the Mill Race.
+[mule_stays] Deacon goes round with a bell for company.
+[!done:mule !bell] Deacon the mule would follow a bell. It went into the water at the Canoe Landing, south of Foster, in the south-west corner.
+[!done:mule bell] You have the bell. Ira and Deacon are in the Wheel Mills.
+
+@twelve
+[done:twelve] Twelve stones by the Long Way Home have their names.
+[!done:twelve] Twelve names for Lavinia, on the Long Way Home, east of the Hilltop.
+[!done:twelve names_a] The Gate Office paybook: five.
+[!done:twelve names_b] The chapel at Foster: four.
+[!done:twelve names_c] The Rail Bed: three.
+
+@bills
+[done:bills] Crane's bills are down. Pru draws on the backs.
+[!done:bills] Take down Crane's bills in four towns, then tell Pru at the top of the Shot Tower.
+[!done:bills bill_a] Peebles: down.
+[!done:bills bill_b] Hillsboro: down.
+[!done:bills bill_c] Roof Town: down.
+[!done:bills bill_d] Liberty: down.
+
+# ---------------- end of act 3, Powder (v3.4)
