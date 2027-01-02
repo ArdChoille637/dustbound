@@ -735,6 +735,12 @@ ACTS = (
       ((84, 82, POOL11), ("rollo", "sibyl", "truman", "ula", "virgie", "wade", "yancy", "zeke", "alton", "birch", "yale")),
       ((86, 84, POOL11), ("iva", "jubal", "knox", "lottie", "murdo", "nehemiah", "osgood", "purcell")),
       ((88, 86, POOL11), ("rance", "sutton", "tate", "ulla", "vaughan", "whitley", "winton")))),
+    ("Act 6, Below",
+     {"ozias": (91, 89, POOL11), "clementine": (93, 91, POOL11), "tobit": (95, 93, POOL11)},
+     (((89, 87, POOL11), ("axel", "bonita", "cyril", "dagny", "emmett", "fidelia", "gunther")),
+      ((91, 89, POOL11), ("henrietta", "ivan", "jocasta", "kip", "lorenzo", "melba", "opal", "pascal")),
+      ((93, 91, POOL11), ("quilla", "rupert", "sybilla", "thurman", "ursula", "vito", "bianca")),
+      ((95, 93, POOL11), ("yusuf", "zola", "archie", "casper", "delphine", "errol", "faye", "gerda", "horace", "inga")))),
 )
 
 

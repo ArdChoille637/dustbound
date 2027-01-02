@@ -476,6 +476,7 @@ After Marshal Cinder the story goes on in acts. Each has a marked section in `ma
 | 3, Powder | `@floyd2`, Dairy Barn, after Act 2 | Floyd, Millie, Maxine, Vivian, Enid, Ambrose, Pru, Crane, Lavinia, Winona | `parcel_peek`; `pru_told`; `ambrose_end`; `powder_shut`, `powder_kept` or `powder_blown`; `mule_race` or `mule_stays`; `key_me`, `key_long` or `key_us`; `home_open` |
 | 4, The South Bank | `@della1`, South Trail, after Act 3 | Della, Adah, Estelle, Cornelius, Cosima, Dorothea, the Dabney Sisters, Solomon, Lucinda, Prewitt | `bridge_free` or `bridge_watch`; `wall_bridge`, `wall_table` or `wall_door`; `letter_read`; `seed_sown`; `deeds_burnt` or `deeds_back`; `signed_courier`, `signed_name` or `signed_cross`; `bridge_up` |
 | 5, The Hollers | `@tally`, Ridge Gate, after Act 4 | Elspeth, Eben, Merritt, Isom, Tibor, Ophelia, Ardith, Mabelle, Oma, Garrick, Strake, Lockwood | `said_win`; `pages_in` or `pages_out`; `stone_one` or `stone_two`; `strake_sent` or `strake_hired`; `ledger_burnt`, `ledger_read` or `ledger_paid`; `strike_on` |
+| 6, Below | `@isom3`, The Long Wall, after Act 5 | Garrick, Tibor, Ozias, Leocadia, Pia, Astrid, Basil, Clementine, Benedikt, Tobit | `tibor_writes` or `tibor_up`; `ozias_back`; `clem_looked`; `train_ran`; `home_key`; `doc_told`, `doc_hid` or `doc_took` |
 
 ## 7. The other written pieces
 

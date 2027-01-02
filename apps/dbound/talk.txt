@@ -565,6 +565,7 @@ Pumphand Rusk: Open taps and the same boss. I can live with that.
 # trees they open follow.
 
 @inbox
+[act5_end !act6_open] one_call | (no name) | One. And one. | prop
 [act4_end !act5_open] hill_call | Black Gap | Your own bedding | clerk
 [act3_end !act4_open] bank_call | South Bank | We have no boat | mayor
 [act2_end !act3_open] thud_call | Liberty | It went thud | operator
@@ -689,6 +690,15 @@ checks | Ophelia | Four Hooks | elder
 tents | Mabelle | Thursday | operator
 song | Hallie | The Calendar | doc
 bench | Oma | Overburden | elder
+below1 | Garrick | Twenty-Three | foreman
+below2 | Garrick | Who's There | foreman
+below3 | Leocadia | Three Stamps | warden
+below4 | Tobit | Hold It | boss
+hammer | Tibor | In a Boot | miner
+train | Pia | The Eight O'Clock | kid
+sky | Astrid | Higher Than a Shelf | operator
+lostprop | Basil | Lost Property | clerk
+knocks | Benedikt | Once in the Minute | elder
 
 @term_clinic
 office_hello | Courier Office | Your dex and you
@@ -10106,3 +10116,834 @@ NOTICE. Persons found reading notices aloud to other persons will be fined.
 [!done:bench sit_a sit_b sit_c] They've all come. Go and sit down.
 
 # ---------------- end of act 5, The Hollers (v3.6)
+
+# ---------------- act 6, Below (v3.7): through Number Nine, under the river, to whoever it was that knocked
+
+@one_call
+There's no name on it. There's only a picture of a wave, going along, and a bump in it. And a bump. And a bump.
+Mattie's written underneath: "It's on ALL the telephones. We picked up, and we said hello. It stopped. And then it did it once, very quickly, like somebody who's been sitting on their hands. Long Wall, the far door. Isom's there."
+
+@isom3
+=start
+Coal Loader Isom: They've took the boards off. I've got my ear on it. That's twenty-three of ours, the quick one. And the slow one... I don't know whose that is. It isn't asking for anything. It's just SAYING it.
+Coal Loader Isom: The water's coming up. They reckon two days. I'd go, but I'm six foot, and it's four foot nine.
+> I'm the right size. -> go
+> Is there any pie left? -> pie
+> Not yet. -> end
+=pie
+Coal Loader Isom: It's in the bag. It's under the lamp. I told you about it twice.
+-> go
+=go
+! +act6_open
+He ties the rope round you himself. He does it three times over. "You tug it once if you're all right," he says. "And once if you're not."
+! title.ACT_6:_BELOW
+It's a small door for such a big sign. It shuts behind you by itself. You tug the rope, once.
+It's warm. You'd thought that it would be cold, going down. It's as warm as a kitchen, and it smells, a very little, of soup.
+Nobody's ever been down here with a letter. You think: then how would they know that nobody was coming?
+! wake.Number_Nine:10:12:up go.Number_Nine:10:12:up
+=end
+
+@garrick2
+=start
+[done:below2] Pit Boss Garrick: Twenty-three. I say it to myself. I go round and I touch them on the hat.
+[done:below2] -> end
+[job:below2] -> wait2
+[done:below1] -> give2
+[job:below1 grp_b grp_c pump_on] -> up1
+[job:below1] -> wait1
+Pit Boss Garrick: You! They sent YOU? ...I came in after them. I heard they'd gone down with nobody to tell them off. I've never in my life come down here without being paid.
+Pit Boss Garrick: There's nine in here. Mattie says it's twenty-three. I've counted them lying down and I've counted them standing up.
+> Where are the rest? -> rest
+> Why isn't the pump on? -> pump
+> I'll find them. -> take
+=rest
+Pit Boss Garrick: West's the Sump, and it's filling. East's the Cross Heading, and it's nothing but corners. They'd have gone for the high places. I TAUGHT them that. I shouted it at them.
+-> ask
+=pump
+Pit Boss Garrick: It wants somebody to go to it. It's in the Sump. Nobody's been by it since the strike. They all walked out, and it ran on for a day, out of habit.
+-> ask
+=ask
+> I'll find them. -> take
+=take
+! job.below1
+-> wait1
+=wait1
+Pit Boss Garrick: It's twenty-three. It isn't twenty-two. I lost one, once. I'm not going to be told that it's nearly.
+[!grp_b] Pit Boss Garrick: Try the Sump, to the west. Right at the back.
+[!grp_c] Pit Boss Garrick: Try the Cross Heading, to the east. Top corner.
+[!pump_on] Pit Boss Garrick: And get that pump going.
+-> end
+=up1
+Pit Boss Garrick: Nine, and eight, that's seventeen. And five's twenty-two. And a mule.
+He counts the mule. He counts it again. He takes off his hat.
+Pit Boss Garrick: It's Tibor. They say that he heard it knock, and he went toward it. With a spoon. He said, "Somebody is at the door."
+! done.below1 karma+1 caps+4000 give.Field_Kit give.Super_Stim echo.twenty_two sfx.item
+-> give2
+=give2
+! job.below2
+Pit Boss Garrick: I can get these out. It's four foot nine, and I'll push. You go on after him. That hole there, at the top. It's not one of ours. We never cut it. I've been telling people for nine years that it was nothing.
+-> wait2
+=wait2
+Pit Boss Garrick: North, through the hole. If it says anything to you... Well. Say sorry, from me. I never answered it.
+=end
+
+@grp_b
+=start
+[grp_b] A ledge, and eight clean places where eight men sat.
+[grp_b] -> end
+Eight men, on a ledge that'd do for a cat. They've got their feet tucked up. They're singing, very low, so as not to use up the air.
+[!job:below1] -> end
+> Come on. It's this way. -> go
+=go
+! +grp_b sfx.item
+Nobody gets down. "After you," they're all saying. "No, no. After YOU." It takes longer to get them off it than it took to find them.
+=end
+
+@grp_c
+=start
+[grp_c] Some hay, and a heel mark in it.
+[grp_c] -> end
+Five men, and a mule. The mule's asleep. The men are holding up the roof with their backs, and they've been taking it in turns to scratch each other's noses.
+[!job:below1] -> end
+> Who's got the mule? -> go
+=go
+! +grp_c sfx.item
+It's the mule that gets them out. It knew the whole time. Nobody had thought to ask it.
+=end
+
+@pump
+=start
+[pump_on] The pump's going: chunk, and a sigh, and chunk. It sounds like somebody doing your washing.
+[pump_on] -> end
+A pump, as big as a cow. It's stopped. There's a card on it, in Virgie's writing. IF THIS STOPS YOU'VE GOT AN HOUR. You think that was two days ago.
+[!job:below1] -> end
+> Swing on the handle. -> go
+> Leave it. -> end
+=go
+! +pump_on sfx.item
+Nothing. Nothing. You say that you're sorry, out loud, for what you said about nobody going down. CHUNK. It nearly has your arm off.
+=end
+
+@hammer5
+=start
+[hammer_got] A boot, size nine.
+[hammer_got] -> end
+There's a boot, standing on a dry stone, with a hammer in it. It's been put there carefully, by someone who was coming straight back.
+! +hammer_got sfx.item
+The handle's black, and it's worn into a shape. You put your hand round it. It's somebody else's hand, and inside that there's an older one.
+=end
+
+@car_lamp
+=start
+[car_lamp] A nail.
+[car_lamp] -> end
+A brass lamp, with a big round eye. It's off the front of something.
+[!job:train] -> end
+! +car_lamp count.car sfx.item
+It's got a red glass and a white glass. So that you'd know whether it was coming or going.
+=end
+
+@order
+=start
+[order_read] The work order. CUT UNTIL DAYLIGHT. It doesn't say what to do about anybody in the way.
+[order_read] -> end
+[beat:ozias] The work order. It's been signed for.
+[beat:ozias] -> end
+It's in an oilskin, nailed to the post. TO ENGINEER, NUMBER ONE. CUT UNTIL DAYLIGHT. KNOCK EVERY MINUTE, SO THAT WE SHALL KNOW THAT YOU'RE STILL AT IT.
+There's a date. You do the sum on your fingers. You have to start again on your toes.
+! +order_read sfx.item
+So that's the jump in the floor: he's keeping time. Once you know when it's coming, you can keep your feet.
+=end
+
+@ozias
+=start
+[n.lost:ozias>=1] Engineer Ozias: You came BACK? Nobody's ever come back. Nobody ever came the once.
+[!n.lost:ozias] The machine stops. Right at the top there's a little cabin, with a curtain. A very old man puts his head out.
+[!n.lost:ozias] Engineer Ozias: Is it daylight?
+[order_read] Engineer Ozias: You've been reading my order. That's private. That's the only letter I've got.
+-> ask
+=ask
+> Who told you to dig? -> who
+> Did a man come by, with a spoon? -> spoon
+> It's night. You can stop. -> stop
+> You'll have the river in. -> go
+=who
+Engineer Ozias: The platform did. Three hundred of us, and the doors shut. They drew lots for who'd drive. I said, I'll be quick. I was nineteen.
+! +ozias_who
+-> ask
+=spoon
+Engineer Ozias: Very polite. He said, "You have a visitor." And I said, where? And he said, "Me." I've thought of nothing else. I sent him on down. They'll be feeding him.
+-> ask
+=stop
+Engineer Ozias: It says until DAYLIGHT. I can read. If I stop then nobody's knocking, and if nobody's knocking they'll think there's nobody here.
+-> ask
+=go
+Engineer Ozias: It's only a bit further! It's always only a bit further! Stand clear! STAND CLEAR!
+! fight
+
+@ozias_after
+=start
+[ozias_end] Engineer Ozias: I've turned it off. I keep listening. I'd thought that the noise was me.
+[ozias_end] -> end
+It runs down, by itself. It's so quiet that you can hear the river, right over your heads, like someone turning over in bed.
+Engineer Ozias: I've gone in a circle, haven't I? I thought so. I came on my own sandwich wrapper, about the tenth year. I didn't like to tell them.
+> You were knocking. I heard you. -> heard
+> Come back with me. -> back
+=heard
+! +ozias_end +ozias_heard karma+2 caps+3000 give.Field_Kit echo.ozias_heard sfx.item
+Engineer Ozias: You heard it? Up THERE? You heard it, and you came? ...Well, then. Well, that's what it was for. That's all right, then. I can go and have my soup.
+=back
+! +ozias_end +ozias_back karma+1 caps+3000 give.Field_Kit echo.ozias_back sfx.item
+Engineer Ozias: They'll ask me how far I got. You won't say, will you? Say that I was nearly there. I was, you know. I was always nearly there.
+=end
+
+@riverplate
+=start
+It's done with a nail. There's a wavy line, all the way along, and then, above it: RIVER. And then, above that, quite small: BOATS? And then there's a little round thing with lines coming out of it, and somebody has put: SEE OVER.
+You look over. There isn't any over. They've run out of wall.
+
+@daisy
+=start
+[daisy] A crack in the rock, no wider than a letter. There's green in it.
+[daisy] -> end
+A crack in the rock goes up, and up, and it must come out somewhere, for there's a thread of light in it, and at the bottom of the light there's a daisy. It's as white as paper. It's never met another one.
+[!job:sky] -> end
+! +daisy count.sky sfx.item
+You take it with its roots on, and the bit of dirt, in your hat. You tell it where you're going. It seems only fair.
+=end
+
+@saltnames
+=start
+Names, cut in the salt, hundreds of them, as high as an arm can reach. By each one there's a word. ADA: SNOW. WILLIAM: HORSES. THE TWINS: A WINDOW. It's what each of them wanted to look at first.
+Low down, where a child would do it, there's: MUM. TO SEE IF SHE'S TALLER THAN SKY.
+[act6_end] There's a line through most of them now. Somebody's been back, just to do that.
+
+@tubeplate
+=start
+THE CINCINNATI SUBWAY. They began it in January 1920, in the bed of the old canal. In 1927 the money ran out. Some seven miles had been dug or graded, and not a yard of track was laid.
+No passenger has ever ridden on it. The city went on paying for it until 1966. It came to more than thirteen million dollars.
+Under it somebody has written, in very good handwriting: WE ARE SURE THAT THERE IS A REASON FOR THE DELAY.
+
+@car_wheel
+=start
+[car_wheel] A round mark in the dust.
+[car_wheel] -> end
+An iron wheel, with a rim on it. It's never been on a rail in its life. It's as shiny as a plate.
+[!job:train] -> end
+! +car_wheel count.car sfx.item
+You roll it. It goes off down the painted track by itself for a surprisingly long way, as if it had been waiting for somebody to ask.
+=end
+
+@leocadia
+=start
+[act6_end] Warden Leocadia: I've swept it. I don't know who for. I'd like it to be nice, if it ever does come.
+[act6_end] -> end
+[done:below3] Warden Leocadia: Race Street. North Tube, and down, and along the South Tube. Do your top button up.
+[done:below3] -> end
+[job:below3 stamp_a stamp_b stamp_c] -> all
+[job:below3] -> wait
+Warden Leocadia: Stand BEHIND the... Oh. Oh, you're not one of ours. You've got weather on you.
+Three hundred people turn round. Nobody says anything. They look at your boots. They're looking at the mud. Someone very small comes up and puts a finger in it, and tastes it.
+Warden Leocadia: The other one said that somebody would come. With the spoon. He said, "They always come, it's a sickness with them." He's at Brighton Place. He's teaching them soup.
+-> ask
+=ask
+> Why are you all down here? -> why
+> Why don't you leave? -> leave
+> There's a way out. I just used it. -> take
+=why
+Warden Leocadia: The sirens went. They said to go down and wait for the eight o'clock, and it'd take us somewhere safe. And then they shut the doors, for the water. They said, don't open them. We'll send a letter to say when.
+Warden Leocadia: So we've waited for the letter.
+-> ask
+=leave
+Warden Leocadia: Without the LETTER? We don't know what's up there! We don't know if it's SAFE! Somebody would have written!
+You find that you've put your bag behind you.
+-> ask
+=take
+[job:below2] ! done.below2 karma+1 caps+4000 give.Field_Kit echo.who_knocked sfx.item
+! job.below3
+Warden Leocadia: I can't just SAY it to them. They'd all run at the one door. It's got to come from the Stationmaster. And he won't see anybody that hasn't got three stamps. It's the rule.
+-> wait
+=wait
+[!stamp_a] Warden Leocadia: There's Inspections. That's through the Ticket Hall, behind me.
+[!stamp_b] Warden Leocadia: There's Signals. They've got to give you a green. That's at Brighton Place, up the North Tube.
+[!stamp_c] Warden Leocadia: And there's Provisions. That's Ottmar, at Brighton Place. He'll stamp anything. He stamped my baby.
+-> end
+=all
+Warden Leocadia: All three. I've never SEEN all three. Let me hold it. ...What'll you say to him?
+> That it's over. They can come up. -> over
+> That I'm sorry it's so late. -> sorry
+=over
+Warden Leocadia: Is it? Over? Is it nice?
+You think about it. You say that there's weather. You say there's a bakery.
+-> done
+=sorry
+Warden Leocadia: It isn't YOUR fault. You only got here today.
+-> done
+=done
+! done.below3 caps+3500 give.Super_Stim give.Field_Kit karma+1 echo.three_stamps sfx.item
+Warden Leocadia: Race Street. It's the North Tube, and then down, and right along the South Tube. That's where the line starts. I mean that's where it's always started.
+=end
+
+@pia
+=start
+[done:train] Engine Driver Pia: All aboard! That's forty yards, and forty back! No standing! You can stand.
+[done:train] -> end
+[job:train car_lamp car_wheel car_bell] -> all
+[job:train] -> wait
+Engine Driver Pia: I'm the driver. I've got the hat. I've got the whistle. I've got a seat off a chair. I've got three wheels.
+> What haven't you got? -> what
+> Toot toot. -> toot
+=toot
+Engine Driver Pia: It doesn't go "toot toot." It goes "WHOO." You've SEEN one. You've seen one, and you don't KNOW?
+-> what
+=what
+! job.train
+-> wait
+=wait
+[!car_wheel] Engine Driver Pia: I want one more wheel. There was one at the Tunnel Mouth.
+[!car_bell] Engine Driver Pia: I want a bell. There's one on the end of Race Street, but I'm not let go past the line.
+[!car_lamp] Engine Driver Pia: And a lamp for the front. The big digger took it. It's off up the Breach somewhere.
+=all
+It takes you an afternoon. There's a lot of string in it. When it's done nobody on the whole platform is pretending to do anything else.
+Engine Driver Pia: THE EIGHT O'CLOCK! IS NOW! ARRIVING!
+! +train_ran done.train karma+2 caps+2800 give.Field_Kit echo.the_train sfx.item
+It comes out of the tunnel. It's about as big as a bath. It's got its light on, and its bell's going, and it does four miles an hour. All along the platform, three hundred people pick up their suitcases.
+Nobody laughs. An old man takes off his hat. She stops it exactly at the line. "Mind the gap," she says.
+=end
+
+@astrid
+=start
+[done:sky] Teacher Astrid: They want to know who waters it.
+[done:sky] -> end
+[job:sky daisy feather rainjar] -> all
+[job:sky] -> wait
+Teacher Astrid: We do an hour of it every day. SKY. It's in the book. "The sky is blue, and it's above." And they say, "How far above?" And I say, "Well, higher than a shelf."
+Teacher Astrid: I've never seen it, either. I teach it out of a book by someone who had it from her mother.
+> I'll bring you some. -> take
+> It's hard to describe. -> hard
+=hard
+Teacher Astrid: Is it? That's what I was afraid of. I was hoping that it was only me.
+-> take
+=take
+! job.sky
+-> wait
+=wait
+Teacher Astrid: Three things that have been in it. That's all. They can work it out from that. They're very good at working things out.
+[!feather] Teacher Astrid: There's the Grating, through the Ticket Hall. Sometimes something falls in.
+[!rainjar] Teacher Astrid: They say there's a drip, on the Flood Stairs, that isn't river. It tastes of something.
+[!daisy] Teacher Astrid: And there's a gallery under the river, all slick clay, with a light in it. Behind the wall, by the east end.
+=all
+She puts them out on the desk: a feather, and a jar of rain, and a daisy. The children don't touch them. They walk all the way round.
+"It's SOFT," says one. "It's wet," says another. "It comes up by itself," says a third, "and it's got a yellow middle."
+Teacher Astrid: Well? What is it, then?
+"It's where everything's on its way to somewhere," says the smallest one.
+! done.sky karma+2 caps+2800 give.Super_Stim give.Field_Kit echo.brought_sky sfx.item
+You've to go and look at the wall for a bit.
+=end
+
+@agda
+=start
+[gave_umb] Waiting Woman Agda: I've got it up. You see? I'm READY.
+[gave_umb] -> end
+[lost_umb] -> lost
+Waiting Woman Agda: They say it rains. I said to my mother, what's that? And she said, it's like the drip, but everybody gets it.
+-> end
+=lost
+Waiting Woman Agda: Is that a stick? Is it a stick with a skirt on?
+> It's an umbrella. It's yours. -> give
+> What did you lose, Agda? -> what
+=what
+Waiting Woman Agda: My grandmother's thing. For out of doors. We never knew how it worked. She'd only say, "You'll see. You'll be glad of it."
+-> lost
+=give
+! +gave_umb count.lost_back sfx.item
+You show her. It goes up with a bang. Half of the platform lies down on the floor. Agda stands there, under it, in the dry, in the dry, in the dry, with her face all lit up.
+=end
+
+@ludo
+=start
+[gave_sol] Small Boy Ludo: He's on guard. He's guarding the hole, so it doesn't shut.
+[gave_sol] -> end
+[lost_sol] -> lost
+Small Boy Ludo: You get two minutes. I've been saving mine up. I've got eleven hours.
+-> end
+=lost
+Small Boy Ludo: That's HIM! That's Captain! Where WAS he? Has he been OUT?
+> He was on a mission. -> give
+> He was in a drawer. -> drawer
+=drawer
+Small Boy Ludo: He was UNDERCOVER in a drawer.
+-> give
+=give
+! +gave_sol count.lost_back sfx.item
+He's only got the one leg. Ludo stands him in the square of daylight, and he throws a shadow. It's as long as a man's. Neither of them had known he'd got one.
+=end
+
+@ilkarose
+=start
+[gave_glv] Gardener Ilka Rose: I've got them both on. I can't do a thing in them. I don't care.
+[gave_glv] -> end
+[lost_glv] -> lost
+Gardener Ilka Rose: That's the gray ones, and that's the gray ones, and over there's the other gray ones. I've got a seed packet. It's empty. It's got a picture of a tomato. I look at it when I'm low.
+-> end
+=lost
+Gardener Ilka Rose: That's a glove. I've got a glove like that. I've only ever had the one. I thought that was how many they came in.
+> Try it on the other hand. -> give
+=give
+! +gave_glv count.lost_back sfx.item
+They were her mother's. She'd dropped one on the stairs, on the way down, the first night. "Leave it," they'd said to her. "You'll be back for it tomorrow."
+=end
+
+@basil
+=start
+[done:lostprop] Clerk Basil: The shelves are empty. I've put up a sign. FOUND.
+[done:lostprop] -> end
+[job:lostprop gave_umb gave_sol gave_glv] -> all
+[job:lostprop] -> wait
+Clerk Basil: I've got everything that was dropped on the stairs, the first night. Every bit of it's got a ticket. Nobody's ever come for any. They say, "We'll get it on the way out."
+> Who do they belong to? -> take
+> I've lost the day of the week. -> day
+=day
+Clerk Basil: We've got four of those. None of them are Tuesday.
+-> take
+=take
+! job.lostprop +lost_umb +lost_sol +lost_glv
+He takes down three boxes, and he blows on them. There's an umbrella, and a tin soldier with one leg, and a lady's left-hand glove.
+-> wait
+=wait
+[!gave_umb] Clerk Basil: The umbrella was an old lady's. She'd a granddaughter with her, always asking about trains.
+[!gave_sol] Clerk Basil: The soldier's a boy's. He'll be wherever there's something to look at.
+[!gave_glv] Clerk Basil: And the glove had earth in the fingers. She'd be a gardener, wouldn't she?
+=all
+Clerk Basil: All three? They TOOK them? ...There's one box left, then. I've never known what to do about that one. It hasn't got a name on. It's a key. It says, "HOME," on the tag.
+> Somebody'll know which door. -> key
+=key
+! done.lostprop karma+1 caps+2600 give.Field_Kit +home_key echo.home_key sfx.item
+Clerk Basil: You have it. You look like someone who'd lose one.
+=end
+
+@rulebook
+=start
+[rule_found] THE BOOK OF RULES. It's open at 404.
+[rule_found] -> end
+[beat:clementine] THE BOOK OF RULES. She's got it propping up the window.
+[beat:clementine] -> end
+THE BOOK OF RULES. It's a foot thick. Nobody may do a thing for himself that isn't done for the Inspector as well. That's 12. So if you mend, she mends.
+> Keep reading. -> read
+> Shut it. -> end
+=read
+! +rule_found sfx.item
+It takes you an hour. Here it is, on the last page but one. 404: IN THE EVENT OF AN ACTUAL PASSENGER, RULE 12 DOES NOT APPLY.
+=end
+
+@clementine
+=start
+[n.lost:clementine>=1] Inspector Clementine: Ticket. No, a NEW ticket. You've bent that one.
+[!n.lost:clementine] Inspector Clementine: Tickets, please.
+[!n.lost:clementine] You show her your bag. You show her a stamp. You show her the purple number on the back of your hand.
+[rule_found] Inspector Clementine: ...That's 404. Nobody's ever got to 404. I wrote that one in MYSELF. I was eleven. I was being funny.
+-> ask
+=ask
+> What's through that door? -> door
+> Have you ever let anyone go? -> let
+> I'm a passenger. -> go
+=door
+Inspector Clementine: There's a hole, with light in it. They get two minutes. If I let them have three they'd want four. I'd want four.
+-> ask
+=let
+Inspector Clementine: It's not ME that stops them. There's the gate, and there's the book, and there's the gentleman at Race Street. I only ask to see the ticket. Is it my fault if there isn't one?
+! +clem_let
+-> ask
+=go
+Inspector Clementine: That's what they ALL say! Nobody's a passenger until I've PUNCHED them!
+! fight
+
+@clementine_after
+=start
+[stamp_a] Inspector Clementine: I've let them have five. Five minutes each! It's anarchy. There's a woman in there laughing.
+[stamp_a] -> end
+She sits down on the step. She's got a punch on a chain, and she's been clicking it, open and shut, the whole time. She stops.
+Inspector Clementine: You smell of outdoors. It's making my eyes run. I'd thought it'd be a CLEAN sort of smell.
+> Stamp it, please. -> stamp
+> [clem_let] Come and have your two minutes. -> go
+=stamp
+! +stamp_a count.stamp caps+2500 give.Field_Kit sfx.item
+She punches a hole in it. It's in the shape of a little train.
+-> end
+=go
+! +stamp_a +clem_looked count.stamp karma+2 caps+2500 give.Field_Kit echo.clem_looked sfx.item
+She stands in it. She's got her eyes shut. You count two minutes, and you don't say anything, and you count another two. She holds out the stamp behind her, without looking round.
+=end
+
+@daylight
+=start
+It's about as big as a door, lying on the floor. It's so bright that it's got edges. High up there's an iron grating, and there's a street on it, and a whole city's walking over.
+You know where that is. You've walked on that. You remember it rattled. You'd thought that it was a drain.
+[!act6_end] You shout. Everybody shouts, the first time. A lady's boot stops. It waits for a moment. It goes on.
+[act6_end] There's a face up there now, upside down. "HELLO?" it says. "Do you want some SOUP?"
+
+@feather
+=start
+[feather] A feather's shadow, or you think so. It's only a mark.
+[feather] -> end
+A feather. It's brown, with a bar on it. It must have taken all day to get down here.
+[!job:sky] -> end
+! +feather count.sky sfx.item
+You blow on it, just to see. It doesn't want to come down.
+=end
+
+@st_under
+=start
+[job:below3 !stamp_c] -> stamp
+-> com
+=stamp
+Steward Ottmar: A stamp? For Provisions? What've you got to declare? ...Is that a BEAN?
+He stamps your form. He stamps your hand. He stamps the bean. Then he gives you it back, very gently, in an envelope.
+! +stamp_c count.stamp sfx.item
+-> com
+=com
+[com:under] -> home
+Steward Ottmar: There's forty beds, and they're all in the one row, like a train. I thought, what if they weren't? What if somebody had a DOOR?
+> [caps>=150] Have a door. Here's 150 caps. -> found
+> Not yet. -> bye
+=found
+! caps-150 karma+1 rep.town+1 sfx.item
+Steward Ottmar: They keep on knocking, just to be asked in. It's been four hours. I'm hoarse.
+! commune.under
+=home
+Steward Ottmar: We've eleven doors. Someone's put a mat.
+> Let me see the ledger. -> open
+> Keep well. -> bye
+=open
+! commune.under
+=bye
+Steward Ottmar: Wipe your... No, don't. Leave it. They like the mud.
+
+@tibor6
+=start
+[done:hammer] -> later
+[hammer_got] -> give
+Boarder Tibor: You! I knew it. I said, somebody will come, and it'll be that one, with the sad boots. Sit. There's soup. It's mushroom. It's always mushroom.
+Boarder Tibor: I heard somebody knock. All my life, when somebody knocks, I open. My mother would be ashamed else. I've only the spoon with me. So I came to say: good evening.
+Boarder Tibor: But I left my father's hammer, in the Sump, in a boot. I was coming straight back.
+! job.hammer
+-> end2
+=give
+[!job:hammer] Boarder Tibor: You have my HAMMER? I've not even told you yet I lost it!
+He takes it, and he puts his hand into the place where the hand goes. He doesn't say anything in any of the nine languages.
+> Your wife wrote. Is it a long year? -> wife
+> Come up. It's finished. -> up
+=wife
+! done.hammer karma+2 caps+2400 give.Field_Kit +tibor_writes echo.tibor_writes sfx.item
+Boarder Tibor: ...Nine. I'll write to her: it's finished. I've dug all the way down, and there was somebody at home. Come now. Bring the goat.
+-> end2
+=up
+! done.hammer karma+1 caps+2400 give.Field_Kit +tibor_up echo.tibor_up sfx.item
+Boarder Tibor: When they come up, I come up. Somebody must go behind, with the slow ones. I've a hammer. I'm a whole man.
+-> end2
+=later
+[act6_end] Boarder Tibor: I came back for the pot only. Ten minutes. Don't look at me like that. I've TOLD somebody.
+[!act6_end] Boarder Tibor: Soup?
+=end2
+
+@benedikt
+=start
+[done:knocks] Knocker Benedikt: I do it twice now. They do it twice back. We've got as far as "shave and a haircut."
+[done:knocks] -> end
+[job:knocks knock_a knock_b] -> all
+[job:knocks] -> wait
+He's got a wooden mallet, and his ear against a pipe. He holds up a finger. He hits it. Once. He waits. He writes something down. It's a zero.
+Knocker Benedikt: That's the one for today. I had it from Ottilie, and she had it from her uncle. When they stopped the digger we'd still to let them know. So it's me. Once in the minute. I've a boy who does nights.
+> Has anybody answered? -> ans
+> What does one knock mean? -> mean
+=ans
+Knocker Benedikt: Let me see. That's nought. And that's nought. I did have a one. It was in the March. But it was my own knee.
+-> take
+=mean
+Knocker Benedikt: We used to do all of it. WE ARE HERE, WE ARE WELL, PLEASE SEND WORD. But it's a lot of hitting. So we've cut it down. It's only the first word now. WE. And then a minute. And WE.
+-> take
+=take
+> I'll go up, and knock back. -> job
+=job
+! job.knocks
+Knocker Benedikt: Would you? You'd have to go a long way. It'd have to be from OUTSIDE. Or it doesn't count.
+-> wait
+=wait
+[!knock_a] Knocker Benedikt: There's a crack, they say, that goes right up through the hill into somebody's kitchen. I've smelled biscuits.
+[!knock_b] Knocker Benedikt: And there's a wall, at the Tunnel Mouth, all brick. There's a tube on the other side. It's by a road with a lot of rust.
+=all
+Knocker Benedikt: Shh. SHH! Listen.
+Nothing. And then a long way off, through a whole hill: knock. And from the other side, through a wall: knock. And then again. They're not stopping. There's somebody up there telling everybody.
+He's got the pencil. He can't do it. He holds the book out to you, and you write it in for him: 1.
+! done.knocks karma+2 caps+3000 give.Super_Stim give.Field_Kit echo.knocked_back sfx.item
+=end
+
+@crack
+=start
+[job:knocks !knock_a] -> knock
+[knock_a] Eben's put a saucer of biscuit crumbs by it. "Well, they can SMELL it," he says.
+[knock_a] -> end
+It goes from the stove to the door. You could lose a spoon in it. If you put your ear down, there's a wind.
+-> end
+=knock
+You get down on the floor and you wait. There it is. It's so faint that you feel it more in your teeth. One.
+> Knock back. -> back
+=back
+! +knock_a count.knock sfx.item
+There's nothing. There's nothing for so long that you think you've done it wrong. And then it comes, and it comes, and it comes, as fast as anybody's arm could go. Eben's got down on the floor beside you. He's knocking too.
+=end
+
+@brick
+=start
+[job:knocks !knock_b] -> knock
+[act6_end] There's a hole in the wall, with a lamp in it, and a mat in front of it.
+[act6_end] -> end
+[knock_b] The brick's warm. You give it a pat.
+[knock_b] -> end
+The old wall, where the tube stops. One of the bricks is warm.
+-> end
+=knock
+[act6_end] There's a hole in the wall now, with a lamp in it. They've left the warm brick where it was.
+The old wall, where the tube stops. You put your hand flat on the warm brick, and you wait for a minute. One.
+> Knock back. -> back
+=back
+! +knock_b count.knock sfx.item
+Quite close, on the other side, somebody drops a mallet on their foot.
+=end
+
+@greenlamp
+=start
+[stamp_b] It's GREEN. It lights up the whole stair.
+[stamp_b] -> end
+It's the middle one of three. The glass is so thick with dust that you'd take it for stone.
+[!job:below3] -> end
+> Wipe it, and throw the arm. -> go
+=go
+! +stamp_b count.stamp sfx.item
+Clunk. All the way down the tube, one after another, for a mile, they go over: red, and then GREEN. GREEN. GREEN. You can hear people starting to run.
+A little slip comes out of a slot. PROCEED. It's been in there, folded up ready, for the whole time.
+=end
+
+@linefirst
+=start
+[act6_end] There's a chalk mark, on the floor, where she stood. Somebody's put a flower pot on it.
+[act6_end] -> end
+First in the Line: I'm first. I've been first for nineteen years. It's a great responsibility. People look at the back of my neck.
+> What'll you do when it comes? -> what
+> You can go up. Now. -> now
+=what
+First in the Line: Do you know, I've only ever thought as far as the DOOR.
+=now
+First in the Line: Out of TURN?
+=end
+
+@car_bell
+=start
+[car_bell] A hook.
+[car_bell] -> end
+A brass bell, on a hook. RING FOR ATTENTION. The rope's gone. Somebody must have wanted attention very much.
+[!job:train] -> end
+! +car_bell count.car sfx.item
+You hold on to the clapper the whole way, so that it shan't get anybody's hopes up.
+=end
+
+@railswitch
+=start
+[rail_off] The switch is down. The hum's gone.
+[rail_off] -> end
+[beat:tobit] Somebody's hung their hat on it.
+[beat:tobit] -> end
+A switch as long as your arm. THIRD RAIL. There isn't any rail, so it's all just going about the room, looking for somebody quick.
+> Pull it down. -> pull
+> Leave it. -> end
+=pull
+! +rail_off sfx.item
+The blue light runs along the ceiling once, and it goes out. Everybody's hair lies down.
+=end
+
+@tobit
+=start
+[n.lost:tobit>=1] Stationmaster Tobit: The office is closed. It'll open at eight.
+[!n.lost:tobit] He's very upright. He's got a cap, and a watch. He doesn't turn round right away. He's looking at the back of a door.
+[!n.lost:tobit] Stationmaster Tobit: You'll be the letter.
+-> ask
+=ask
+> What letter? -> letter
+> You know that there's an up. -> up
+> What does the watch say? -> watch
+> Open the doors. -> go
+=letter
+Stationmaster Tobit: They said they'd send one. ALL CLEAR. OPEN THE DOORS. It'd be by hand. They gave us the name of the courier, so that we'd know who to let in. I've got it here. I've looked at it every day.
+! +tobit_letter
+-> ask
+=up
+Stationmaster Tobit: Of course I know. I was seven. I remember a dog. I remember the whole street going white. If I'd told them it was nice, they'd have gone up into THAT. So I said, it's only something people say.
+! +tobit_up
+-> ask
+=watch
+Stationmaster Tobit: It's stopped. It stopped in the second week. I wind it so that they can hear it click.
+-> ask
+=go
+Stationmaster Tobit: Have you got it? In writing? You haven't, have you? You've come all this way, and you HAVEN'T GOT IT. Then nobody's opening anything!
+! fight
+
+@tobit_after
+=start
+[act6_end] Stationmaster Tobit: I went up. I got to the top, and there was a dog. It wasn't the same dog. I'd got it into my head that it would be.
+[act6_end] -> end
+[tobit_end] Stationmaster Tobit: That's the door, and there's the stairs. I'll bring them. I'll do it in order. They'd want it to be in order.
+[tobit_end] -> end
+He sits down on the floor, in his good trousers. He holds out the docket to you. It's been folded so small, and so often, that it's gone soft.
+Stationmaster Tobit: There. That's who it was. I used to lie awake and think what had happened to them. I thought, it must have been something terrible. Nobody'd just not COME.
+It's the official form. ORDER TO OPEN: LIBERTY STREET, BRIGHTON, RACE. BY HAND OF COURIER NO. 7. And then there's a space, and someone's written in the name.
+It isn't a name. It's what they called them. It's because they'd always got a bandage on them, for other people. It says: DOC.
+You read it again. It's still got three letters.
+You think of the chair, and the plates. You think of someone who never, ever, lets you go out of the door without asking twice if you'd got everything.
+Stationmaster Tobit: Did you know them?
+> Yes. They lost their nerve. -> told
+> No. They must have died on the road. -> lie
+> It was me. I'm the one who's late. -> me
+=told
+! +doc_told echo.doc_told
+Stationmaster Tobit: Lost their... Oh. Oh, is that all? They got frightened? He puts his hand over his eyes. "I'd have been frightened," he says. "I'd never once thought of that."
+-> open
+=lie
+! +doc_hid karma+1 echo.doc_hid
+Stationmaster Tobit: There. I always said so. I said, they'd have come if they could. He folds it up again. You find that you can't look at him, and that you've told it very well.
+-> open
+=me
+! +doc_took karma+2 echo.doc_took
+He looks at you. You can't be more than half the age. He knows that, and you know it.
+Stationmaster Tobit: Well, he says, after a while. You're here now.
+-> open
+=open
+! +tobit_end caps+4000 give.Field_Kit give.Super_Stim job.below4 sfx.item
+He unbuttons his coat, and there's a key on his belt, and it's the only shiny thing in the room. "I've oiled it every Sunday," he says. "I told them it was a spoon."
+Stationmaster Tobit: It's behind that door, and up the stairs. You'll have to hold it. It shuts by itself. I'll bring them along behind. I'll do it in order.
+=end
+
+@rainjar
+=start
+[rainjar] Drip. Somebody's put a new jar.
+[rainjar] -> end
+It comes down from a long way up, one drop at a time, and someone's stood a jar under it. You put your finger in. It isn't river. It tastes like a tin roof, and a wet dog, and Peebles.
+[!job:sky] -> end
+! +rainjar count.sky sfx.item
+It's rain. It's only rain. You screw the lid on so hard that you hurt your hand.
+=end
+
+@riverdoor
+=start
+[act6_end] It's shut. There's a line across it, at the height of your chin. There's a hand print.
+[act6_end] -> end
+[!job:below4] It's as big as a barn door, and it's made of iron, and it's cold.
+[!job:below4] -> end
+A door as big as a barn's. It's iron. There's a wheel in the middle, and a card: TURN, AND HOLD. IT WILL SHUT IF YOU DO NOT HOLD. You can hear the river leaning on it.
+Behind you, down all those stairs, there are three hundred people with suitcases. They're in a line. They're being so quiet.
+> Turn the wheel, and hold it. -> hold
+> Not yet. -> end
+=hold
+It turns like butter. And there's a stair, and there's a gray sort of square at the top of it, and the square has a cloud in it.
+And there's the river, as well, coming in along the bottom, quite politely, over your boots.
+"One at a time," says Tobit. "Mind the step. Mind the step." The first in the line gets to the door, and she stops. You can see the back of her neck. Then the one behind takes her hand.
+> Go on. I've got it. -> go
+=go
+They go by you. They each of them say thank you. That's what you remember: three hundred people, and every one of them stops to say it, and you keep on saying "Please, go ON."
+[train_ran] Pia's brought the train. It takes four of them to lift it. "It's not SCHEDULED to stop here," she says.
+[clem_looked] Clementine goes past with her eyes wide open. She's forgotten to ask for your ticket.
+[ozias_back] "I was nearly there," says Ozias. He looks at how far it is, up to the light. It's about six yards. "I WAS, you know," he says.
+[tibor_writes] Tibor's at the back, with the slow ones, and his hammer. "Nine years!" he shouts, over the water. "Is not so long!"
+It's at your knees, and then it's at your belt. Agda can't manage the stairs. She's given you her umbrella to hold. You've got it in your teeth.
+And then there's only Tobit. He's got his cap on. He's ticking you off on his list.
+Stationmaster Tobit: That's all of them. That's three hundred and six. Now you.
+You look at the wheel. You look at the stair. If you let go, it shuts. It was made to want to. It'd be shut before you'd got your foot up.
+He's seen it, too. He opens his mouth. You say: "You've somebody waiting. Mind the step."
+> It's only till the last one's up. -> last
+=last
+He goes. He goes backward, looking at you, until it's only his boots, and then it isn't his boots.
+It's very loud, and then it isn't loud at all. You've time to think about it. You've done it. You've delivered every one. There's a letter in your bag to somebody who sets a table, and you think: oh, and I never...
+You think: they'll say that I lost my nerve.
+Your hand comes off the wheel. It does it by itself. It's been such a long day.
+! title.END_OF_ACT_6
+RIVER. And above that, BOATS? And above that there's a round thing with lines coming out of it. SEE OVER.
+Something very big goes by you in the dark. It's got a little lamp round its neck. It puts its nose in the middle of your back, as you'd move a cat off a chair, and it pushes.
+And then there's sky. There's no end of it. You lie there on the mud and look at it. How far is it above? Well, it's higher than a shelf.
+"It's a body!" says somebody, a long way off. "It's only a BODY, don't get up." You try to say something. It comes out as river.
+! done.below4 +act6_end caps+6000 give.Field_Kit give.Field_Kit give.Pick-Me-Up jingle.victory
+! wake.Maysville_Clinic:4:5:up go.Maysville_Clinic:4:5:up
+=end
+
+@term_pocket
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+
+@term_under
+post | Courier Post | Ride along
+bank | Courier Office | Your box
+under_log | Liberty Street | Announcements
+
+@under_log
+THE EIGHT O'CLOCK IS DELAYED. WE ARE SORRY FOR ANY.
+[train_ran] THE EIGHT O'CLOCK HAS ARRIVED. IT WAS VERY GOOD. IT WILL DO IT AGAIN ON THURSDAY.
+[act6_end] THE PLATFORM IS CLOSED. THERE IS NOBODY ON IT. PLEASE WIPE YOUR FEET ON THE WAY OUT, SO AS TO LEAVE THEM SOME.
+
+@below1
+[done:below1] Twenty-two, and a mule.
+[!done:below1 !grp_b] Some of them are in the Sump, west of the Pocket.
+[!done:below1 !grp_c] Some of them are at the Cross Heading, east of the Pocket.
+[!done:below1 !pump_on] The pump in the Sump has stopped.
+[!done:below1 grp_b grp_c pump_on] Tell Garrick, in the Pocket.
+
+@below2
+[done:below2] It was people.
+[!done:below2 !beat:ozias] Something's knocking, past the Breach. Go through the hole at the top of the Pocket.
+[!done:below2 beat:ozias] On past the machine, under the river, to wherever it is that they've been knocking from.
+
+@below3
+[done:below3] Inspections, Signals, and Provisions.
+[!done:below3 !stamp_a] Inspections: the Ticket Hall at Liberty Street.
+[!done:below3 !stamp_b] Signals: the Signal Room, over Brighton Place.
+[!done:below3 !stamp_c] Provisions: Ottmar, at Brighton Place.
+[!done:below3 stamp_a stamp_b stamp_c] Three stamps. Show Leocadia, at Liberty Street.
+
+@below4
+[done:below4] Three hundred and six. You held the door.
+[!done:below4] The river door, up the Flood Stairs, behind the Control Room at Race Street. Turn it, and hold it.
+
+@hammer
+[done:hammer] Is it a long year? It was nine.
+[!done:hammer !hammer_got] Tibor's father's hammer is in a boot, in the Sump, west of the Pocket.
+[!done:hammer hammer_got] Take the hammer to Tibor, at Brighton Place.
+
+@train
+[done:train] The eight o'clock has arrived.
+[!done:train] Pia, at Liberty Street, is three things short of a train.
+[!done:train !car_wheel] A wheel, at the Tunnel Mouth.
+[!done:train !car_bell] A bell, at the far end of Race Street.
+[!done:train !car_lamp] A lamp, in the Breach.
+[!done:train car_wheel car_bell car_lamp] That's all of it. Take it to Pia.
+
+@sky
+[done:sky] It's where everything's on its way to somewhere.
+[!done:sky] Three things that have been in the sky, for Teacher Astrid at Liberty Street.
+[!done:sky !feather] Something falls through the Grating, sometimes. It's past the Ticket Hall.
+[!done:sky !rainjar] A drip on the Flood Stairs, past Race Street.
+[!done:sky !daisy] A slick gallery, behind the wall at the east end of the crossing under the river.
+[!done:sky feather rainjar daisy] Take them to Astrid.
+
+@lostprop
+[done:lostprop] FOUND.
+[!done:lostprop] Basil, at Lost Property, wants three things to go home.
+[!done:lostprop !gave_umb] The umbrella. An old lady's, and she had a granddaughter.
+[!done:lostprop !gave_sol] The tin soldier. A boy's, who likes something to look at.
+[!done:lostprop !gave_glv] The left-hand glove. It's got earth in the fingers.
+[!done:lostprop gave_umb gave_sol gave_glv] Tell Basil.
+
+@knocks
+[done:knocks] 1.
+[!done:knocks] Benedikt, at Brighton Place, knocks once in the minute. Knock back, from outside.
+[!done:knocks !knock_a] There's a crack in the floor at the Ransom Place, in Laurel Fork.
+[!done:knocks !knock_b] There's a warm brick in the Subway Tube, off Rust Road.
+[!done:knocks knock_a knock_b] Go back to Benedikt.
+
+# ---------------- end of act 6, Below (v3.7)

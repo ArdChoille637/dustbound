@@ -1957,15 +1957,23 @@ def atlas(maps):
             ways[w[0]].append((k, (w[1] - dx, w[2] - dy), (-ox, -oy)))
     linked = {k: {w[0] for w in v} for k, v in ways.items()}
     pos = {}
-    rings = sorted(((dx, dy) for dx in range(-70, 71) for dy in range(-70, 71)), key=lambda d: (abs(d[0]) + abs(d[1]), d))
+    rings = sorted(((dx, dy) for dx in range(-140, 141) for dy in range(-140, 141)), key=lambda d: (abs(d[0]) + abs(d[1]), d))
 
-    def free(k, x, y):
+    def taken(k):
+        """Where map k's corner can't go as the others lie: (left, top, width, rows of 0 and 1)."""
         W, H = size[k]
+        no = []
         for o, (a, b) in pos.items():
             g = 0 if o in linked[k] and "indoor" not in maps[k] and "indoor" not in maps[o] else 2
-            if x < a + size[o][0] + g and a < x + W + g and y < b + size[o][1] + g and b < y + H + g:
-                return False
-        return True
+            no.append((a - W - g + 1, b - H - g + 1, a + size[o][0] + g, b + size[o][1] + g))
+        x0, y0 = min(r[0] for r in no), min(r[1] for r in no)
+        wide = max(r[2] for r in no) - x0
+        rows = [bytearray(wide) for _ in range(max(r[3] for r in no) - y0)]
+        for a, b, c, d in no:
+            full = b"\1" * (c - a)
+            for y in range(b - y0, d - y0):
+                rows[y][a - x0:c - x0] = full
+        return x0, y0, wide, rows
 
     def cost(k, x, y):
         c = 0
@@ -1977,10 +1985,12 @@ def atlas(maps):
 
     def place(k):
         best = None
+        x0, y0, wide, rows = taken(k)
         for sx, sy in sorted({(pos[o][0] - ox, pos[o][1] - oy) for o, _, (ox, oy) in ways[k] if o in pos}):
             n = 0
             for dx, dy in rings:
-                if free(k, sx + dx, sy + dy):
+                x, y = sx + dx - x0, sy + dy - y0
+                if not (0 <= x < wide and 0 <= y < len(rows) and rows[y][x]):
                     c = (cost(k, sx + dx, sy + dy), sx + dx, sy + dy)
                     best = c if best is None or c < best else best
                     n += 1

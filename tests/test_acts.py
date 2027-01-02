@@ -21,7 +21,8 @@ START = {1: ("Ferry Stage", 12, 10, ("Aid Tent", 4, 5, "up"), 50),
          2: ("East Road", 16, 5, ("Roof Clinic", 4, 5, "up"), 57),
          3: ("Dairy Barn", 13, 6, ("Liberty Clinic", 4, 5, "up"), 64),
          4: ("South Trail", 9, 8, ("Clinic", 4, 5, "up"), 71),
-         5: ("Ridge Gate", 14, 2, ("Log Clinic", 4, 5, "up"), 80)}
+         5: ("Ridge Gate", 14, 2, ("Log Clinic", 4, 5, "up"), 80),
+         6: ("The Long Wall", 11, 4, ("Company Doctor", 4, 5, "up"), 89)}
 CREW = ("Cragback", "Yowler", "Balebox", "Siltfang", "Flarehawk")
 
 
