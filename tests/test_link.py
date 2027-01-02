@@ -51,11 +51,18 @@ class Wifi:
 PORT = [47701]
 
 
+class Server(dustlink.Server):
+    def step(self, ms=20):
+        super().step(ms)
+        if sys.platform == "darwin":
+            time.sleep(.004)            # (a Mac's firewall takes some 10 ms to hand over a connection)
+
+
 def serve(level=20, seed=5):
     while True:
         PORT[0] += 1
         try:
-            return dustlink.Server(dustlink.Hub(level, Lcg(seed), lambda: utime.NOW[0] // 1000), (PORT[0],), "none")
+            return Server(dustlink.Hub(level, Lcg(seed), lambda: utime.NOW[0] // 1000), (PORT[0],), "none")
         except OSError:
             assert PORT[0] < 47900
 
@@ -98,8 +105,6 @@ def go(app, srv, until, what="", limit=600, key=None):
         assert all(len(s) <= 24 for s in lk(app).note), lk(app).note        # what fits in the text box
         if srv:
             srv.step(0)
-            if sys.platform == "darwin":
-                time.sleep(.004)        # (a Mac's firewall takes some 10 ms to hand over a connection)
     raise AssertionError("never happened: %s (on screen: %s)" % (what, app.vm.draw.shown))
 
 
@@ -323,7 +328,7 @@ def test_without_an_answer_there_the_last_address_is_tried():
     assert shows(app, "Everyone at their own L.", here(srv))
     srv.close()
     go(app, None, lambda: shows(app, "No server answers."), "the loss of it")    # it was switched off
-    again = dustlink.Server(srv.hub, srv.ports, "none")
+    again = Server(srv.hub, srv.ports, "none")
     go(app, again, lambda: shows(app, "Nobody is waiting yet."), "the server again")
     again.close()
 
@@ -1037,8 +1042,13 @@ def test_a_choice_survives_a_lost_connection():
     press(app, "a", "a")                                # the answer to a choice is lost on its way
     for _ in range(3):
         tick(app)
-    while srv.hub.matches[0].turn < 2:
+        if sys.platform == "darwin":
+            time.sleep(.02)             # (the choice goes out only once the connection stands)
+    for _ in range(1000):
+        if srv.hub.matches[0].turn == 2:
+            break
         srv.step(1)
+    assert srv.hub.matches[0].turn == 2, "the choice never came"
     lk(app).hang()
     said = orders(app, srv)
     assert sum("Gilla used" in " ".join(p) for p in said) == 1, said

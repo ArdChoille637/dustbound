@@ -365,7 +365,8 @@ are on is kept in the browser, so closing the page loses nothing.
    list marks a map with changes. **Bring back the map from before** undoes the last New map or
    Open.
 7. `python3 tools/map_check.py` (for a saved file, `python3 tools/map_check.py path/to/maps.txt`
-   before it replaces the old one), then `tools/check.sh`. The painter draws; the check is what
+   before it replaces the old one), `python3 tools/make_index.py` (the game still runs without it, but
+   starts half a minute later), then `tools/check.sh`. The painter draws; the check is what
    finds a way out that leads nowhere or a person in a wall. A block saved by itself can be
    opened again later, but it can't be checked alone: its ways out name maps it doesn't hold.
 

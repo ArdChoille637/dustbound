@@ -113,7 +113,7 @@ def bot(act, seed, limit=30000):
 
 def one(act):
     w, left, bugs, n = bot(act, 1)
-    return act, w.flags, w.map, left, bugs
+    return act, set(w.flags), w.map, left, bugs     # (Flags go by hash(), which differs from process to process)
 
 
 def test_every_act_is_played_to_its_last_scene():

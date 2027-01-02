@@ -24,7 +24,24 @@ class Book:
     cost 58 bytes a block on the PicoCalc.) Names share tags, so the "@" line that is read back decides."""
     def __init__(self, name):
         self.path = ROOT + name
-        self.at = None                      # the index, built on first use
+        self.at = None                      # the index, read or built on first use
+        self.bad = 0                        # how often an index turned out wrong
+
+    def _ready(self, st):
+        """The index as tools/make_index.py left it in index.txt, or None if it doesn't fit the book (somebody
+        edited that): then _scan has to do it. On the PicoCalc that takes 41 ms a KB, 37 s for all the books."""
+        try:
+            name = self.path[len(ROOT):] + " "
+            for ln in st.read(ROOT + "index.txt", "r").split("\n"):
+                if ln.startswith(name):
+                    at, n = bytearray(bytes.fromhex(ln[len(name):].strip())), 0
+                    for i in range(0, len(at), REC):
+                        n += at[i + 1] << 8 | at[i + 2]
+                    if n and len(st.read(self.path, "r", n - 1, 2)) == 1:       # (the book ends where its index does)
+                        return at
+        except Exception:
+            pass
+        return None
 
     def _scan(self, st, names=None):
         """Read the file in small chunks and note where each block starts (ASCII only, so a byte
@@ -72,7 +89,7 @@ class Book:
         dropped, to be scanned again next time."""
         try:
             if not self.at:
-                at = self._scan(st)
+                at = self.bad < 2 and self._ready(st) or self._scan(st)
                 collect()                   # the scan leaves the heap full of scraps: the index stays,
                 self.at = bytearray(at) or None     # so it goes into the gap they leave, not above them
             at, tag, off, head = self.at, _tag(bid), self.at[1] << 8 | self.at[2], "@" + bid
@@ -94,6 +111,7 @@ class Book:
         except Exception:
             pass
         self.at = None
+        self.bad += 1
         return None
 
     def ids(self, st):

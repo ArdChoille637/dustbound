@@ -532,3 +532,6 @@ guide, and the decision of whether to share it publicly (D4).
   a coat in the snow, a funeral with a light box, and the courier asleep in a barn four miles off. It says why there is
   a NEW GAME+ and why nobody in it knows the courier; from the second run on a stone stands at Peebles' south gate
   ([WRITING.md](WRITING.md), "The courier").
+- **v3.8.2-alpha.1** (2027-01-02): the game starts quickly again. On the PicoCalc 3.8.1 took 42 s to its title (2.2: 5 s),
+  because it read all the maps, dialogue and portraits, 900 KB at 41 ms a KB, to note where each block starts. That list
+  now comes with the game, as `apps/dbound/index.txt`; `python3 tools/make_index.py` writes it after every edit.
